@@ -50,11 +50,9 @@ public extension MockService {
 			pact.interactions.removeAll { $0.encodingErrors.isEmpty == false }
 			self.interactions.removeAll()
 		} else {
-			// Prepare a brand spanking new MockServer (Mock Provider) on its own port
-			let mockServer = MockServer()
-
+			// Prepare a brand spanking new MockServer (Mock Provider) on its own port and run the test function against it.
 			// Set the expectations so we don't wait for this async magic indefinitely
-			try await setupPactInteraction(timeout: timeout ?? Constants.kTimeout, file: file, line: line, mockServer: mockServer, testFunction: testFunction)
+			let mockServer = try await setupPactInteraction(timeout: timeout ?? Constants.kTimeout, file: file, line: line, testFunction: testFunction)
 
 			// At the same time start listening to verification that Mock Server received the expected request
 			try await verifyPactInteraction(timeout: timeout ?? Constants.kTimeout, file: file, line: line, mockServer: mockServer)
@@ -67,11 +65,15 @@ public extension MockService {
 extension MockService {
 
 	@available(macOS 12.0, iOS 15.0, watchOS 8.0, tvOS 15.0, *)
-	func setupPactInteraction(timeout: TimeInterval, file: FileString?, line: UInt?, mockServer: MockServer, testFunction: @escaping @Sendable (String) async throws -> Void) async throws {
+	func setupPactInteraction(timeout: TimeInterval, file: FileString?, line: UInt?, testFunction: @escaping @Sendable (String) async throws -> Void) async throws -> MockServer {
 		Logger.log(message: "Setting up pact test", data: pact.data)
 		do {
-			// Set up a Mock Server with Pact data and on desired http protocol
-			try await mockServer.setup(pact: pact.data!, protocol: transferProtocolScheme)
+			guard let pactData = pact.data else {
+				throw MockServerError.nullPointer
+			}
+
+			// Set up a Mock Server with Pact data and on desired http protocol, trying another port if it fails to start
+			let mockServer = try startMockServer(pact: pactData).get()
 
 			// If Mock Server spun up, run the test function
 			let task = Task(timeout: timeout) {
@@ -79,6 +81,8 @@ extension MockService {
 			}
 			// await task completion (value is Void)
 			try await task.value
+
+			return mockServer
 		} catch {
 			// Failed to spin up a Mock Server. This could be due to bad Pact data. Most likely to Pact data.
 			failWith((error as? MockServerError)?.description ?? error.localizedDescription, file: file, line: line)
@@ -118,24 +122,8 @@ extension MockService {
 	///
 	@available(macOS 12.0, iOS 15.0, watchOS 8.0, tvOS 15.0, *)
 	func finalize(file: FileString? = nil, line: UInt? = nil) async throws -> String {
-		// Spin up a fresh Mock Server with a directory to write to
-		let mockServer = MockServer(directory: pactsDirectory, merge: self.merge)
-
-		// Gather all the interactions this MockService has received to set up and prepare Pact data with them all
-		pact.interactions = interactions.filter { $0.encodingErrors.isEmpty }
-
-		// Validate the Pact `Data` is hunky dory
-		guard let pactData = pact.data else {
-			throw MockServerError.nullPointer
-		}
-
-		// Ask Mock Server to do the actual Pact file writing to disk
-		do {
-			return try await mockServer.finalize(pact: pactData)
-		} catch {
-			failWith((error as? MockServerError)?.description ?? error.localizedDescription, file: file, line: line)
-			throw error
-		}
+		// The failure is reported by the caller, in the `file` and at the `line` of the test.
+		try writePactFile().get()
 	}
 }
 #endif

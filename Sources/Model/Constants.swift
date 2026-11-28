@@ -23,4 +23,10 @@ enum Constants {
 	/// The default value for timeout when running Pact tests
 	static let kTimeout: TimeInterval = 10
 
+	/// The number of times starting a Mock Server is attempted before the test is failed.
+	///
+	/// A Mock Server picks a port, releases it, and then asks `libpact_ffi` to bind to it. When tests run in parallel
+	/// another process can take that port in between, which fails the start. Each attempt picks a new port.
+	static let kMockServerStartAttempts = 5
+
 }
