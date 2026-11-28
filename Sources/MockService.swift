@@ -140,11 +140,12 @@ open class MockService {
 			pact.interactions.removeAll { $0.encodingErrors.isEmpty == false }
 			self.interactions.removeAll()
 		} else {
-			// Prepare a brand spanking new MockServer (Mock Provider) on its own port
-			let mockServer = MockServer()
-
+			// Prepare a brand spanking new MockServer (Mock Provider) on its own port and run the test function against it.
 			// Set the expectations so we don't wait for this async magic indefinitely
-			setupPactInteraction(timeout: timeout ?? Constants.kTimeout, file: file, line: line, mockServer: mockServer, testFunction: testFunction)
+			guard let mockServer = setupPactInteraction(timeout: timeout ?? Constants.kTimeout, file: file, line: line, testFunction: testFunction) else {
+				// Mock Server did not start and the failure has been reported. There is nothing to verify.
+				return
+			}
 
 			// At the same time start listening to verification that Mock Server received the expected request
 			verifyPactInteraction(timeout: timeout ?? Constants.kTimeout, file: file, line: line, mockServer: mockServer)
@@ -156,30 +157,43 @@ open class MockService {
 
 private extension MockService {
 
-	func setupPactInteraction(timeout: TimeInterval, file: FileString?, line: UInt?, mockServer: MockServer, testFunction: (String, @escaping (@Sendable () -> Void)) throws -> Void) {
+	/// Starts a Mock Server and runs the test function against it.
+	///
+	/// - Returns: The running Mock Server, or `nil` if it failed to start
+	///
+	func setupPactInteraction(timeout: TimeInterval, file: FileString?, line: UInt?, testFunction: (String, @escaping (@Sendable () -> Void)) throws -> Void) -> MockServer? {
+		var startedMockServer: MockServer?
+
 		waitForPactTestWith(timeout: timeout, file: file, line: line) { [unowned self] completion in
 			Logger.log(message: "Setting up pact test", data: pact.data)
 
+			guard let pactData = pact.data else {
+				failWith(MockServerError.nullPointer.description, file: file, line: line)
+				completion()
+				return
+			}
+
 			// Set up a Mock Server with Pact data and on desired http protocol
-			mockServer.setup(pact: pact.data!, protocol: transferProtocolScheme) {
-				switch $0 {
-				case .success:
-					do {
-						// If Mock Server spun up, run the test function
-						try testFunction(mockServer.baseUrl) {
-							completion()
-						}
-					} catch {
-						failWith("🚨 Error thrown in test function: \(error.localizedDescription)", file: file, line: line)
+			switch startMockServer(pact: pactData) {
+			case .success(let mockServer):
+				startedMockServer = mockServer
+				do {
+					// If Mock Server spun up, run the test function
+					try testFunction(mockServer.baseUrl) {
 						completion()
 					}
-				case .failure(let error):
-					// Failed to spin up a Mock Server. This could be due to bad Pact data. Most likely to Pact data.
-					failWith(error.description)
+				} catch {
+					failWith("🚨 Error thrown in test function: \(error.localizedDescription)", file: file, line: line)
 					completion()
 				}
+			case .failure(let error):
+				// Failed to spin up a Mock Server. This could be due to bad Pact data. Most likely to Pact data.
+				failWith(error.description, file: file, line: line)
+				completion()
 			}
 		}
+
+		return startedMockServer
 	}
 
 	func verifyPactInteraction(timeout: TimeInterval, file: FileString?, line: UInt?, mockServer: MockServer) {

@@ -1004,6 +1004,77 @@ extension MockServiceTests: URLSessionDelegate {
 
 }
 
+// MARK: - Retry
+
+extension MockServiceTests {
+
+	private enum StartError: Error, Equatable {
+		case failedToStart
+		case somethingElse
+	}
+
+	func testRetry_ReturnsFirstSuccess_WithoutRetrying() {
+		var attempts: [Int] = []
+
+		let result: Result<String, StartError> = Retry.attempt(upTo: 5, while: { $0 == .failedToStart }) { attempt in
+			attempts.append(attempt)
+			return .success("started")
+		}
+
+		XCTAssertEqual(result, .success("started"))
+		XCTAssertEqual(attempts, [1])
+	}
+
+	func testRetry_RetriesUntilSuccess_WhenErrorIsWorthRetrying() {
+		var attempts: [Int] = []
+
+		let result: Result<String, StartError> = Retry.attempt(upTo: 5, while: { $0 == .failedToStart }) { attempt in
+			attempts.append(attempt)
+			return attempt < 3 ? .failure(.failedToStart) : .success("started")
+		}
+
+		XCTAssertEqual(result, .success("started"))
+		XCTAssertEqual(attempts, [1, 2, 3])
+	}
+
+	func testRetry_ReturnsLastFailure_WhenOutOfAttempts() {
+		var attempts: [Int] = []
+
+		let result: Result<String, StartError> = Retry.attempt(upTo: 3, while: { $0 == .failedToStart }) { attempt in
+			attempts.append(attempt)
+			return .failure(.failedToStart)
+		}
+
+		XCTAssertEqual(result, .failure(.failedToStart))
+		XCTAssertEqual(attempts, [1, 2, 3])
+	}
+
+	func testRetry_DoesNotRetry_WhenErrorIsNotWorthRetrying() {
+		var attempts: [Int] = []
+
+		let result: Result<String, StartError> = Retry.attempt(upTo: 5, while: { $0 == .failedToStart }) { attempt in
+			attempts.append(attempt)
+			return .failure(.somethingElse)
+		}
+
+		XCTAssertEqual(result, .failure(.somethingElse))
+		XCTAssertEqual(attempts, [1])
+	}
+
+	func testRetry_RunsOperationOnce_WhenMaxAttemptsIsLessThanOne() {
+		var attempts: [Int] = []
+
+		let result: Result<String, StartError> = Retry.attempt(upTo: 0, while: { $0 == .failedToStart }) { attempt in
+			attempts.append(attempt)
+			return .failure(.failedToStart)
+		}
+
+		XCTAssertEqual(result, .failure(.failedToStart))
+		XCTAssertEqual(attempts, [1])
+	}
+
+}
+
 // MARK: - FileManager
 
 extension MockServiceTests {

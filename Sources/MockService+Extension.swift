@@ -43,27 +43,61 @@ extension MockService {
 	/// Set `PACT_OUTPUT_DIR` to `$(PATH)/to/desired/dir/` in `Build` phase of your `Scheme` to change the location.
 	///
 	func finalize(file: FileString? = nil, line: UInt? = nil, completion: ((Result<String, MockServerError>) -> Void)? = nil) {
-		// Spin up a fresh Mock Server with a directory to write to
-		let mockServer = MockServer(directory: pactsDirectory, merge: self.merge)
+		// The failure is reported by the caller, in the `file` and at the `line` of the test.
+		completion?(writePactFile())
+	}
 
+	/// Spins up a Mock Server with the provided Pact data.
+	///
+	/// If the Mock Server fails to start, a fresh one is tried on another port, up to `Constants.kMockServerStartAttempts` times.
+	/// Any other failure is returned straight away.
+	///
+	func startMockServer(pact: Data) -> Result<MockServer, MockServerError> {
+		Retry.attempt(upTo: Constants.kMockServerStartAttempts, while: { $0 == .failedToStart }) { attempt in
+			// Each `MockServer` picks its own port
+			let mockServer = MockServer()
+
+			// `MockServer` calls its completion block before it returns
+			var result: Result<MockServer, MockServerError> = .failure(.unknown)
+			mockServer.setup(pact: pact, protocol: transferProtocolScheme) {
+				result = $0.map { _ in mockServer }
+			}
+
+			if case .failure(let error) = result {
+				Logger.log(message: "Mock server setup attempt \(attempt) of \(Constants.kMockServerStartAttempts) failed: \(error.description)")
+			}
+			return result
+		}
+	}
+
+	/// Writes a Pact contract file in JSON format with all the interactions this `MockService` has received.
+	///
+	/// Writing the file needs a running Mock Server. If it fails to start, a fresh one is tried on another port,
+	/// up to `Constants.kMockServerStartAttempts` times. Nothing is written by an attempt that failed to start.
+	///
+	func writePactFile() -> Result<String, MockServerError> {
 		// Gather all the interactions this MockService has received to set up and prepare Pact data with them all
 		pact.interactions = interactions.filter { $0.encodingErrors.isEmpty }
 
 		// Validate the Pact `Data` is hunky dory
 		guard let pactData = pact.data else {
-			completion?(.failure(.nullPointer))
-			return
+			return .failure(.nullPointer)
 		}
 
-		// Ask Mock Server to do the actual Pact file writing to disk
-		mockServer.finalize(pact: pactData) { [unowned self] in
-			switch $0 {
-			case .success(let message):
-				completion?(.success(message))
-			case .failure(let error):
-				failWith(error.description)
-				completion?(.failure(error))
+		return Retry.attempt(upTo: Constants.kMockServerStartAttempts, while: { $0 == .failedToStart }) { attempt in
+			// Spin up a fresh Mock Server with a directory to write to
+			let mockServer = MockServer(directory: pactsDirectory, merge: self.merge)
+
+			// Ask Mock Server to do the actual Pact file writing to disk. It calls its completion block before it returns.
+			var result: Result<String, MockServerError> = .failure(.unknown)
+			mockServer.finalize(pact: pactData) {
+				result = $0
 			}
+
+			if case .failure(let error) = result {
+				Logger.log(message: "Writing pact file attempt \(attempt) of \(Constants.kMockServerStartAttempts) failed: \(error.description)")
+			}
+			return result
 		}
 	}
 
@@ -93,4 +127,35 @@ extension MockService {
 			errorReporter.reportFailure(message)
 		}
 	}
+}
+
+// MARK: - Retry
+
+/// Repeats an operation that failed for a reason worth trying again
+enum Retry {
+
+	/// Runs `operation` until it succeeds, fails with an error that should not be retried, or runs out of attempts.
+	///
+	/// - Parameters:
+	///   - maxAttempts: The most times `operation` is run. It is always run at least once.
+	///   - shouldRetry: Whether the failure is worth another attempt
+	///   - operation: The work to do. It is passed the number of the attempt, starting at `1`.
+	///
+	/// - Returns: The first success, or the failure of the last attempt
+	///
+	static func attempt<Success, Failure: Error>(
+		upTo maxAttempts: Int,
+		while shouldRetry: (Failure) -> Bool,
+		_ operation: (_ attempt: Int) -> Result<Success, Failure>
+	) -> Result<Success, Failure> {
+		var attempt = 1
+		while true {
+			let result = operation(attempt)
+			guard case .failure(let error) = result, attempt < maxAttempts, shouldRetry(error) else {
+				return result
+			}
+			attempt += 1
+		}
+	}
+
 }
