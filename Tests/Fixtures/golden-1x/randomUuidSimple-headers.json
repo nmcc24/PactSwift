@@ -15,7 +15,7 @@
           }
         },
         "headers": {
-          "X-Golden": "92f38ded914a4e4282b7038c2da68110"
+          "X-Golden": "6176673d9fab4483b9fcf43230e8457a"
         },
         "method": "GET",
         "path": "/golden/randomUuidSimple"
@@ -30,7 +30,7 @@
           }
         },
         "headers": {
-          "X-Golden": "92f38ded914a4e4282b7038c2da68110"
+          "X-Golden": "6176673d9fab4483b9fcf43230e8457a"
         },
         "status": 200
       }

@@ -1,0 +1,92 @@
+{
+  "consumer": {
+    "name": "fromProviderStateDouble"
+  },
+  "interactions": [
+    {
+      "description": "golden fromProviderStateDouble in body",
+      "providerStates": [
+        {
+          "name": "a user exists",
+          "params": {
+            "userId": "100"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "value": 0.25
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "expression": "${ratio}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/fromProviderStateDouble"
+      },
+      "response": {
+        "body": {
+          "value": 0.25
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "expression": "${ratio}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

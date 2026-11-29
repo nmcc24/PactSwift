@@ -7,7 +7,7 @@
       "description": "golden randomUuidUpper in body",
       "request": {
         "body": {
-          "value": "63D0A3BF-6D59-401C-B1E6-E87A60593224"
+          "value": "B2775015-BEBF-410F-B306-067BB17187A2"
         },
         "generators": {
           "body": {
@@ -25,7 +25,7 @@
       },
       "response": {
         "body": {
-          "value": "63D0A3BF-6D59-401C-B1E6-E87A60593224"
+          "value": "B2775015-BEBF-410F-B306-067BB17187A2"
         },
         "generators": {
           "body": {
