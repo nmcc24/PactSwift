@@ -1,0 +1,168 @@
+name: Build libpact_ffi
+
+# Trial: compiles the Pact core (pact-foundation/pact-reference, crate pact_ffi)
+# for the Apple targets PactSwift supports and packages the static libraries as
+# an xcframework. Nothing is committed or released: the zip is uploaded as a
+# workflow artifact, and build times and sizes are written to the run summary.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pact_ffi_ref:
+        description: "pact-reference tag to build"
+        required: true
+        default: "libpact_ffi-v0.5.5"
+  pull_request:
+    paths:
+      - ".github/workflows/build_libpact_ffi.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-libpact-ffi-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PACT_FFI_REF: ${{ github.event.inputs.pact_ffi_ref || 'libpact_ffi-v0.5.5' }}
+  IOS_MIN: "15.0"
+  MACOS_MIN: "13.0"
+
+jobs:
+  build:
+    name: "🦀 ${{ matrix.target }}"
+    runs-on: macos-15
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - aarch64-apple-darwin
+          - x86_64-apple-darwin
+          - aarch64-apple-ios
+          - aarch64-apple-ios-sim
+          - x86_64-apple-ios
+
+    steps:
+      - name: "♻️ Checkout pact-reference"
+        uses: actions/checkout@v4
+        with:
+          repository: pact-foundation/pact-reference
+          ref: ${{ env.PACT_FFI_REF }}
+
+      - name: "🦀 Add the Rust target"
+        run: |
+          rustup show
+          rustup target add "${{ matrix.target }}"
+
+      # reqwest 0.13's "rustls" feature pulls in the aws-lc-rs crypto provider
+      # next to ring, and rustls panics at runtime when both are enabled. The
+      # upstream mock server build applies the same change. It is a no-op on
+      # versions of pact-reference that do not have the problem.
+      - name: "🔧 Keep a single rustls crypto provider"
+        working-directory: rust
+        run: |
+          for manifest in pact_ffi/Cargo.toml pact_verifier/Cargo.toml pact_consumer/Cargo.toml; do
+            if [ -f "$manifest" ] && grep -q '^reqwest = .*"rustls"' "$manifest"; then
+              sed -i '' 's/^\(reqwest = .*\)"rustls"/\1"rustls-no-provider"/' "$manifest"
+              echo "Patched $manifest"
+            fi
+          done
+
+      - name: "🏗 cargo build"
+        working-directory: rust
+        run: |
+          start=$(date +%s)
+          case "${{ matrix.target }}" in
+            *-darwin) export MACOSX_DEPLOYMENT_TARGET="$MACOS_MIN" ;;
+            *)        export IPHONEOS_DEPLOYMENT_TARGET="$IOS_MIN" ;;
+          esac
+          cargo build --release --package pact_ffi --target "${{ matrix.target }}"
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      # mlua-sys builds Lua into its own archive. If the staticlib does not
+      # already define the Lua symbols, merge that archive in so consumers link.
+      - name: "🧲 Make the archive self-contained"
+        working-directory: rust
+        run: |
+          lib="target/${{ matrix.target }}/release/libpact_ffi.a"
+          mkdir -p "$RUNNER_TEMP/out"
+          nm -g "$lib" > "$RUNNER_TEMP/symbols.txt" 2>/dev/null || true
+          lua=$(find "target/${{ matrix.target }}/release/build" -name 'liblua5.4.a' -path '*mlua-sys*' 2>/dev/null | head -1 || true)
+          if [ -n "$lua" ] && ! grep -q ' T _lua_newstate$' "$RUNNER_TEMP/symbols.txt"; then
+            echo "Merging $lua"
+            xcrun libtool -static -o "$RUNNER_TEMP/out/libpact_ffi.a" "$lib" "$lua"
+          else
+            cp "$lib" "$RUNNER_TEMP/out/libpact_ffi.a"
+          fi
+          raw=$(stat -f%z "$RUNNER_TEMP/out/libpact_ffi.a")
+          strip -S "$RUNNER_TEMP/out/libpact_ffi.a" 2>/dev/null || echo "strip -S failed, keeping the unstripped archive"
+          stripped=$(stat -f%z "$RUNNER_TEMP/out/libpact_ffi.a")
+          grep -c ' T _pactffi_' "$RUNNER_TEMP/symbols.txt" | sed 's/^/pactffi symbols: /'
+          {
+            echo "### ${{ matrix.target }}"
+            echo "- cargo build: ${BUILD_SECONDS}s"
+            echo "- libpact_ffi.a: $(( raw / 1048576 )) MB, $(( stripped / 1048576 )) MB after strip -S"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "⬆️ Upload the static library"
+        uses: actions/upload-artifact@v4
+        with:
+          name: libpact_ffi-${{ matrix.target }}
+          path: ${{ runner.temp }}/out/libpact_ffi.a
+          retention-days: 3
+          compression-level: 6
+
+  xcframework:
+    name: "📦 xcframework"
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 20
+
+    steps:
+      - name: "⬇️ Download the static libraries"
+        uses: actions/download-artifact@v4
+        with:
+          path: libs
+
+      - name: "🧾 Fetch the C header"
+        run: |
+          mkdir -p include
+          curl -fsSL -o include/pact_ffi.h \
+            "https://github.com/pact-foundation/pact-reference/releases/download/${PACT_FFI_REF}/pact.h"
+          printf 'module CPactFFI {\n\theader "pact_ffi.h"\n\texport *\n}\n' > include/module.modulemap
+          grep -c pactffi_ include/pact_ffi.h | sed 's/^/pactffi mentions in header: /'
+
+      - name: "📦 Create the xcframework"
+        run: |
+          mkdir -p macos ios-simulator
+          lipo -create \
+            libs/libpact_ffi-aarch64-apple-darwin/libpact_ffi.a \
+            libs/libpact_ffi-x86_64-apple-darwin/libpact_ffi.a \
+            -output macos/libpact_ffi.a
+          lipo -create \
+            libs/libpact_ffi-aarch64-apple-ios-sim/libpact_ffi.a \
+            libs/libpact_ffi-x86_64-apple-ios/libpact_ffi.a \
+            -output ios-simulator/libpact_ffi.a
+          xcodebuild -create-xcframework \
+            -library macos/libpact_ffi.a -headers include \
+            -library ios-simulator/libpact_ffi.a -headers include \
+            -library libs/libpact_ffi-aarch64-apple-ios/libpact_ffi.a -headers include \
+            -output PactFFI.xcframework
+          ditto -c -k --sequesterRsrc --keepParent PactFFI.xcframework PactFFI.xcframework.zip
+          {
+            echo "### PactFFI.xcframework (${PACT_FFI_REF})"
+            echo '```'
+            du -sh PactFFI.xcframework/* PactFFI.xcframework
+            echo "zip: $(( $(stat -f%z PactFFI.xcframework.zip) / 1048576 )) MB"
+            echo "checksum: $(swift package compute-checksum PactFFI.xcframework.zip)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "⬆️ Upload the xcframework"
+        uses: actions/upload-artifact@v4
+        with:
+          name: PactFFI.xcframework
+          path: PactFFI.xcframework.zip
+          retention-days: 7
+          compression-level: 0
