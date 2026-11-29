@@ -11,7 +11,7 @@ on:
       pact_ffi_ref:
         description: "pact-reference tag to build"
         required: true
-        default: "libpact_ffi-v0.5.5"
+        default: "libpact_ffi-v0.5.13"
   pull_request:
     paths:
       - ".github/workflows/build_libpact_ffi.yml"
@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PACT_FFI_REF: ${{ github.event.inputs.pact_ffi_ref || 'libpact_ffi-v0.5.5' }}
+  PACT_FFI_REF: ${{ github.event.inputs.pact_ffi_ref || 'libpact_ffi-v0.5.13' }}
   IOS_MIN: "15.0"
   MACOS_MIN: "13.0"
 
