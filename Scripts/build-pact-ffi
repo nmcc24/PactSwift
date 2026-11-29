@@ -167,9 +167,12 @@ for slice in "${SLICES[@]}"; do
   [[ "$version_symbols" -ge 1 ]] || fail "$slice has no pactffi_version symbol"
   expected_minos="$(slice_minos "$slice")"
   [[ -n "$build_info" ]] || fail "$slice has no build version load command"
-  if grep -v "minos $expected_minos\$" <<<"$build_info"; then
-    fail "$slice has members with a minos other than $expected_minos"
-  fi
+  # The prebuilt Rust standard library of some targets carries a lower minos
+  # than the one requested, which is harmless: what matters is that nothing
+  # asks for more than expected_minos and that the requested value is present.
+  grep -q "minos $expected_minos\$" <<<"$build_info" || fail "$slice has no member with minos $expected_minos"
+  highest="$(awk '{print $NF}' <<<"$build_info" | sort -uV | tail -1)"
+  [[ "$highest" == "$expected_minos" ]] || fail "$slice has a member with minos $highest, above $expected_minos"
   SLICE_REPORT+="| $slice | $(awk '{print $NF}' <<<"$arch_info") | $expected_minos | $version_symbols | $ffi_symbols | $(($(file_size "$lib") / 1048576)) MB |"$'\n'
 done
 
