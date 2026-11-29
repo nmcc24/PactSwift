@@ -168,7 +168,7 @@ for index in $(seq 0 $((plist_count - 1))); do
   identifier="$(/usr/libexec/PlistBuddy -c "Print :AvailableLibraries:$index:LibraryIdentifier" "$plist")"
   platform="$(/usr/libexec/PlistBuddy -c "Print :AvailableLibraries:$index:SupportedPlatform" "$plist")"
   variant="$(/usr/libexec/PlistBuddy -c "Print :AvailableLibraries:$index:SupportedPlatformVariant" "$plist" 2>/dev/null || true)"
-  architectures="$(/usr/libexec/PlistBuddy -c "Print :AvailableLibraries:$index:SupportedArchitectures" "$plist" | tr -d '{}\n ')"
+  architectures="$(/usr/libexec/PlistBuddy -c "Print :AvailableLibraries:$index:SupportedArchitectures" "$plist" | tr -d '\n' | sed -e 's/Array {//' -e 's/}//' -e 's/ //g')"
   echo "Info.plist: $identifier platform=$platform variant=${variant:-none} architectures=$architectures"
   case "$identifier" in
     macos-arm64) expected="macos/none/arm64" ;;
