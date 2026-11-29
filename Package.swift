@@ -7,7 +7,7 @@ let package = Package(
 
 	platforms: [
 		.macOS(.v10_13),
-		.iOS(.v12),
+		.iOS("15.0"),
 		.tvOS(.v12)
 	],
 
