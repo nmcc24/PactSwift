@@ -61,6 +61,26 @@ jobs:
       - name: "🏭 Use Xcode ${{ matrix.xcode }}"
         run: sudo xcode-select -switch /Applications/Xcode_${{ matrix.xcode }}.app
 
+      # Right after switching Xcode the simulator service can still be starting, and xcodebuild then fails with
+      # "Unable to find a device matching the provided destination specifier" because no simulator is listed yet.
+      - name: "📱 Wait for the simulator to be listed"
+        run: |
+          name="$(sed -n 's/.*name=\([^,]*\).*/\1/p' <<<"$DESTINATION")"
+          if [ -z "$name" ]; then
+            echo "The destination is not a simulator, nothing to wait for."
+            exit 0
+          fi
+          for attempt in $(seq 1 18); do
+            if xcrun simctl list devices available | grep -qF "$name ("; then
+              echo "Simulator '$name' is listed."
+              exit 0
+            fi
+            echo "Simulator '$name' is not listed yet (attempt $attempt of 18)."
+            sleep 10
+          done
+          xcrun simctl list devices
+          exit 1
+
       - name: "🧪 Run tests (xcodebuild)"
         run: |
           set -o pipefail && \
