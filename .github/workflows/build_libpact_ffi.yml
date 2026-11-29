@@ -118,6 +118,8 @@ jobs:
           if [[ -z "$state" ]]; then
             gh release create "$tag" \
               --draft \
+              --prerelease \
+              --latest=false \
               --target "$GITHUB_SHA" \
               --title "Pact core ${PACT_FFI_VERSION} xcframework" \
               --notes "PactFFI.xcframework built from pact-reference ${PACT_FFI_REF}. Pin the checksum in PactFFI.xcframework.zip.sha256."
@@ -131,4 +133,4 @@ jobs:
           gh release upload "$tag" --clobber \
             release/PactFFI.xcframework.zip \
             release/PactFFI.xcframework.zip.sha256
-          gh release edit "$tag" --draft=false
+          gh release edit "$tag" --draft=false --prerelease --latest=false
