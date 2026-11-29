@@ -1,0 +1,45 @@
+{
+  "consumer": {
+    "name": "randomDateTimeFormat"
+  },
+  "interactions": [
+    {
+      "description": "golden randomDateTimeFormat in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "format": "yyyy-MM-dd HH:mm:ss",
+              "type": "DateTime"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomDateTimeFormat",
+        "query": {
+          "value": [
+            "2026-11-29 20:47:26"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

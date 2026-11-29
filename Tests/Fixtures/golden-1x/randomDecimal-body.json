@@ -1,0 +1,60 @@
+{
+  "consumer": {
+    "name": "randomDecimal"
+  },
+  "interactions": [
+    {
+      "description": "golden randomDecimal in body",
+      "request": {
+        "body": {
+          "value": 691346
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "digits": 6,
+              "type": "RandomDecimal"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/golden/randomDecimal"
+      },
+      "response": {
+        "body": {
+          "value": 691346
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "digits": 6,
+              "type": "RandomDecimal"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

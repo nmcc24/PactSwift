@@ -1,0 +1,180 @@
+{
+  "consumer": {
+    "name": "objectMixed"
+  },
+  "interactions": [
+    {
+      "description": "golden objectMixed in body",
+      "request": {
+        "body": {
+          "value": {
+            "id": 1,
+            "lookup": {
+              "code": "AB12"
+            },
+            "owner": {
+              "name": "Jane",
+              "role": "admin"
+            },
+            "tags": [
+              "tag"
+            ]
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value.*": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.value.*.code": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[A-Z]{2}\\d{2}$"
+                }
+              ]
+            },
+            "$.value.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.value.owner.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.value.owner.role": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^(admin|user)$"
+                }
+              ]
+            },
+            "$.value.tags": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 3,
+                  "min": 1
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/objectMixed"
+      },
+      "response": {
+        "body": {
+          "value": {
+            "id": 1,
+            "lookup": {
+              "code": "AB12"
+            },
+            "owner": {
+              "name": "Jane",
+              "role": "admin"
+            },
+            "tags": [
+              "tag"
+            ]
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value.*": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.value.*.code": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[A-Z]{2}\\d{2}$"
+                }
+              ]
+            },
+            "$.value.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.value.owner.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.value.owner.role": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^(admin|user)$"
+                }
+              ]
+            },
+            "$.value.tags": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 3,
+                  "min": 1
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

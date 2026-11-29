@@ -1,0 +1,52 @@
+{
+  "consumer": {
+    "name": "randomDateTime"
+  },
+  "interactions": [
+    {
+      "description": "golden randomDateTime in headers",
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "2026-11-29T20:47:26Z"
+        },
+        "method": "GET",
+        "path": "/golden/randomDateTime"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "2026-11-29T20:47:26Z"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

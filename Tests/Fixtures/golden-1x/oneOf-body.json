@@ -1,0 +1,70 @@
+{
+  "consumer": {
+    "name": "oneOf"
+  },
+  "interactions": [
+    {
+      "description": "golden oneOf in body",
+      "request": {
+        "body": {
+          "value": "red"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^(red|green|blue)$"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/oneOf"
+      },
+      "response": {
+        "body": {
+          "value": "red"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^(red|green|blue)$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "consumer": {
+    "name": "randomHexadecimal"
+  },
+  "interactions": [
+    {
+      "description": "golden randomHexadecimal in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "digits": 8,
+              "type": "RandomHexadecimal"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomHexadecimal",
+        "query": {
+          "value": [
+            "75B14771"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "consumer": {
+    "name": "randomStringSize"
+  },
+  "interactions": [
+    {
+      "description": "golden randomStringSize in headers",
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "size": 12,
+              "type": "RandomString"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "fttAfvm1IahS"
+        },
+        "method": "GET",
+        "path": "/golden/randomStringSize"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "size": 12,
+              "type": "RandomString"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "fttAfvm1IahS"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

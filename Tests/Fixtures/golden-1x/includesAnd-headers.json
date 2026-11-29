@@ -1,0 +1,72 @@
+{
+  "consumer": {
+    "name": "includesAnd"
+  },
+  "interactions": [
+    {
+      "description": "golden includesAnd in headers",
+      "request": {
+        "headers": {
+          "X-Golden": "Jane has a pony"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "pony"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/includesAnd"
+      },
+      "response": {
+        "headers": {
+          "X-Golden": "Jane has a pony"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "pony"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

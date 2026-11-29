@@ -1,0 +1,60 @@
+{
+  "consumer": {
+    "name": "randomDateFormat"
+  },
+  "interactions": [
+    {
+      "description": "golden randomDateFormat in body",
+      "request": {
+        "body": {
+          "value": "29/11/2026"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "format": "dd/MM/yyyy",
+              "type": "Date"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/golden/randomDateFormat"
+      },
+      "response": {
+        "body": {
+          "value": "29/11/2026"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "format": "dd/MM/yyyy",
+              "type": "Date"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

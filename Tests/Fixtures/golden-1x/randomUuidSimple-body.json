@@ -1,0 +1,60 @@
+{
+  "consumer": {
+    "name": "randomUuidSimple"
+  },
+  "interactions": [
+    {
+      "description": "golden randomUuidSimple in body",
+      "request": {
+        "body": {
+          "value": "92f38ded914a4e4282b7038c2da68110"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "format": "simple",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/golden/randomUuidSimple"
+      },
+      "response": {
+        "body": {
+          "value": "92f38ded914a4e4282b7038c2da68110"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "format": "simple",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

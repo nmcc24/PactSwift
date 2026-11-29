@@ -1,0 +1,60 @@
+{
+  "consumer": {
+    "name": "dateTime"
+  },
+  "interactions": [
+    {
+      "description": "golden dateTime in body",
+      "request": {
+        "body": {
+          "value": "2020-09-13"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "format": "yyyy-MM-dd",
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/golden/dateTime"
+      },
+      "response": {
+        "body": {
+          "value": "2020-09-13"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "format": "yyyy-MM-dd",
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

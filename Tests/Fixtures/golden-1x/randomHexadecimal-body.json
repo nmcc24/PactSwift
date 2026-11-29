@@ -1,0 +1,60 @@
+{
+  "consumer": {
+    "name": "randomHexadecimal"
+  },
+  "interactions": [
+    {
+      "description": "golden randomHexadecimal in body",
+      "request": {
+        "body": {
+          "value": "75B14771"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "digits": 8,
+              "type": "RandomHexadecimal"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/golden/randomHexadecimal"
+      },
+      "response": {
+        "body": {
+          "value": "75B14771"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "digits": 8,
+              "type": "RandomHexadecimal"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

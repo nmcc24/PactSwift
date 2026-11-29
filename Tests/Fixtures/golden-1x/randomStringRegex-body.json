@@ -1,0 +1,60 @@
+{
+  "consumer": {
+    "name": "randomStringRegex"
+  },
+  "interactions": [
+    {
+      "description": "golden randomStringRegex in body",
+      "request": {
+        "body": {
+          "value": "180-tn"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "regex": "\\d{3}-[a-z]{2}",
+              "type": "Regex"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/golden/randomStringRegex"
+      },
+      "response": {
+        "body": {
+          "value": "180-tn"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "regex": "\\d{3}-[a-z]{2}",
+              "type": "Regex"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}
