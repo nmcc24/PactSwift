@@ -63,10 +63,12 @@ jobs:
       - name: "🗄 Cache cargo"
         uses: actions/cache@v6
         with:
+          # Only downloaded sources are cached. Build outputs (target/) are not, so every
+          # build, and above all a release build, compiles from scratch with the current
+          # script, deployment targets and toolchain.
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            pact-reference/rust/target
           key: cargo-${{ env.PACT_FFI_REF }}-${{ hashFiles('pact-reference/rust/Cargo.lock') }}
 
       - name: "🏗 Build and package"
