@@ -9,12 +9,19 @@ on:
         - ready_for_review
   workflow_dispatch:
 
+# A newer push to the same pull request replaces the run still going for it.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 env:
   RUST_TARGET_PATH: pact-reference
 
 jobs:
   test_ios:
     name: "🤖 Test iOS"
+    # Draft pull requests do not run the macOS matrix, the run starts when one is marked ready for review.
+    if: github.event.pull_request.draft != true
     runs-on: ${{ matrix.host }}
 
     strategy:
@@ -100,7 +107,7 @@ jobs:
   # adding or removing matrix entries never leaves the ruleset requiring a stale check name.
   ci_passed:
     name: CI passed
-    if: always()
+    if: always() && github.event.pull_request.draft != true
     needs: [test_ios]
     runs-on: ubuntu-latest
     timeout-minutes: 10
