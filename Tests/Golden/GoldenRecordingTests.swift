@@ -1,38 +1,59 @@
 //
 //  Records the pact files that PactSwift 1.x writes for every matcher and example generator.
 //
-//  These "golden" files are the reference the 2.0 rewrite is compared against. The test only records
-//  when `PACTSWIFT_RECORD_GOLDEN=1` is set; in every other run it is skipped (`XCTSkip`), so the normal
-//  test suite is not slower and writes nothing. Run `Scripts/record-golden` on a Mac to (re)record.
+//  These "golden" files are the reference the 2.0 rewrite is compared against. The suite only runs
+//  when `PACTSWIFT_RECORD_GOLDEN=1` is set; in every other run it is disabled, so the normal test suite
+//  is not slower and writes nothing. Run `Scripts/record-golden` on a Mac to (re)record.
 //
-//  Each case is written to its own pact file, `<case>-<placement>.json`, where the consumer is the case name
-//  and the provider is the placement (`body`, `headers`, `query` or `path`).
+//  Each case and placement is its own test and is written to its own pact file, `<case>-<placement>.json`,
+//  where the consumer is the case name and the provider is the placement (`body`, `headers`, `query` or `path`).
 //
 
-import XCTest
+import Foundation
+import Testing
 
 @testable import PactSwift
 
-final class GoldenRecordingTests: XCTestCase {
+@Suite(
+	"Golden pact recording",
+	.serialized,
+	.enabled(
+		if: ProcessInfo.processInfo.environment["PACTSWIFT_RECORD_GOLDEN"] == "1",
+		"Golden pact recording is opt-in. Set PACTSWIFT_RECORD_GOLDEN=1 (see Scripts/record-golden)."
+	)
+)
+struct GoldenRecordingTests {
 
 	// MARK: - Test
 
-	func testRecordGoldenPacts() throws {
-		try XCTSkipUnless(
-			ProcessInfo.processInfo.environment["PACTSWIFT_RECORD_GOLDEN"] == "1",
-			"Golden pact recording is opt-in. Set PACTSWIFT_RECORD_GOLDEN=1 (see Scripts/record-golden)."
-		)
+	/// One argument per case and placement, as `<case>-<placement>`, so each is reported on its own.
+	static let recordings: [String] = cases.flatMap { goldenCase in
+		goldenCase.placements.map { "\(goldenCase.slug)-\($0.rawValue)" }
+	}
 
-		let outputDirectory = Self.outputDirectory
-		try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+	@Test("Record", arguments: recordings)
+	func record(_ recording: String) throws {
+		let (goldenCase, placement) = try #require(Self.lookUp(recording), "No golden case named \(recording)")
 
-		for goldenCase in Self.cases {
-			for placement in goldenCase.placements {
-				XCTContext.runActivity(named: "\(goldenCase.slug)-\(placement.rawValue)") { _ in
-					record(goldenCase, placement: placement, to: outputDirectory)
-				}
+		try FileManager.default.createDirectory(at: Self.outputDirectory, withIntermediateDirectories: true)
+
+		// 1.x reports failures with XCTFail, which Swift Testing records only as a warning. Collect them
+		// through the MockService's error reporter instead, and record them as issues on this test.
+		let failures = FailureCollector()
+		record(goldenCase, placement: placement, to: Self.outputDirectory, failures: failures)
+
+		for failure in failures.all {
+			Issue.record(Comment(rawValue: failure.message), sourceLocation: failure.sourceLocation)
+		}
+	}
+
+	private static func lookUp(_ recording: String) -> (GoldenCase, Placement)? {
+		for goldenCase in cases {
+			for placement in goldenCase.placements where "\(goldenCase.slug)-\(placement.rawValue)" == recording {
+				return (goldenCase, placement)
 			}
 		}
+		return nil
 	}
 
 	// MARK: - Recording
@@ -51,8 +72,14 @@ final class GoldenRecordingTests: XCTestCase {
 			.appendingPathComponent("golden-1x", isDirectory: true)
 	}
 
-	private func record(_ goldenCase: GoldenCase, placement: Placement, to directory: URL) {
-		let mockService = MockService(consumer: goldenCase.slug, provider: placement.rawValue, writePactTo: directory, merge: false)
+	private func record(_ goldenCase: GoldenCase, placement: Placement, to directory: URL, failures: FailureCollector) {
+		let mockService = MockService(
+			consumer: goldenCase.slug,
+			provider: placement.rawValue,
+			directory: directory,
+			merge: false,
+			errorReporter: failures
+		)
 		let value = goldenCase.value
 		let basePath = "/golden/\(goldenCase.slug)"
 
@@ -80,7 +107,7 @@ final class GoldenRecordingTests: XCTestCase {
 			query = ["value": goldenCase.queryValues ?? [value]]
 		case .path:
 			guard let pathParameter = goldenCase.path else {
-				return XCTFail("\(goldenCase.slug) has no path parameter")
+				return failures.reportFailure("\(goldenCase.slug) has no path parameter", file: #filePath, line: #line)
 			}
 			path = pathParameter
 		}
@@ -101,13 +128,13 @@ final class GoldenRecordingTests: XCTestCase {
 
 		mockService.run { [session] baseURL, done in
 			guard var components = URLComponents(string: baseURL + requestPath) else {
-				XCTFail("Could not build a URL from \(baseURL + requestPath)")
+				failures.reportFailure("Could not build a URL from \(baseURL + requestPath)", file: #filePath, line: #line)
 				return done()
 			}
 			components.percentEncodedQuery = requestQuery
 
 			guard let url = components.url else {
-				XCTFail("Could not build a URL for \(goldenCase.slug)")
+				failures.reportFailure("Could not build a URL for \(goldenCase.slug)", file: #filePath, line: #line)
 				return done()
 			}
 
@@ -120,11 +147,48 @@ final class GoldenRecordingTests: XCTestCase {
 
 			session.dataTask(with: request) { _, response, error in
 				if error != nil || (response as? HTTPURLResponse)?.statusCode != 200 {
-					XCTFail("\(goldenCase.slug) (\(placement.rawValue)) failed: \(String(describing: error)) \(String(describing: response))")
+					failures.reportFailure("\(goldenCase.slug) (\(placement.rawValue)) failed: \(String(describing: error)) \(String(describing: response))", file: #filePath, line: #line)
 				}
 				done()
 			}
 			.resume()
+		}
+	}
+
+	// MARK: - Failures
+
+	/// Collects the failures 1.x reports, from whichever thread reports them, so the test can record them as issues.
+	final class FailureCollector: ErrorReportable {
+
+		struct Failure {
+			let message: String
+			let sourceLocation: SourceLocation
+		}
+
+		private let lock = NSLock()
+		private var failures: [Failure] = []
+
+		var all: [Failure] {
+			lock.lock()
+			defer { lock.unlock() }
+			return failures
+		}
+
+		/// 1.x calls this when it has no file and line of the test (for example a pact it cannot encode).
+		func reportFailure(_ message: String) {
+			reportFailure(message, file: #filePath, line: #line)
+		}
+
+		func reportFailure(_ message: String, file: FileString, line: UInt) {
+			let filePath = "\(file)"
+			let fileName = URL(fileURLWithPath: filePath).lastPathComponent
+			let failure = Failure(
+				message: message,
+				sourceLocation: SourceLocation(fileID: "PactSwiftTests/\(fileName)", filePath: filePath, line: Int(line), column: 1)
+			)
+			lock.lock()
+			failures.append(failure)
+			lock.unlock()
 		}
 	}
 
