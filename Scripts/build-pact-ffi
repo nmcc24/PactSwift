@@ -154,19 +154,21 @@ expected_identifiers="${SLICES[*]} "
 for slice in "${SLICES[@]}"; do
   lib="$XCFRAMEWORK/$slice/libpact_ffi.a"
   arch_info="$(lipo -info "$lib")"
-  build_info="$(vtool -show-build "$lib")"
+  # vtool cannot read archives, so collect the build versions of every member.
+  build_info="$(otool -l "$lib" 2>/dev/null | awk '$1 == "platform" || $1 == "minos" {printf "%s %s%s", $1, $2, ($1 == "minos" ? "\n" : " ")}' | sort | uniq -c)"
   version_symbols="$(nm "$lib" 2>/dev/null | grep -c ' T _pactffi_version$' || true)"
   ffi_symbols="$(nm "$lib" 2>/dev/null | grep -c ' T _pactffi_' || true)"
   echo "== $slice"
   echo "$arch_info"
-  echo "$build_info" | sort -u
+  echo "$build_info"
   echo "pactffi_version symbols: $version_symbols, pactffi_ symbols: $ffi_symbols"
 
   [[ "$arch_info" == *"is architecture: arm64" ]] || fail "$slice is not arm64 only: $arch_info"
   [[ "$version_symbols" -ge 1 ]] || fail "$slice has no pactffi_version symbol"
   expected_minos="$(slice_minos "$slice")"
-  if ! grep -q "minos $expected_minos\$" <<<"$build_info"; then
-    fail "$slice does not report minos $expected_minos"
+  [[ -n "$build_info" ]] || fail "$slice has no build version load command"
+  if grep -v "minos $expected_minos\$" <<<"$build_info"; then
+    fail "$slice has members with a minos other than $expected_minos"
   fi
   SLICE_REPORT+="| $slice | $(awk '{print $NF}' <<<"$arch_info") | $expected_minos | $version_symbols | $ffi_symbols | $(($(file_size "$lib") / 1048576)) MB |"$'\n'
 done
