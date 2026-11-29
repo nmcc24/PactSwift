@@ -39,7 +39,8 @@ let package = Package(
 			dependencies: [
 				"PactSwift"
 			],
-			path: "./Tests"
+			path: "./Tests",
+			exclude: ["Fixtures"]
 		),
 
 	],

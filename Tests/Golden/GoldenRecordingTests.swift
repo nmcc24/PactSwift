@@ -1,0 +1,322 @@
+//
+//  Records the pact files that PactSwift 1.x writes for every matcher and example generator.
+//
+//  These "golden" files are the reference the 3.x rewrite is compared against. The test only records
+//  when `PACTSWIFT_RECORD_GOLDEN=1` is set; in every other run it is skipped (`XCTSkip`), so the normal
+//  test suite is not slower and writes nothing. Run `Scripts/record-golden` on a Mac to (re)record.
+//
+//  Each case is written to its own pact file, `<case>-<placement>.json`, where the consumer is the case name
+//  and the provider is the placement (`body`, `headers`, `query` or `path`).
+//
+
+import XCTest
+
+@testable import PactSwift
+
+final class GoldenRecordingTests: XCTestCase {
+
+	// MARK: - Test
+
+	func testRecordGoldenPacts() throws {
+		try XCTSkipUnless(
+			ProcessInfo.processInfo.environment["PACTSWIFT_RECORD_GOLDEN"] == "1",
+			"Golden pact recording is opt-in. Set PACTSWIFT_RECORD_GOLDEN=1 (see Scripts/record-golden)."
+		)
+
+		let outputDirectory = Self.outputDirectory
+		try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+
+		for goldenCase in Self.cases {
+			for placement in goldenCase.placements {
+				XCTContext.runActivity(named: "\(goldenCase.slug)-\(placement.rawValue)") { _ in
+					record(goldenCase, placement: placement, to: outputDirectory)
+				}
+			}
+		}
+	}
+
+	// MARK: - Recording
+
+	private let session = URLSession(configuration: .ephemeral)
+
+	private static var outputDirectory: URL {
+		if let path = ProcessInfo.processInfo.environment["PACT_OUTPUT_DIR"], path.isEmpty == false {
+			return URL(fileURLWithPath: path, isDirectory: true)
+		}
+		// Tests/Golden/GoldenRecordingTests.swift -> Tests/Fixtures/golden-1x
+		return URL(fileURLWithPath: #filePath)
+			.deletingLastPathComponent()
+			.deletingLastPathComponent()
+			.appendingPathComponent("Fixtures", isDirectory: true)
+			.appendingPathComponent("golden-1x", isDirectory: true)
+	}
+
+	private func record(_ goldenCase: GoldenCase, placement: Placement, to directory: URL) {
+		let mockService = MockService(consumer: goldenCase.slug, provider: placement.rawValue, writePactTo: directory, merge: false)
+		let value = goldenCase.value
+		let basePath = "/golden/\(goldenCase.slug)"
+
+		var method = PactHTTPMethod.GET
+		var methodName = "GET"
+		var path: PactPathParameter = basePath
+		var query: [String: [Any]]?
+		var requestHeaders: [String: Any]?
+		var requestBody: Any?
+		var responseHeaders: [String: Any]?
+		var responseBody: Any?
+
+		switch placement {
+		case .body:
+			method = .POST
+			methodName = "POST"
+			requestHeaders = ["Content-Type": "application/json"]
+			requestBody = ["value": value]
+			responseHeaders = ["Content-Type": "application/json"]
+			responseBody = ["value": value]
+		case .headers:
+			requestHeaders = ["X-Golden": value]
+			responseHeaders = ["X-Golden": value]
+		case .query:
+			query = ["value": [value]]
+		case .path:
+			guard let pathParameter = goldenCase.path else {
+				return XCTFail("\(goldenCase.slug) has no path parameter")
+			}
+			path = pathParameter
+		}
+
+		let interaction = mockService.uponReceiving("golden \(goldenCase.slug) in \(placement.rawValue)")
+		if let state = goldenCase.state {
+			_ = interaction.given(state)
+		}
+		_ = interaction
+			.withRequest(method: method, path: path, query: query, headers: requestHeaders, body: requestBody)
+			.willRespondWith(status: 200, headers: responseHeaders, body: responseBody)
+
+		// The request the consumer sends is derived from the same definition, using each matcher's and generator's example value.
+		let requestPath = placement == .path ? "\(Self.concrete(goldenCase.path as Any))" : basePath
+		let requestQuery = query.map { Self.queryString($0) }
+		let concreteBody = requestBody.map { Self.concrete($0) }
+		let concreteHeaders = requestHeaders?.mapValues { "\(Self.concrete($0))" }
+
+		mockService.run { [session] baseURL, done in
+			guard var components = URLComponents(string: baseURL + requestPath) else {
+				XCTFail("Could not build a URL from \(baseURL + requestPath)")
+				return done()
+			}
+			components.percentEncodedQuery = requestQuery
+
+			guard let url = components.url else {
+				XCTFail("Could not build a URL for \(goldenCase.slug)")
+				return done()
+			}
+
+			var request = URLRequest(url: url)
+			request.httpMethod = methodName
+			concreteHeaders?.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
+			if let concreteBody = concreteBody {
+				request.httpBody = try JSONSerialization.data(withJSONObject: concreteBody, options: [])
+			}
+
+			session.dataTask(with: request) { _, response, error in
+				if error != nil || (response as? HTTPURLResponse)?.statusCode != 200 {
+					XCTFail("\(goldenCase.slug) (\(placement.rawValue)) failed: \(String(describing: error)) \(String(describing: response))")
+				}
+				done()
+			}
+			.resume()
+		}
+	}
+
+	// MARK: - Helpers
+
+	/// Replaces matchers and example generators with their example values so a real request can be made.
+	private static func concrete(_ element: Any) -> Any {
+		switch element {
+		case is Matcher.MatchNull:
+			return NSNull()
+		case let matcher as MatchingRuleExpressible:
+			return concrete(matcher.value)
+		case let generator as ExampleGeneratorExpressible:
+			return concrete(generator.value)
+		case let dictionary as [String: Any]:
+			return dictionary.mapValues { concrete($0) }
+		case let array as [Any]:
+			return array.map { concrete($0) }
+		case let decimal as Decimal:
+			return NSDecimalNumber(decimal: decimal)
+		default:
+			return element
+		}
+	}
+
+	private static func queryString(_ query: [String: [Any]]) -> String {
+		var allowed = CharacterSet.alphanumerics
+		allowed.insert(charactersIn: "-._~")
+		return query
+			.sorted { $0.key < $1.key }
+			.flatMap { key, values in
+				values.map { value -> String in
+					let encoded = "\(concrete(value))".addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+					return "\(key)=\(encoded)"
+				}
+			}
+			.joined(separator: "&")
+	}
+
+	// MARK: - Cases
+
+	enum Placement: String {
+		case body
+		case headers
+		case query
+		case path
+	}
+
+	struct GoldenCase {
+		let slug: String
+		let value: Any
+		/// Scalar string examples can also go in headers and query; other types only make sense in a body.
+		let isString: Bool
+		let path: PactPathParameter?
+		let state: ProviderState?
+
+		init(_ slug: String, _ value: Any, isString: Bool = false, path: PactPathParameter? = nil, state: ProviderState? = nil) {
+			self.slug = slug
+			self.value = value
+			self.isString = isString
+			self.path = path
+			self.state = state
+		}
+
+		var placements: [Placement] {
+			var placements: [Placement] = [.body]
+			if isString { placements += [.headers, .query] }
+			if path != nil { placements.append(.path) }
+			return placements
+		}
+	}
+
+	private static let fixedDate = Date(timeIntervalSince1970: 1_600_000_000)
+
+	private static let userState = ProviderState(description: "a user exists", params: ["userId": "100"])
+
+	static let cases: [GoldenCase] = matcherCases + generatorCases + nestedCases
+
+	// One case per 1.x matcher
+	static let matcherCases: [GoldenCase] = [
+		GoldenCase("somethingLike", Matcher.SomethingLike("some text"), isString: true),
+		GoldenCase("integerLike", Matcher.IntegerLike(42)),
+		GoldenCase("decimalLike", Matcher.DecimalLike(Decimal(string: "12.5")!)),
+		GoldenCase("equalTo", Matcher.EqualTo("fixed value"), isString: true),
+		GoldenCase("matchNull", Matcher.MatchNull()),
+		GoldenCase(
+			"regexLike",
+			Matcher.RegexLike(value: "2020-04-27", pattern: #"^\d{4}-\d{2}-\d{2}$"#),
+			isString: true,
+			path: Matcher.RegexLike(value: "/golden/regexLike/abc123", pattern: #"^/golden/regexLike/\w+$"#)
+		),
+		GoldenCase("eachLike", Matcher.EachLike("element")),
+		GoldenCase("includesAnd", Matcher.IncludesLike("Jane", "pony", combine: .AND, generate: "Jane has a pony"), isString: true),
+		GoldenCase("includesOr", Matcher.IncludesLike("Jane", "John", combine: .OR, generate: "Jane has a pony"), isString: true),
+		GoldenCase("oneOf", Matcher.OneOf(values: ["red", "green", "blue"]), isString: true),
+		GoldenCase("eachKeyLike", ["abc": Matcher.EachKeyLike(["field1": Matcher.SomethingLike("value1"), "field2": Matcher.IntegerLike(123)])]),
+		GoldenCase(
+			"fromProviderState",
+			Matcher.FromProviderState(parameter: "${userName}", value: .string("jane")),
+			isString: true,
+			path: Matcher.FromProviderState(parameter: "/golden/fromProviderState/${userId}", value: .string("/golden/fromProviderState/100")),
+			state: userState
+		),
+		GoldenCase("fromProviderStateInt", Matcher.FromProviderState(parameter: "${userId}", value: .int(100)), state: userState),
+		GoldenCase("fromProviderStateDecimal", Matcher.FromProviderState(parameter: "${price}", value: .decimal(Decimal(string: "9.95")!)), state: userState),
+		GoldenCase("fromProviderStateBool", Matcher.FromProviderState(parameter: "${active}", value: .bool(true)), state: userState),
+	]
+
+	// One case per 1.x example generator (and each UUID format)
+	static let generatorCases: [GoldenCase] = [
+		GoldenCase("randomInt", ExampleGenerator.RandomInt(min: 10, max: 99)),
+		GoldenCase("randomIntDefault", ExampleGenerator.RandomInt()),
+		GoldenCase("randomDecimal", ExampleGenerator.RandomDecimal(digits: 6)),
+		GoldenCase("randomHexadecimal", ExampleGenerator.RandomHexadecimal(digits: 8), isString: true),
+		GoldenCase("randomStringSize", ExampleGenerator.RandomString(size: 12), isString: true),
+		GoldenCase("randomStringRegex", ExampleGenerator.RandomString(regex: #"\d{3}-[a-z]{2}"#), isString: true),
+		GoldenCase("randomUuidSimple", ExampleGenerator.RandomUUID(format: .simple), isString: true),
+		GoldenCase("randomUuidLower", ExampleGenerator.RandomUUID(format: .lowercaseHyphenated), isString: true),
+		GoldenCase("randomUuidUpper", ExampleGenerator.RandomUUID(format: .uppercaseHyphenated), isString: true),
+		GoldenCase("randomUuidUrn", ExampleGenerator.RandomUUID(format: .urn), isString: true),
+		GoldenCase("randomBool", ExampleGenerator.RandomBool()),
+		GoldenCase("randomDate", ExampleGenerator.RandomDate(), isString: true),
+		GoldenCase("randomDateFormat", ExampleGenerator.RandomDate(format: "dd/MM/yyyy"), isString: true),
+		GoldenCase("randomTime", ExampleGenerator.RandomTime(), isString: true),
+		GoldenCase("randomTimeFormat", ExampleGenerator.RandomTime(format: "HH:mm"), isString: true),
+		GoldenCase("randomDateTime", ExampleGenerator.RandomDateTime(), isString: true),
+		GoldenCase("randomDateTimeFormat", ExampleGenerator.RandomDateTime(format: "yyyy-MM-dd HH:mm:ss"), isString: true),
+		GoldenCase("dateTime", ExampleGenerator.DateTime(format: "yyyy-MM-dd", use: fixedDate), isString: true),
+		GoldenCase("dateTimeExpression", ExampleGenerator.DateTimeExpression(expression: "today + 1 day", format: "yyyy-MM-dd"), isString: true),
+	]
+
+	// Matchers and generators combined and nested
+	static let nestedCases: [GoldenCase] = [
+		GoldenCase("eachLikeMin", Matcher.EachLike("element", min: 2, count: 3)),
+		GoldenCase("eachLikeMax", Matcher.EachLike("element", max: 3, count: 2)),
+		GoldenCase("eachLikeMinMax", Matcher.EachLike("element", min: 1, max: 4, count: 2)),
+		GoldenCase(
+			"eachLikeObjects",
+			Matcher.EachLike(
+				[
+					"id": Matcher.IntegerLike(1),
+					"name": Matcher.SomethingLike("Jane"),
+					"email": Matcher.RegexLike(value: "jane@example.com", pattern: #"^[^@]+@[^@]+$"#),
+					"price": Matcher.DecimalLike(Decimal(string: "1.5")!),
+					"deleted": Matcher.MatchNull(),
+				],
+				min: 2,
+				count: 2
+			)
+		),
+		GoldenCase(
+			"eachLikeNested",
+			Matcher.EachLike(
+				[
+					"name": Matcher.SomethingLike("Jane"),
+					"children": Matcher.EachLike(["age": Matcher.IntegerLike(7), "toys": Matcher.EachLike("ball", min: 0)], min: 1),
+				],
+				max: 5
+			)
+		),
+		GoldenCase(
+			"eachLikeObjectsGenerators",
+			Matcher.EachLike(
+				[
+					"id": ExampleGenerator.RandomUUID(),
+					"count": ExampleGenerator.RandomInt(min: 1, max: 9),
+					"created": ExampleGenerator.RandomDateTime(),
+					"state": Matcher.FromProviderState(parameter: "${state}", value: .string("open")),
+				],
+				min: 1
+			),
+			state: userState
+		),
+		GoldenCase(
+			"eachLikeIncludes",
+			Matcher.EachLike(
+				[
+					"allOf": Matcher.IncludesLike("Jane", "pony", combine: .AND, generate: "Jane has a pony"),
+					"anyOf": Matcher.IncludesLike("Jane", "John", combine: .OR, generate: "Jane has a pony"),
+				],
+				min: 1
+			)
+		),
+		GoldenCase(
+			"objectMixed",
+			[
+				"id": Matcher.IntegerLike(1),
+				"tags": Matcher.EachLike("tag", min: 1, max: 3),
+				"owner": ["name": Matcher.SomethingLike("Jane"), "role": Matcher.OneOf(values: ["admin", "user"])],
+				"lookup": Matcher.EachKeyLike(["code": Matcher.RegexLike(value: "AB12", pattern: #"^[A-Z]{2}\d{2}$"#)]),
+			]
+		),
+	]
+
+}
