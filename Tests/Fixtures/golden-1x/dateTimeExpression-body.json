@@ -1,0 +1,62 @@
+{
+  "consumer": {
+    "name": "dateTimeExpression"
+  },
+  "interactions": [
+    {
+      "description": "golden dateTimeExpression in body",
+      "request": {
+        "body": {
+          "value": "2026-11-29"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "expression": "today + 1 day",
+              "format": "yyyy-MM-dd",
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/golden/dateTimeExpression"
+      },
+      "response": {
+        "body": {
+          "value": "2026-11-29"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "expression": "today + 1 day",
+              "format": "yyyy-MM-dd",
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

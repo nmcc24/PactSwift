@@ -1,0 +1,50 @@
+{
+  "consumer": {
+    "name": "oneOf"
+  },
+  "interactions": [
+    {
+      "description": "golden oneOf in query",
+      "request": {
+        "matchingRules": {
+          "query": {
+            "value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^(red|green|blue)$"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/oneOf",
+        "query": {
+          "value": [
+            "red"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

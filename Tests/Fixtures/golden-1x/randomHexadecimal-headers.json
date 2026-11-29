@@ -1,0 +1,54 @@
+{
+  "consumer": {
+    "name": "randomHexadecimal"
+  },
+  "interactions": [
+    {
+      "description": "golden randomHexadecimal in headers",
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "digits": 8,
+              "type": "RandomHexadecimal"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "75B14771"
+        },
+        "method": "GET",
+        "path": "/golden/randomHexadecimal"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "digits": 8,
+              "type": "RandomHexadecimal"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "75B14771"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

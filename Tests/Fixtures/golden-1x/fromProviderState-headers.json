@@ -1,0 +1,86 @@
+{
+  "consumer": {
+    "name": "fromProviderState"
+  },
+  "interactions": [
+    {
+      "description": "golden fromProviderState in headers",
+      "providerStates": [
+        {
+          "name": "a user exists",
+          "params": {
+            "userId": "100"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "expression": "${userName}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "jane"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/fromProviderState"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "expression": "${userName}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "jane"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

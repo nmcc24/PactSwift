@@ -1,0 +1,62 @@
+{
+  "consumer": {
+    "name": "equalTo"
+  },
+  "interactions": [
+    {
+      "description": "golden equalTo in headers",
+      "request": {
+        "headers": {
+          "X-Golden": "fixed value"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/equalTo"
+      },
+      "response": {
+        "headers": {
+          "X-Golden": "fixed value"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "consumer": {
+    "name": "dateTimeExpression"
+  },
+  "interactions": [
+    {
+      "description": "golden dateTimeExpression in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "expression": "today + 1 day",
+              "format": "yyyy-MM-dd",
+              "type": "DateTime"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/dateTimeExpression",
+        "query": {
+          "value": [
+            "2026-11-29"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

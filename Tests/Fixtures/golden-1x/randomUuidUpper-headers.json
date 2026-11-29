@@ -1,0 +1,54 @@
+{
+  "consumer": {
+    "name": "randomUuidUpper"
+  },
+  "interactions": [
+    {
+      "description": "golden randomUuidUpper in headers",
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "upper-case-hyphenated",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "63D0A3BF-6D59-401C-B1E6-E87A60593224"
+        },
+        "method": "GET",
+        "path": "/golden/randomUuidUpper"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "upper-case-hyphenated",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "63D0A3BF-6D59-401C-B1E6-E87A60593224"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

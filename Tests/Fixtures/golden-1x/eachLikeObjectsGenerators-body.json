@@ -1,0 +1,148 @@
+{
+  "consumer": {
+    "name": "eachLikeObjectsGenerators"
+  },
+  "interactions": [
+    {
+      "description": "golden eachLikeObjectsGenerators in body",
+      "providerStates": [
+        {
+          "name": "a user exists",
+          "params": {
+            "userId": "100"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "value": [
+            {
+              "count": 6,
+              "created": "2026-11-29T20:47:26Z",
+              "id": "F710E055-0C82-4C5B-AF9F-FE96CAF8A797",
+              "state": "open"
+            }
+          ]
+        },
+        "generators": {
+          "body": {
+            "$.value[*].count": {
+              "max": 9,
+              "min": 1,
+              "type": "RandomInt"
+            },
+            "$.value[*].created": {
+              "type": "DateTime"
+            },
+            "$.value[*].id": {
+              "format": "upper-case-hyphenated",
+              "type": "Uuid"
+            },
+            "$.value[*].state": {
+              "expression": "${state}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.value[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/eachLikeObjectsGenerators"
+      },
+      "response": {
+        "body": {
+          "value": [
+            {
+              "count": 6,
+              "created": "2026-11-29T20:47:26Z",
+              "id": "F710E055-0C82-4C5B-AF9F-FE96CAF8A797",
+              "state": "open"
+            }
+          ]
+        },
+        "generators": {
+          "body": {
+            "$.value[*].count": {
+              "max": 9,
+              "min": 1,
+              "type": "RandomInt"
+            },
+            "$.value[*].created": {
+              "type": "DateTime"
+            },
+            "$.value[*].id": {
+              "format": "upper-case-hyphenated",
+              "type": "Uuid"
+            },
+            "$.value[*].state": {
+              "expression": "${state}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.value[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

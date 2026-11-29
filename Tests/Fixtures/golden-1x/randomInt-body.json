@@ -1,0 +1,62 @@
+{
+  "consumer": {
+    "name": "randomInt"
+  },
+  "interactions": [
+    {
+      "description": "golden randomInt in body",
+      "request": {
+        "body": {
+          "value": 60
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "max": 99,
+              "min": 10,
+              "type": "RandomInt"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/golden/randomInt"
+      },
+      "response": {
+        "body": {
+          "value": 60
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "max": 99,
+              "min": 10,
+              "type": "RandomInt"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

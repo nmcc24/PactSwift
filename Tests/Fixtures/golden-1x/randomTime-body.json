@@ -1,0 +1,58 @@
+{
+  "consumer": {
+    "name": "randomTime"
+  },
+  "interactions": [
+    {
+      "description": "golden randomTime in body",
+      "request": {
+        "body": {
+          "value": "20:47:26Z"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "type": "Time"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "method": "POST",
+        "path": "/golden/randomTime"
+      },
+      "response": {
+        "body": {
+          "value": "20:47:26Z"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "type": "Time"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

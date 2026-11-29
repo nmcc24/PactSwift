@@ -1,0 +1,72 @@
+{
+  "consumer": {
+    "name": "includesOr"
+  },
+  "interactions": [
+    {
+      "description": "golden includesOr in headers",
+      "request": {
+        "headers": {
+          "X-Golden": "Jane has a pony"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "John"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/includesOr"
+      },
+      "response": {
+        "headers": {
+          "X-Golden": "Jane has a pony"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "John"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

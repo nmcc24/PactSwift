@@ -1,0 +1,45 @@
+{
+  "consumer": {
+    "name": "randomStringRegex"
+  },
+  "interactions": [
+    {
+      "description": "golden randomStringRegex in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "regex": "\\d{3}-[a-z]{2}",
+              "type": "Regex"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomStringRegex",
+        "query": {
+          "value": [
+            "180-tn"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

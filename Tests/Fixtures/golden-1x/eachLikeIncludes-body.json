@@ -1,0 +1,132 @@
+{
+  "consumer": {
+    "name": "eachLikeIncludes"
+  },
+  "interactions": [
+    {
+      "description": "golden eachLikeIncludes in body",
+      "request": {
+        "body": {
+          "value": [
+            {
+              "allOf": "Jane has a pony",
+              "anyOf": "Jane has a pony"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.value[*].allOf": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "pony"
+                }
+              ]
+            },
+            "$.value[*].anyOf": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "John"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/eachLikeIncludes"
+      },
+      "response": {
+        "body": {
+          "value": [
+            {
+              "allOf": "Jane has a pony",
+              "anyOf": "Jane has a pony"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.value[*].allOf": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "pony"
+                }
+              ]
+            },
+            "$.value[*].anyOf": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "John"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

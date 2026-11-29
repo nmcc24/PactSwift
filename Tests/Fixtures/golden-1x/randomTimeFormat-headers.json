@@ -1,0 +1,54 @@
+{
+  "consumer": {
+    "name": "randomTimeFormat"
+  },
+  "interactions": [
+    {
+      "description": "golden randomTimeFormat in headers",
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "HH:mm",
+              "type": "Time"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "20:47"
+        },
+        "method": "GET",
+        "path": "/golden/randomTimeFormat"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "HH:mm",
+              "type": "Time"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "20:47"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

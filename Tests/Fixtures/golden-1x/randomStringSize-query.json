@@ -1,0 +1,45 @@
+{
+  "consumer": {
+    "name": "randomStringSize"
+  },
+  "interactions": [
+    {
+      "description": "golden randomStringSize in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "size": 12,
+              "type": "RandomString"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomStringSize",
+        "query": {
+          "value": [
+            "fttAfvm1IahS"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

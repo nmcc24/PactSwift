@@ -1,0 +1,45 @@
+{
+  "consumer": {
+    "name": "randomUuidUpper"
+  },
+  "interactions": [
+    {
+      "description": "golden randomUuidUpper in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "format": "upper-case-hyphenated",
+              "type": "Uuid"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomUuidUpper",
+        "query": {
+          "value": [
+            "63D0A3BF-6D59-401C-B1E6-E87A60593224"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}
