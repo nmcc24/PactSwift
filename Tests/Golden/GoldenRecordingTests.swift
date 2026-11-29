@@ -145,7 +145,16 @@ final class GoldenRecordingTests: XCTestCase {
 			return array.map { concrete($0) }
 		case let decimal as Decimal:
 			return NSDecimalNumber(decimal: decimal)
+		case let hashable as AnyHashable where type(of: element) == AnyHashable.self:
+			// `Matcher.OneOf` keeps its example as `AnyHashable`. Any `Hashable` value casts to `AnyHashable`,
+			// so only unwrap a real `AnyHashable` box, or a `String` would recurse forever.
+			return concrete(hashable.base)
 		default:
+			// `Matcher.OneOf` boxes its example in an `Optional`: unwrap it, or headers and query get "Optional(...)"
+			let mirror = Mirror(reflecting: element)
+			if mirror.displayStyle == .optional {
+				return mirror.children.first.map { concrete($0.value) } ?? NSNull()
+			}
 			return element
 		}
 	}
@@ -180,20 +189,30 @@ final class GoldenRecordingTests: XCTestCase {
 		let isString: Bool
 		let path: PactPathParameter?
 		let state: ProviderState?
+		/// Placements 1.x cannot record for this case, each with the reason at the case.
+		let excluded: [Placement]
 
-		init(_ slug: String, _ value: Any, isString: Bool = false, path: PactPathParameter? = nil, state: ProviderState? = nil) {
+		init(
+			_ slug: String,
+			_ value: Any,
+			isString: Bool = false,
+			path: PactPathParameter? = nil,
+			state: ProviderState? = nil,
+			excluding excluded: [Placement] = []
+		) {
 			self.slug = slug
 			self.value = value
 			self.isString = isString
 			self.path = path
 			self.state = state
+			self.excluded = excluded
 		}
 
 		var placements: [Placement] {
 			var placements: [Placement] = [.body]
 			if isString { placements += [.headers, .query] }
 			if path != nil { placements.append(.path) }
-			return placements
+			return placements.filter { excluded.contains($0) == false }
 		}
 	}
 
@@ -217,8 +236,10 @@ final class GoldenRecordingTests: XCTestCase {
 			path: Matcher.RegexLike(value: "/golden/regexLike/abc123", pattern: #"^/golden/regexLike/\w+$"#)
 		),
 		GoldenCase("eachLike", Matcher.EachLike("element")),
-		GoldenCase("includesAnd", Matcher.IncludesLike("Jane", "pony", combine: .AND, generate: "Jane has a pony"), isString: true),
-		GoldenCase("includesOr", Matcher.IncludesLike("Jane", "John", combine: .OR, generate: "Jane has a pony"), isString: true),
+		// No query placement for IncludesLike: 1.x writes the query value as `value=["Jane has a pony"]&value=["Jane has a pony"]`
+		// (the example wrapped in an array, twice), so its mock server rejects every request and no pact file is written.
+		GoldenCase("includesAnd", Matcher.IncludesLike("Jane", "pony", combine: .AND, generate: "Jane has a pony"), isString: true, excluding: [.query]),
+		GoldenCase("includesOr", Matcher.IncludesLike("Jane", "John", combine: .OR, generate: "Jane has a pony"), isString: true, excluding: [.query]),
 		GoldenCase("oneOf", Matcher.OneOf(values: ["red", "green", "blue"]), isString: true),
 		GoldenCase("eachKeyLike", ["abc": Matcher.EachKeyLike(["field1": Matcher.SomethingLike("value1"), "field2": Matcher.IntegerLike(123)])]),
 		GoldenCase(
