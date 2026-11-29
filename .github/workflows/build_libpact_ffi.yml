@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PACT_FFI_REF: libpact_ffi-v0.5.13
@@ -60,11 +60,20 @@ jobs:
           rustup show
           rustup target add aarch64-apple-darwin aarch64-apple-ios-sim aarch64-apple-ios
 
+      - name: "🗄 Cache cargo"
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            pact-reference/rust/target
+          key: cargo-${{ env.PACT_FFI_REF }}-${{ hashFiles('pact-reference/rust/Cargo.lock') }}
+
       - name: "🏗 Build and package"
         run: Scripts/build-pact-ffi
 
       - name: "⬆️ Upload the xcframework"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: PactFFI.xcframework
           path: |
@@ -79,7 +88,7 @@ jobs:
   publish:
     name: "🚀 Publish the release"
     needs: build
-    if: inputs.publish
+    if: inputs.publish && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -90,33 +99,34 @@ jobs:
 
     steps:
       - name: "⬇️ Download the xcframework"
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: PactFFI.xcframework
           path: release
 
-      - name: "🏷 Create the release if it is missing"
+      # The release stays a draft until both assets are uploaded, so a failed
+      # upload leaves a draft that a re-run can finish. A published release is
+      # never touched: consumers pin the checksum.
+      - name: "🚀 Create the draft, upload the assets, publish"
         run: |
           tag="pact-ffi-${PACT_FFI_VERSION}"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag exists."
-          else
+          # Drafts have no tag yet, so look the release up in the full list.
+          state="$(gh api "repos/${GH_REPO}/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"${tag}\") | [.draft, ([.assets[].name] | join(\",\"))] | @tsv")"
+          if [[ -z "$state" ]]; then
             gh release create "$tag" \
+              --draft \
               --target "$GITHUB_SHA" \
               --title "Pact core ${PACT_FFI_VERSION} xcframework" \
               --notes "PactFFI.xcframework built from pact-reference ${PACT_FFI_REF}. Pin the checksum in PactFFI.xcframework.zip.sha256."
+          elif [[ "$(cut -f1 <<<"$state")" != "true" ]]; then
+            echo "::error::Release $tag is already published (assets: $(cut -f2 <<<"$state")). Refusing to change it."
+            exit 1
+          else
+            echo "Resuming the draft release $tag (assets so far: $(cut -f2 <<<"$state"))."
           fi
-
-      - name: "🚀 Upload the assets, never overwriting"
-        run: |
-          tag="pact-ffi-${PACT_FFI_VERSION}"
-          existing="$(gh release view "$tag" --json assets --jq '.assets[].name')"
-          for asset in PactFFI.xcframework.zip PactFFI.xcframework.zip.sha256; do
-            if grep -qxF "$asset" <<<"$existing"; then
-              echo "::error::Release $tag already has $asset. Refusing to overwrite it."
-              exit 1
-            fi
-          done
-          gh release upload "$tag" \
+          # A draft is not visible to consumers, so a partial upload can be replaced.
+          gh release upload "$tag" --clobber \
             release/PactFFI.xcframework.zip \
             release/PactFFI.xcframework.zip.sha256
+          gh release edit "$tag" --draft=false
