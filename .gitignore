@@ -106,3 +106,5 @@ Carthage/
 ## Binaries      ##
 ###################
 *.a
+*.xcframework
+PactFFI.xcframework.zip

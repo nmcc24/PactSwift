@@ -103,19 +103,32 @@ jobs:
     #       swift build
     #       swift test -c release
 
+  large_files:
+    name: "🐘 Large files"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: "🧑‍💻 Checkout repository"
+        uses: actions/checkout@v7
+
+      - name: "🔎 Fail on files over 5 MB and tracked binaries"
+        run: Scripts/check-large-files
+
   # The single check that the default branch's ruleset requires. It depends on every other job, so
   # adding or removing matrix entries never leaves the ruleset requiring a stale check name.
   ci_passed:
     name: CI passed
     if: always() && github.event.pull_request.draft != true
-    needs: [test_ios]
+    needs: [test_ios, large_files]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       actions: read
     steps:
       - name: Fail unless every job succeeded
-        if: needs.test_ios.result != 'success'
+        if: needs.test_ios.result != 'success' || needs.large_files.result != 'success'
         run: |
           echo '${{ toJSON(needs) }}'
           exit 1

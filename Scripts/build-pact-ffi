@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+#
+# Builds the pinned Pact core (pact-reference, crate pact_ffi) for the Apple
+# targets PactSwift supports and packages the static libraries as an
+# xcframework zip, with its SwiftPM checksum.
+#
+# Needs macOS with Xcode, rustup and the three Rust targets below installed.
+#
+# Environment:
+#   PACT_FFI_REF         pact-reference tag to build (default libpact_ffi-v0.5.13)
+#   PACT_REFERENCE_DIR   checkout of pact-reference at that tag (default pact-reference)
+#   OUTPUT_DIR           where the zip and checksum are written (default build/pact-ffi)
+#   IOS_MIN, MACOS_MIN   deployment targets (default 17.0 and 14.0)
+
+set -euo pipefail
+
+PACT_FFI_REF="${PACT_FFI_REF:-libpact_ffi-v0.5.13}"
+PACT_REFERENCE_DIR="${PACT_REFERENCE_DIR:-pact-reference}"
+OUTPUT_DIR="${OUTPUT_DIR:-build/pact-ffi}"
+IOS_MIN="${IOS_MIN:-17.0}"
+MACOS_MIN="${MACOS_MIN:-14.0}"
+LIBC_VERSION_FOR_IOS="0.2.189"
+
+# Order matters: the macOS target builds with the libc version locked upstream,
+# the iOS targets build after libc has been pinned.
+readonly MACOS_TARGET="aarch64-apple-darwin"
+readonly IOS_TARGETS=("aarch64-apple-ios-sim" "aarch64-apple-ios")
+
+# xcframework library identifiers, in sorted order, and the minimum OS each
+# slice must report. (No associative arrays: macOS ships bash 3.2.)
+readonly SLICES=("ios-arm64" "ios-arm64-simulator" "macos-arm64")
+
+slice_minos() {
+  case "$1" in
+    macos-*) echo "$MACOS_MIN" ;;
+    *) echo "$IOS_MIN" ;;
+  esac
+}
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+summary() {
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    printf '%s\n' "$@" >>"$GITHUB_STEP_SUMMARY"
+  fi
+}
+
+file_size() {
+  stat -f%z "$1"
+}
+
+[[ -d "$PACT_REFERENCE_DIR/rust" ]] || fail "no pact-reference checkout at $PACT_REFERENCE_DIR"
+
+ROOT="$(pwd)"
+OUTPUT_DIR="$ROOT/$OUTPUT_DIR"
+WORK_DIR="$OUTPUT_DIR/work"
+rm -rf "$OUTPUT_DIR"
+mkdir -p "$WORK_DIR/include" "$WORK_DIR/libs"
+cd "$PACT_REFERENCE_DIR/rust"
+
+# reqwest 0.13's "rustls" feature pulls in the aws-lc-rs crypto provider next to
+# ring, and rustls panics at runtime when both are enabled. The upstream mock
+# server build applies the same change. It is a no-op on versions of
+# pact-reference that do not have the problem.
+for manifest in pact_ffi/Cargo.toml pact_verifier/Cargo.toml pact_consumer/Cargo.toml; do
+  if [[ -f "$manifest" ]] && grep -q '^reqwest = .*"rustls"' "$manifest"; then
+    sed -i.bak 's/^\(reqwest = .*\)"rustls"/\1"rustls-no-provider"/' "$manifest"
+    rm -f "$manifest.bak"
+    echo "Patched $manifest"
+  fi
+done
+
+cargo_build() {
+  local target="$1"
+  local log="$WORK_DIR/cargo-$target.log"
+  echo "Building pact_ffi for $target"
+  cargo build --release --package pact_ffi --target "$target" 2>&1 | tee "$log"
+}
+
+# Rust warnings come from upstream code and are only counted, never fatal.
+RUST_WARNINGS=0
+count_warnings() {
+  local log="$1" count
+  count="$(grep -c '^warning: ' "$log" || true)"
+  # Cargo's own "`crate` generated N warnings" lines repeat warnings already counted.
+  count=$((count - $(grep -c '^warning: .* generated [0-9]* warning' "$log" || true)))
+  RUST_WARNINGS=$((RUST_WARNINGS + count))
+}
+
+START="$(date +%s)"
+
+IPHONEOS_DEPLOYMENT_TARGET="" MACOSX_DEPLOYMENT_TARGET="$MACOS_MIN" cargo_build "$MACOS_TARGET"
+count_warnings "$WORK_DIR/cargo-$MACOS_TARGET.log"
+
+# libc 0.2.190, as locked by pact-reference, dropped items that backtrace and
+# sysinfo still use on iOS (`_dyld_image_count`, `RTM_IFINFO2`,
+# `mach_host_self`), so those crates stop compiling for the iOS targets.
+# libc 0.2.189 compiles them (checked with `cargo check` for
+# aarch64-apple-ios-sim); 0.2.191 is broken too. Pin it for the iOS targets only.
+cargo update -p libc --precise "$LIBC_VERSION_FOR_IOS"
+for target in "${IOS_TARGETS[@]}"; do
+  cargo tree -i libc --target "$target" --depth 0
+  IPHONEOS_DEPLOYMENT_TARGET="$IOS_MIN" cargo_build "$target"
+  count_warnings "$WORK_DIR/cargo-$target.log"
+done
+
+BUILD_SECONDS=$(($(date +%s) - START))
+
+# mlua-sys builds Lua into its own archive. If the staticlib does not already
+# define the Lua symbols, merge that archive in so consumers link.
+package_library() {
+  local target="$1"
+  local lib="target/$target/release/libpact_ffi.a"
+  local out="$WORK_DIR/libs/$target/libpact_ffi.a"
+  local lua
+  mkdir -p "$(dirname "$out")"
+  lua="$(find "target/$target/release/build" -name 'liblua5.4.a' -path '*mlua-sys*' 2>/dev/null | head -1 || true)"
+  if [[ -n "$lua" ]] && ! nm -g "$lib" 2>/dev/null | grep -q ' T _lua_newstate$'; then
+    echo "Merging $lua into $target"
+    xcrun libtool -static -o "$out" "$lib" "$lua"
+  else
+    cp "$lib" "$out"
+  fi
+  strip -S "$out" 2>/dev/null || echo "strip -S failed for $target, keeping the unstripped archive"
+}
+
+for target in "$MACOS_TARGET" "${IOS_TARGETS[@]}"; do
+  package_library "$target"
+done
+
+# The C header. Its module map lets Swift import it as CPactFFI.
+curl -fsSL -o "$WORK_DIR/include/pact_ffi.h" \
+  "https://github.com/pact-foundation/pact-reference/releases/download/$PACT_FFI_REF/pact.h"
+printf 'module CPactFFI {\n\theader "pact_ffi.h"\n\texport *\n}\n' >"$WORK_DIR/include/module.modulemap"
+
+XCFRAMEWORK="$OUTPUT_DIR/PactFFI.xcframework"
+ZIP="$OUTPUT_DIR/PactFFI.xcframework.zip"
+xcodebuild -create-xcframework \
+  -library "$WORK_DIR/libs/$MACOS_TARGET/libpact_ffi.a" -headers "$WORK_DIR/include" \
+  -library "$WORK_DIR/libs/aarch64-apple-ios-sim/libpact_ffi.a" -headers "$WORK_DIR/include" \
+  -library "$WORK_DIR/libs/aarch64-apple-ios/libpact_ffi.a" -headers "$WORK_DIR/include" \
+  -output "$XCFRAMEWORK"
+
+# Verify what was built: slices, architectures, minimum OS and symbols.
+SLICE_REPORT=""
+actual_identifiers="$(find "$XCFRAMEWORK" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort | tr '\n' ' ')"
+expected_identifiers="${SLICES[*]} "
+[[ "$actual_identifiers" == "$expected_identifiers" ]] ||
+  fail "xcframework slices are '$actual_identifiers', expected '$expected_identifiers'"
+
+for slice in "${SLICES[@]}"; do
+  lib="$XCFRAMEWORK/$slice/libpact_ffi.a"
+  arch_info="$(lipo -info "$lib")"
+  build_info="$(vtool -show-build "$lib")"
+  version_symbols="$(nm "$lib" 2>/dev/null | grep -c ' T _pactffi_version$' || true)"
+  ffi_symbols="$(nm "$lib" 2>/dev/null | grep -c ' T _pactffi_' || true)"
+  echo "== $slice"
+  echo "$arch_info"
+  echo "$build_info" | sort -u
+  echo "pactffi_version symbols: $version_symbols, pactffi_ symbols: $ffi_symbols"
+
+  [[ "$arch_info" == *"is architecture: arm64" ]] || fail "$slice is not arm64 only: $arch_info"
+  [[ "$version_symbols" -ge 1 ]] || fail "$slice has no pactffi_version symbol"
+  expected_minos="$(slice_minos "$slice")"
+  if ! grep -q "minos $expected_minos\$" <<<"$build_info"; then
+    fail "$slice does not report minos $expected_minos"
+  fi
+  SLICE_REPORT+="| $slice | $(awk '{print $NF}' <<<"$arch_info") | $expected_minos | $version_symbols | $ffi_symbols | $(($(file_size "$lib") / 1048576)) MB |"$'\n'
+done
+
+# ditto keeps the layout SwiftPM expects for a binary target.
+(cd "$OUTPUT_DIR" && ditto -c -k --sequesterRsrc --keepParent PactFFI.xcframework PactFFI.xcframework.zip)
+
+CHECKSUM="$(cd "$OUTPUT_DIR" && swift package compute-checksum PactFFI.xcframework.zip)"
+printf '%s\n' "$CHECKSUM" >"$ZIP.sha256"
+ZIP_MB=$(($(file_size "$ZIP") / 1048576))
+
+echo "zip: $ZIP ($ZIP_MB MB)"
+echo "checksum: $CHECKSUM"
+echo "rust warnings: $RUST_WARNINGS"
+
+summary "### PactFFI.xcframework ($PACT_FFI_REF)" \
+  "" \
+  "- checksum: \`$CHECKSUM\`" \
+  "- zip: $ZIP_MB MB ($(file_size "$ZIP") bytes)" \
+  "- Rust warnings (upstream code, not fatal): $RUST_WARNINGS" \
+  "- cargo build, all targets: ${BUILD_SECONDS}s" \
+  "- deployment targets: iOS $IOS_MIN, macOS $MACOS_MIN, libc pinned to $LIBC_VERSION_FOR_IOS for iOS" \
+  "" \
+  "| Slice | Architecture | minos | pactffi_version | pactffi_ symbols | Size |" \
+  "|---|---|---|---|---|---|" \
+  "${SLICE_REPORT%$'\n'}"
+
+# Keep only the deliverables.
+rm -rf "$WORK_DIR" "$XCFRAMEWORK"
