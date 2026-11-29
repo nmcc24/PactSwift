@@ -3,6 +3,9 @@
 # Records the golden pact files that PactSwift 1.x writes for every matcher and example generator.
 # Run on a Mac (the 1.x mock server is a Darwin-only binary). The files land in Tests/Fixtures/golden-1x.
 #
+# The files are recorded into a temporary directory first and only replace Tests/Fixtures/golden-1x once
+# the recording test passes, so a failed run leaves the committed fixtures as they were.
+#
 # Metadata (`pactRust`, version fields) is left as the recorder wrote it: `Scripts/pact-diff` drops it
 # when comparing, so editing recorded files would only make them harder to trust.
 
@@ -11,18 +14,26 @@ set -euo pipefail
 repo_root="$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)"
 fixtures_dir="${repo_root}/Tests/Fixtures/golden-1x"
 
-mkdir -p "${fixtures_dir}"
-
-# Start from an empty directory so cases removed from the tests do not leave stale files behind.
-find "${fixtures_dir}" -maxdepth 1 -name '*.json' -type f -delete
+recording_dir="$(mktemp -d "${TMPDIR:-/tmp}/golden-1x.XXXXXX")"
+trap 'rm -rf "${recording_dir}"' EXIT
 
 cd "${repo_root}"
-PACTSWIFT_RECORD_GOLDEN=1 PACT_OUTPUT_DIR="${fixtures_dir}" swift test --filter GoldenRecordingTests
 
-count="$(find "${fixtures_dir}" -maxdepth 1 -name '*.json' -type f | wc -l | tr -d ' ')"
-if [[ "${count}" -eq 0 ]]; then
-	echo "error: no pact files were recorded in ${fixtures_dir}" >&2
+# 1.x formats dates in the current time zone: pin it, so fixed dates record the same everywhere.
+if ! TZ=UTC PACTSWIFT_RECORD_GOLDEN=1 PACT_OUTPUT_DIR="${recording_dir}" swift test --filter GoldenRecordingTests; then
+	echo "error: recording failed, so ${fixtures_dir} was left unchanged" >&2
 	exit 1
 fi
+
+count="$(find "${recording_dir}" -maxdepth 1 -name '*.json' -type f | wc -l | tr -d ' ')"
+if [[ "${count}" -eq 0 ]]; then
+	echo "error: no pact files were recorded, so ${fixtures_dir} was left unchanged" >&2
+	exit 1
+fi
+
+# Replace the whole set, so cases removed from the tests do not leave stale files behind.
+mkdir -p "${fixtures_dir}"
+find "${fixtures_dir}" -maxdepth 1 -name '*.json' -type f -delete
+find "${recording_dir}" -maxdepth 1 -name '*.json' -type f -exec mv {} "${fixtures_dir}/" \;
 
 echo "Recorded ${count} pact files in ${fixtures_dir}"
