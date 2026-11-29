@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#
+# Records the golden pact files that PactSwift 1.x writes for every matcher and example generator.
+# Run on a Mac (the 1.x mock server is a Darwin-only binary). The files land in Tests/Fixtures/golden-1x.
+#
+# Metadata (`pactRust`, version fields) is left as the recorder wrote it: `Scripts/pact-diff` drops it
+# when comparing, so editing recorded files would only make them harder to trust.
+
+set -euo pipefail
+
+repo_root="$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)"
+fixtures_dir="${repo_root}/Tests/Fixtures/golden-1x"
+
+mkdir -p "${fixtures_dir}"
+
+# Start from an empty directory so cases removed from the tests do not leave stale files behind.
+find "${fixtures_dir}" -maxdepth 1 -name '*.json' -type f -delete
+
+cd "${repo_root}"
+PACTSWIFT_RECORD_GOLDEN=1 PACT_OUTPUT_DIR="${fixtures_dir}" swift test --filter GoldenRecordingTests
+
+count="$(find "${fixtures_dir}" -maxdepth 1 -name '*.json' -type f | wc -l | tr -d ' ')"
+if [[ "${count}" -eq 0 ]]; then
+	echo "error: no pact files were recorded in ${fixtures_dir}" >&2
+	exit 1
+fi
+
+echo "Recorded ${count} pact files in ${fixtures_dir}"

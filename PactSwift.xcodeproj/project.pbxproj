@@ -26,6 +26,8 @@
 		AD10361424468AB3002C97CA /* MockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD10361324468AB3002C97CA /* MockService.swift */; };
 		AD103618244693A6002C97CA /* MockServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD103617244693A6002C97CA /* MockServiceTests.swift */; };
 		AD23310C26E9F08000D984A5 /* MockServiceWithDirectoryPathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD23310B26E9F08000D984A5 /* MockServiceWithDirectoryPathTests.swift */; };
+		6A01D00100000000000000B1 /* GoldenRecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A01D00100000000000000A1 /* GoldenRecordingTests.swift */; };
+		6A01D00100000000000000B2 /* GoldenRecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A01D00100000000000000A1 /* GoldenRecordingTests.swift */; };
 		AD23310D26E9F08000D984A5 /* MockServiceWithDirectoryPathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD23310B26E9F08000D984A5 /* MockServiceWithDirectoryPathTests.swift */; };
 		AD48EC5826CF90B40017E071 /* ProviderVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD48EC5726CF90B40017E071 /* ProviderVerifier.swift */; };
 		AD48EC5926CF90B40017E071 /* ProviderVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD48EC5726CF90B40017E071 /* ProviderVerifier.swift */; };
@@ -276,6 +278,7 @@
 		AD10361324468AB3002C97CA /* MockService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockService.swift; sourceTree = "<group>"; };
 		AD103617244693A6002C97CA /* MockServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockServiceTests.swift; sourceTree = "<group>"; };
 		AD23310B26E9F08000D984A5 /* MockServiceWithDirectoryPathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockServiceWithDirectoryPathTests.swift; sourceTree = "<group>"; };
+		6A01D00100000000000000A1 /* GoldenRecordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoldenRecordingTests.swift; sourceTree = "<group>"; };
 		AD2CB262242CC0A000D991F0 /* Project-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Project-Debug.xcconfig"; sourceTree = "<group>"; };
 		AD2CB263242CC0B900D991F0 /* Project-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Project-Release.xcconfig"; sourceTree = "<group>"; };
 		AD2CB264242CC10600D991F0 /* Target-iOS-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Target-iOS-Debug.xcconfig"; sourceTree = "<group>"; };
@@ -447,6 +450,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		6A01D00100000000000000C1 /* Golden */ = {
+			isa = PBXGroup;
+			children = (
+				6A01D00100000000000000A1 /* GoldenRecordingTests.swift */,
+			);
+			path = Golden;
+			sourceTree = "<group>";
+		};
 		AD01C9392432A31F00B75C9D /* Matchers */ = {
 			isa = PBXGroup;
 			children = (
@@ -648,6 +659,7 @@
 			children = (
 				ADD031692512218500C6099B /* ExampleGenerators */,
 				AD92805326BE3343004FAA7E /* Extensions */,
+				6A01D00100000000000000C1 /* Golden */,
 				AD7891B8244150FF0014BCC8 /* Matchers */,
 				AD641A362434354C00785CE1 /* Model */,
 				AD646FC72460F7ED00979AFC /* Services */,
@@ -1185,6 +1197,7 @@
 				AD7891BC244156FC0014BCC8 /* EachLikeTests.swift in Sources */,
 				ADA17E492513808B004F1A82 /* DateHelper.swift in Sources */,
 				AD23310C26E9F08000D984A5 /* MockServiceWithDirectoryPathTests.swift in Sources */,
+				6A01D00100000000000000B1 /* GoldenRecordingTests.swift in Sources */,
 				AD8546F42513601800211E28 /* RandomDateTests.swift in Sources */,
 				AD641A3E24344FA100785CE1 /* PacticipantTests.swift in Sources */,
 				ADBC3E5026DB2887006908E0 /* PactBrokerTests.swift in Sources */,
@@ -1315,6 +1328,7 @@
 				AD8FC7FF2463BBD000361854 /* MetadataTests.swift in Sources */,
 				ADA17E4A2513808B004F1A82 /* DateHelper.swift in Sources */,
 				AD23310D26E9F08000D984A5 /* MockServiceWithDirectoryPathTests.swift in Sources */,
+				6A01D00100000000000000B2 /* GoldenRecordingTests.swift in Sources */,
 				AD8546F52513601800211E28 /* RandomDateTests.swift in Sources */,
 				AD8FC8022463BBD000361854 /* PactTests.swift in Sources */,
 				ADBC3E5126DB2887006908E0 /* PactBrokerTests.swift in Sources */,
