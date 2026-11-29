@@ -7,7 +7,7 @@
       "description": "golden randomHexadecimal in body",
       "request": {
         "body": {
-          "value": "75B14771"
+          "value": "D97B30C5"
         },
         "generators": {
           "body": {
@@ -25,7 +25,7 @@
       },
       "response": {
         "body": {
-          "value": "75B14771"
+          "value": "D97B30C5"
         },
         "generators": {
           "body": {

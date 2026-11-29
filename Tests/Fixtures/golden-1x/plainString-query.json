@@ -1,0 +1,37 @@
+{
+  "consumer": {
+    "name": "plainString"
+  },
+  "interactions": [
+    {
+      "description": "golden plainString in query",
+      "request": {
+        "method": "GET",
+        "path": "/golden/plainString",
+        "query": {
+          "value": [
+            "plain text"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

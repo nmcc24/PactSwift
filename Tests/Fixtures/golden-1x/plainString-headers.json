@@ -1,0 +1,38 @@
+{
+  "consumer": {
+    "name": "plainString"
+  },
+  "interactions": [
+    {
+      "description": "golden plainString in headers",
+      "request": {
+        "headers": {
+          "X-Golden": "plain text"
+        },
+        "method": "GET",
+        "path": "/golden/plainString"
+      },
+      "response": {
+        "headers": {
+          "X-Golden": "plain text"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

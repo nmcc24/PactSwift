@@ -7,7 +7,7 @@
       "description": "golden randomTimeFormat in body",
       "request": {
         "body": {
-          "value": "20:47"
+          "value": "20:52"
         },
         "generators": {
           "body": {
@@ -25,7 +25,7 @@
       },
       "response": {
         "body": {
-          "value": "20:47"
+          "value": "20:52"
         },
         "generators": {
           "body": {

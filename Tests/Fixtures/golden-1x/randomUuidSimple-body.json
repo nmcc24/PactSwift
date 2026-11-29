@@ -7,7 +7,7 @@
       "description": "golden randomUuidSimple in body",
       "request": {
         "body": {
-          "value": "92f38ded914a4e4282b7038c2da68110"
+          "value": "6176673d9fab4483b9fcf43230e8457a"
         },
         "generators": {
           "body": {
@@ -25,7 +25,7 @@
       },
       "response": {
         "body": {
-          "value": "92f38ded914a4e4282b7038c2da68110"
+          "value": "6176673d9fab4483b9fcf43230e8457a"
         },
         "generators": {
           "body": {

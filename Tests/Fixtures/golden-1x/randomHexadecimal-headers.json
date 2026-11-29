@@ -15,7 +15,7 @@
           }
         },
         "headers": {
-          "X-Golden": "75B14771"
+          "X-Golden": "D97B30C5"
         },
         "method": "GET",
         "path": "/golden/randomHexadecimal"
@@ -30,7 +30,7 @@
           }
         },
         "headers": {
-          "X-Golden": "75B14771"
+          "X-Golden": "D97B30C5"
         },
         "status": 200
       }

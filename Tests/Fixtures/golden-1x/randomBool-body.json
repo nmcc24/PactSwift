@@ -7,7 +7,7 @@
       "description": "golden randomBool in body",
       "request": {
         "body": {
-          "value": false
+          "value": true
         },
         "generators": {
           "body": {
@@ -24,7 +24,7 @@
       },
       "response": {
         "body": {
-          "value": false
+          "value": true
         },
         "generators": {
           "body": {

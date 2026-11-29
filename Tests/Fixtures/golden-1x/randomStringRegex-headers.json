@@ -15,7 +15,7 @@
           }
         },
         "headers": {
-          "X-Golden": "180-tn"
+          "X-Golden": "597-mo"
         },
         "method": "GET",
         "path": "/golden/randomStringRegex"
@@ -30,7 +30,7 @@
           }
         },
         "headers": {
-          "X-Golden": "180-tn"
+          "X-Golden": "597-mo"
         },
         "status": 200
       }
