@@ -1,7 +1,7 @@
 //
 //  Records the pact files that PactSwift 1.x writes for every matcher and example generator.
 //
-//  These "golden" files are the reference the 3.x rewrite is compared against. The test only records
+//  These "golden" files are the reference the 2.0 rewrite is compared against. The test only records
 //  when `PACTSWIFT_RECORD_GOLDEN=1` is set; in every other run it is skipped (`XCTSkip`), so the normal
 //  test suite is not slower and writes nothing. Run `Scripts/record-golden` on a Mac to (re)record.
 //
@@ -70,14 +70,14 @@ final class GoldenRecordingTests: XCTestCase {
 			method = .POST
 			methodName = "POST"
 			requestHeaders = ["Content-Type": "application/json"]
-			requestBody = ["value": value]
+			requestBody = goldenCase.wrapsBody ? ["value": value] : value
 			responseHeaders = ["Content-Type": "application/json"]
-			responseBody = ["value": value]
+			responseBody = goldenCase.wrapsBody ? ["value": value] : value
 		case .headers:
 			requestHeaders = ["X-Golden": value]
 			responseHeaders = ["X-Golden": value]
 		case .query:
-			query = ["value": [value]]
+			query = ["value": goldenCase.queryValues ?? [value]]
 		case .path:
 			guard let pathParameter = goldenCase.path else {
 				return XCTFail("\(goldenCase.slug) has no path parameter")
@@ -189,8 +189,12 @@ final class GoldenRecordingTests: XCTestCase {
 		let isString: Bool
 		let path: PactPathParameter?
 		let state: ProviderState?
-		/// Placements 1.x cannot record for this case, each with the reason at the case.
+		/// Placements left out for this case, each with the reason at the case.
 		let excluded: [Placement]
+		/// Whether the body placement wraps the value in `{"value": ...}`. Off for a top-level array body.
+		let wrapsBody: Bool
+		/// The values of the `value` query key, when it has several. Defaults to `[value]`.
+		let queryValues: [Any]?
 
 		init(
 			_ slug: String,
@@ -198,7 +202,9 @@ final class GoldenRecordingTests: XCTestCase {
 			isString: Bool = false,
 			path: PactPathParameter? = nil,
 			state: ProviderState? = nil,
-			excluding excluded: [Placement] = []
+			excluding excluded: [Placement] = [],
+			wrapsBody: Bool = true,
+			queryValues: [Any]? = nil
 		) {
 			self.slug = slug
 			self.value = value
@@ -206,6 +212,8 @@ final class GoldenRecordingTests: XCTestCase {
 			self.path = path
 			self.state = state
 			self.excluded = excluded
+			self.wrapsBody = wrapsBody
+			self.queryValues = queryValues
 		}
 
 		var placements: [Placement] {
@@ -216,11 +224,21 @@ final class GoldenRecordingTests: XCTestCase {
 		}
 	}
 
-	private static let fixedDate = Date(timeIntervalSince1970: 1_600_000_000)
+	// 2020-09-13 12:00:00 UTC. 1.x formats dates in the current time zone, so Scripts/record-golden runs with TZ=UTC;
+	// midday also keeps the date the same in every zone from UTC-12 to UTC+11 if it is run without.
+	private static let fixedDate = Date(timeIntervalSince1970: 1_599_998_400)
 
 	private static let userState = ProviderState(description: "a user exists", params: ["userId": "100"])
 
-	static let cases: [GoldenCase] = matcherCases + generatorCases + nestedCases
+	static let cases: [GoldenCase] = plainCases + matcherCases + generatorCases + nestedCases
+
+	// Plain values with no matcher, as the baseline for every placement
+	static let plainCases: [GoldenCase] = [
+		GoldenCase("plainString", "plain text", isString: true, path: "/golden/plainString/abc123"),
+		// Only the query placement takes several values for one key
+		GoldenCase("plainQueryMultiple", "first", isString: true, excluding: [.body, .headers], queryValues: ["first", "second", "third"]),
+		GoldenCase("plainArrayBody", ["text", 1, 2.5, true, ["nested": "object"]] as [Any], wrapsBody: false),
+	]
 
 	// One case per 1.x matcher
 	static let matcherCases: [GoldenCase] = [
@@ -252,6 +270,14 @@ final class GoldenRecordingTests: XCTestCase {
 		GoldenCase("fromProviderStateInt", Matcher.FromProviderState(parameter: "${userId}", value: .int(100)), state: userState),
 		GoldenCase("fromProviderStateDecimal", Matcher.FromProviderState(parameter: "${price}", value: .decimal(Decimal(string: "9.95")!)), state: userState),
 		GoldenCase("fromProviderStateBool", Matcher.FromProviderState(parameter: "${active}", value: .bool(true)), state: userState),
+		GoldenCase("fromProviderStateDouble", Matcher.FromProviderState(parameter: "${ratio}", value: .double(0.25)), state: userState),
+		// No `.float` case: 1.x accepts `FromProviderState(parameter:value: .float(...))` but cannot encode a `Float`
+		// ("Error preparing pact! A key or value in the structure does not conform to 'Encodable' protocol"), so it writes no pact.
+		// Non-string examples, body only
+		GoldenCase("somethingLikeInt", Matcher.SomethingLike(42)),
+		GoldenCase("somethingLikeBool", Matcher.SomethingLike(true)),
+		GoldenCase("equalToInt", Matcher.EqualTo(7)),
+		GoldenCase("oneOfInt", Matcher.OneOf(values: [1, 2])),
 	]
 
 	// One case per 1.x example generator (and each UUID format)
