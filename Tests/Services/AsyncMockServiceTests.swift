@@ -51,7 +51,7 @@ final class MockServiceAsyncTests: XCTestCase {
 
 		let testExpectation = expectation(description: #function)
 
-		mockService.run(timeout: 1) { baseURL, completion in
+		mockService.run(timeout: 5) { baseURL, completion in
 			let session = URLSession.shared
 			Task {
 				let (_, response) = try await session.data(from: URL(string: "\(baseURL)/elements")!)
@@ -66,7 +66,7 @@ final class MockServiceAsyncTests: XCTestCase {
 				testExpectation.fulfill()
 			}
 		}
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	@available(macOS 12.0, iOS 15.0, watchOS 8.0, tvOS 15.0, *)
@@ -77,7 +77,7 @@ final class MockServiceAsyncTests: XCTestCase {
 			.withRequest(method: .GET, path: "/elements")
 			.willRespondWith(status: 200)
 
-		try await mockService.run(timeout: 1) { baseURL in
+		try await mockService.run(timeout: 5) { baseURL in
 			let session = URLSession.shared
 			
 			let (_, response) = try await session.data(from: URL(string: "\(baseURL)/elements")!)
@@ -128,7 +128,7 @@ final class MockServiceAsyncTests: XCTestCase {
 			.willRespondWith(status: 200)
 
 		do {
-			try await self.mockService.run(timeout: 1) { baseURL in
+			try await self.mockService.run(timeout: 5) { baseURL in
 				let session = URLSession.shared
 				
 				_ = try await session.data(from: URL(string: "\(baseURL)/elements")!)

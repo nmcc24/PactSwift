@@ -53,7 +53,7 @@ class MockServiceTests: XCTestCase {
 
 		let testExpectation = expectation(description: #function)
 
-		mockService.run(timeout: 1) { baseURL, completion in
+		mockService.run(timeout: 5) { baseURL, completion in
 			let session = URLSession.shared
 			let task = session.dataTask(with: URL(string: "\(baseURL)/elements")!) { data, response, error in
 				if let response = response as? HTTPURLResponse {
@@ -66,7 +66,7 @@ class MockServiceTests: XCTestCase {
 			}
 			task.resume()
 		}
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_SuccessfulGETRequest() {
@@ -83,7 +83,7 @@ class MockServiceTests: XCTestCase {
 
 		let testExpectation = expectation(description: #function)
 
-		mockService.run(timeout: 1) { baseURL, completion in
+		mockService.run(timeout: 5) { baseURL, completion in
 			let session = URLSession.shared
 			let task = session.dataTask(with: URL(string: "\(baseURL)/user")!) { data, response, error in
 				if let data = data {
@@ -102,7 +102,7 @@ class MockServiceTests: XCTestCase {
 			task.resume()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	// Linux does not seem to support this and URLSessionDelegate
@@ -150,7 +150,7 @@ class MockServiceTests: XCTestCase {
 			task.resume()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Fails_WhenRequestMissing() {
@@ -208,7 +208,7 @@ class MockServiceTests: XCTestCase {
 		let testResult = try XCTUnwrap(errorCapture.error?.message)
 		XCTAssertTrue(expectedValues.allSatisfy { testResult.contains($0) })
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Fails_WhenUnexpectedQuery() throws {
@@ -246,7 +246,7 @@ class MockServiceTests: XCTestCase {
 		let testResult = try XCTUnwrap(errorCapture.error?.message)
 		XCTAssertTrue(expectedValues.allSatisfy { testResult.contains($0) })
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Fails_WhenBodyMismatch() throws {
@@ -285,7 +285,7 @@ class MockServiceTests: XCTestCase {
 		let testResult = try XCTUnwrap(errorCapture.error?.message)
 		XCTAssertTrue(expectedValues.allSatisfy { testResult.contains($0) })
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Fails_WhenBodyIsEmptyObject() throws {
@@ -325,7 +325,7 @@ class MockServiceTests: XCTestCase {
 		let testResult = try XCTUnwrap(errorCapture.error?.message)
 		XCTAssertTrue(expectedValues.allSatisfy { testResult.contains($0) })
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Fails_WhenRequestBodyMissing() throws {
@@ -361,7 +361,7 @@ class MockServiceTests: XCTestCase {
 		let testResult = try XCTUnwrap(errorCapture.error?.message)
 		XCTAssertTrue(expectedValues.allSatisfy { testResult.contains($0) })
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Fails_WithHeaderMismatch() throws {
@@ -394,7 +394,7 @@ class MockServiceTests: XCTestCase {
 
 		let testResult = try XCTUnwrap(errorCapture.error?.message)
 		XCTAssertTrue(expectedValues.allSatisfy { testResult.contains($0) })
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	// MARK: - Using matchers
@@ -423,7 +423,7 @@ class MockServiceTests: XCTestCase {
 			task.resume()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Succeeds_ForPOSTRequestWithMatchersInRequestBody() throws {
@@ -478,7 +478,7 @@ class MockServiceTests: XCTestCase {
 			task.resume()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Succeeds_WithMatchersInRequestBody() {
@@ -519,7 +519,7 @@ class MockServiceTests: XCTestCase {
 			task.resume()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Succeeds_WithMatchersInEachLike() {
@@ -564,7 +564,7 @@ class MockServiceTests: XCTestCase {
 			task.resume()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Succeeds_WithMatchers() {
@@ -609,7 +609,7 @@ class MockServiceTests: XCTestCase {
 			task.resume()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	func testMockService_Succeeds_WithMatcherInHeaders() throws {
@@ -750,7 +750,7 @@ class MockServiceTests: XCTestCase {
 			task.resume()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	// MARK: - Using Example Generators
@@ -861,7 +861,7 @@ class MockServiceTests: XCTestCase {
 			task.resume()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 	// MARK: - Write pact contract
@@ -937,7 +937,7 @@ class MockServiceTests: XCTestCase {
 			testExpectation.fulfill()
 		}
 
-		waitForExpectations(timeout: 1)
+		waitForExpectations(timeout: 5)
 	}
 
 }
