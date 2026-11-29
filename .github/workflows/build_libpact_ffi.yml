@@ -69,6 +69,18 @@ jobs:
             fi
           done
 
+      # libc 0.2.190, as locked by pact-reference, dropped items that backtrace
+      # and sysinfo still use on iOS (`_dyld_image_count`, `RTM_IFINFO2`,
+      # `mach_host_self`), so those crates stop compiling for the iOS targets.
+      # libc 0.2.189 compiles them (checked with `cargo check` for
+      # aarch64-apple-ios-sim). Pin it for the iOS targets only.
+      - name: "🩹 Pin libc 0.2.189 for iOS"
+        if: contains(matrix.target, 'ios')
+        working-directory: rust
+        run: |
+          cargo update -p libc --precise 0.2.189
+          cargo tree -i libc --target "${{ matrix.target }}" --depth 0
+
       - name: "🏗 cargo build"
         working-directory: rust
         run: |
