@@ -33,7 +33,10 @@ package struct ExampleSource: Sendable {
     let characters = Array(alphabet)
     guard !characters.isEmpty, count > 0 else { return "" }
     var result = ""
-    for _ in 0..<count { result.append(characters[nextInt(0...(characters.count - 1))]) }
+    for _ in 0..<count {
+      let index = Swift.min(Swift.max(nextInt(0...(characters.count - 1)), 0), characters.count - 1)
+      result.append(characters[index])
+    }
     return result
   }
 
@@ -68,7 +71,8 @@ package enum IntegrationJSON {
   ///
   /// Inside the object of a matcher or generator, a scalar `value` is written as a string, because headers,
   /// queries and paths are text. At `.path` every generator uses an `equality` matcher. Arrays and objects throw
-  /// `notAParameterValue`.
+  /// `notAParameterValue`, also as the `value` of a matcher (`.eachLike`, `.like(["a"])`). `.null` throws at
+  /// `.header` and `.path`.
   package static func parameter(
     _ value: PactValue,
     at location: ParameterLocation,
@@ -84,13 +88,20 @@ package enum IntegrationJSON {
       guard !number.isNaN else { throw .nonFiniteNumber }
       return number.description
     case .bool(let flag): return flag ? "true" : "false"
-    case .null: return nil
+    case .null:
+      guard location == .query else { throw .notAParameterValue("null cannot be a \(location) value") }
+      return nil
     case .array: throw .notAParameterValue("an array cannot be a \(location) value")
     case .object: throw .notAParameterValue("an object cannot be a \(location) value")
     case .matched, .generated:
       let encoder = ValueEncoder(examples: examples, atPath: location == .path)
       var tree = try encoder.encode(value)
       if case .object(var members) = tree, let member = members["value"] {
+        switch member {
+        case .array, .object:
+          throw .notAParameterValue("a matcher or generator with an array or object value cannot be a \(location) value")
+        default: break
+        }
         members["value"] = member.stringifiedScalar
         tree = .object(members)
       }
@@ -108,6 +119,11 @@ package enum IntegrationJSON {
     }
     return result
   }
+}
+
+/// The keys in Unicode scalar order, the order of the writer.
+func sortedKeys<Value>(of dictionary: [String: Value]) -> [String] {
+  dictionary.keys.sorted { $0.unicodeScalars.lexicographicallyPrecedes($1.unicodeScalars) }
 }
 
 let matcherTypeKey = "pact:matcher:type"
@@ -181,7 +197,7 @@ enum JSONWriter {
       }
       output += "]"
     case .object(let members):
-      let keys = members.keys.sorted { $0.unicodeScalars.lexicographicallyPrecedes($1.unicodeScalars) }
+      let keys = sortedKeys(of: members)
       output += "{"
       var first = true
       for key in keys {
@@ -244,7 +260,9 @@ struct ValueEncoder {
       return .array(encoded)
     case .object(let members):
       var encoded: [String: JSONValue] = [:]
-      for (key, member) in members {
+      // Sorted, so that a stateful example source gives the same output on every run.
+      for key in sortedKeys(of: members) {
+        guard let member = members[key] else { continue }
         let child = try encode(member)
         encoded[key] = child
       }

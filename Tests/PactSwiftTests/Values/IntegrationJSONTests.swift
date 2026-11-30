@@ -115,6 +115,50 @@ struct IntegrationJSONTests {
 
 @Suite("IntegrationJSON invalid arguments")
 struct InvalidArgumentTests {
+  @Test(arguments: [ParameterLocation.header, .query, .path])
+  func matchersWithArrayOrObjectValuesAreNotParameterValues(location: ParameterLocation) {
+    for value in [PactValue.eachLike("v"), .like(["a"]), .eachKeyLike(["k": "v"])] {
+      #expect(throws: IntegrationJSONError.self) {
+        try IntegrationJSON.parameter(value, at: location, examples: fixedSource())
+      }
+    }
+  }
+
+  @Test(arguments: [ParameterLocation.header, .path])
+  func nullIsNotAHeaderOrPathValue(location: ParameterLocation) {
+    #expect(throws: IntegrationJSONError.self) {
+      try IntegrationJSON.parameter(.null, at: location, examples: fixedSource())
+    }
+  }
+
+  @Test func nullIsNoValueForAQuery() throws {
+    #expect(try IntegrationJSON.parameter(.null, at: .query, examples: fixedSource()) == nil)
+  }
+
+  @Test func objectMembersGetExamplesInKeyOrder() throws {
+    let members: [String: PactValue] = [
+      "c": .randomInt(min: 0, max: 100), "a": .randomInt(min: 0, max: 100), "b": .randomInt(min: 0, max: 100),
+      "é": .randomInt(min: 0, max: 100), "B": .randomInt(min: 0, max: 100),
+    ]
+    for value in [PactValue.object(members), .eachKeyLike(members)] {
+      for _ in 0..<10 {
+        let counter = Counter()
+        let source = ExampleSource(nextInt: { $0.lowerBound + counter.next() })
+        let json = try parsed(value, using: source)
+        let object = (json["value"] ?? json)
+        let numbers = ["B", "a", "b", "c", "é"].map { object[$0]?["value"]?.number }
+        #expect(numbers == [0, 1, 2, 3, 4])
+      }
+    }
+  }
+
+  @Test func randomStringClampsAnOutOfRangeIndex() {
+    let source = ExampleSource(nextInt: { _ in 99 })
+    #expect(source.randomString(count: 3, from: "ab") == "bbb")
+    let negative = ExampleSource(nextInt: { _ in -5 })
+    #expect(negative.randomString(count: 2, from: "ab") == "aa")
+  }
+
   @Test(arguments: invalidCases)
   func invalidArgumentsThrowAndNameTheConstructor(_ invalid: InvalidCase) {
     let error = #expect(throws: IntegrationJSONError.self) { try encoded(invalid.value) }
@@ -165,3 +209,16 @@ let invalidCases: [InvalidCase] = [
   InvalidCase(constructor: "oneOf", value: .oneOf([.array([1])])),
   InvalidCase(constructor: "oneOf", value: .oneOf([.null])),
 ]
+
+/// A thread-safe counter for a stateful example source.
+final class Counter: @unchecked Sendable {
+  private let lock = NSLock()
+  private var value = 0
+
+  func next() -> Int {
+    lock.lock()
+    defer { lock.unlock() }
+    defer { value += 1 }
+    return value
+  }
+}
