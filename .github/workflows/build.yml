@@ -140,7 +140,7 @@ jobs:
         env:
           UDID: ${{ steps.simulator.outputs.udid }}
         run: |
-          xcodebuild test -scheme PactSwift-Package -destination "id=$UDID" \
+          xcodebuild test -scheme PactSwift -destination "id=$UDID" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
 
       - name: "📲 Build for an iOS device"
