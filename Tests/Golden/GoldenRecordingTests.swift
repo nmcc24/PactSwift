@@ -88,6 +88,16 @@ struct GoldenRecordingTests {
 	/// Lists every pact file a complete run writes, for Scripts/record-golden to compare with what it finds.
 	@Test("Write the manifest of expected files")
 	func writeManifest() throws {
+		// 1.x formats dates with a default DateFormatter, so in the current locale and time zone. Scripts/record-golden
+		// pins the time zone; the locale comes from the user's settings, so fail on one whose calendar or digits would
+		// change the recorded dates.
+		let formatter = DateFormatter()
+		formatter.dateFormat = "yyyy-MM-dd HH:mm"
+		#expect(
+			formatter.string(from: Self.fixedDate) == "2020-09-13 12:00",
+			"Record with TZ=UTC and a locale using the Gregorian calendar and Western digits (see Scripts/record-golden)"
+		)
+
 		let names = Self.expectedFileNames
 		#expect(Set(names).count == names.count, "Two recordings write the same pact file")
 
@@ -637,9 +647,11 @@ struct GoldenRecordingTests {
 		GoldenCase("rootSomethingLikeObject", Matcher.SomethingLike(["id": Matcher.IntegerLike(1), "name": Matcher.SomethingLike("Jane")] as [String: Any]), wrapsBody: false),
 		GoldenCase("rootSomethingLikeScalar", Matcher.SomethingLike("plain text"), wrapsBody: false),
 		GoldenCase("rootIntegerLike", Matcher.IntegerLike(42), wrapsBody: false),
-		// Rule paths `$` and `$[*].*`, then `$[*].x` for the element's fields
+		// Rule paths `$` for the array, then `$[*].x` and `$[*].y` for the element's fields
 		GoldenCase("rootEachLikeObjects", Matcher.EachLike(["x": Matcher.IntegerLike(1), "y": Matcher.SomethingLike("a")] as [String: Any], min: 1, count: 2), wrapsBody: false),
 		GoldenCase("rootEachLikeScalar", Matcher.EachLike("element", min: 2, count: 2), wrapsBody: false),
+		// A matcher as the element of a root EachLike: rule paths `$` for the array and `$[*]` for each element
+		GoldenCase("rootEachLikeInteger", Matcher.EachLike(Matcher.IntegerLike(1), min: 1, count: 2), wrapsBody: false),
 		GoldenCase("rootEachKeyLike", Matcher.EachKeyLike(["field1": Matcher.SomethingLike("value1"), "field2": Matcher.IntegerLike(123)] as [String: Any]), wrapsBody: false),
 		// An explicit array at the root: indexed rule paths `$[0]`, `$[1]` and `$[2].x`
 		GoldenCase("rootArrayWithMatchers", [Matcher.IntegerLike(1), Matcher.SomethingLike("a"), ["x": Matcher.IntegerLike(2)]] as [Any], wrapsBody: false),
@@ -659,7 +671,8 @@ struct GoldenRecordingTests {
 			wrapsBody: false
 		),
 		GoldenCase("arrayNestedArrays", ["rows": [[Matcher.IntegerLike(1), Matcher.IntegerLike(2)], [Matcher.SomethingLike("a")]] as [Any]] as [String: Any]),
-		// The element of an EachLike is an array: rule paths `$.value[*]` and the element's own
+		// The element of an EachLike is an array: rule paths `$.value` for the EachLike, then `$.value[*][1]` and
+		// `$.value[*][2]` for the matchers inside the element (the plain "a" at index 0 gets none)
 		GoldenCase("eachLikeArrayElement", Matcher.EachLike(["a", Matcher.IntegerLike(1), Matcher.SomethingLike("b")] as [Any], min: 1, count: 2)),
 		GoldenCase("eachLikeArrayOfArrays", Matcher.EachLike([Matcher.EachLike(Matcher.IntegerLike(1)), Matcher.RegexLike(value: "2021-05-15", pattern: #"\d{4}-\d{2}-\d{2}"#)] as [Any])),
 		// The element of an EachLike is another matcher
@@ -698,14 +711,18 @@ struct GoldenRecordingTests {
 	]
 
 	// Matchers with a non-string example in headers and query, where 1.x accepts them. Their example is sent as text.
-	// No query placement for IntegerLike, DecimalLike and EqualTo: 1.x writes their query value as the example
-	// wrapped in an array and turned into text (`value=["[42]"]`), so its mock server rejects every request
-	// ("Unable to match ["[42]"] using Integer") and no pact file is written. SomethingLike records in both.
+	// No body placement: integerLike, decimalLike, somethingLikeInt and equalToInt already record the body.
+	//
+	// 1.x writes the query value of a non-string example wrapped in an array and turned into text (`value=["[42]"]`).
+	// For IntegerLike, DecimalLike and EqualTo its mock server then rejects every request ("Unable to match ["[42]"]
+	// using Integer") and no pact file is written, so they have no query placement. The SomethingLike query golden
+	// does record, but it captures that same bug: its example is the text "[42]", accepted only because a type matcher
+	// passes any string. It is the 1.x behaviour to compare against, not a correct pact.
 	static let nonStringCases: [GoldenCase] = [
-		GoldenCase("headerQueryIntegerLike", Matcher.IntegerLike(42), excluding: [.query], headersAndQuery: true),
-		GoldenCase("headerQueryDecimalLike", Matcher.DecimalLike(Decimal(string: "12.5")!), excluding: [.query], headersAndQuery: true),
-		GoldenCase("headerQuerySomethingLikeInt", Matcher.SomethingLike(42), headersAndQuery: true),
-		GoldenCase("headerQueryEqualToInt", Matcher.EqualTo(7), excluding: [.query], headersAndQuery: true),
+		GoldenCase("headerQueryIntegerLike", Matcher.IntegerLike(42), excluding: [.body, .query], headersAndQuery: true),
+		GoldenCase("headerQueryDecimalLike", Matcher.DecimalLike(Decimal(string: "12.5")!), excluding: [.body, .query], headersAndQuery: true),
+		GoldenCase("headerQuerySomethingLikeInt", Matcher.SomethingLike(42), excluding: [.body], headersAndQuery: true),
+		GoldenCase("headerQueryEqualToInt", Matcher.EqualTo(7), excluding: [.body, .query], headersAndQuery: true),
 	]
 
 	// MARK: - Scenarios
@@ -784,6 +801,32 @@ struct GoldenRecordingTests {
 				requestHeaders: json,
 				requestBody: ["id": Matcher.IntegerLike(1), "tags": Matcher.EachLike("tag", min: 1)] as [String: Any],
 				responseBody: ["ok": true, "id": 1] as [String: Any]
+			),
+		]),
+
+		// Example generators on both sides: in the request body and a request header, in the response body
+		// (including inside EachLike), and a string generator in the query
+		Scenario("generators", [
+			Exchange(
+				"create an order with generated values",
+				method: .POST,
+				path: "/golden/generators/orders",
+				requestHeaders: ["Content-Type": "application/json", "X-Request-Id": ExampleGenerator.RandomUUID(format: .lowercaseHyphenated)] as [String: Any],
+				requestBody: ["reference": ExampleGenerator.RandomString(size: 8), "createdAt": ExampleGenerator.RandomDateTime()] as [String: Any],
+				status: 201,
+				responseHeaders: json,
+				responseBody: [
+					"id": ExampleGenerator.RandomInt(min: 1, max: 99),
+					"token": ExampleGenerator.RandomHexadecimal(digits: 8),
+					"date": ExampleGenerator.DateTime(format: "yyyy-MM-dd", use: fixedDate),
+				] as [String: Any]
+			),
+			Exchange(
+				"list orders",
+				path: "/golden/generators/orders",
+				query: ["cursor": [ExampleGenerator.RandomHexadecimal(digits: 6)]],
+				responseHeaders: json,
+				responseBody: ["items": Matcher.EachLike(["id": ExampleGenerator.RandomUUID(), "paid": ExampleGenerator.RandomBool()] as [String: Any], min: 1)]
 			),
 		]),
 
