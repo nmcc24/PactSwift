@@ -1,50 +1,48 @@
-// swift-tools-version:5.3
-
+// swift-tools-version:6.4
 import PackageDescription
 
+// The Pact core, built by .github/workflows/build_libpact_ffi.yml. A rebuild gets a new
+// release tag (pact-ffi-<version>-<revision>), so the checksum of a tag never changes.
+// Scripts/check-pact-ffi-release reads both lines: keep them literal.
+let pactFFIURL = "https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip"
+let pactFFIChecksum = "0000000000000000000000000000000000000000000000000000000000000000"
+
+// Maintainers and CI only: PACTSWIFT_FFI_PATH is a path, relative to the package root, to a local
+// PactFFI.xcframework.zip (or an unzipped PactFFI.xcframework), e.g. build/pact-ffi/PactFFI.xcframework.zip.
+let cPactFFI: Target = if let path = Context.environment["PACTSWIFT_FFI_PATH"], !path.isEmpty {
+  .binaryTarget(name: "CPactFFI", path: path)
+} else {
+  .binaryTarget(name: "CPactFFI", url: pactFFIURL, checksum: pactFFIChecksum)
+}
+
+let swiftSettings: [SwiftSetting] = [
+  .treatAllWarnings(as: .error),          // dropped by SwiftPM when this is a remote dependency
+  .strictMemorySafety(),
+  .enableUpcomingFeature("ExistentialAny"),
+  .enableUpcomingFeature("InternalImportsByDefault"),
+  .enableUpcomingFeature("MemberImportVisibility"),
+  .enableUpcomingFeature("InferIsolatedConformances"),
+  .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+  .enableUpcomingFeature("ImmutableWeakCaptures"),
+]
+
 let package = Package(
-	name: "PactSwift",
-
-	platforms: [
-		.macOS(.v10_13),
-		.iOS(.v12),
-		.tvOS(.v12)
-	],
-
-	products: [
-		.library(
-			name: "PactSwift",
-			targets: ["PactSwift"]
-		)
-	],
-
-	dependencies: [
-		.package(url: "https://github.com/surpher/PactSwiftServer.git", .exact("0.4.7"))
-	],
-
-	targets: [
-
-		// PactSwift
-		.target(
-			name: "PactSwift",
-			dependencies: [
-				.product(name: "PactSwiftMockServer", package: "PactSwiftServer"),
-			],
-			path: "./Sources"
-		),
-
-		// Tests
-		.testTarget(
-			name: "PactSwiftTests",
-			dependencies: [
-				"PactSwift"
-			],
-			path: "./Tests",
-			exclude: ["Fixtures"]
-		),
-
-	],
-
-	swiftLanguageVersions: [.v5]
-
+  name: "PactSwift",
+  platforms: [.iOS(.v17), .macOS(.v14)],
+  products: [.library(name: "PactSwift", targets: ["PactSwift"])],
+  targets: [
+    cPactFFI,
+    .target(
+      name: "PactFFI",
+      dependencies: ["CPactFFI"],
+      swiftSettings: swiftSettings,
+      linkerSettings: [
+        .linkedFramework("SystemConfiguration"),
+        .linkedFramework("UIKit", .when(platforms: [.iOS])),
+      ]
+    ),
+    .target(name: "PactSwift", dependencies: ["PactFFI"], swiftSettings: swiftSettings),
+    .testTarget(name: "PactFFITests", dependencies: ["PactFFI"], swiftSettings: swiftSettings),
+  ],
+  swiftLanguageModes: [.v6]
 )
