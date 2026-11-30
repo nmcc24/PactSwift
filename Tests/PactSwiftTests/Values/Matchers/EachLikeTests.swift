@@ -1,0 +1,94 @@
+import Foundation
+import PactSwift
+import Testing
+
+@Suite("EachLike")
+struct EachLikeTests {
+  @Test("testMatcher_EachLike_InitsWithValue")
+  func initsWithValue() throws {
+    #expect(try encoded(.eachLike("foo")) == #"{"min":1,"pact:matcher:type":"type","value":["foo"]}"#)
+    #expect(try encoded(.eachLike(12345)) == #"{"min":1,"pact:matcher:type":"type","value":[12345]}"#)
+    #expect(try encoded(.eachLike(["foo": 123.45])) == #"{"min":1,"pact:matcher:type":"type","value":[{"foo":123.45}]}"#)
+  }
+
+  @Test("testMatcher_EachLike_InitsWithDefault_MinValue")
+  func initsWithDefaultMin() throws {
+    #expect(try parsed(.eachLike("foo"))["min"]?.number == 1)
+  }
+
+  @Test("testMatcher_EachLike_InitsWithProvided_MinValue")
+  func initsWithProvidedMin() throws {
+    let json = try parsed(.eachLike("foo", min: 99))
+    #expect(json["min"]?.number == 99)
+    #expect(json["value"]?.items?.count == 99)
+  }
+
+  @Test("testMatcher_EachLike_InitsWithout_MaxValue")
+  func initsWithoutMax() throws {
+    #expect(try parsed(.eachLike("foo"))["max"] == nil)
+  }
+
+  @Test("testMatcher_EachLike_InitsWithProvided_MaxValue")
+  func initsWithProvidedMax() throws {
+    #expect(try encoded(.eachLike("foo", max: 5)) == #"{"max":5,"pact:matcher:type":"type","value":["foo"]}"#)
+  }
+
+  @Test("testMatcher_EachLike_InitsWithMinAndMaxValue")
+  func initsWithMinAndMax() throws {
+    #expect(try encoded(.eachLike("foo", min: 1, max: 5)) == #"{"max":5,"min":1,"pact:matcher:type":"type","value":["foo"]}"#)
+  }
+
+  @Test("testMatcher_EachLike_InitsWithCount")
+  func initsWithCount() throws {
+    #expect(try encoded(.eachLike("foo", count: 3)) == #"{"min":1,"pact:matcher:type":"type","value":["foo","foo","foo"]}"#)
+  }
+
+  @Test("testMatcher_EachLike_SetsMinMaxRules")
+  func setsMinMaxRules() throws {
+    let json = try parsed(.eachLike("test", min: 0, max: 666, count: 123))
+    #expect(json["pact:matcher:type"]?.string == "type")
+    #expect(json["min"]?.number == 0)
+    #expect(json["max"]?.number == 666)
+    #expect(json["value"]?.items?.count == 123)
+  }
+
+  @Test("testMatcher_EachLike_SetsDefaultMinParametersRules")
+  func setsDefaultMinParametersRules() throws {
+    let json = try parsed(.eachLike("test"))
+    #expect(json["min"]?.number == 1)
+    #expect(json["max"] == nil)
+  }
+
+  @Test("testMatcher_EachLike_OmitsMaxParametersRules")
+  func omitsMaxParametersRules() throws {
+    let json = try parsed(.eachLike("test", min: 5))
+    #expect(json["min"]?.number == 5)
+    #expect(json["max"] == nil)
+  }
+
+  @Test("testMatcher_EachLike_OmitsDefaultMinParametersRules")
+  func omitsDefaultMinParametersRules() throws {
+    let json = try parsed(.eachLike("test", max: 10))
+    #expect(json["max"]?.number == 10)
+    #expect(json["min"] == nil)
+  }
+
+  @Test("testMatcher_EachLike_HandlesBogusMinMax")
+  func handlesBogusMinMax() throws {
+    let json = try parsed(.eachLike("test", min: 5, max: 3))
+    #expect(json["min"]?.number == 3)
+    #expect(json["max"]?.number == 5)
+  }
+
+  @Test func countIsClampedIntoTheBounds() throws {
+    #expect(try parsed(.eachLike("a", max: 2, count: 9))["value"]?.items?.count == 2)
+    #expect(try parsed(.eachLike("a", count: 0))["value"]?.items?.count == 1)
+  }
+
+  @Test func theElementIsEncodedOnceAndRepeated() throws {
+    let source = FixedExampleSource()
+    let json = try parsed(.eachLike(.randomString(size: 3), count: 3), using: source)
+    #expect(json["value"]?.items?.count == 3)
+    #expect(Set(json["value"]?.items ?? []).count == 1)
+  }
+}

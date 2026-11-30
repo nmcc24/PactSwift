@@ -36,3 +36,8 @@ func encoded(_ value: PactValue, using source: any ExampleSource) throws -> Stri
 func decimal(_ text: String) -> Decimal {
   Decimal(string: text) ?? .nan
 }
+
+/// The parsed body JSON of a value with the given examples (the fixed ones by default).
+func parsed(_ value: PactValue, using source: any ExampleSource = FixedExampleSource()) throws -> TestJSON {
+  try TestJSON.parse(encoded(value, using: source))
+}
