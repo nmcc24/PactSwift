@@ -7,10 +7,10 @@ assignees: ''
 ---
 # 🌎 Environment
 
- - Xcode: [e.g. 11.4]
+ - Xcode: [e.g. 27.2]
  - Platform: [e.g. iOS]
  - Version/Release: [e.g. 1.0.2]
- - Dependency manager: [e.g. Carthage 0.38]
+ - Dependency manager: Swift Package Manager
 
 # 💬 Description
 

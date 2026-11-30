@@ -24,24 +24,9 @@ If you want to work on something else, such as a new feature or fixing a bug, it
 
 ### Prepare the tools
 
-Use Homebrew to install [SwiftLint](https://github.com/realm/SwiftLint):
+Install Xcode 27.2 (Swift 6.4). There are no other tools to install; the compiler with warnings as errors is the Swift gate.
 
-```sh
-brew install swiftlint
-```
-
-Install [Carthage](https://github.com/Carthage/Carthage) to test your changes and PactSwift builds successfully when distributing through Carthage:
-
-```sh
-brew install carthage
-```
-
-Install [xcbeautify](https://github.com/thii/xcbeautify)
-
-```sh
-brew tap thii/xcbeautify https://github.com/thii/xcbeautify.git
-brew install xcbeautify
-```
+To work against a locally built Pact core instead of the release asset, build it with `Scripts/build-pact-ffi` (or download the workflow artifact) and set `PACTSWIFT_FFI_PATH` to a path relative to the package root, for example `PACTSWIFT_FFI_PATH=build/pact-ffi/PactFFI.xcframework.zip`.
 
 ### Checking out the Code
 
@@ -62,8 +47,7 @@ git clone git@github.com:<YOUR_GITHUB_USER>/PactSwift.git`
 ## Testing
 
 - Please write unit tests for your code changes.
-- Run the unit tests with `⌘U` in Xcode before submitting your Pull Request.
-- Run tests in CLI `$PROJECT_DIR/Scripts/run_tests`
+- Run the tests with `swift test` (set `PACTSWIFT_FFI_PATH` for a local Pact core) before submitting your Pull Request.
 
 ## Submitting a Pull Request
 
