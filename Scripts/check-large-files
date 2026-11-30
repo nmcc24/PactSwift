@@ -29,9 +29,9 @@ is_allowed_image() {
   return 1
 }
 
-# (binary content is looked for in the whole blob)
 # check_blob DESCRIPTION PATH OBJECT: PATH is the tracked path, OBJECT a revision
-# or index spec that `git cat-file` can read.
+# or index spec that `git cat-file` can read. Binary content is looked for in the
+# whole blob, except in blobs already over the size limit.
 check_blob() {
   local where="$1" path="$2" object="$3" size
   if is_binary_artifact "$path"; then
@@ -43,6 +43,7 @@ check_blob() {
   if [[ "$size" -gt "$MAX_BYTES" ]]; then
     echo "error: $path is $size bytes, over the $MAX_BYTES byte limit ($where)" >&2
     status=1
+    return
   fi
   if is_allowed_image "$path"; then
     if [[ "$size" -gt "$MAX_IMAGE_BYTES" ]]; then

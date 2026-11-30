@@ -2,8 +2,8 @@
 #
 # Checks that the Pact core release asset pinned in Package.swift exists and
 # matches the pinned checksum. Fails on the zero placeholder checksum, which
-# means the release has not been published and pinned yet (exit status 3,
-# every other failure exits 1).
+# means the release has not been published and pinned yet (exit status 3).
+# Every other failure exits 1, whatever the exit status of the failing command.
 
 set -euo pipefail
 
@@ -20,16 +20,16 @@ if [[ "$checksum" =~ ^0+$ ]]; then
   exit 3
 fi
 
-workdir="$(mktemp -d)"
+workdir="$(mktemp -d)" || exit 1
 trap 'rm -rf "$workdir"' EXIT
 
 echo "Downloading $url"
-curl --retry 3 --retry-all-errors -fsSL -o "$workdir/PactFFI.xcframework.zip" "$url"
+curl --retry 3 --retry-all-errors -fsSL -o "$workdir/PactFFI.xcframework.zip" "$url" || exit 1
 
 if command -v sha256sum >/dev/null 2>&1; then
-  actual="$(sha256sum "$workdir/PactFFI.xcframework.zip" | cut -d ' ' -f 1)"
+  actual="$(sha256sum "$workdir/PactFFI.xcframework.zip" | cut -d ' ' -f 1)" || exit 1
 else
-  actual="$(shasum -a 256 "$workdir/PactFFI.xcframework.zip" | cut -d ' ' -f 1)"
+  actual="$(shasum -a 256 "$workdir/PactFFI.xcframework.zip" | cut -d ' ' -f 1)" || exit 1
 fi
 
 if [[ "$actual" != "$checksum" ]]; then
