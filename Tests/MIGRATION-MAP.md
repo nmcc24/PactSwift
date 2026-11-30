@@ -149,3 +149,48 @@ The Objective-C API is removed in 2.0 (Swift only), so these tests have no repla
 - `RandomDateTests`, `RandomTimeTests`, `RandomDateTimeTests`: a `format` key is always written, with the defaults `yyyy-MM-dd`, `HH:mm:ssXXX` and `yyyy-MM-dd'T'HH:mm:ssXXX`, so the 1.x "no format key" assertions became assertions on those defaults.
 - `EachKeyLikeTests`: the argument is a `[String: PactValue]`, so a non-object no longer compiles.
 - `IntegrationJSON.parameter` writes scalar `value`s as strings for headers, queries and paths, and maps `.null` to no value.
+
+## Model (PR 6)
+
+The plan's "kept, rewritten, 22" counts 10 tests at `v1-final`: `InteractionTests` (3), `MetadataTests` (2), `PacticipantTests` (2), `PactHTTPMethodTests` (1) and `TransferProtocolTests` (2). `ToolboxTests` (3) and `PactTests` (12) are deleted (plan section 3). Everything new in PR 6 is listed after the table of 1.x tests.
+
+| 1.x file | 1.x test | 2.0 file | 2.0 test | Status |
+|---|---|---|---|---|
+| `Model/InteractionTests.swift` | `testConvenienceInit_WithDescription` | `Pact/InteractionTests.swift` | `initsWithDescription` | rewritten |
+| `Model/InteractionTests.swift` | `testGivenState_WithArray` | `Pact/InteractionTests.swift` | `givenWithArray` | rewritten |
+| `Model/InteractionTests.swift` | `testGivenState_WithVariadicParameter` | `Pact/InteractionTests.swift` | `givenVariadic` | rewritten |
+| `Model/MetadataTests.swift` | `testMetadata_SetsPactSpecificationVersion` | `Pact/RunTests.swift` | `passingRunWritesTheFile` (`metadata.pactSpecification.version`) | rewritten |
+| `Model/MetadataTests.swift` | `testMetadata_SetsPactSwiftVersion` | `Pact/RunTests.swift` | `passingRunWritesTheFile` (`metadata.pactSwift.version`) | rewritten |
+| `Model/PacticipantTests.swift` | `testPacticipant_ReturnsConsumerName` | `Pact/RunTests.swift` | `passingRunWritesTheFile` (consumer name) | rewritten |
+| `Model/PacticipantTests.swift` | `testPacticipant_ReturnsProviderName` | `Pact/RunTests.swift` | `passingRunWritesTheFile` (provider name) | rewritten |
+| `Model/PactHTTPMethodTests.swift` | `testPactHTTPMethods` | `Pact/InteractionTests.swift` | `methodRawValuesAreUpperCase` | rewritten |
+| `Model/TransferProtocolTests.swift` | `testTransferProtocol` | `Pact/RunTests.swift` | `servesOverHTTPS` | rewritten |
+| `Model/TransferProtocolTests.swift` | `testTransferProtocolBridge` | | | deleted: there is no `PactSwiftMockServer` to bridge to |
+| `Model/ToolboxTests.swift` | `testMerge_ReturnsNil` | | | deleted: `Toolbox.merge` is gone; values are encoded to integration JSON (PR 5) and the core merges |
+| `Model/ToolboxTests.swift` | `testMerge_HandlesArguments` | | | deleted: as above |
+| `Model/ToolboxTests.swift` | `testProcess_Throws_NonEncodable` | | | deleted: `PactValue` has no non-encodable case |
+| `Model/PactTests.swift` | `testPact_SetsProvider` | | | deleted: the 1.x `Pact` model is gone; the pact file is read back in `RunTests` |
+| `Model/PactTests.swift` | `testPact_SetsConsumer` | | | deleted: as above |
+| `Model/PactTests.swift` | `testPact_SetsMetadata` | | | deleted: as above |
+| `Model/PactTests.swift` | `testPact_SetsInteractionDescription` | | | deleted: the model encoding is replaced by the payload tests and the core round trip |
+| `Model/PactTests.swift` | `testPact_SetsInteractionRequestMethod` | | | deleted: as above |
+| `Model/PactTests.swift` | `testPact_SetsInteractionRequestPath` | | | deleted: as above |
+| `Model/PactTests.swift` | `testPact_SetsInteractionRequestHeaders` | | | deleted: as above |
+| `Model/PactTests.swift` | `testPact_SetsInteractionReqeustQuery` | | | deleted: as above |
+| `Model/PactTests.swift` | `testPact_SetsProviderState` | | | deleted: as above |
+| `Model/PactTests.swift` | `testPact_SetsProviderStates` | | | deleted: as above |
+| `Model/PactTests.swift` | `testPact_SetsInteractionResponseStatusCode` | | | deleted: as above |
+| `Model/PactTests.swift` | `testPact_SetsRequestBody` | | | deleted: as above |
+
+New in PR 6, with no 1.x test: payload validation, ordering and content type (`InteractionTests`, `BodyContentTypeTests`), the error mapping (`PactErrorMappingTests`), the run, the file writer and the directory rules (`RunTests`, `PactFileWriterTests`, `ParallelRunTests`, `PactDirectoryTests`), both test runners (`XCTestRunTests`), and the integration JSON through the real core (`CoreSmokeTests` on the `roundTrip` helper in `Support/RoundTrip.swift`). In `Tests/PactFFITests`: `RegexExampleTests` and two tests in `MockServerTests`.
+
+### Changed behaviour (PR 6)
+
+- `PactHTTPMethod` is `HTTPMethod`, and the raw values are upper case, as in the golden files. A client that imports Alamofire as well writes `PactSwift.HTTPMethod`.
+- The write mode is required: `PactFileWriter(mode: .merge)` or `.resetOnFirstWrite`.
+- A failing or throwing run writes nothing. In 1.x a failed test could still leave its interaction in the file.
+- An object key that starts with `pact:` in a body or in provider-state parameters is rejected, because the core would read it as integration JSON.
+- Only one value of a query parameter can carry a matcher or generator.
+- Within one process, a different interaction that reuses a description (and provider-state names) already written to the same pact file throws. The core would keep the last one silently.
+- Failures are thrown as `PactError` at the test's own `try await`; the library no longer calls `XCTFail`.
+- The pact file is written on physical iOS devices too (1.x skipped the write there). The default `/tmp/pacts` is not writable on a device, so pass a writable `directory:`, such as the temporary directory.
