@@ -135,7 +135,7 @@ struct CoreRoundTripTests {
 
   @Test func generatorRangesAreStoredExactly() async throws {
     let body: PactValue = [
-      "n": .randomInt(min: -2_147_483_648, max: 2_147_483_647),
+      "n": .randomInt(min: .min, max: .max),
       "s": .randomString(size: 65_535),
     ]
     let result = try await coreRoundTrip(body, checkGeneratedReply: false)

@@ -9,7 +9,7 @@ public import Foundation
 /// example as 1.x did: the matcher becomes `equality`, and the generator type and its attributes are kept.
 public struct Generator: Sendable, Hashable {
   internal enum Kind: Sendable, Hashable {
-    case randomInt(min: Int, max: Int)
+    case randomInt(min: Int32, max: Int32)
     case randomDecimal(digits: Int)
     case randomHexadecimal(digits: Int)
     case randomString(size: Int)
@@ -33,10 +33,12 @@ extension PactValue {
   }
 
   /// A random integer in `min...max`. 1.x: `RandomInt`.
-  /// No v3 matcher enforces the range; the Pact core only checks the type. `min` above `max` is an invalid argument.
+  /// No v3 matcher enforces the range; the Pact core only checks the type. `min` above `max` is an invalid argument,
+  /// and so is `min` equal to `Int32.max`, which leaves the core an empty range to generate from. The Pact core
+  /// stores 32-bit bounds, so the parameters are `Int32`.
   public static func randomInt(
-    min: Int = 0,
-    max: Int = 2_147_483_647,
+    min: Int32 = 0,
+    max: Int32 = .max,
     verification: GeneratorVerification = .byType
   ) -> PactValue {
     generator(.randomInt(min: min, max: max), verification)
@@ -50,13 +52,14 @@ extension PactValue {
   }
 
   /// A random hexadecimal string of `digits` characters. 1.x: `RandomHexadecimal`.
-  /// `digits` below 1 is an invalid argument.
+  /// `digits` must be in 1...65535, the range the Pact core stores. The core picks hexadecimal digits without
+  /// repeating one, so a generated value never has more than 16 characters, whatever `digits` is.
   public static func randomHexadecimal(digits: Int = 8, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomHexadecimal(digits: digits), verification)
   }
 
   /// A random alphanumeric string of `size` characters. 1.x: `RandomString(size:)`.
-  /// `size` below 0 is an invalid argument.
+  /// `size` must be in 0...65535, the range the Pact core stores.
   public static func randomString(size: Int = 20, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomString(size: size), verification)
   }
@@ -135,6 +138,9 @@ private let uuidBody = (
 )
 
 extension ValueEncoder {
+  /// The core stores `size` and `digits` as 16-bit numbers.
+  static var maximumStoredSize: Int { 65_535 }
+
   func encodeGenerator(_ generator: Generator) throws(IntegrationJSONError) -> JSONValue {
     let parts = try generatorParts(generator.kind)
     let exact = atPath || generator.verification == .exactExample
@@ -155,10 +161,13 @@ extension ValueEncoder {
       guard lower <= upper else {
         throw .invalidArgument("randomInt(min:max:): min \(lower) is greater than max \(upper)")
       }
+      guard lower < Int32.max else {
+        throw .invalidArgument("randomInt(min:max:): min \(lower) leaves the Pact core an empty range")
+      }
       return GeneratorParts(
         generatorType: "RandomInt", matcherType: "integer",
-        attributes: ["min": .int(lower), "max": .int(upper)],
-        value: .int(examples.nextInt(lower...upper)))
+        attributes: ["min": .int(Int(lower)), "max": .int(Int(upper))],
+        value: .int(examples.nextInt(Int(lower)...Int(upper))))
 
     case .randomDecimal(let digits):
       guard digits >= 1 else { throw .invalidArgument("randomDecimal(digits:): digits \(digits) is below 1") }
@@ -174,14 +183,20 @@ extension ValueEncoder {
         value: value)
 
     case .randomHexadecimal(let digits):
-      guard digits >= 1 else { throw .invalidArgument("randomHexadecimal(digits:): digits \(digits) is below 1") }
+      guard (1...Self.maximumStoredSize).contains(digits) else {
+        throw .invalidArgument(
+          "randomHexadecimal(digits:): digits \(digits) is outside 1...\(Self.maximumStoredSize), the range the Pact core stores")
+      }
       return GeneratorParts(
         generatorType: "RandomHexadecimal", matcherType: "regex", regex: "^[0-9a-fA-F]+$",
         attributes: ["digits": .int(digits)],
         value: .string(examples.randomString(count: digits, from: "0123456789ABCDEF")))
 
     case .randomString(let size):
-      guard size >= 0 else { throw .invalidArgument("randomString(size:): size \(size) is negative") }
+      guard (0...Self.maximumStoredSize).contains(size) else {
+        throw .invalidArgument(
+          "randomString(size:): size \(size) is outside 0...\(Self.maximumStoredSize), the range the Pact core stores")
+      }
       return GeneratorParts(
         generatorType: "RandomString", matcherType: "regex", regex: #"^[\s\S]*$"#,
         attributes: ["size": .int(size)],
