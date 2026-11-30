@@ -9,7 +9,8 @@ package struct ExampleSource: Sendable {
   package var nextInt: @Sendable (ClosedRange<Int>) -> Int
   package var uuid: @Sendable () -> UUID
   package var now: @Sendable () -> Date
-  /// Used for the formats of date and time generators.
+  /// Used for the formats of date and time generators. Examples are written in UTC by default, so a pact is the
+  /// same on every machine.
   package var timeZone: TimeZone
   package var regexExample: @Sendable (String) -> String?
 
@@ -17,7 +18,7 @@ package struct ExampleSource: Sendable {
     nextInt: @escaping @Sendable (ClosedRange<Int>) -> Int = { Int.random(in: $0) },
     uuid: @escaping @Sendable () -> UUID = { UUID() },
     now: @escaping @Sendable () -> Date = { Date() },
-    timeZone: TimeZone = .current,
+    timeZone: TimeZone = .gmt,
     regexExample: @escaping @Sendable (String) -> String? = { _ in nil }
   ) {
     self.nextInt = nextInt
