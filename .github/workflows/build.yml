@@ -6,7 +6,6 @@ on:
         - opened
         - synchronize
         - reopened
-        - ready_for_review
   workflow_dispatch:
 
 # A newer push to the same pull request replaces the run still going for it.
@@ -20,8 +19,6 @@ env:
 jobs:
   test_ios:
     name: "🤖 Test iOS"
-    # Draft pull requests do not run the macOS matrix, the run starts when one is marked ready for review.
-    if: github.event.pull_request.draft != true
     runs-on: ${{ matrix.host }}
 
     strategy:
@@ -120,7 +117,7 @@ jobs:
   # adding or removing matrix entries never leaves the ruleset requiring a stale check name.
   ci_passed:
     name: CI passed
-    if: always() && github.event.pull_request.draft != true
+    if: always()
     needs: [test_ios, large_files]
     runs-on: ubuntu-latest
     timeout-minutes: 10
