@@ -5,6 +5,8 @@
 
 set -euo pipefail
 
+cd "$(git rev-parse --show-toplevel)"
+
 features="$(swiftc -frontend -print-supported-features)"
 
 FEATURES="$features" exec python3 -I - <<'PY'
