@@ -1,4 +1,5 @@
 import Foundation
+import os
 import PactSwift
 import Testing
 
@@ -131,6 +132,20 @@ struct InvalidArgumentTests {
     }
   }
 
+  @Test(arguments: [ParameterLocation.header, .path])
+  func matchersWithANullValueAreNotHeaderOrPathValues(location: ParameterLocation) {
+    for value in [PactValue.matchNull(), .equalTo(.null), .like(.null)] {
+      #expect(throws: IntegrationJSONError.self) {
+        try IntegrationJSON.parameter(value, at: location, examples: fixedSource())
+      }
+    }
+  }
+
+  @Test func aMatcherWithANullValueIsAllowedForAQuery() throws {
+    let text = try IntegrationJSON.parameter(.matchNull(), at: .query, examples: fixedSource())
+    #expect(text == #"{"pact:matcher:type":"null","value":null}"#)
+  }
+
   @Test func nullIsNoValueForAQuery() throws {
     #expect(try IntegrationJSON.parameter(.null, at: .query, examples: fixedSource()) == nil)
   }
@@ -211,14 +226,13 @@ let invalidCases: [InvalidCase] = [
 ]
 
 /// A thread-safe counter for a stateful example source.
-final class Counter: @unchecked Sendable {
-  private let lock = NSLock()
-  private var value = 0
+final class Counter: Sendable {
+  private let state = OSAllocatedUnfairLock(initialState: 0)
 
   func next() -> Int {
-    lock.lock()
-    defer { lock.unlock() }
-    defer { value += 1 }
-    return value
+    state.withLock { value in
+      defer { value += 1 }
+      return value
+    }
   }
 }
