@@ -28,6 +28,13 @@ Install Xcode 27.2 (Swift 6.4). There are no other tools to install; the compile
 
 To work against a locally built Pact core instead of the release asset, build it with `Scripts/build-pact-ffi` (or download the workflow artifact) and set `PACTSWIFT_FFI_PATH` to a path relative to the package root, for example `PACTSWIFT_FFI_PATH=build/pact-ffi/PactFFI.xcframework.zip`.
 
+`Scripts/build-pact-ffi` needs:
+
+- a `pact-reference` checkout at the pinned commit (`PACT_FFI_COMMIT`), found through `PACT_REFERENCE_DIR` (default `pact-reference`);
+- rustup with the pinned toolchain (`RUST_VERSION`) and the three targets `aarch64-apple-darwin`, `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
+
+It pins libc for iOS, checks the header's SHA-256, the exported symbol count and each slice's minimum OS, and writes the zip and its checksum to `build/pact-ffi`.
+
 ### Checking out the Code
 
 - Click the “Fork” button in the upper right corner of the [repo][repo].
@@ -35,7 +42,11 @@ To work against a locally built Pact core instead of the release asset, build it
 
 ```sh
 git clone git@github.com:<YOUR_GITHUB_USER>/PactSwift.git
+cd PactSwift
+swift test
 ```
+
+- Run `swift test` once to check that the package builds and its tests pass before you change anything.
 
 #### Workflow
 
