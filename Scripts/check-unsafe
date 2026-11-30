@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#
+# Fails when `unsafe`, an Unsafe...Pointer type or @unchecked appears in a Swift
+# file outside Sources/PactFFI. All unsafe code lives in that one target.
+#
+# By design the bare word `unsafe` also matches in comments and DocC outside
+# Sources/PactFFI; rephrase the text there instead of relaxing the pattern.
+#
+# Usage: Scripts/check-unsafe
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+pattern='\bunsafe\b|Unsafe(Mutable)?(Raw)?(Buffer)?Pointer|@unchecked'
+
+status=0
+matches="$(git grep --untracked -nE "$pattern" -- '*.swift' ':!Sources/PactFFI/**')" || status=$?
+case "$status" in
+  0)
+    echo "error: unsafe code outside Sources/PactFFI:" >&2
+    echo "$matches" >&2
+    exit 1
+    ;;
+  1)
+    echo "No unsafe code outside Sources/PactFFI."
+    ;;
+  *)
+    echo "error: git grep failed with status $status" >&2
+    exit "$status"
+    ;;
+esac
