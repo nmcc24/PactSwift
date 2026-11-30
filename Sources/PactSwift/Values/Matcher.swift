@@ -15,7 +15,7 @@ public struct Matcher: Sendable, Hashable {
     case regex(pattern: String, example: String)
     case includes(values: [String], combine: Combine, generate: String?)
     case oneOf([PactValue])
-    case eachKeyLike(PactValue)
+    case eachKeyLike([String: PactValue])
     case fromProviderState(expression: String, example: PactValue)
   }
 
@@ -45,8 +45,17 @@ extension PactValue {
 
   /// Matches any decimal number. 1.x: `DecimalLike`.
   /// (Named `decimalLike` because `decimal(_:)` would redeclare the case ``PactValue/decimal(_:)``.)
+  ///
+  /// The example is always written with a fractional part (`1234` becomes `1234.0`), because the Pact core's
+  /// decimal rule rejects whole numbers.
   public static func decimalLike(_ example: Decimal) -> PactValue {
     .matched(Matcher(kind: .decimalLike(example)))
+  }
+
+  /// Like ``decimalLike(_:)-(Decimal)``, from a `Double` converted through its shortest decimal text, so
+  /// `1234.56` is written as `1234.56` exactly. A non-finite value fails when encoded.
+  public static func decimalLike(_ example: Double) -> PactValue {
+    .matched(Matcher(kind: .decimalLike(Decimal(string: "\(example)") ?? .nan)))
   }
 
   /// Matches only a value equal to `example`. 1.x: `EqualTo`.
@@ -70,7 +79,7 @@ extension PactValue {
   ///
   /// `.and` requires every substring and is written as one `include` matcher per value, always in that array
   /// form, even for one value, so the example can differ from the substring. `.or` becomes a regular
-  /// expression, `.*(a|b).*`, with each value escaped. The example is `generate`, or the values joined by a space.
+  /// expression, `.*(a|b).*`, with each value escaped; that expression does not match across newlines. The example is `generate`, or the values joined by a space.
   /// An empty list is an invalid argument.
   public static func includes(_ values: [String], combine: Matcher.Combine = .and, generate: String? = nil) -> PactValue {
     .matched(Matcher(kind: .includes(values: values, combine: combine, generate: generate)))
@@ -87,8 +96,8 @@ extension PactValue {
 
   /// Matches an object whose values all look like the values of `map`. 1.x: `EachKeyLike`.
   ///
-  /// Takes the whole map, which must be an `.object`, and writes the `values` matcher at the map's own path.
-  public static func eachKeyLike(_ map: PactValue) -> PactValue {
+  /// Takes the whole map and writes the `values` matcher at the map's own path.
+  public static func eachKeyLike(_ map: [String: PactValue]) -> PactValue {
     .matched(Matcher(kind: .eachKeyLike(map)))
   }
 
@@ -113,7 +122,8 @@ extension ValueEncoder {
       return .object([matcherTypeKey: .string("integer"), "value": .int(example)])
 
     case .decimalLike(let example):
-      return .object([matcherTypeKey: .string("decimal"), "value": .decimal(example)])
+      let value = try JSONValue.fractional(example)
+      return .object([matcherTypeKey: .string("decimal"), "value": value])
 
     case .equalTo(let example):
       let value = try encode(example)
@@ -142,10 +152,7 @@ extension ValueEncoder {
       return try encodeOneOf(values)
 
     case .eachKeyLike(let map):
-      guard case .object = map else {
-        throw .invalidArgument("eachKeyLike(_:): the map must be an object, got \(map)")
-      }
-      let value = try encode(map)
+      let value = try encode(.object(map))
       return .object([matcherTypeKey: .string("values"), "value": value])
 
     case .fromProviderState(let expression, let example):

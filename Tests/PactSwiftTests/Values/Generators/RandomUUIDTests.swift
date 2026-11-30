@@ -4,7 +4,7 @@ import Testing
 
 @Suite("RandomUUID")
 struct RandomUUIDTests {
-  private func json(_ format: UUIDFormat? = nil, using source: any ExampleSource) throws -> TestJSON {
+  private func json(_ format: UUIDFormat? = nil, using source: ExampleSource) throws -> TestJSON {
     if let format { return try parsed(.randomUUID(format: format), using: source) }
     return try parsed(.randomUUID(), using: source)
   }

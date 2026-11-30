@@ -5,16 +5,16 @@ import Testing
 @Suite("RandomTime")
 struct RandomTimeTests {
   @Test("testRandomTime")
-  func isoExampleWithoutAFormatKey() throws {
+  func defaultFormatIsExplicit() throws {
     for source in allExampleSources() {
       let json = try parsed(.randomTime(), using: source)
       #expect(json["pact:generator:type"]?.string == "Time")
       #expect(json["pact:matcher:type"]?.string == "time")
-      #expect(json["format"] == nil)
+      #expect(json["format"]?.string == "HH:mm:ssXXX")
       let value = try #require(json["value"]?.string)
-      #expect(matches(value, regex: #"\d{2}:\d{2}:\d{2}Z"#))
+      #expect(matches(value, regex: #"\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})"#))
     }
-    #expect(try encoded(.randomTime()) == #"{"pact:generator:type":"Time","pact:matcher:type":"time","value":"12:26:40Z"}"#)
+    #expect(try encoded(.randomTime()) == #"{"format":"HH:mm:ssXXX","pact:generator:type":"Time","pact:matcher:type":"time","value":"12:26:40Z"}"#)
   }
 
   @Test("testRandomTime_WithFormat")

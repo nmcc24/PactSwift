@@ -53,7 +53,7 @@ struct FromProviderStateTests {
 
   @Test func atPathTheMatcherIsEquality() throws {
     let text = try IntegrationJSON.parameter(
-      .fromProviderState("/users/${id}", example: "/users/1"), at: .path, examples: FixedExampleSource())
+      .fromProviderState("/users/${id}", example: "/users/1"), at: .path, examples: fixedSource())
     #expect(text == #"{"expression":"/users/${id}","pact:generator:type":"ProviderState","pact:matcher:type":"equality","value":"/users/1"}"#)
   }
 }

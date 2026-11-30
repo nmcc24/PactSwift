@@ -1,34 +1,29 @@
 import Foundation
 import PactSwift
 
-/// Deterministic examples, so that the tests can assert exact JSON strings.
-struct FixedExampleSource: ExampleSource {
-  var regexExamples: [String: String] = [#"\d{3}"#: "123"]
-
-  func randomInt(in range: ClosedRange<Int>) -> Int { range.lowerBound }
-  func randomBool() -> Bool { true }
-  func randomString(count: Int, from alphabet: String) -> String {
-    guard let first = alphabet.first, count > 0 else { return "" }
-    return String(repeating: first, count: count)
-  }
-  func uuid() -> UUID { UUID(uuidString: "E621E1F8-C36C-495A-93FC-0C247A3E6E5F") ?? UUID() }
-  func now() -> Date { Date(timeIntervalSince1970: 1_600_000_000) }
-  var timeZone: TimeZone { TimeZone(secondsFromGMT: 0) ?? .gmt }
-  func string(matchingRegex pattern: String) -> String? { regexExamples[pattern] }
+/// Deterministic examples, so that the tests can assert exact JSON strings: integers are the lower bound, strings
+/// repeat the first character of the alphabet, and the clock and the UUID are constants.
+func fixedSource(regexExamples: [String: String] = [#"\d{3}"#: "123"]) -> ExampleSource {
+  ExampleSource(
+    nextInt: { $0.lowerBound },
+    uuid: { UUID(uuidString: "E621E1F8-C36C-495A-93FC-0C247A3E6E5F") ?? UUID() },
+    now: { Date(timeIntervalSince1970: 1_600_000_000) },
+    timeZone: TimeZone(secondsFromGMT: 0) ?? .gmt,
+    regexExample: { regexExamples[$0] })
 }
 
 /// The fixed source and the system source: shape assertions run against both.
-func allExampleSources() -> [any ExampleSource] {
-  [FixedExampleSource(), SystemExampleSource()]
+func allExampleSources() -> [ExampleSource] {
+  [fixedSource(), ExampleSource()]
 }
 
 /// The body JSON of a value with the fixed examples.
 func encoded(_ value: PactValue) throws -> String {
-  try IntegrationJSON.body(value, examples: FixedExampleSource())
+  try IntegrationJSON.body(value, examples: fixedSource())
 }
 
 /// The body JSON of a value with the given examples.
-func encoded(_ value: PactValue, using source: any ExampleSource) throws -> String {
+func encoded(_ value: PactValue, using source: ExampleSource) throws -> String {
   try IntegrationJSON.body(value, examples: source)
 }
 
@@ -38,7 +33,7 @@ func decimal(_ text: String) -> Decimal {
 }
 
 /// The parsed body JSON of a value with the given examples (the fixed ones by default).
-func parsed(_ value: PactValue, using source: any ExampleSource = FixedExampleSource()) throws -> TestJSON {
+func parsed(_ value: PactValue, using source: ExampleSource = fixedSource()) throws -> TestJSON {
   try TestJSON.parse(encoded(value, using: source))
 }
 

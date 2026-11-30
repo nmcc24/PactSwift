@@ -61,7 +61,7 @@ struct GeneratorVerificationTests {
 
   @Test(arguments: GeneratorCase.all)
   func atPathTheDefaultAlsoEmitsEquality(_ generator: GeneratorCase) throws {
-    let text = try IntegrationJSON.parameter(generator.make(.byType), at: .path, examples: FixedExampleSource())
+    let text = try #require(try IntegrationJSON.parameter(generator.make(.byType), at: .path, examples: fixedSource()))
     let json = try TestJSON.parse(text)
     #expect(json["pact:matcher:type"]?.string == "equality")
     #expect(json.keys == common.union(generator.attributes))
@@ -69,7 +69,7 @@ struct GeneratorVerificationTests {
 
   @Test(arguments: [ParameterLocation.header, .query])
   func inHeadersAndQueriesTheDefaultKeepsItsMatcher(location: ParameterLocation) throws {
-    let text = try IntegrationJSON.parameter(.randomUUID(), at: location, examples: FixedExampleSource())
+    let text = try #require(try IntegrationJSON.parameter(.randomUUID(), at: location, examples: fixedSource()))
     #expect(try TestJSON.parse(text)["pact:matcher:type"]?.string == "regex")
   }
 
