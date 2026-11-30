@@ -140,13 +140,13 @@ BUILD_SECONDS=$(($(date +%s) - START))
 # Prints the global symbols of the archive in argument 1. Apple's nm cannot
 # read the LLVM bitcode members that the prebuilt Rust standard library puts
 # into the archive ("Not an int attribute", "Unknown attribute kind"): it reports
-# them on stderr and exits non-zero but still lists every other member. Only
-# those messages are tolerated; any other nm error, or no output, is fatal.
+# them on stderr and exits non-zero but still lists every other member, and it
+# warns about members without symbols. Only those messages are tolerated; any other nm error, or no output, is fatal.
 nm_symbols() {
   local archive="$1" errors status=0 output
   errors="$(mktemp)"
   output="$(nm -g "$archive" 2>"$errors")" || status=$?
-  if [[ "$status" -ne 0 ]] && grep -v -E 'Not an int attribute|Unknown attribute kind' "$errors" | grep -q .; then
+  if [[ "$status" -ne 0 ]] && grep -v -E 'Not an int attribute|Unknown attribute kind|: no symbols$' "$errors" | grep -q .; then
     cat "$errors" >&2
     rm -f "$errors"
     fail "nm failed for $archive"
