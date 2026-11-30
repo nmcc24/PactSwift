@@ -100,6 +100,7 @@ private let generatorRows: [CoreRow] = [
   CoreRow(
     name: "dateTime", value: .dateTime(format: "yyyy-MM-dd", example: Date(timeIntervalSince1970: 1_600_000_000))),
   CoreRow(name: "dateTimeExpression", value: .dateTimeExpression("today + 1 day", format: "yyyy-MM-dd")),
+  CoreRow(name: "randomDate with a weekday and month", value: .randomDate(format: "EEE, d MMM yyyy")),
   // The core regenerates an exact example, so the generated reply is not checked. The probes lie outside the
   // range and differ from the UUID, so they never equal the example.
   CoreRow(
@@ -146,6 +147,15 @@ struct CoreRoundTripTests {
     #expect(generators["$.n"]?["min"]?.number == -2_147_483_648)
     #expect(generators["$.n"]?["max"]?.number == 2_147_483_647)
     #expect(generators["$.s"]?["size"]?.number == 65_535)
+  }
+
+  @Test(
+    arguments: [
+      "yyyy-MM-dd", "dd/MM/yyyy", "yyyy-MM-dd HH:mm:ss", "HH:mm", "HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ssXXX",
+      "yyyy-MM-dd'T'HH:mm:ss.SSSxxx", "EEE, d MMM yyyy HH:mm:ss Z", "EEEE, MMMM d, yy h:mm a", "G yyyy",
+    ], SourceKind.allCases)
+  func acceptedFormatsRoundTrip(format: String, kind: SourceKind) async throws {
+    try await coreRoundTrip(.object(["v": .randomDateTime(format: format)]), examples: kind.source)
   }
 
   @Test func eachLikeWritesEachRuleOnce() async throws {

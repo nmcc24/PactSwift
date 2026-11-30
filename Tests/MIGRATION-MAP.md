@@ -97,6 +97,7 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 - `randomInt` takes `Int32`, the core's range. `randomString(size:)` and `randomHexadecimal(digits:)` are limited to 65535, the core's 16-bit storage; a generated hexadecimal value never has more than 16 characters.
 - Generators verify by type by default (`GeneratorVerification.byType`); 1.x pinned the example. Pass `verification: .exactExample` for the 1.x behaviour.
 - `decimalLike(_: Double)` keeps the double's own shortest text, so very small and large finite values encode (`1e-300`). `RandomDecimal` examples now have the decimal point inside the digits, as the core generates them (`1.00000`); this supersedes the `DecimalLikeTests`/`RandomDecimal` line below for `randomDecimal`. `escapeRegex` works on Unicode scalars, and `oneOf` keeps one alternative per escaped text.
+- Date and time formats are limited to what the Pact core 0.5.13 reads and generates (the owner's probe of 2026-11-30; DocC lists them), and `D`, `w`, `k` and `K` are rejected because the core fails on some dates or hours with them. `randomDate` takes date letters only; `randomTime` takes time letters and offsets. Examples are in UTC.
 
 ## Deleted Objective-C tests (29)
 

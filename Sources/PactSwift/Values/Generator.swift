@@ -85,23 +85,37 @@ extension PactValue {
   }
 
   /// A date. 1.x: `RandomDate`. A `format` key is always written, which differs from 1.x: `yyyy-MM-dd` without a format.
+  ///
+  /// The format may use date letters only, in the widths the Pact core reads and writes: `G` (1-3), `y` and `Y`
+  /// (2, 4, 5), `u` (4, 5), `M` (1-4), `L` and `d` (1-2), `E` (1-4), `e` and `c` (1). Text in single quotes is
+  /// literal. Every other letter or width is an invalid argument that names it; time letters would make the core
+  /// panic when it generates the value.
   public static func randomDate(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDate(format: format), verification)
   }
 
   /// A time. 1.x: `RandomTime`. A `format` key is always written, which differs from 1.x: `HH:mm:ssXXX` without a format.
+  ///
+  /// The format may use time letters and offsets only, in the widths the Pact core reads and writes: `a` (1), `h`,
+  /// `H`, `m` and `s` (1-2), `S` (3), `Z` (1-3) and `X` and `x` (3, 5). Text in single quotes is literal. Every other
+  /// letter or width is an invalid argument that names it.
   public static func randomTime(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomTime(format: format), verification)
   }
 
   /// A date and time. 1.x: `RandomDateTime`. A `format` key is always written, which differs from 1.x:
   /// `yyyy-MM-dd'T'HH:mm:ssXXX` without a format.
+  ///
+  /// The format may use the date letters of ``randomDate(format:verification:)`` and the time letters and offsets
+  /// of ``randomTime(format:verification:)``; every other letter or width is an invalid argument that names it.
+  /// Examples are written in UTC.
   public static func randomDateTime(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDateTime(format: format), verification)
   }
 
   /// A date and time written with `format`; the example is `example` formatted. 1.x: `DateTime`.
-  /// The Pact core still regenerates the value as now, as in 1.x.
+  /// The Pact core still regenerates the value as now, as in 1.x. The format follows the rules of
+  /// ``randomDateTime(format:verification:)``.
   public static func dateTime(
     format: String,
     example: Date,
@@ -247,21 +261,25 @@ extension ValueEncoder {
         value: .bool(examples.randomBool()))
 
     case .randomDate(let format):
-      return dateParts("Date", "date", format: format ?? "yyyy-MM-dd")
+      return try dateParts("Date", "date", format: format ?? "yyyy-MM-dd", kind: .date, constructor: "randomDate(format:)")
 
     case .randomTime(let format):
-      return dateParts("Time", "time", format: format ?? "HH:mm:ssXXX")
+      return try dateParts("Time", "time", format: format ?? "HH:mm:ssXXX", kind: .time, constructor: "randomTime(format:)")
 
     case .randomDateTime(let format):
-      return dateParts("DateTime", "timestamp", format: format ?? "yyyy-MM-dd'T'HH:mm:ssXXX")
+      return try dateParts(
+        "DateTime", "timestamp", format: format ?? "yyyy-MM-dd'T'HH:mm:ssXXX", kind: .timestamp,
+        constructor: "randomDateTime(format:)")
 
     case .dateTime(let format, let example):
+      try DateFormatPattern.validate(format, kind: .timestamp, constructor: "dateTime(format:example:)")
       return GeneratorParts(
         generatorType: "DateTime", matcherType: "timestamp",
         attributes: ["format": .string(format)],
         value: .string(formatted(example, format: format)))
 
     case .dateTimeExpression(let expression, let format):
+      try DateFormatPattern.validate(format, kind: .timestamp, constructor: "dateTimeExpression(_:format:)")
       return GeneratorParts(
         generatorType: "DateTime", matcherType: "timestamp",
         attributes: ["expression": .string(expression), "format": .string(format)],
@@ -269,8 +287,15 @@ extension ValueEncoder {
     }
   }
 
-  private func dateParts(_ generatorType: String, _ matcherType: String, format: String) -> GeneratorParts {
-    GeneratorParts(
+  private func dateParts(
+    _ generatorType: String,
+    _ matcherType: String,
+    format: String,
+    kind: DateFormatKind,
+    constructor: String
+  ) throws(IntegrationJSONError) -> GeneratorParts {
+    try DateFormatPattern.validate(format, kind: kind, constructor: constructor)
+    return GeneratorParts(
       generatorType: generatorType, matcherType: matcherType,
       attributes: ["format": .string(format)],
       value: .string(formatted(examples.now(), format: format)))
