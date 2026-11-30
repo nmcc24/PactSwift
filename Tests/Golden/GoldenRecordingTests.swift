@@ -698,11 +698,14 @@ struct GoldenRecordingTests {
 	]
 
 	// Matchers with a non-string example in headers and query, where 1.x accepts them. Their example is sent as text.
+	// No query placement for IntegerLike, DecimalLike and EqualTo: 1.x writes their query value as the example
+	// wrapped in an array and turned into text (`value=["[42]"]`), so its mock server rejects every request
+	// ("Unable to match ["[42]"] using Integer") and no pact file is written. SomethingLike records in both.
 	static let nonStringCases: [GoldenCase] = [
-		GoldenCase("headerQueryIntegerLike", Matcher.IntegerLike(42), headersAndQuery: true),
-		GoldenCase("headerQueryDecimalLike", Matcher.DecimalLike(Decimal(string: "12.5")!), headersAndQuery: true),
+		GoldenCase("headerQueryIntegerLike", Matcher.IntegerLike(42), excluding: [.query], headersAndQuery: true),
+		GoldenCase("headerQueryDecimalLike", Matcher.DecimalLike(Decimal(string: "12.5")!), excluding: [.query], headersAndQuery: true),
 		GoldenCase("headerQuerySomethingLikeInt", Matcher.SomethingLike(42), headersAndQuery: true),
-		GoldenCase("headerQueryEqualToInt", Matcher.EqualTo(7), headersAndQuery: true),
+		GoldenCase("headerQueryEqualToInt", Matcher.EqualTo(7), excluding: [.query], headersAndQuery: true),
 	]
 
 	// MARK: - Scenarios
