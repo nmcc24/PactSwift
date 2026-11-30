@@ -11,6 +11,8 @@
 
 set -euo pipefail
 
+cd "$(git rev-parse --show-toplevel)"
+
 # Exit status 3 means the checksum is still the zero placeholder: only then is the
 # workflow artifact used. Any other failure (mismatch, download) fails the job.
 status=0
