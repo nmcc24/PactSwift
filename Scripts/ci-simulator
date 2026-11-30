@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#
+# Prints the UDID of an available iPhone simulator of the given runtime.
+# Usage: Scripts/ci-simulator "iOS 27.2"
+# Right after switching Xcode the simulator service can still be starting, so
+# this retries 18 times, 10 seconds apart.
+
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  echo "usage: $0 \"iOS 27.2\"" >&2
+  exit 2
+fi
+runtime="$1"
+
+for attempt in $(seq 1 18); do
+  udid="$(xcrun simctl list -j devices available | python3 -I -c '
+import json
+import sys
+
+runtime = sys.argv[1]
+wanted = "com.apple.CoreSimulator.SimRuntime." + runtime.replace(" ", "-").replace(".", "-")
+for key, devices in json.load(sys.stdin)["devices"].items():
+    if key != wanted:
+        continue
+    for device in devices:
+        if device.get("isAvailable") and device["name"].startswith("iPhone"):
+            print(device["udid"])
+            sys.exit(0)
+' "$runtime")"
+  if [[ -n "$udid" ]]; then
+    echo "$udid"
+    exit 0
+  fi
+  echo "No available iPhone for $runtime yet (attempt $attempt of 18)." >&2
+  sleep 10
+done
+
+xcrun simctl list devices >&2
+exit 1

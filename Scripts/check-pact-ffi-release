@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#
+# Checks that the Pact core release asset pinned in Package.swift exists and
+# matches the pinned checksum. Fails on the zero placeholder checksum, which
+# means the release has not been published and pinned yet.
+
+set -euo pipefail
+
+url="$(sed -n 's/^let pactFFIURL = "\(.*\)"$/\1/p' Package.swift)"
+checksum="$(sed -n 's/^let pactFFIChecksum = "\(.*\)"$/\1/p' Package.swift)"
+
+if [[ -z "$url" || -z "$checksum" ]]; then
+  echo "error: could not read pactFFIURL and pactFFIChecksum from Package.swift" >&2
+  exit 1
+fi
+
+if [[ "$checksum" =~ ^0+$ ]]; then
+  echo "error: pactFFIChecksum is the zero placeholder; publish the release and pin its checksum" >&2
+  exit 1
+fi
+
+workdir="$(mktemp -d)"
+trap 'rm -rf "$workdir"' EXIT
+
+echo "Downloading $url"
+curl --retry 3 --retry-all-errors -fsSL -o "$workdir/PactFFI.xcframework.zip" "$url"
+
+if command -v sha256sum >/dev/null 2>&1; then
+  actual="$(sha256sum "$workdir/PactFFI.xcframework.zip" | cut -d ' ' -f 1)"
+else
+  actual="$(shasum -a 256 "$workdir/PactFFI.xcframework.zip" | cut -d ' ' -f 1)"
+fi
+
+if [[ "$actual" != "$checksum" ]]; then
+  echo "error: checksum mismatch: pinned $checksum, downloaded $actual" >&2
+  exit 1
+fi
+echo "The release asset matches the pinned checksum."

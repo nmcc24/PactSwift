@@ -1,30 +1,84 @@
 #!/usr/bin/env bash
 #
-# Fails when a tracked file is larger than 5 MB, or when a binary artifact
-# (*.a, *.dylib, *.xcframework, *.zip) is tracked. Binaries are never committed.
+# Fails when a tracked file is larger than 5 MB, when a binary artifact
+# (*.a, *.dylib, *.xcframework, *.zip) is tracked, or when binary content is
+# tracked outside the image allow-list. Binaries are never committed.
+#
+# Usage: Scripts/check-large-files [BASE..HEAD]
+#   With a range, every commit in it is checked: each blob a commit adds or
+#   changes, so a big file that a later commit removes still fails.
+#   Without one, only the tree at HEAD is checked.
 
 set -euo pipefail
 
 readonly MAX_BYTES=$((5 * 1024 * 1024))
+readonly MAX_IMAGE_BYTES=$((1024 * 1024))
 status=0
 
-while IFS= read -r -d '' path; do
-  case "$path" in
-    *.a | *.dylib | *.zip | *.xcframework | *.xcframework/*)
-      echo "error: binary artifact is tracked: $path" >&2
-      status=1
-      continue
-      ;;
+is_binary_artifact() {
+  case "$1" in
+    *.a | *.dylib | *.zip | *.xcframework | *.xcframework/*) return 0 ;;
   esac
-  [[ -f "$path" ]] || continue
-  size="$(wc -c <"$path")"
-  if [[ "$size" -gt "$MAX_BYTES" ]]; then
-    echo "error: $path is $size bytes, over the $MAX_BYTES byte limit" >&2
+  return 1
+}
+
+is_allowed_image() {
+  case "$1" in
+    Documentation/images/*.png) return 0 ;;
+  esac
+  return 1
+}
+
+# check_blob DESCRIPTION PATH OBJECT: PATH is the tracked path, OBJECT a revision
+# or index spec that `git cat-file` can read.
+check_blob() {
+  local where="$1" path="$2" object="$3" size
+  if is_binary_artifact "$path"; then
+    echo "error: binary artifact is tracked: $path ($where)" >&2
     status=1
+    return
+  fi
+  size="$(git cat-file -s "$object")"
+  if [[ "$size" -gt "$MAX_BYTES" ]]; then
+    echo "error: $path is $size bytes, over the $MAX_BYTES byte limit ($where)" >&2
+    status=1
+  fi
+  if is_allowed_image "$path"; then
+    if [[ "$size" -gt "$MAX_IMAGE_BYTES" ]]; then
+      echo "error: image $path is $size bytes, over the $MAX_IMAGE_BYTES byte limit ($where)" >&2
+      status=1
+    fi
+  elif [[ "$size" -gt 0 ]] && [[ "$(git cat-file blob "$object" | head -c 8000 | tr -cd '\000' | wc -c)" -gt 0 ]]; then
+    echo "error: $path has binary content ($where)" >&2
+    status=1
+  fi
+}
+
+if [[ $# -gt 1 ]]; then
+  echo "usage: $0 [BASE..HEAD]" >&2
+  exit 2
+fi
+
+if [[ $# -eq 1 ]]; then
+  range="$1"
+  while IFS= read -r commit; do
+    while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
+      # meta is ":oldmode newmode oldsha newsha status"
+      read -r -a fields <<<"$meta"
+      blob="${fields[3]}"
+      check_blob "commit ${commit:0:12}" "$path" "$blob"
+    done < <(git diff-tree -r -z --no-commit-id --diff-filter=ACMR --root "$commit")
+  done < <(git rev-list "$range")
+fi
+
+head_commit="$(git rev-parse HEAD)"
+while IFS= read -r -d '' path; do
+  if [[ -f "$path" ]]; then
+    check_blob "tree at HEAD" "$path" "$head_commit:$path"
   fi
 done < <(git ls-files -z)
 
 if [[ "$status" -eq 0 ]]; then
-  echo "No large files or tracked binaries."
+  echo "No large files, tracked binaries or binary content."
 fi
 exit "$status"
