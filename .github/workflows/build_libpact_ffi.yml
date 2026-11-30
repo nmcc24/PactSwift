@@ -42,8 +42,25 @@ env:
   MACOS_MIN: "14.0"
 
 jobs:
+  # A release can only come from main. Fail loudly instead of skipping the
+  # publish job silently after a long build.
+  guard:
+    name: "🔒 Check the publish ref"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: "🔒 Refuse publishing off main"
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [[ "$PUBLISH" == "true" && "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::publish=true is only allowed on refs/heads/main, this run is on ${GITHUB_REF}"
+            exit 1
+          fi
+
   build:
     name: "🦀 Build the xcframework"
+    needs: guard
     runs-on: xcode-27
     timeout-minutes: 120
 
