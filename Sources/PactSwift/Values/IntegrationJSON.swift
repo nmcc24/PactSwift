@@ -66,6 +66,26 @@ package enum IntegrationJSON {
     return try JSONWriter.write(tree)
   }
 
+  /// The body JSON and its example, from one encode. The example is the body with every matcher and generator
+  /// replaced by its example value, which is what the Pact core writes into the pact file. A source with random
+  /// examples gives the same values in both texts.
+  package static func bodyAndExample(
+    _ value: PactValue,
+    examples: ExampleSource
+  ) throws(IntegrationJSONError) -> (body: String, example: String) {
+    let encoder = ValueEncoder(examples: examples, atPath: false)
+    let tree = try encoder.encode(value)
+    let body = try JSONWriter.write(tree)
+    let example = try JSONWriter.write(tree.plainExample)
+    return (body, example)
+  }
+
+  /// The example of a body: its JSON without any matcher or generator.
+  package static func example(_ value: PactValue, examples: ExampleSource) throws(IntegrationJSONError) -> String {
+    let pair = try bodyAndExample(value, examples: examples)
+    return pair.example
+  }
+
   /// The raw text for a plain scalar, and the JSON object text for a matcher or generator. `.null` gives `nil`,
   /// which a query parameter reads as "no value".
   ///
@@ -147,6 +167,22 @@ indirect enum JSONValue {
   /// A number written as given, such as a decimal with a fractional part.
   case number(String)
   case array([JSONValue]), object([String: JSONValue])
+
+  /// The tree without matchers, as the Pact core reads it: an object with a `pact:matcher:type` key becomes its
+  /// `value` (or `null` when it has none), and other objects and arrays map their members.
+  var plainExample: JSONValue {
+    switch self {
+    case .object(let members):
+      if members[matcherTypeKey] != nil { return members["value"]?.plainExample ?? .null }
+      var plain: [String: JSONValue] = [:]
+      for (key, member) in members { plain[key] = member.plainExample }
+      return .object(plain)
+    case .array(let items):
+      return .array(items.map { $0.plainExample })
+    default:
+      return self
+    }
+  }
 
   /// A scalar as a string; anything else unchanged. For header, query and path values.
   var stringifiedScalar: JSONValue {
