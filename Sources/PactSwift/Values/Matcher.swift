@@ -111,7 +111,10 @@ extension PactValue {
 
   /// Matches an object whose values all look like the values of `map`. 1.x: `EachKeyLike`.
   ///
-  /// Takes the whole map and writes the `values` matcher at the map's own path.
+  /// Takes the whole map and writes the `values` matcher at the map's own path. Every value of the object must
+  /// match the type of the entries; the rules of all entries apply to every value. An entry that is not a matcher
+  /// or generator matches by type, as in 1.x, so `["a": "x"]` accepts any string. An empty map is an invalid
+  /// argument, and so is an entry that is an array of two or more elements holding matchers.
   public static func eachKeyLike(_ map: [String: PactValue]) -> PactValue {
     .matched(Matcher(kind: .eachKeyLike(map)))
   }
@@ -172,7 +175,20 @@ extension ValueEncoder {
       return try encodeOneOf(values)
 
     case .eachKeyLike(let map):
-      let value = try encode(.object(map))
+      guard !map.isEmpty else { throw .invalidArgument("eachKeyLike(_:): the map is empty") }
+      // The core writes `values` at the map and the rules of its entries at `*`. An entry that is not a matcher
+      // matches by type, as in 1.x; without the wrapper the core would compare the values by equality.
+      var entries: [String: PactValue] = [:]
+      for (key, entry) in map {
+        switch entry {
+        case .matched, .generated:
+          entries[key] = entry
+        default:
+          try rejectMatcherArray(entry, constructor: "eachKeyLike(_:)")
+          entries[key] = .like(entry)
+        }
+      }
+      let value = try encode(.object(entries))
       return .object([matcherTypeKey: .string("values"), "value": value])
 
     case .fromProviderState(let expression, let example):
@@ -194,6 +210,11 @@ extension ValueEncoder {
       return
     }
     let name = String(constructor.prefix(while: { $0 != "(" }))
+    if name == "eachKeyLike" {
+      throw .invalidArgument(
+        "\(constructor): an entry that is an array of more than one element cannot hold matchers or generators: the Pact core applies them to every element ([*]). Use eachLike for the entry"
+      )
+    }
     throw .invalidArgument(
       "\(constructor): an array of more than one element cannot hold matchers or generators: the Pact core applies them to every element ([*]). Use eachLike for elements that look alike, or a plain array (without \(name)) to match each element by position"
     )
