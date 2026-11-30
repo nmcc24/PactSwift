@@ -15,6 +15,13 @@ Scripts/build-pact-ffi                      # or download the workflow artifact 
 PACTSWIFT_FFI_PATH=build/pact-ffi/PactFFI.xcframework.zip swift test
 ```
 
+`Scripts/build-pact-ffi` needs:
+
+- a `pact-reference` checkout at the pinned commit (`PACT_FFI_COMMIT`), found through `PACT_REFERENCE_DIR` (default `pact-reference`);
+- rustup with the pinned toolchain (`RUST_VERSION`) and the three targets `aarch64-apple-darwin`, `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
+
+It pins libc for iOS, checks the header's SHA-256, the exported symbol count and each slice's minimum OS, and writes the zip and its checksum to `build/pact-ffi`.
+
 ## Golden files
 
 `Tests/Fixtures/golden-1x` was recorded from the `v1-final` tag with `Scripts/record-golden`. To re-record, check out that tag.
