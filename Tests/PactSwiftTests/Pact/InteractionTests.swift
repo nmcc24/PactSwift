@@ -1,0 +1,210 @@
+import PactFFI
+import PactSwift
+import Testing
+
+/// A valid interaction, for tests that change one thing.
+func ping(_ description: String = "a ping") -> Interaction {
+  Interaction(description)
+    .withRequest(method: .get, path: "/ping")
+    .willRespondWith(status: 200)
+}
+
+func payloadOf(_ interaction: Interaction) throws(PactError) -> InteractionPayload {
+  try interaction.payload(examples: fixedSource())
+}
+
+/// The reason of the `invalidInteraction` error, or nil when the interaction is valid.
+func rejection(of interaction: Interaction) -> String? {
+  do throws(PactError) {
+    _ = try payloadOf(interaction)
+    return nil
+  } catch {
+    if case .invalidInteraction(_, let reason) = error { return reason }
+    return "unexpected error: \(error)"
+  }
+}
+
+struct ReservedKeyCase: Sendable, CustomTestStringConvertible {
+  var name: String
+  var interaction: Interaction
+  var testDescription: String { name }
+}
+
+private let reservedKeyCases: [ReservedKeyCase] = [
+  ReservedKeyCase(
+    name: "top-level body",
+    interaction: Interaction("x")
+      .withRequest(method: .post, path: "/x", body: ["pact:matcher:type": "regex"])
+      .willRespondWith(status: 200)
+  ),
+  ReservedKeyCase(
+    name: "nested object",
+    interaction: Interaction("x")
+      .withRequest(method: .get, path: "/x")
+      .willRespondWith(status: 200, body: ["a": ["b": ["pact:generator:type": "Uuid"]]])
+  ),
+  ReservedKeyCase(
+    name: "inside like",
+    interaction: Interaction("x")
+      .withRequest(method: .post, path: "/x", body: .like(["pact:x": 1]))
+      .willRespondWith(status: 200)
+  ),
+  ReservedKeyCase(
+    name: "inside eachLike",
+    interaction: Interaction("x")
+      .withRequest(method: .get, path: "/x")
+      .willRespondWith(status: 200, body: .eachLike(["items": ["pact:x": 1]]))
+  ),
+  ReservedKeyCase(
+    name: "provider state params",
+    interaction: ping("x").given("a state", ["nested": ["pact:x": 1]])
+  ),
+]
+
+@Test func initsWithDescription() {
+  #expect(Interaction("a request").description == "a request")
+}
+
+@Test func givenWithArray() throws {
+  let interaction = ping().given([ProviderState("one"), ProviderState("two", params: ["id": 1])])
+  let states = try payloadOf(interaction).providerStates
+  #expect(states.map(\.name) == ["one", "two"])
+  #expect(states.map(\.paramsJSON) == [nil, #"{"id":1}"#])
+}
+
+@Test func givenVariadic() throws {
+  let interaction = ping().given(ProviderState("one"), ProviderState("two")).given("three")
+  #expect(try payloadOf(interaction).providerStates.map(\.name) == ["one", "two", "three"])
+}
+
+@Test func givenWithParamsEncodesJSON() throws {
+  let interaction = ping().given("a user exists", ["name": "Mary", "id": 42])
+  #expect(try payloadOf(interaction).providerStates.first?.paramsJSON == #"{"id":42,"name":"Mary"}"#)
+}
+
+@Test(arguments: [
+  ["id": PactValue.integerLike(1)],
+  ["ids": PactValue.array([.randomUUID()])],
+])
+func givenWithMatcherParamsIsRejected(params: [String: PactValue]) {
+  let reason = rejection(of: ping().given("a state", params))
+  #expect(reason?.contains("provider state 'a state': provider state parameters must be plain values") == true)
+}
+
+@Test func headersAndQuerySortedByName() throws {
+  let interaction = Interaction("sorted")
+    .withRequest(
+      method: .get,
+      path: "/x",
+      query: ["b": ["1"], "a": ["2"], "B": ["3"]],
+      headers: ["Zeta": "1", "alpha": "2", "Beta": "3"]
+    )
+    .willRespondWith(status: 200, headers: ["y": "1", "X": "2"])
+  let payload = try payloadOf(interaction)
+  // Unicode scalar order: upper case before lower case.
+  #expect(payload.request.query.map(\.name) == ["B", "a", "b"])
+  #expect(payload.request.headers.map(\.name) == ["Beta", "Zeta", "alpha"])
+  #expect(payload.response.headers.map(\.name) == ["X", "y"])
+}
+
+@Test func queryValuesKeepOrder() throws {
+  let interaction = ping().withRequest(method: .get, path: "/x", query: ["tag": ["b", "a", "c"]])
+  #expect(try payloadOf(interaction).request.query.first?.values == ["b", "a", "c"])
+}
+
+@Test func queryNullIsNoValue() throws {
+  let interaction = ping().withRequest(method: .get, path: "/x", query: ["flag": [.null]])
+  #expect(try payloadOf(interaction).request.query.first?.values == [nil])
+}
+
+@Test func emptyQueryValuesRejected() {
+  let reason = rejection(of: ping().withRequest(method: .get, path: "/x", query: ["q": []]))
+  #expect(reason == "query parameter 'q': use [.null] for a parameter without a value")
+}
+
+@Test func queryMatcherWithSeveralValuesRejected() {
+  let interaction = ping().withRequest(method: .get, path: "/x", query: ["q": [.integerLike(1), "2"]])
+  #expect(
+    rejection(of: interaction)
+      == "query parameter 'q': only one value of a query parameter can carry a matcher or generator"
+  )
+}
+
+@Test func headerNamesDifferingInCaseRejected() {
+  let interaction = ping().withRequest(method: .get, path: "/x", headers: ["Accept": "a", "accept": "b"])
+  #expect(rejection(of: interaction)?.contains("the name appears twice, ignoring case") == true)
+}
+
+@Test func nullHeaderRejected() {
+  let interaction = ping().withRequest(method: .get, path: "/x", headers: ["X-Token": .null])
+  #expect(rejection(of: interaction)?.hasPrefix("request header 'X-Token': ") == true)
+}
+
+@Test func arrayPathRejected() {
+  let interaction = ping().withRequest(method: .get, path: ["a"])
+  #expect(rejection(of: interaction)?.hasPrefix("path: ") == true)
+}
+
+@Test(arguments: [-1, 0, 99, 600, 1000])
+func statusOutOfRangeRejected(status: Int) {
+  #expect(rejection(of: ping().willRespondWith(status: status)) == "response status \(status) is outside 100...599")
+}
+
+@Test func missingRequestOrResponseRejected() {
+  let noRequest = Interaction("x").willRespondWith(status: 200)
+  let noResponse = Interaction("x").withRequest(method: .get, path: "/x")
+  #expect(rejection(of: noRequest) == "has no request")
+  #expect(rejection(of: noResponse) == "has no response")
+}
+
+@Test func emptyDescriptionRejected() {
+  #expect(rejection(of: ping("")) == "the description is empty")
+}
+
+@Test(arguments: ["", "users"])
+func plainPathMustStartWithSlash(path: String) {
+  let reason = rejection(of: ping().withRequest(method: .get, path: .string(path)))
+  #expect(reason == "path: a plain path must start with '/', got '\(path)'")
+}
+
+@Test func emptyHeaderOrQueryNameRejected() {
+  let header = ping().withRequest(method: .get, path: "/x", headers: ["": "1"])
+  let query = ping().withRequest(method: .get, path: "/x", query: ["": ["1"]])
+  let responseHeader = ping().willRespondWith(status: 200, headers: ["": "1"])
+  #expect(rejection(of: header) == "a request header name is empty")
+  #expect(rejection(of: query) == "a query parameter name is empty")
+  #expect(rejection(of: responseHeader) == "a response header name is empty")
+}
+
+@Test func nulInHeaderValueNamesTheHeader() {
+  let interaction = ping().withRequest(method: .get, path: "/x", headers: ["X-Token": "a\0b"])
+  #expect(rejection(of: interaction) == "request header 'X-Token' contains a NUL character")
+}
+
+@Test func nulInOtherPlacesNamesThePlace() {
+  #expect(rejection(of: ping("a\0b")) == "description contains a NUL character")
+  #expect(rejection(of: ping().given("a\0b")) == "provider state name contains a NUL character")
+  #expect(
+    rejection(of: ping().withRequest(method: .get, path: "/x", query: ["q": ["a\0b"]]))
+      == "query parameter 'q' contains a NUL character"
+  )
+  #expect(
+    rejection(of: ping().willRespondWith(status: 200, headers: ["Content-Type": "text/plain"], body: .string("a\0b")))
+      == "response body contains a NUL character"
+  )
+}
+
+@Test(arguments: reservedKeyCases)
+func pactKeyRejectedInBodyAndParams(testCase: ReservedKeyCase) {
+  let reason = rejection(of: testCase.interaction)
+  #expect(reason?.contains("is reserved by the Pact core") == true, "reason: \(reason ?? "none")")
+}
+
+@Test func methodRawValuesAreUpperCase() throws {
+  for method in HTTPMethod.allCases {
+    #expect(method.rawValue == method.rawValue.uppercased())
+  }
+  #expect(HTTPMethod.allCases.count == 9)
+  let payload = try payloadOf(ping().withRequest(method: .patch, path: "/x"))
+  #expect(payload.request.method == "PATCH")
+}

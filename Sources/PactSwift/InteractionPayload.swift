@@ -1,0 +1,244 @@
+package import PactFFI
+
+extension Interaction {
+  /// The calls to make on the Pact core, with every check done. Each failure is
+  /// ``PactError/invalidInteraction(description:reason:)`` and the reason names the location.
+  package func payload(examples: ExampleSource) throws(PactError) -> InteractionPayload {
+    let builder = PayloadBuilder(description: description, examples: examples)
+    return try builder.build(self)
+  }
+}
+
+/// The core's own rule (`pact_models` `ContentType::is_json`): the media type before `;`, trimmed and lowercased,
+/// has type `application` and a subtype that starts with `json`, ends in `+json`, or is `graphql`.
+func isJSONContentType(_ contentType: String) -> Bool {
+  let media = contentType.split(separator: ";", maxSplits: 1, omittingEmptySubsequences: false)
+  let trimmed = (media.first ?? "").drop(while: { $0.isWhitespace })
+  let text = String(trimmed.reversed().drop(while: { $0.isWhitespace }).reversed()).lowercased()
+  let parts = text.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
+  guard parts.count == 2, parts[0] == "application" else { return false }
+  let subtype = parts[1]
+  return subtype.hasPrefix("json") || subtype.hasSuffix("+json") || subtype == "graphql"
+}
+
+private let reservedPrefix = "pact:"
+
+/// The first object key that the core would read as integration JSON, at any depth, also inside matchers.
+private func reservedKey(in value: PactValue) -> String? {
+  switch value.kind {
+  case .object(let members):
+    return reservedKey(inMembers: members)
+  case .array(let items):
+    for item in items {
+      if let key = reservedKey(in: item) { return key }
+    }
+    return nil
+  case .matched(let matcher):
+    switch matcher.kind {
+    case .like(let example), .equalTo(let example), .eachLike(let example, _, _, _):
+      return reservedKey(in: example)
+    case .fromProviderState(_, let example):
+      return reservedKey(in: example)
+    case .oneOf(let values):
+      return reservedKey(in: .array(values))
+    case .eachKeyLike(let map):
+      return reservedKey(inMembers: map)
+    case .integerLike, .decimalLike, .matchNull, .regex, .includes:
+      return nil
+    }
+  default:
+    return nil
+  }
+}
+
+private func reservedKey(inMembers members: [String: PactValue]) -> String? {
+  for key in sortedKeys(of: members) {
+    if key.hasPrefix(reservedPrefix) { return key }
+    if let member = members[key], let nested = reservedKey(in: member) { return nested }
+  }
+  return nil
+}
+
+private struct PayloadBuilder {
+  let description: String
+  let examples: ExampleSource
+
+  func failure(_ reason: String) -> PactError {
+    .invalidInteraction(description: description, reason: reason)
+  }
+
+  func noNUL(_ text: String, _ location: String) throws(PactError) {
+    if text.utf8.contains(0) { throw failure("\(location) contains a NUL character") }
+  }
+
+  func encoded<T>(_ location: String, _ work: () throws(IntegrationJSONError) -> T) throws(PactError) -> T {
+    do throws(IntegrationJSONError) {
+      return try work()
+    } catch {
+      throw PactError(encodingFailure: error, description: description, location: location)
+    }
+  }
+
+  func build(_ interaction: Interaction) throws(PactError) -> InteractionPayload {
+    guard !description.isEmpty else { throw failure("the description is empty") }
+    try noNUL(description, "description")
+    guard let request = interaction.request else { throw failure("has no request") }
+    guard let response = interaction.response else { throw failure("has no response") }
+    guard (100...599).contains(response.status) else {
+      throw failure("response status \(response.status) is outside 100...599")
+    }
+
+    var states: [ProviderStatePayload] = []
+    for state in interaction.states {
+      let payload = try providerState(state)
+      states.append(payload)
+    }
+    let requestPayload = try buildRequest(request)
+    let responsePayload = try buildResponse(response)
+    return InteractionPayload(
+      description: description,
+      providerStates: states,
+      request: requestPayload,
+      response: responsePayload
+    )
+  }
+
+  func providerState(_ state: ProviderState) throws(PactError) -> ProviderStatePayload {
+    let location = "provider state '\(state.name)'"
+    guard !state.name.isEmpty else { throw failure("a provider state name is empty") }
+    try noNUL(state.name, "provider state name")
+    if state.params.isEmpty { return ProviderStatePayload(name: state.name, paramsJSON: nil) }
+    let params = PactValue.object(state.params)
+    if params.containsMatcherOrGenerator {
+      throw failure("\(location): provider state parameters must be plain values")
+    }
+    if let key = reservedKey(in: params) {
+      throw failure("\(location): object key '\(key)' is reserved by the Pact core")
+    }
+    let json = try encoded(location) { () throws(IntegrationJSONError) -> String in
+      try IntegrationJSON.body(params, examples: examples)
+    }
+    try noNUL(json, location)
+    return ProviderStatePayload(name: state.name, paramsJSON: json)
+  }
+
+  func parameterText(_ value: PactValue, at kind: ParameterLocation, location: String) throws(PactError) -> String {
+    let text = try encoded(location) { () throws(IntegrationJSONError) -> String? in
+      try IntegrationJSON.parameter(value, at: kind, examples: examples)
+    }
+    guard let text else { throw failure("\(location): a value is required") }
+    try noNUL(text, location)
+    return text
+  }
+
+  func buildRequest(_ request: RequestSpec) throws(PactError) -> RequestPayload {
+    if case .string(let plain) = request.path.kind, !plain.hasPrefix("/") {
+      throw failure("path: a plain path must start with '/', got '\(plain)'")
+    }
+    let path = try parameterText(request.path, at: .path, location: "path")
+
+    var query: [ParameterPayload] = []
+    for name in sortedKeys(of: request.query) {
+      guard let values = request.query[name] else { continue }
+      let location = "query parameter '\(name)'"
+      guard !name.isEmpty else { throw failure("a query parameter name is empty") }
+      try noNUL(name, "query parameter name")
+      guard !values.isEmpty else {
+        throw failure("\(location): use [.null] for a parameter without a value")
+      }
+      if values.count > 1, values.contains(where: { value in
+        switch value.kind {
+        case .matched, .generated: true
+        default: false
+        }
+      }) {
+        throw failure("\(location): only one value of a query parameter can carry a matcher or generator")
+      }
+      var texts: [String?] = []
+      for value in values {
+        let text = try encoded(location) { () throws(IntegrationJSONError) -> String? in
+          try IntegrationJSON.parameter(value, at: .query, examples: examples)
+        }
+        if let text { try noNUL(text, location) }
+        texts.append(text)
+      }
+      query.append(ParameterPayload(name: name, values: texts))
+    }
+
+    let content = try buildContent(part: "request", headers: request.headers, body: request.body)
+    return RequestPayload(
+      method: request.method.rawValue,
+      path: path,
+      query: query,
+      headers: content.headers,
+      body: content.body
+    )
+  }
+
+  func buildResponse(_ response: ResponseSpec) throws(PactError) -> ResponsePayload {
+    let content = try buildContent(part: "response", headers: response.headers, body: response.body)
+    return ResponsePayload(status: UInt16(response.status), headers: content.headers, body: content.body)
+  }
+
+  /// The headers, sorted, and the body of one part. A plain `Content-Type` value decides the body.
+  func buildContent(
+    part: String,
+    headers: [String: PactValue],
+    body: PactValue?
+  ) throws(PactError) -> (headers: [ParameterPayload], body: BodyPayload?) {
+    var normalized: [String: PactValue] = [:]
+    var seen: Set<String> = []
+    var contentType: String?
+    for name in sortedKeys(of: headers) {
+      guard let value = headers[name] else { continue }
+      guard !name.isEmpty else { throw failure("a \(part) header name is empty") }
+      try noNUL(name, "\(part) header name")
+      let lowered = name.lowercased()
+      guard seen.insert(lowered).inserted else {
+        throw failure("\(part) header '\(name)': the name appears twice, ignoring case")
+      }
+      if lowered == "content-type" {
+        // The core inserts `Content-Type` case-sensitively when it sets a body, so any other case would
+        // appear twice in the pact.
+        normalized["Content-Type"] = value
+        if case .string(let text) = value.kind { contentType = text }
+      } else {
+        normalized[name] = value
+      }
+    }
+
+    var bodyPayload: BodyPayload?
+    if let body {
+      let location = "\(part) body"
+      if let contentType, !isJSONContentType(contentType) {
+        guard case .string(let text) = body.kind else {
+          throw failure(
+            "\(location): a body with Content-Type \(contentType) must be a plain string; matchers apply to JSON bodies only"
+          )
+        }
+        try noNUL(contentType, "\(part) content type")
+        try noNUL(text, location)
+        bodyPayload = BodyPayload(contentType: contentType, contents: text)
+      } else {
+        if let key = reservedKey(in: body) {
+          throw failure("\(location): object key '\(key)' is reserved by the Pact core")
+        }
+        let json = try encoded(location) { () throws(IntegrationJSONError) -> String in
+          try IntegrationJSON.body(body, examples: examples)
+        }
+        try noNUL(json, location)
+        let type = contentType ?? "application/json"
+        try noNUL(type, "\(part) content type")
+        bodyPayload = BodyPayload(contentType: type, contents: json)
+      }
+    }
+
+    var payloads: [ParameterPayload] = []
+    for name in sortedKeys(of: normalized) {
+      guard let value = normalized[name] else { continue }
+      let text = try parameterText(value, at: .header, location: "\(part) header '\(name)'")
+      payloads.append(ParameterPayload(name: name, values: [text]))
+    }
+    return (payloads, bodyPayload)
+  }
+}

@@ -67,6 +67,11 @@ extension PactValue {
   /// A random string that matches the regular expression `regex`. 1.x: `RandomString(regex:)`, the `Regex` generator.
   /// The example comes from the Pact core, so encoding with a source that has no regex example throws
   /// `regexExampleUnavailable`.
+  ///
+  /// The core generates examples only for ASCII patterns without `.`, `\S`, `\W`, `\D` or negated classes:
+  /// `".+"` and `"[^/]+"` fail, and `Pact.run` then throws `PactError.invalidInteraction`. Write the pattern
+  /// with explicit classes, such as `"[A-Za-z0-9]+"`. A pattern that can produce a NUL character (`\x00`,
+  /// `[\x00-\x1F]`) makes the core abort the whole process: never pass one.
   public static func randomString(regex: String, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomStringRegex(regex), verification)
   }

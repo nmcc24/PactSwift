@@ -1,0 +1,102 @@
+/// An HTTP method. The raw value is what the pact file holds.
+///
+/// `HTTPMethod` is a common name (Alamofire has one). A client that imports both modules writes
+/// `PactSwift.HTTPMethod`. In 1.x this type was `PactHTTPMethod`.
+public enum HTTPMethod: String, Sendable, Hashable, CaseIterable {
+  case get = "GET", head = "HEAD", post = "POST", put = "PUT", patch = "PATCH"
+  case delete = "DELETE", trace = "TRACE", connect = "CONNECT", options = "OPTIONS"
+}
+
+/// A state the provider must be in for an interaction to make sense.
+public struct ProviderState: Sendable, Hashable {
+  public let name: String
+  /// Plain values only. `run` throws ``PactError/invalidInteraction(description:reason:)`` for a matcher or a
+  /// generator.
+  public let params: [String: PactValue]
+
+  public init(_ name: String, params: [String: PactValue] = [:]) {
+    self.name = name
+    self.params = params
+  }
+}
+
+struct RequestSpec: Sendable, Hashable {
+  var method: HTTPMethod
+  var path: PactValue
+  var query: [String: [PactValue]]
+  var headers: [String: PactValue]
+  var body: PactValue?
+}
+
+struct ResponseSpec: Sendable, Hashable {
+  var status: Int
+  var headers: [String: PactValue]
+  var body: PactValue?
+}
+
+/// One request and the response the provider gives to it, as a plain value.
+///
+/// The builders never throw. Every check happens when the interaction is given to `Pact.run`,
+/// which throws ``PactError/invalidInteraction(description:reason:)`` naming what is wrong.
+public struct Interaction: Sendable, Hashable {
+  public let description: String
+  var states: [ProviderState] = []
+  var request: RequestSpec?
+  var response: ResponseSpec?
+
+  public init(_ description: String) {
+    self.description = description
+  }
+
+  /// Appends a provider state.
+  public func given(_ state: String, _ params: [String: PactValue] = [:]) -> Interaction {
+    given([ProviderState(state, params: params)])
+  }
+
+  /// Appends provider states.
+  public func given(_ states: ProviderState...) -> Interaction {
+    given(states)
+  }
+
+  /// Appends provider states.
+  public func given(_ states: [ProviderState]) -> Interaction {
+    var copy = self
+    copy.states.append(contentsOf: states)
+    return copy
+  }
+
+  /// Sets the request, replacing an earlier one.
+  ///
+  /// - The core adds a `Content-Type` header to a request with a body (as 1.x did), so the consumer must send
+  ///   one that matches.
+  /// - Header values are trimmed, and for the core's multi-value headers (such as `Accept`) a plain value is split
+  ///   on `,`: `"a, b"` becomes two values.
+  /// - A header value that starts with `{` is read by the core as integration JSON.
+  /// - Only one value of a query parameter can carry a matcher or generator.
+  /// - A `Content-Type` header with a plain value decides the body: a JSON type (`application/json`,
+  ///   `application/*+json`, `application/graphql`) takes any value, any other type needs a plain string body.
+  ///   XML types are read by the core as its XML format and are not tested here.
+  public func withRequest(
+    method: HTTPMethod,
+    path: PactValue,
+    query: [String: [PactValue]] = [:],
+    headers: [String: PactValue] = [:],
+    body: PactValue? = nil
+  ) -> Interaction {
+    var copy = self
+    copy.request = RequestSpec(method: method, path: path, query: query, headers: headers, body: body)
+    return copy
+  }
+
+  /// Sets the response, replacing an earlier one. The `Content-Type` rules of
+  /// ``withRequest(method:path:query:headers:body:)`` apply.
+  public func willRespondWith(
+    status: Int,
+    headers: [String: PactValue] = [:],
+    body: PactValue? = nil
+  ) -> Interaction {
+    var copy = self
+    copy.response = ResponseSpec(status: status, headers: headers, body: body)
+    return copy
+  }
+}
