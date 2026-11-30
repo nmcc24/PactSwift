@@ -1,14 +1,228 @@
-/// A matcher. Build one with the constructors on ``PactValue``.
+public import Foundation
+
+/// A matcher. Build one with the constructors on ``PactValue``, which return ``PactValue/matched(_:)``.
 public struct Matcher: Sendable, Hashable {
-  internal enum Kind: Sendable, Hashable {
-    case placeholder
+  /// How the values of an ``PactValue/includes(_:combine:generate:)`` matcher combine.
+  public enum Combine: Sendable, Hashable { case and, or }
+
+  internal indirect enum Kind: Sendable, Hashable {
+    case like(PactValue)
+    case eachLike(PactValue, min: Int?, max: Int?, count: Int)
+    case integerLike(Int)
+    case decimalLike(Decimal)
+    case equalTo(PactValue)
+    case matchNull
+    case regex(pattern: String, example: String)
+    case includes(values: [String], combine: Combine, generate: String?)
+    case oneOf([PactValue])
+    case eachKeyLike(PactValue)
+    case fromProviderState(expression: String, example: PactValue)
   }
 
   internal let kind: Kind
 }
 
+extension PactValue {
+  /// Matches by type, with `example` as the example value. 1.x: `SomethingLike`.
+  public static func like(_ example: PactValue) -> PactValue {
+    .matched(Matcher(kind: .like(example)))
+  }
+
+  /// Matches an array whose elements all look like `element`. 1.x: `EachLike`.
+  ///
+  /// With no `min` and no `max` the matcher requires at least one element. When both are given and `min` is
+  /// greater than `max`, they are swapped, as in 1.x. The example array holds `count` copies of the element,
+  /// clamped to the bounds and to at least one. The element is encoded once and repeated, so a generated
+  /// example repeats too. `min` below 0, `max` below 1 and a negative `count` are invalid arguments.
+  public static func eachLike(_ element: PactValue, min: Int? = nil, max: Int? = nil, count: Int = 1) -> PactValue {
+    .matched(Matcher(kind: .eachLike(element, min: min, max: max, count: count)))
+  }
+
+  /// Matches any integer. 1.x: `IntegerLike`. (Named `integerLike` for symmetry with `decimalLike`.)
+  public static func integerLike(_ example: Int) -> PactValue {
+    .matched(Matcher(kind: .integerLike(example)))
+  }
+
+  /// Matches any decimal number. 1.x: `DecimalLike`.
+  /// (Named `decimalLike` because `decimal(_:)` would redeclare the case ``PactValue/decimal(_:)``.)
+  public static func decimalLike(_ example: Decimal) -> PactValue {
+    .matched(Matcher(kind: .decimalLike(example)))
+  }
+
+  /// Matches only a value equal to `example`. 1.x: `EqualTo`.
+  public static func equalTo(_ example: PactValue) -> PactValue {
+    .matched(Matcher(kind: .equalTo(example)))
+  }
+
+  /// Matches `null`. 1.x: `MatchNull`.
+  /// (Named `matchNull` because `null()` would collide with the case ``PactValue/null``.)
+  public static func matchNull() -> PactValue {
+    .matched(Matcher(kind: .matchNull))
+  }
+
+  /// Matches strings that match the regular expression `pattern`, with `example` as the example.
+  /// 1.x: `RegexLike`.
+  public static func regex(_ pattern: String, example: String) -> PactValue {
+    .matched(Matcher(kind: .regex(pattern: pattern, example: example)))
+  }
+
+  /// Matches strings that contain the given substrings. 1.x: `IncludesLike`.
+  ///
+  /// `.and` requires every substring and is written as one `include` matcher per value, always in that array
+  /// form, even for one value, so the example can differ from the substring. `.or` becomes a regular
+  /// expression, `.*(a|b).*`, with each value escaped. The example is `generate`, or the values joined by a space.
+  /// An empty list is an invalid argument.
+  public static func includes(_ values: [String], combine: Matcher.Combine = .and, generate: String? = nil) -> PactValue {
+    .matched(Matcher(kind: .includes(values: values, combine: combine, generate: generate)))
+  }
+
+  /// Matches one of the values. 1.x: `OneOf`.
+  ///
+  /// Duplicates are dropped in order and the first value is the example. The values must be scalars (string,
+  /// number or bool). It is written as the regular expression `^(a|b)$` with each value escaped, so a value such
+  /// as `100.15` becomes `100\.15`, which differs from 1.x. An empty list is an invalid argument.
+  public static func oneOf(_ values: [PactValue]) -> PactValue {
+    .matched(Matcher(kind: .oneOf(values)))
+  }
+
+  /// Matches an object whose values all look like the values of `map`. 1.x: `EachKeyLike`.
+  ///
+  /// Takes the whole map, which must be an `.object`, and writes the `values` matcher at the map's own path.
+  public static func eachKeyLike(_ map: PactValue) -> PactValue {
+    .matched(Matcher(kind: .eachKeyLike(map)))
+  }
+
+  /// Takes the value from a provider state parameter, such as `${userId}`; `example` is used by the consumer test.
+  /// 1.x: `FromProviderState` and its `ProviderStateGenerator`.
+  public static func fromProviderState(_ expression: String, example: PactValue) -> PactValue {
+    .matched(Matcher(kind: .fromProviderState(expression: expression, example: example)))
+  }
+}
+
 extension ValueEncoder {
   func encodeMatcher(_ matcher: Matcher) throws(IntegrationJSONError) -> JSONValue {
-    throw .invalidArgument("matchers are not available yet")
+    switch matcher.kind {
+    case .like(let example):
+      let value = try encode(example)
+      return .object([matcherTypeKey: .string("type"), "value": value])
+
+    case .eachLike(let element, let minimum, let maximum, let count):
+      return try encodeEachLike(element, min: minimum, max: maximum, count: count)
+
+    case .integerLike(let example):
+      return .object([matcherTypeKey: .string("integer"), "value": .int(example)])
+
+    case .decimalLike(let example):
+      return .object([matcherTypeKey: .string("decimal"), "value": .decimal(example)])
+
+    case .equalTo(let example):
+      let value = try encode(example)
+      return .object([matcherTypeKey: .string("equality"), "value": value])
+
+    case .matchNull:
+      return .object([matcherTypeKey: .string("null"), "value": .null])
+
+    case .regex(let pattern, let example):
+      return .object([matcherTypeKey: .string("regex"), "regex": .string(pattern), "value": .string(example)])
+
+    case .includes(let values, let combine, let generate):
+      guard !values.isEmpty else {
+        throw .invalidArgument("includes(_:combine:generate:): the list of values is empty")
+      }
+      let example = JSONValue.string(generate ?? values.joined(separator: " "))
+      switch combine {
+      case .and:
+        return .object([matcherTypeKey: includeAllMatcherType(values), "value": example])
+      case .or:
+        let alternatives = values.map { IntegrationJSON.escapeRegex($0) }.joined(separator: "|")
+        return .object([matcherTypeKey: .string("regex"), "regex": .string(".*(" + alternatives + ").*"), "value": example])
+      }
+
+    case .oneOf(let values):
+      return try encodeOneOf(values)
+
+    case .eachKeyLike(let map):
+      guard case .object = map else {
+        throw .invalidArgument("eachKeyLike(_:): the map must be an object, got \(map)")
+      }
+      let value = try encode(map)
+      return .object([matcherTypeKey: .string("values"), "value": value])
+
+    case .fromProviderState(let expression, let example):
+      let value = try encode(example)
+      return .object([
+        "expression": .string(expression),
+        generatorTypeKey: .string("ProviderState"),
+        matcherTypeKey: .string(atPath ? "equality" : "type"),
+        "value": value,
+      ])
+    }
+  }
+
+  private func encodeEachLike(
+    _ element: PactValue,
+    min: Int?,
+    max: Int?,
+    count: Int
+  ) throws(IntegrationJSONError) -> JSONValue {
+    if let min, min < 0 { throw .invalidArgument("eachLike(_:min:max:count:): min \(min) is negative") }
+    if let max, max < 1 { throw .invalidArgument("eachLike(_:min:max:count:): max \(max) is below 1") }
+    if count < 0 { throw .invalidArgument("eachLike(_:min:max:count:): count \(count) is negative") }
+
+    var lower = min
+    var upper = max
+    if let low = lower, let high = upper, low > high {
+      lower = high
+      upper = low
+    }
+
+    let encodedElement = try encode(element)
+    let copies = Swift.max(1, Swift.min(Swift.max(count, lower ?? 1), upper ?? Int.max))
+
+    var object: [String: JSONValue] = [
+      matcherTypeKey: .string("type"),
+      "value": .array(Array(repeating: encodedElement, count: copies)),
+    ]
+    if lower == nil && upper == nil {
+      object["min"] = .int(1)
+    } else {
+      if let lower { object["min"] = .int(lower) }
+      if let upper { object["max"] = .int(upper) }
+    }
+    return .object(object)
+  }
+
+  private func encodeOneOf(_ values: [PactValue]) throws(IntegrationJSONError) -> JSONValue {
+    guard !values.isEmpty else { throw .invalidArgument("oneOf(_:): the list of values is empty") }
+
+    var unique: [PactValue] = []
+    for value in values where !unique.contains(value) { unique.append(value) }
+
+    var alternatives: [String] = []
+    for value in unique {
+      let text = try scalarText(value)
+      alternatives.append(IntegrationJSON.escapeRegex(text))
+    }
+    let example = try encode(unique[0])
+    return .object([
+      matcherTypeKey: .string("regex"),
+      "regex": .string("^(" + alternatives.joined(separator: "|") + ")$"),
+      "value": example,
+    ])
+  }
+
+  private func scalarText(_ value: PactValue) throws(IntegrationJSONError) -> String {
+    switch value {
+    case .string(let text): return text
+    case .int(let number): return String(number)
+    case .double(let number):
+      guard number.isFinite else { throw .nonFiniteNumber }
+      return number.description
+    case .decimal(let number):
+      guard !number.isNaN else { throw .nonFiniteNumber }
+      return number.description
+    case .bool(let flag): return flag ? "true" : "false"
+    default: throw .invalidArgument("oneOf(_:): the values must be strings, numbers or booleans, got \(value)")
+    }
   }
 }
