@@ -30,7 +30,7 @@ struct CompositionTests {
 
   @Test func nestedEachKeyLike() throws {
     let text = try encoded(.eachKeyLike(["a": .eachKeyLike(["b": 1])]))
-    #expect(text == #"{"pact:matcher:type":"values","value":{"a":{"pact:matcher:type":"values","value":{"b":1}}}}"#)
+    #expect(text == #"{"pact:matcher:type":"values","value":{"a":{"pact:matcher:type":"values","value":{"b":{"pact:matcher:type":"type","value":1}}}}}"#)
   }
 
   @Test func includesInsideEachLike() throws {

@@ -93,6 +93,7 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 
 - `like`, `equalTo` and `fromProviderState` reject an array of two or more elements that holds matchers. 1.x wrote per-index rules, which the core cannot express. PR 7 re-expresses golden `somethingLikeArray` (the only affected fixture of the 131) as a plain array, without the array-level `type` rule.
 - `eachLike` writes matchers and generators in the first copy only; copies after it are the plain example, so the pact holds each rule once (1.x wrote them per copy, and the core never removes duplicates). An example of more than 1000 elements, after clamping to `min` and `max`, is an invalid argument.
+- `eachKeyLike` matches the values by type, as 1.x did: each entry that is not a matcher or generator is written inside `like`, so the core writes `type` at `$.v.*`. This supersedes the `EachKeyLikeTests` "`values` matcher" line below, which wrote plain entries without a child rule (the core then compares the values by equality). An empty map is an invalid argument. Side effects, for PR 7's `expected-diffs.json`: a plain-array entry of two or more elements with matchers is rejected (it gave per-index rules at `$.v.*[i]`); a nested `eachKeyLike` entry is a matcher, so it is not wrapped and the core writes no `type` rule at `$.*` there, while golden `eachKeyLikeNested` has one; several plain entries each add one `type` rule at `$.v.*` (duplicates in the rule list, harmless).
 
 ## Deleted Objective-C tests (29)
 
