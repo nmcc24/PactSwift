@@ -2,7 +2,8 @@
 #
 # Checks that the Pact core release asset pinned in Package.swift exists and
 # matches the pinned checksum. Fails on the zero placeholder checksum, which
-# means the release has not been published and pinned yet.
+# means the release has not been published and pinned yet (exit status 3,
+# every other failure exits 1).
 
 set -euo pipefail
 
@@ -16,7 +17,7 @@ fi
 
 if [[ "$checksum" =~ ^0+$ ]]; then
   echo "error: pactFFIChecksum is the zero placeholder; publish the release and pin its checksum" >&2
-  exit 1
+  exit 3
 fi
 
 workdir="$(mktemp -d)"

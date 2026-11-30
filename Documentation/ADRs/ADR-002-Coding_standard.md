@@ -6,6 +6,8 @@ In general, Swift code has a fairly strong styling, relative to C or C++, due to
 
 # Decision
 
+> **Superseded (2.0):** SwiftLint was removed together with `.swiftlint.yml`; the compiler with warnings as errors is the gate. The text below is kept as history (the file is readable at the `v1-final` tag).
+
 [Swiftlint configuration](./../../.swiftlint.yml) is used to enforce us adhering to _most_ of code style conventions.
 
 ## Project file structure

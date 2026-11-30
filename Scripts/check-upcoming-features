@@ -14,7 +14,9 @@ import re
 import sys
 
 raw = os.environ["FEATURES"]
-manifest = open("Package.swift", encoding="utf-8").read()
+manifest = "\n".join(
+    line for line in open("Package.swift", encoding="utf-8").read().splitlines() if not line.lstrip().startswith("//")
+)
 
 
 def walk(node, found):
@@ -49,5 +51,20 @@ print("Features enabled in Swift 7:", ", ".join(sorted(found)))
 if missing:
     print("error: Package.swift does not enable: " + ", ".join(missing), file=sys.stderr)
     sys.exit(1)
-print("All of them are enabled in Package.swift.")
+
+# Every Swift target must pass the shared settings.
+missing_settings = []
+for match in re.finditer(r"\.(?:target|testTarget|executableTarget)\(", manifest):
+    depth, i = 1, match.end()
+    while depth and i < len(manifest):
+        depth += {"(": 1, ")": -1}.get(manifest[i], 0)
+        i += 1
+    body = manifest[match.end():i]
+    if "swiftSettings: swiftSettings" not in body:
+        name = re.search(r'name:\s*"([^"]+)"', body)
+        missing_settings.append(name.group(1) if name else "?")
+if missing_settings:
+    print("error: targets without swiftSettings: " + ", ".join(missing_settings), file=sys.stderr)
+    sys.exit(1)
+print("All of them are enabled in Package.swift, and every Swift target uses them.")
 PY

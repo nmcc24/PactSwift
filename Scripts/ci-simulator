@@ -14,7 +14,7 @@ fi
 runtime="$1"
 
 for attempt in $(seq 1 18); do
-  udid="$(xcrun simctl list -j devices available | python3 -I -c '
+  udid="$( (xcrun simctl list -j devices available | python3 -I -c '
 import json
 import sys
 
@@ -27,7 +27,7 @@ for key, devices in json.load(sys.stdin)["devices"].items():
         if device.get("isAvailable") and device["name"].startswith("iPhone"):
             print(device["udid"])
             sys.exit(0)
-' "$runtime")"
+' "$runtime") 2>/dev/null || true)"
   if [[ -n "$udid" ]]; then
     echo "$udid"
     exit 0

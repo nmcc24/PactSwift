@@ -34,7 +34,7 @@ To work against a locally built Pact core instead of the release asset, build it
 - Clone your fork (consult [GitHub documentation][fork-docs] about managing your forks):
 
 ```sh
-git clone git@github.com:<YOUR_GITHUB_USER>/PactSwift.git`
+git clone git@github.com:<YOUR_GITHUB_USER>/PactSwift.git
 ```
 
 #### Workflow
@@ -42,7 +42,7 @@ git clone git@github.com:<YOUR_GITHUB_USER>/PactSwift.git`
 - Create a new branch to work on with `git checkout -b <YOUR_BRANCH_NAME>`.
   - Branch names should be descriptive of what you're working on, eg: `docs/updating-contributing-guide`, `fix/create-user-crash`.
 - Use [good descriptive commit messages][commit-messages] when committing code.
-- Write [semantic commit messages][semantic-commit-messages] following this [Conventional Commits][conventional-commits] spec. This is important because the change log is automated. Following these conventions allows us to avoid the tedious non-technical tasks that come with maintaining a project.
+- Write [semantic commit messages][semantic-commit-messages] following this [Conventional Commits][conventional-commits] spec. Pull request titles must follow it too: CI checks them.
 
 ## Testing
 
@@ -86,13 +86,12 @@ All contributions to this project are also under this license as per [GitHub's T
 [core-contributor]: Documentation/CORE_CONTRIBUTOR.md
 [fork-docs]: https://help.github.com/articles/working-with-forks/
 [github-terms-contribution]: https://help.github.com/en/github/site-policy/github-terms-of-service#6-contributions-under-repository-license
-[gist-rust]: https://gist.github.com/surpher/bbf88e191e9d1f01ab2e2bbb85f9b528
-[good-first-issue]: https://github.com/surpher/PactSwift/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22
-[issues]: https://github.com/surpher/PactSwift/issues
+[good-first-issue]: https://github.com/nmcc24/PactSwift/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22
+[issues]: https://github.com/nmcc24/PactSwift/issues
 [license]: LICENSE.md
-[new-issue]: https://github.com/surpher/PactSwift/issues/new/choose
+[new-issue]: https://github.com/nmcc24/PactSwift/issues/new/choose
 [pr-template]: .github/PULL_REQUEST_TEMPLATE.md
 [pr-docs]: https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/requesting-a-pull-request-review
-[readme]: https://github.com/surpher/PactSwift#readme
-[repo]: https://github.com/surpher/PactSwift
+[readme]: https://github.com/nmcc24/PactSwift#readme
+[repo]: https://github.com/nmcc24/PactSwift
 [semantic-commit-messages]: https://gist.github.com/joshbuchea/6f47e86d2510bce28f8e7f42ae84c716
