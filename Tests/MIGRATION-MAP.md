@@ -1,0 +1,136 @@
+# Test migration map: 1.x to 2.0
+
+One row per 1.x test. PRs 8 and 9 append their rows. Paths are relative to `Tests/` at tag `v1-final` for 1.x and to `Tests/PactSwiftTests/` for 2.0.
+
+## Matchers and generators (PR 5)
+
+The 80 non-Objective-C tests are ported to Swift Testing. The test display name is the 1.x name. The 1.x assertions on `rules`, `value` and `generator` properties become assertions on the integration JSON, because 2.0 values hold parameters only.
+
+| 1.x file | 1.x test | 2.0 file | 2.0 test | Status |
+|---|---|---|---|---|
+| `Matchers/DecimalLikeTests.swift` | `testMatcher_DecimalLike_InitsWithValue` | `Values/Matchers/DecimalLikeTests.swift` | `initsWithValue` | ported |
+| `Matchers/DecimalLikeTests.swift` | `testMatcher_DecimalLike_SetsRules` | `Values/Matchers/DecimalLikeTests.swift` | `setsRules` | ported |
+| `Matchers/EachKeyLikeTests.swift` | `testMatcher_EachKeyLike_InitsWithStringValue` | `Values/Matchers/EachKeyLikeTests.swift` | `initsWithStringValue` | ported |
+| `Matchers/EachKeyLikeTests.swift` | `testMatcher_EachKeyLike_InitsWithIntValue` | `Values/Matchers/EachKeyLikeTests.swift` | `initsWithIntValue` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_InitsWithValue` | `Values/Matchers/EachLikeTests.swift` | `initsWithValue` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_InitsWithDefault_MinValue` | `Values/Matchers/EachLikeTests.swift` | `initsWithDefaultMin` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_InitsWithProvided_MinValue` | `Values/Matchers/EachLikeTests.swift` | `initsWithProvidedMin` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_InitsWithout_MaxValue` | `Values/Matchers/EachLikeTests.swift` | `initsWithoutMax` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_InitsWithProvided_MaxValue` | `Values/Matchers/EachLikeTests.swift` | `initsWithProvidedMax` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_InitsWithMinAndMaxValue` | `Values/Matchers/EachLikeTests.swift` | `initsWithMinAndMax` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_InitsWithCount` | `Values/Matchers/EachLikeTests.swift` | `initsWithCount` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_SetsMinMaxRules` | `Values/Matchers/EachLikeTests.swift` | `setsMinMaxRules` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_SetsDefaultMinParametersRules` | `Values/Matchers/EachLikeTests.swift` | `setsDefaultMinParametersRules` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_OmitsMaxParametersRules` | `Values/Matchers/EachLikeTests.swift` | `omitsMaxParametersRules` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_OmitsDefaultMinParametersRules` | `Values/Matchers/EachLikeTests.swift` | `omitsDefaultMinParametersRules` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_HandlesBogusMinMax` | `Values/Matchers/EachLikeTests.swift` | `handlesBogusMinMax` | ported |
+| `Matchers/EqualToTests.swift` | `testMatcher_Equal_InitsWithToString` | `Values/Matchers/EqualToTests.swift` | `initsWithString` | ported |
+| `Matchers/EqualToTests.swift` | `testMatcher_Equal_InitsWithToInt` | `Values/Matchers/EqualToTests.swift` | `initsWithInt` | ported |
+| `Matchers/EqualToTests.swift` | `testMatcher_EqualTo_InitsWithDouble` | `Values/Matchers/EqualToTests.swift` | `initsWithDouble` | ported |
+| `Matchers/EqualToTests.swift` | `testMatcher_EqualTo_InitsWithArrayOfStrings` | `Values/Matchers/EqualToTests.swift` | `initsWithArrayOfStrings` | ported |
+| `Matchers/EqualToTests.swift` | `testMatcher_EqualTo_InitsWithDecimal` | `Values/Matchers/EqualToTests.swift` | `initsWithDecimal` | ported |
+| `Matchers/EqualToTests.swift` | `testMatcher_EqualTo_SetsRules` | `Values/Matchers/EqualToTests.swift` | `setsRules` | ported |
+| `Matchers/FromProviderStateTests.swift` | `testMatcher_FromProviderState_InitsWithValue` | `Values/Matchers/FromProviderStateTests.swift` | `initsWithValue` | ported |
+| `Matchers/FromProviderStateTests.swift` | `testMatcher_FromProviderState_InitsWithparameter` | `Values/Matchers/FromProviderStateTests.swift` | `initsWithParameter` | ported |
+| `Matchers/FromProviderStateTests.swift` | `testMatcher_FromProviderState_SetsRules` | `Values/Matchers/FromProviderStateTests.swift` | `setsRules` | ported |
+| `Matchers/IncludesLikeTests.swift` | `testInitsWith_ArrayArgument` | `Values/Matchers/IncludesTests.swift` | `andWithTwoRules` | ported |
+| `Matchers/IncludesLikeTests.swift` | `testInitsWith_VariadicArgument` | `Values/Matchers/IncludesTests.swift` | `orBecomesARegex` | ported |
+| `Matchers/IncludesLikeTests.swift` | `testInitsWith_ArrayArgument_AndGeneratedValue` | `Values/Matchers/IncludesTests.swift` | `andWithGeneratedValueFromAnArray` | ported |
+| `Matchers/IncludesLikeTests.swift` | `testInitsWith_VariadicArgument_AndGeneratedValue` | `Values/Matchers/IncludesTests.swift` | `andWithGeneratedValue` | ported |
+| `Matchers/IncludesLikeTests.swift` | `testMatcher_IncludesLike_SetsRules` | `Values/Matchers/IncludesTests.swift` | `everyAndRuleIsAnIncludeWithItsValue` | ported |
+| `Matchers/IntegerLikeTests.swift` | `testMatcher_IntegerLike_InitsWithValue` | `Values/Matchers/IntegerLikeTests.swift` | `initsWithValue` | ported |
+| `Matchers/IntegerLikeTests.swift` | `testMatcher_IntegerLike_SetsRules` | `Values/Matchers/IntegerLikeTests.swift` | `setsRules` | ported |
+| `Matchers/MatchNullTests.swift` | `testMatcher_MatchNull` | `Values/Matchers/MatchNullTests.swift` | `valueIsNull` | ported |
+| `Matchers/MatchNullTests.swift` | `testMatcher_MatchNull_SetsRules` | `Values/Matchers/MatchNullTests.swift` | `setsRules` | ported |
+| `Matchers/OneOfTests.swift` | `testMatcher_OneOf_InitsWithStringValue` | `Values/Matchers/OneOfTests.swift` | `initsWithStrings` | ported |
+| `Matchers/OneOfTests.swift` | `testMatcher_OneOf_InitsWithIntValue` | `Values/Matchers/OneOfTests.swift` | `initsWithInts` | ported |
+| `Matchers/OneOfTests.swift` | `testMatcher_OneOf_InitsWithDecimal` | `Values/Matchers/OneOfTests.swift` | `initsWithDecimals` | ported |
+| `Matchers/OneOfTests.swift` | `testMatcher_OneOf_InitsWithFloat` | `Values/Matchers/OneOfTests.swift` | `initsWithDoubles` | ported |
+| `Matchers/OneOfTests.swift` | `testMatcher_OneOf_UsingOutOfBoundsIndex` | `Values/Matchers/OneOfTests.swift` | `fourInts` | ported |
+| `Matchers/OneOfTests.swift` | `testMatcher_OneOf_InitsWithArray` | `Values/Matchers/OneOfTests.swift` | `initsWithAnArray` | ported |
+| `Matchers/OneOfTests.swift` | `testMatcher_OneOf_SetsRules` | `Values/Matchers/OneOfTests.swift` | `setsRules` | ported |
+| `Matchers/RegexLikeTests.swift` | `testMatcher_RegexLike_InitsWithValue` | `Values/Matchers/RegexLikeTests.swift` | `initsWithValue` | ported |
+| `Matchers/RegexLikeTests.swift` | `testMatcher_RegexLike_SetsRules` | `Values/Matchers/RegexLikeTests.swift` | `setsRules` | ported |
+| `Matchers/SomethingLikeTests.swift` | `testMatcher_SomethingLike_InitsWithValue` | `Values/Matchers/LikeTests.swift` | `initsWithValue` | ported |
+| `Matchers/SomethingLikeTests.swift` | `testMatcher_SomethingLike_SetsRules` | `Values/Matchers/LikeTests.swift` | `setsRules` | ported |
+| `ExampleGenerators/DateTimeExpressionTests.swift` | `testDateTimeExpressionExampleGenerator` | `Values/Generators/DateTimeTests.swift` | `expressionAndFormatKeys` | ported |
+| `ExampleGenerators/DateTimeTests.swift` | `testDateTimeExampleGenerator` | `Values/Generators/DateTimeTests.swift` | `exampleIsTheGivenDateFormatted` | ported |
+| `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator` | `Values/Matchers/FromProviderStateTests.swift` | `generatorType` | ported |
+| `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator_WithExpression` | `Values/Matchers/FromProviderStateTests.swift` | `generatorKeepsTheExampleAndExpression` | ported |
+| `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator_WithType` | `Values/Matchers/FromProviderStateTests.swift` | `generatorKeyIsPresent` | ported |
+| `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator_SetsRules` | `Values/Matchers/FromProviderStateTests.swift` | `generatorSetsRules` | ported |
+| `ExampleGenerators/RandomBooleanTests.swift` | `testBooleanExampleGenerator` | `Values/Generators/RandomBoolTests.swift` | `exampleIsABool` | ported |
+| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate` | `Values/Generators/RandomDateTests.swift` | `isoExampleWithoutAFormatKey` | ported |
+| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate_WithFormat` | `Values/Generators/RandomDateTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
+| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate_SetsRules` | `Values/Generators/RandomDateTests.swift` | `setsRules` | ported |
+| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime` | `Values/Generators/RandomDateTimeTests.swift` | `isoExampleWithoutAFormatKey` | ported |
+| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_WithFormat` | `Values/Generators/RandomDateTimeTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
+| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_SetsRules` | `Values/Generators/RandomDateTimeTests.swift` | `setsRules` | ported |
+| `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal` | `Values/Generators/RandomDecimalTests.swift` | `defaultHasSixDigits` | ported |
+| `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal_WithDigits` | `Values/Generators/RandomDecimalTests.swift` | `digitsAreCappedAtNine` | ported |
+| `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal_SetsRules` | `Values/Generators/RandomDecimalTests.swift` | `setsRules` | ported |
+| `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal` | `Values/Generators/RandomHexadecimalTests.swift` | `defaultHasEightCharacters` | ported |
+| `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal_WithDigits` | `Values/Generators/RandomHexadecimalTests.swift` | `sixteenCharacters` | ported |
+| `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal_SetsRules` | `Values/Generators/RandomHexadecimalTests.swift` | `setsRules` | ported |
+| `ExampleGenerators/RandomIntTests.swift` | `testRandomIntExampleGenerator` | `Values/Generators/RandomIntTests.swift` | `exampleIsAnIntInRange` | ported |
+| `ExampleGenerators/RandomIntTests.swift` | `testRandomInt_SetsRules` | `Values/Generators/RandomIntTests.swift` | `setsRules` | ported |
+| `ExampleGenerators/RandomStringTests.swift` | `testRandomString` | `Values/Generators/RandomStringTests.swift` | `defaultHasTwentyCharacters` | ported |
+| `ExampleGenerators/RandomStringTests.swift` | `testRandomString_WithSize` | `Values/Generators/RandomStringTests.swift` | `sizeOfManyCharacters` | ported |
+| `ExampleGenerators/RandomStringTests.swift` | `testRandomRegex` | `Values/Generators/RandomStringTests.swift` | `regexGenerator` | ported |
+| `ExampleGenerators/RandomStringTests.swift` | `testRandomString_SetsSizeRules` | `Values/Generators/RandomStringTests.swift` | `setsSizeRules` | ported |
+| `ExampleGenerators/RandomStringTests.swift` | `testRandomString_SetsRegexRules` | `Values/Generators/RandomStringTests.swift` | `setsRegexRules` | ported |
+| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime` | `Values/Generators/RandomTimeTests.swift` | `isoExampleWithoutAFormatKey` | ported |
+| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime_WithFormat` | `Values/Generators/RandomTimeTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
+| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime_SetsRules` | `Values/Generators/RandomTimeTests.swift` | `setsRules` | ported |
+| `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDExampleGenerator` | `Values/Generators/RandomUUIDTests.swift` | `exampleParsesAsAUUID` | ported |
+| `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDDefaultFormat` | `Values/Generators/RandomUUIDTests.swift` | `defaultFormat` | ported |
+| `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDUpperCaseHyphenatedFormat` | `Values/Generators/RandomUUIDTests.swift` | `upperCaseHyphenated` | ported |
+| `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDSimpleFormat` | `Values/Generators/RandomUUIDTests.swift` | `simple` | ported |
+| `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDLowerCaseHyphenatedFormat` | `Values/Generators/RandomUUIDTests.swift` | `lowerCaseHyphenated` | ported |
+| `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDURNFormat` | `Values/Generators/RandomUUIDTests.swift` | `urn` | ported |
+
+## Deleted Objective-C tests (29)
+
+The Objective-C API is removed in 2.0 (Swift only), so these tests have no replacement.
+
+| 1.x file | 1.x test | Status |
+|---|---|---|
+| `Matchers/ObjCMatcherTests.swift` | `testObjCMatcher_InitsWith_DecimalLike` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjCMatcher_InitsWith_EachLike` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjCMatcher_InitsWith_EachLike_MinMax` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_EachKeyLike` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjCMatcher_InitsWith_EqualTo` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjCMatcher_InitsWith_IncludesLikeAll` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjCMatcher_InitsWith_IncludesLikeAny` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_InitsWith_IntegerLike` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_InitsWith_MatchNull` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_InitsWith_RegexLike` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_InitsWith_SomethingLike` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_InitsWith_OneOf` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_FromProviderState_String` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_FromProviderState_Int` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_FromProviderState_Bool` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_FromProviderState_Decimal` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_FromProviderState_Float` | deleted: Objective-C API removed |
+| `Matchers/ObjCMatcherTests.swift` | `testObjcMatcher_FromProviderState_Double` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerator_InitsWith_RandomBool` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerator_InitsWith_RandomDate` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerator_InitsWith_DateTime` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerators_InitsWith_Decimal` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerators_InitsWith_Hexadecimal` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerators_InitsWith_Int` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerators_InitsWith_RandomString` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerators_InitsWith_RandomRegexString` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerators_InitsWith_RandomTime` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerators_InitsWith_RandomUUID` | deleted: Objective-C API removed |
+| `ExampleGenerators/ObjCExampleGeneratorTests.swift` | `testObjCExampleGenerators_InitsWith_RandomUUIDFormat` | deleted: Objective-C API removed |
+
+## Changed behaviour recorded while porting
+
+- `EachLikeTests.testMatcher_EachLike_InitsWithValue`: the 1.x test read `value` as an array; 2.0 asserts the encoded array.
+- `IncludesLikeTests.testInitsWith_VariadicArgument`: three OR values were three rules in 1.x and are one escaped regex `.*(Foo|Bar|Baz).*` in 2.0.
+- `OneOfTests.testMatcher_OneOf_InitsWithDecimal` and `_InitsWithFloat`: the pattern escapes the dot (`100\.15`), where 1.x did not.
+- `OneOfTests.testMatcher_OneOf_InitsWithFloat`: `Float` input is `Double` in 2.0.
+- `MatchNullTests.testMatcher_MatchNull`: the value is JSON `null`; the 1.x sentinel is gone.
+- `EachKeyLikeTests`: the argument is the whole map, written as the `values` matcher.
+- `DateTimeTests.testDateTimeExampleGenerator`: the format is `yyyy-MM-dd HH:mm`, since 1.x `YYYY-MM-DD` meant week-year and day of year.
