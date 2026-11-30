@@ -9,7 +9,7 @@ public import Foundation
 /// Literals map as follows: a string literal is `.string`, an integer literal `.int`, a float literal `.double`,
 /// a boolean literal `.bool`, `nil` is `.null`, array and dictionary literals are `.array` and `.object`.
 /// A dictionary literal with a repeated key keeps the last value.
-public indirect enum PactValue: Sendable, Hashable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral,
+public enum PactValue: Sendable, Hashable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral,
   ExpressibleByFloatLiteral, ExpressibleByBooleanLiteral, ExpressibleByNilLiteral,
   ExpressibleByArrayLiteral, ExpressibleByDictionaryLiteral
 {
