@@ -161,6 +161,8 @@ jobs:
             exit 1
           else
             echo "Resuming the draft release $tag (assets so far: $(cut -f2 <<<"$state"))."
+            # The notes must describe the zip that is uploaded now.
+            gh release edit "$tag" --notes-file release-notes.md
           fi
           # A draft is not visible to consumers, so a partial upload can be replaced.
           gh release upload "$tag" --clobber \

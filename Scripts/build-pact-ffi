@@ -27,6 +27,9 @@ OUTPUT_DIR="${OUTPUT_DIR:-build/pact-ffi}"
 IOS_MIN="${IOS_MIN:-17.0}"
 MACOS_MIN="${MACOS_MIN:-14.0}"
 LIBC_VERSION_FOR_IOS="0.2.189"
+# Exact number of exported pactffi_ functions per slice. Update it deliberately
+# together with the pact-reference version.
+EXPECTED_FFI_SYMBOLS=284
 
 # Order matters: the macOS target builds with the libc version locked upstream,
 # the iOS targets build after libc has been pinned.
@@ -77,6 +80,15 @@ esac
 ROOT="$(pwd -P)"
 OUTPUT_DIR="$ROOT/$OUTPUT_DIR"
 [[ "$OUTPUT_DIR" != "$ROOT" && "$OUTPUT_DIR" == "$ROOT/"* ]] || fail "OUTPUT_DIR must be inside $ROOT"
+# Resolve symlinks (of OUTPUT_DIR or its nearest existing parent) and check again.
+existing="$OUTPUT_DIR"
+while [[ ! -e "$existing" && ! -L "$existing" ]]; do existing="$(dirname "$existing")"; done
+resolved="$(cd -P "$existing" 2>/dev/null && pwd -P)" || fail "cannot resolve $existing"
+if [[ "$existing" == "$OUTPUT_DIR" ]]; then
+  [[ "$resolved" == "$ROOT/"* ]] || fail "OUTPUT_DIR resolves to $resolved, outside $ROOT"
+else
+  [[ "$resolved" == "$ROOT" || "$resolved" == "$ROOT/"* ]] || fail "OUTPUT_DIR is below $resolved, outside $ROOT"
+fi
 WORK_DIR="$OUTPUT_DIR/work"
 rm -rf "$OUTPUT_DIR"
 mkdir -p "$WORK_DIR/include" "$WORK_DIR/libs"
@@ -130,7 +142,7 @@ count_warnings "$WORK_DIR/cargo-$MACOS_TARGET.log"
 # follow use that lock unchanged.
 cargo update -p libc --precise "$LIBC_VERSION_FOR_IOS"
 for target in "${IOS_TARGETS[@]}"; do
-  cargo tree -i libc --target "$target" --depth 0
+  cargo tree --locked -i libc --target "$target" --depth 0
   IPHONEOS_DEPLOYMENT_TARGET="$IOS_MIN" cargo_build "$target"
   count_warnings "$WORK_DIR/cargo-$target.log"
 done
@@ -138,18 +150,25 @@ done
 BUILD_SECONDS=$(($(date +%s) - START))
 
 # Prints the global symbols of the archive in argument 1. Apple's nm cannot
-# read the LLVM bitcode members that the prebuilt Rust standard library puts
-# into the archive ("Not an int attribute", "Unknown attribute kind"): it reports
-# them on stderr and exits non-zero but still lists every other member, and it
-# warns about members without symbols. Only those messages are tolerated; any other nm error, or no output, is fatal.
+# read the LLVM bitcode members that the prebuilt Rust standard library and some
+# dependencies put into the archive ("Not an int attribute", "Unknown attribute
+# kind"): it reports them on stderr and exits non-zero but still lists every
+# other member, and it warns about members without symbols. Only those messages
+# are tolerated, and never for pact_ffi's own objects (members named
+# pact_ffi-<hash>.pact_ffi.<hash>-cgu.N.rcgu.o). Any other nm error, a failure
+# without a message, or no output is fatal.
 nm_symbols() {
   local archive="$1" errors status=0 output
   errors="$(mktemp)"
   output="$(nm -g "$archive" 2>"$errors")" || status=$?
-  if [[ "$status" -ne 0 ]] && grep -v -E 'Not an int attribute|Unknown attribute kind|: no symbols$' "$errors" | grep -q .; then
-    cat "$errors" >&2
-    rm -f "$errors"
-    fail "nm failed for $archive"
+  if [[ "$status" -ne 0 ]]; then
+    if [[ ! -s "$errors" ]] ||
+      grep -v -E 'Not an int attribute|Unknown attribute kind|: no symbols$' "$errors" | grep -q . ||
+      grep -E 'Not an int attribute|Unknown attribute kind|: no symbols$' "$errors" | grep -q -E '[(:]pact_ffi[-.]'; then
+      cat "$errors" >&2
+      rm -f "$errors"
+      fail "nm failed for $archive (exit status $status)"
+    fi
   fi
   rm -f "$errors"
   [[ -n "$output" ]] || fail "nm listed no symbols for $archive"
@@ -264,6 +283,8 @@ for slice in "${SLICES[@]}"; do
   echo "pactffi_version symbols: $version_symbols, pactffi_ symbols: $ffi_symbols, _lua_newstate: $lua_symbols"
 
   [[ "$arch_info" == *"is architecture: arm64" ]] || fail "$slice is not arm64 only: $arch_info"
+  [[ "$ffi_symbols" -eq "$EXPECTED_FFI_SYMBOLS" ]] ||
+    fail "$slice has $ffi_symbols pactffi_ symbols, expected $EXPECTED_FFI_SYMBOLS"
   [[ "$lua_symbols" -eq 1 ]] || fail "$slice defines _lua_newstate $lua_symbols times, expected exactly once"
   [[ "$version_symbols" -ge 1 ]] || fail "$slice has no pactffi_version symbol"
   expected_minos="$(slice_minos "$slice")"
