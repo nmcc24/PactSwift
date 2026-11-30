@@ -7,7 +7,11 @@
 # the recording test passes, so a failed run leaves the committed fixtures as they were.
 #
 # Metadata (`pactRust`, version fields) is left as the recorder wrote it: `Scripts/pact-diff` drops it
-# when comparing, so editing recorded files would only make them harder to trust.
+# when comparing, so editing recorded files would only make them harder to trust. The one change made is a
+# newline at the end of each file, which the 1.x writer leaves out.
+#
+# The recording test writes `expected-files.txt`, the name of every file a complete run produces. The script
+# fails unless the files it finds are exactly those, so a case that wrote no file cannot go unnoticed.
 
 set -euo pipefail
 
@@ -19,21 +23,37 @@ trap 'rm -rf "${recording_dir}"' EXIT
 
 cd "${repo_root}"
 
-# 1.x formats dates in the current time zone: pin it, so fixed dates record the same everywhere.
-if ! TZ=UTC PACTSWIFT_RECORD_GOLDEN=1 PACT_OUTPUT_DIR="${recording_dir}" swift test --filter GoldenRecordingTests; then
+# 1.x formats dates in the current time zone and locale: pin both, so recorded dates are the same everywhere.
+if ! TZ=UTC LC_ALL=en_US_POSIX PACTSWIFT_RECORD_GOLDEN=1 PACT_OUTPUT_DIR="${recording_dir}" swift test --filter GoldenRecordingTests; then
 	echo "error: recording failed, so ${fixtures_dir} was left unchanged" >&2
 	exit 1
 fi
 
-count="$(find "${recording_dir}" -maxdepth 1 -name '*.json' -type f | wc -l | tr -d ' ')"
-if [[ "${count}" -eq 0 ]]; then
-	echo "error: no pact files were recorded, so ${fixtures_dir} was left unchanged" >&2
+manifest="${recording_dir}/expected-files.txt"
+if [[ ! -s "${manifest}" ]]; then
+	echo "error: the recording test wrote no list of expected files, so ${fixtures_dir} was left unchanged" >&2
 	exit 1
 fi
+
+expected_names="$(LC_ALL=C sort "${manifest}")"
+recorded_names="$(cd "${recording_dir}" && find . -maxdepth 1 -name '*.json' -type f | sed 's|^\./||' | LC_ALL=C sort)"
+if [[ "${recorded_names}" != "${expected_names}" ]]; then
+	echo "error: the recorded files are not the expected ones, so ${fixtures_dir} was left unchanged" >&2
+	diff <(printf '%s\n' "${expected_names}") <(printf '%s\n' "${recorded_names}") >&2 || true
+	exit 1
+fi
+count="$(printf '%s\n' "${expected_names}" | wc -l | tr -d ' ')"
 
 # Replace the whole set, so cases removed from the tests do not leave stale files behind.
 mkdir -p "${fixtures_dir}"
 find "${fixtures_dir}" -maxdepth 1 -name '*.json' -type f -delete
 find "${recording_dir}" -maxdepth 1 -name '*.json' -type f -exec mv {} "${fixtures_dir}/" \;
+
+# End every file with a newline.
+for file in "${fixtures_dir}"/*.json; do
+	if [[ -n "$(tail -c 1 "${file}")" ]]; then
+		printf '\n' >> "${file}"
+	fi
+done
 
 echo "Recorded ${count} pact files in ${fixtures_dir}"
