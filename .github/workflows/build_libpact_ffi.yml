@@ -26,8 +26,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  PACT_FFI_REF: libpact_ffi-v0.5.13
+  # What is built: the tag names the version, the commit is what is checked out
+  # (a tag can be moved), and the build asserts the tag still points at it.
+  PACT_FFI_TAG: libpact_ffi-v0.5.13
+  PACT_FFI_COMMIT: 3ae1f42f95435376299b557ef0a34a7cb3ea5162
   PACT_FFI_VERSION: 0.5.13
+  # Bump when the same Pact core version is rebuilt (new deployment target,
+  # toolchain, Lua fix): the release tag is pact-ffi-<version>-<revision>.
+  BUILD_REVISION: "1"
+  # The Rust toolchain every target is built with, and the SHA-256 of the
+  # pact.h that the tag publishes.
+  RUST_VERSION: 1.99.1
+  PACT_H_SHA256: 55910eee3f293debe8126e562ae7cdbb136c4ae9ad53e4811b319e985f18ea96
   IOS_MIN: "17.0"
   MACOS_MIN: "14.0"
 
@@ -45,22 +55,37 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: pact-foundation/pact-reference
-          ref: ${{ env.PACT_FFI_REF }}
+          ref: ${{ env.PACT_FFI_COMMIT }}
           path: pact-reference
+
+      - name: "🔒 Check that the tag still points at the pinned commit"
+        run: |
+          # An annotated tag lists its commit on the peeled (^{}) line.
+          remote="$(git ls-remote https://github.com/pact-foundation/pact-reference \
+            "refs/tags/${PACT_FFI_TAG}" "refs/tags/${PACT_FFI_TAG}^{}")"
+          [[ -n "$remote" ]] || { echo "::error::Tag ${PACT_FFI_TAG} not found"; exit 1; }
+          tagged="$(awk '/\^\{\}$/ { peeled = $1 } { first = first ? first : $1 } END { print peeled ? peeled : first }' <<<"$remote")"
+          if [[ "$tagged" != "$PACT_FFI_COMMIT" ]]; then
+            echo "::error::Tag ${PACT_FFI_TAG} points at ${tagged}, expected ${PACT_FFI_COMMIT}"
+            exit 1
+          fi
 
       - name: "🏭 Use Xcode 27.2"
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
 
-      # Run inside pact-reference/rust so the toolchain pinned there (if any) gets the targets.
-      - name: "🦀 Add the Rust targets"
-        working-directory: pact-reference/rust
+      # RUSTUP_TOOLCHAIN overrides the rust-toolchain.toml in pact-reference, so
+      # the version here is the one that builds. The script asserts it.
+      - name: "🦀 Install the Rust toolchain"
         run: |
-          rustup show
-          rustup target add aarch64-apple-darwin aarch64-apple-ios-sim aarch64-apple-ios
+          rustup toolchain install "$RUST_VERSION" --profile minimal \
+            --target aarch64-apple-darwin --target aarch64-apple-ios-sim --target aarch64-apple-ios
+          echo "RUSTUP_TOOLCHAIN=$RUST_VERSION" >>"$GITHUB_ENV"
 
+      # A release build starts from an empty cargo home.
       - name: "🗄 Cache cargo"
+        if: ${{ !inputs.publish }}
         uses: actions/cache@v6
         with:
           # Only downloaded sources are cached. Build outputs (target/) are not, so every
@@ -69,7 +94,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: cargo-${{ env.PACT_FFI_REF }}-${{ hashFiles('pact-reference/rust/Cargo.lock') }}
+          key: cargo-${{ env.PACT_FFI_COMMIT }}-${{ env.RUST_VERSION }}-${{ hashFiles('pact-reference/rust/Cargo.lock') }}
 
       - name: "🏗 Build and package"
         run: Scripts/build-pact-ffi
@@ -81,6 +106,7 @@ jobs:
           path: |
             build/pact-ffi/PactFFI.xcframework.zip
             build/pact-ffi/PactFFI.xcframework.zip.sha256
+            build/pact-ffi/build-info.txt
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -111,7 +137,14 @@ jobs:
       # never touched: consumers pin the checksum.
       - name: "🚀 Create the draft, upload the assets, publish"
         run: |
-          tag="pact-ffi-${PACT_FFI_VERSION}"
+          tag="pact-ffi-${PACT_FFI_VERSION}-${BUILD_REVISION}"
+          {
+            echo "PactFFI.xcframework built from pact-reference ${PACT_FFI_TAG}. Pin the checksum in PactFFI.xcframework.zip.sha256."
+            echo
+            echo '```'
+            cat release/build-info.txt
+            echo '```'
+          } >release-notes.md
           # Drafts have no tag yet, so look the release up in the full list.
           state="$(gh api "repos/${GH_REPO}/releases" --paginate \
             --jq ".[] | select(.tag_name == \"${tag}\") | [.draft, ([.assets[].name] | join(\",\"))] | @tsv")"
@@ -121,13 +154,15 @@ jobs:
               --prerelease \
               --latest=false \
               --target "$GITHUB_SHA" \
-              --title "Pact core ${PACT_FFI_VERSION} xcframework" \
-              --notes "PactFFI.xcframework built from pact-reference ${PACT_FFI_REF}. Pin the checksum in PactFFI.xcframework.zip.sha256."
+              --title "Pact core ${PACT_FFI_VERSION} xcframework (build ${BUILD_REVISION})" \
+              --notes-file release-notes.md
           elif [[ "$(cut -f1 <<<"$state")" != "true" ]]; then
             echo "::error::Release $tag is already published (assets: $(cut -f2 <<<"$state")). Refusing to change it."
             exit 1
           else
             echo "Resuming the draft release $tag (assets so far: $(cut -f2 <<<"$state"))."
+            # The notes must describe the zip that is uploaded now.
+            gh release edit "$tag" --notes-file release-notes.md
           fi
           # A draft is not visible to consumers, so a partial upload can be replaced.
           gh release upload "$tag" --clobber \

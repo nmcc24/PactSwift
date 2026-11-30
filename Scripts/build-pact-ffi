@@ -4,22 +4,32 @@
 # targets PactSwift supports and packages the static libraries as an
 # xcframework zip, with its SwiftPM checksum.
 #
-# Needs macOS with Xcode, rustup and the three Rust targets below installed.
+# Needs macOS with Xcode, rustup and the three Rust targets below installed
+# for the pinned Rust toolchain.
 #
 # Environment:
-#   PACT_FFI_REF         pact-reference tag to build (default libpact_ffi-v0.5.13)
-#   PACT_REFERENCE_DIR   checkout of pact-reference at that tag (default pact-reference)
-#   OUTPUT_DIR           where the zip and checksum are written (default build/pact-ffi)
+#   PACT_FFI_TAG         pact-reference tag that is built (default libpact_ffi-v0.5.13)
+#   PACT_FFI_COMMIT      full commit SHA the tag points at; the checkout must be at it
+#   PACT_REFERENCE_DIR   checkout of pact-reference at that commit (default pact-reference)
+#   RUST_VERSION         exact rustc version to build with (default 1.99.1)
+#   PACT_H_SHA256        SHA-256 of the pact.h that is downloaded for the tag
+#   OUTPUT_DIR           relative directory for the zip and checksum, deleted first (default build/pact-ffi)
 #   IOS_MIN, MACOS_MIN   deployment targets (default 17.0 and 14.0)
 
 set -euo pipefail
 
-PACT_FFI_REF="${PACT_FFI_REF:-libpact_ffi-v0.5.13}"
+PACT_FFI_TAG="${PACT_FFI_TAG:-libpact_ffi-v0.5.13}"
+PACT_FFI_COMMIT="${PACT_FFI_COMMIT:-3ae1f42f95435376299b557ef0a34a7cb3ea5162}"
+RUST_VERSION="${RUST_VERSION:-1.99.1}"
+PACT_H_SHA256="${PACT_H_SHA256:-55910eee3f293debe8126e562ae7cdbb136c4ae9ad53e4811b319e985f18ea96}"
 PACT_REFERENCE_DIR="${PACT_REFERENCE_DIR:-pact-reference}"
 OUTPUT_DIR="${OUTPUT_DIR:-build/pact-ffi}"
 IOS_MIN="${IOS_MIN:-17.0}"
 MACOS_MIN="${MACOS_MIN:-14.0}"
 LIBC_VERSION_FOR_IOS="0.2.189"
+# Exact number of exported pactffi_ functions per slice. Update it deliberately
+# together with the pact-reference version.
+EXPECTED_FFI_SYMBOLS=284
 
 # Order matters: the macOS target builds with the libc version locked upstream,
 # the iOS targets build after libc has been pinned.
@@ -54,22 +64,50 @@ file_size() {
 
 [[ -d "$PACT_REFERENCE_DIR/rust" ]] || fail "no pact-reference checkout at $PACT_REFERENCE_DIR"
 
-ROOT="$(pwd)"
+# The source must be the reviewed commit, whatever the tag points at today.
+checkout_commit="$(git -C "$PACT_REFERENCE_DIR" rev-parse HEAD)" || fail "cannot read the pact-reference commit"
+[[ "$checkout_commit" == "$PACT_FFI_COMMIT" ]] ||
+  fail "pact-reference is at $checkout_commit, expected $PACT_FFI_COMMIT ($PACT_FFI_TAG)"
+
+# OUTPUT_DIR is deleted below, so it must be a relative path inside the repo
+# and never the repo root itself.
+while [[ "$OUTPUT_DIR" == */ ]]; do OUTPUT_DIR="${OUTPUT_DIR%/}"; done
+[[ -n "$OUTPUT_DIR" ]] || fail "OUTPUT_DIR must not be empty or /"
+case "/$OUTPUT_DIR/" in
+  //* | *"/../"* | *"/./"*) fail "OUTPUT_DIR '$OUTPUT_DIR' must be a relative path without '.' or '..' segments" ;;
+esac
+
+ROOT="$(pwd -P)"
 OUTPUT_DIR="$ROOT/$OUTPUT_DIR"
+[[ "$OUTPUT_DIR" != "$ROOT" && "$OUTPUT_DIR" == "$ROOT/"* ]] || fail "OUTPUT_DIR must be inside $ROOT"
+# Resolve symlinks (of OUTPUT_DIR or its nearest existing parent) and check again.
+existing="$OUTPUT_DIR"
+while [[ ! -e "$existing" && ! -L "$existing" ]]; do existing="$(dirname "$existing")"; done
+resolved="$(cd -P "$existing" 2>/dev/null && pwd -P)" || fail "cannot resolve $existing"
+if [[ "$existing" == "$OUTPUT_DIR" ]]; then
+  [[ "$resolved" == "$ROOT/"* ]] || fail "OUTPUT_DIR resolves to $resolved, outside $ROOT"
+else
+  [[ "$resolved" == "$ROOT" || "$resolved" == "$ROOT/"* ]] || fail "OUTPUT_DIR is below $resolved, outside $ROOT"
+fi
 WORK_DIR="$OUTPUT_DIR/work"
 rm -rf "$OUTPUT_DIR"
 mkdir -p "$WORK_DIR/include" "$WORK_DIR/libs"
 cd "$PACT_REFERENCE_DIR/rust"
 
-# reqwest 0.13's "rustls" feature pulls in the aws-lc-rs crypto provider next to
-# ring, and rustls panics at runtime when both are enabled. The upstream mock
-# server build applies the same change. It is a no-op on versions of
-# pact-reference that do not have the problem.
+# The build must run on exactly the pinned toolchain. RUSTUP_TOOLCHAIN (set by
+# the workflow) wins over the rust-toolchain.toml in pact-reference.
+RUSTC_VERSION="$(rustc --version)" || fail "rustc is not available"
+[[ "$RUSTC_VERSION" == "rustc $RUST_VERSION "* ]] || fail "rustc is '$RUSTC_VERSION', expected $RUST_VERSION"
+echo "Using $RUSTC_VERSION"
+
+# The sources are built exactly as pinned, with --locked. reqwest's "rustls"
+# feature (which pulls in aws-lc-rs next to ring and makes rustls panic at
+# runtime) is already "rustls-no-provider" at the pinned commit. A bump to a
+# commit that has the problem again needs a deliberate fix, not a silent patch
+# that would also invalidate Cargo.lock.
 for manifest in pact_ffi/Cargo.toml pact_verifier/Cargo.toml pact_consumer/Cargo.toml; do
   if [[ -f "$manifest" ]] && grep -q '^reqwest = .*"rustls"' "$manifest"; then
-    sed -i.bak 's/^\(reqwest = .*\)"rustls"/\1"rustls-no-provider"/' "$manifest"
-    rm -f "$manifest.bak"
-    echo "Patched $manifest"
+    fail "$manifest enables the reqwest \"rustls\" feature (aws-lc-rs and ring together)"
   fi
 done
 
@@ -77,7 +115,7 @@ cargo_build() {
   local target="$1"
   local log="$WORK_DIR/cargo-$target.log"
   echo "Building pact_ffi for $target"
-  cargo build --release --package pact_ffi --target "$target" 2>&1 | tee "$log"
+  cargo build --locked --release --package pact_ffi --target "$target" 2>&1 | tee "$log"
 }
 
 # Rust warnings come from upstream code and are only counted, never fatal.
@@ -100,14 +138,47 @@ count_warnings "$WORK_DIR/cargo-$MACOS_TARGET.log"
 # `mach_host_self`), so those crates stop compiling for the iOS targets.
 # libc 0.2.189 compiles them (checked with `cargo check` for
 # aarch64-apple-ios-sim); 0.2.191 is broken too. Pin it for the iOS targets only.
+# The update changes only libc in Cargo.lock, so the --locked builds that
+# follow use that lock unchanged.
 cargo update -p libc --precise "$LIBC_VERSION_FOR_IOS"
 for target in "${IOS_TARGETS[@]}"; do
-  cargo tree -i libc --target "$target" --depth 0
+  cargo tree --locked -i libc --target "$target" --depth 0
   IPHONEOS_DEPLOYMENT_TARGET="$IOS_MIN" cargo_build "$target"
   count_warnings "$WORK_DIR/cargo-$target.log"
 done
 
 BUILD_SECONDS=$(($(date +%s) - START))
+
+# Prints the global symbols of the archive in argument 1. Apple's nm cannot
+# read the LLVM bitcode members that the prebuilt Rust standard library and some
+# dependencies put into the archive ("Not an int attribute", "Unknown attribute
+# kind"): it reports them on stderr and exits non-zero but still lists every
+# other member, and it warns about members without symbols. Only those messages
+# are tolerated, and never for pact_ffi's own objects (members named
+# pact_ffi-<hash>.pact_ffi.<hash>-cgu.N.rcgu.o). Any other nm error, a failure
+# without a message, or no output is fatal.
+nm_symbols() {
+  local archive="$1" errors status=0 output
+  errors="$(mktemp)"
+  output="$(nm -g "$archive" 2>"$errors")" || status=$?
+  if [[ "$status" -ne 0 ]]; then
+    if [[ ! -s "$errors" ]] ||
+      grep -v -E 'Not an int attribute|Unknown attribute kind|: no symbols$' "$errors" | grep -q . ||
+      grep -E 'Not an int attribute|Unknown attribute kind|: no symbols$' "$errors" | grep -q -E '[(:]pact_ffi[-.]'; then
+      cat "$errors" >&2
+      rm -f "$errors"
+      fail "nm failed for $archive (exit status $status)"
+    fi
+  fi
+  rm -f "$errors"
+  [[ -n "$output" ]] || fail "nm listed no symbols for $archive"
+  printf '%s\n' "$output"
+}
+
+# Number of definitions of _lua_newstate in nm's output (argument 1).
+count_lua_newstate() {
+  grep -c ' T _lua_newstate$' <<<"$1" || true
+}
 
 # mlua-sys builds Lua into its own archive. If the staticlib does not already
 # define the Lua symbols, merge that archive in so consumers link.
@@ -120,8 +191,8 @@ package_library() {
   lua="$(find "target/$target/release/build" -name 'liblua5.4.a' -path '*mlua-sys*' 2>/dev/null | head -1 || true)"
   # Read all of nm's output before testing it: `grep -q` in a pipeline exits
   # early, nm dies of SIGPIPE and pipefail then reports "not defined".
-  symbols="$(nm -g "$lib" 2>/dev/null || true)"
-  lua_defined="$(grep -c ' T _lua_newstate$' <<<"$symbols" || true)"
+  symbols="$(nm_symbols "$lib")"
+  lua_defined="$(count_lua_newstate "$symbols")"
   if [[ -n "$lua" && "$lua_defined" -eq 0 ]]; then
     echo "Merging $lua into $target (the staticlib does not define the Lua symbols)"
     xcrun libtool -static -no_warning_for_no_symbols -o "$out" "$lib" "$lua"
@@ -131,18 +202,26 @@ package_library() {
   fi
   strip -S "$out" || fail "strip -S failed for $target"
   duplicates="$(ar -t "$out" | sort | uniq -d | wc -l | tr -d ' ')"
-  echo "$target: $(ar -t "$out" | wc -l | tr -d ' ') archive members, $duplicates duplicated member names, lua_newstate defined $(nm -g "$out" 2>/dev/null | grep -c ' T _lua_newstate$' || true) time(s)"
+  symbols="$(nm_symbols "$out")"
+  lua_defined="$(count_lua_newstate "$symbols")"
+  echo "$target: $(ar -t "$out" | wc -l | tr -d ' ') archive members, $duplicates duplicated member names, lua_newstate defined $lua_defined time(s)"
+  [[ "$lua_defined" -eq 1 ]] || fail "$target defines _lua_newstate $lua_defined times, expected exactly once"
 }
 
 for target in "$MACOS_TARGET" "${IOS_TARGETS[@]}"; do
   package_library "$target"
 done
 
-# The C header. Its module map lets Swift import it as CPactFFI.
-curl -fsSL -o "$WORK_DIR/include/pact_ffi.h" \
-  "https://github.com/pact-foundation/pact-reference/releases/download/$PACT_FFI_REF/pact.h"
-[[ -s "$WORK_DIR/include/pact_ffi.h" ]] || fail "the downloaded header is empty"
-grep -q 'pactffi_version' "$WORK_DIR/include/pact_ffi.h" || fail "the downloaded header does not declare pactffi_version"
+# The C header. The build does not generate it, so download the release asset
+# of the tag and verify it against the pinned SHA-256. Its module map lets
+# Swift import it as CPactFFI.
+curl --retry 3 --retry-all-errors --fail --silent --show-error --location \
+  --output "$WORK_DIR/include/pact_ffi.h" \
+  "https://github.com/pact-foundation/pact-reference/releases/download/$PACT_FFI_TAG/pact.h" ||
+  fail "downloading pact.h failed"
+header_sha="$(shasum -a 256 "$WORK_DIR/include/pact_ffi.h" | awk '{print $1}')"
+[[ "$header_sha" == "$PACT_H_SHA256" ]] || fail "pact.h has SHA-256 $header_sha, expected $PACT_H_SHA256"
+grep -q 'pactffi_version' "$WORK_DIR/include/pact_ffi.h" || fail "the header does not declare pactffi_version"
 printf 'module CPactFFI {\n\theader "pact_ffi.h"\n\texport *\n}\n' >"$WORK_DIR/include/module.modulemap"
 
 XCFRAMEWORK="$OUTPUT_DIR/PactFFI.xcframework"
@@ -194,14 +273,19 @@ for slice in "${SLICES[@]}"; do
     cmd == "LC_BUILD_VERSION" && $1 == "minos" { print "LC_BUILD_VERSION platform " platform " minos " $2; seen = 1 }
     cmd ~ /^LC_VERSION_MIN_/ && $1 == "version" { print cmd " minos " $2; seen = 1 }
     END { if (member && !seen) print "none" }' | sort | uniq -c)"
-  version_symbols="$(nm "$lib" 2>/dev/null | grep -c ' T _pactffi_version$' || true)"
-  ffi_symbols="$(nm "$lib" 2>/dev/null | grep -c ' T _pactffi_' || true)"
+  symbols="$(nm_symbols "$lib")"
+  version_symbols="$(grep -c ' T _pactffi_version$' <<<"$symbols" || true)"
+  ffi_symbols="$(grep -c ' T _pactffi_' <<<"$symbols" || true)"
+  lua_symbols="$(count_lua_newstate "$symbols")"
   echo "== $slice"
   echo "$arch_info"
   echo "$build_info"
-  echo "pactffi_version symbols: $version_symbols, pactffi_ symbols: $ffi_symbols"
+  echo "pactffi_version symbols: $version_symbols, pactffi_ symbols: $ffi_symbols, _lua_newstate: $lua_symbols"
 
   [[ "$arch_info" == *"is architecture: arm64" ]] || fail "$slice is not arm64 only: $arch_info"
+  [[ "$ffi_symbols" -eq "$EXPECTED_FFI_SYMBOLS" ]] ||
+    fail "$slice has $ffi_symbols pactffi_ symbols, expected $EXPECTED_FFI_SYMBOLS"
+  [[ "$lua_symbols" -eq 1 ]] || fail "$slice defines _lua_newstate $lua_symbols times, expected exactly once"
   [[ "$version_symbols" -ge 1 ]] || fail "$slice has no pactffi_version symbol"
   expected_minos="$(slice_minos "$slice")"
   [[ -n "$build_info" ]] || fail "$slice has no build version load command"
@@ -225,9 +309,24 @@ echo "zip: $ZIP ($ZIP_MB MB)"
 echo "checksum: $CHECKSUM"
 echo "rust warnings: $RUST_WARNINGS"
 
-summary "### PactFFI.xcframework ($PACT_FFI_REF)" \
+XCODE_VERSION="$(xcodebuild -version | tr '\n' ' ' | sed 's/ *$//')"
+# Read by the publish job for the release notes.
+cat >"$OUTPUT_DIR/build-info.txt" <<INFO
+pact-reference tag: $PACT_FFI_TAG
+pact-reference commit: $PACT_FFI_COMMIT
+rustc: $RUSTC_VERSION
+Xcode: $XCODE_VERSION
+iOS minimum: $IOS_MIN
+macOS minimum: $MACOS_MIN
+libc for iOS: $LIBC_VERSION_FOR_IOS
+checksum: $CHECKSUM
+INFO
+
+summary "### PactFFI.xcframework ($PACT_FFI_TAG)" \
   "" \
   "- checksum: \`$CHECKSUM\`" \
+  "- pact-reference commit: \`$PACT_FFI_COMMIT\`" \
+  "- $RUSTC_VERSION, Xcode: $XCODE_VERSION" \
   "- zip: $ZIP_MB MB ($(file_size "$ZIP") bytes)" \
   "- Rust warnings (upstream code, not fatal): $RUST_WARNINGS" \
   "- cargo build, all targets: ${BUILD_SECONDS}s" \
