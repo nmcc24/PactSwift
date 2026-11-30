@@ -1,6 +1,6 @@
 public import Foundation
 
-/// A generator. Build one with the constructors on ``PactValue``, which return ``PactValue/generated(_:)``.
+/// A generator. Build one with the constructors on ``PactValue``, such as ``PactValue/randomInt(min:max:verification:)``.
 ///
 /// A generator stores its parameters only. The example value is produced when the pact is encoded, so a
 /// generator stays deterministic and `Hashable`.
@@ -29,7 +29,7 @@ public struct Generator: Sendable, Hashable {
 
 extension PactValue {
   private static func generator(_ kind: Generator.Kind, _ verification: GeneratorVerification) -> PactValue {
-    .generated(Generator(kind: kind, verification: verification))
+    PactValue(.generated(Generator(kind: kind, verification: verification)))
   }
 
   /// A random integer in `min...max`. 1.x: `RandomInt`.

@@ -99,7 +99,7 @@ package enum IntegrationJSON {
     at location: ParameterLocation,
     examples: ExampleSource
   ) throws(IntegrationJSONError) -> String? {
-    switch value {
+    switch value.kind {
     case .string(let text): return text
     case .int(let number): return String(number)
     case .double(let number):
@@ -292,7 +292,7 @@ struct ValueEncoder {
   let atPath: Bool
 
   func encode(_ value: PactValue) throws(IntegrationJSONError) -> JSONValue {
-    switch value {
+    switch value.kind {
     case .string(let text): return .string(text)
     case .int(let number): return .int(number)
     case .double(let number): return .double(number)

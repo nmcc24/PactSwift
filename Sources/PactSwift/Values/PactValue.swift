@@ -2,40 +2,75 @@ public import Foundation
 
 /// A value in a request or response of a Pact interaction: plain JSON, or JSON with matchers and generators.
 ///
-/// Plain cases describe the exact example. ``matched(_:)`` and ``generated(_:)`` wrap a ``Matcher`` or a
-/// ``Generator``, built with the static constructors such as ``like(_:)`` and ``randomInt(min:max:verification:)``.
-/// Matchers and generators nest anywhere: inside objects, arrays, `like`, `eachLike`, `eachKeyLike` and `equalTo`.
+/// Build values with literals and the static functions. Plain values describe the exact example. The matcher and
+/// generator constructors, such as ``like(_:)`` and ``randomInt(min:max:verification:)``, return values that nest
+/// anywhere: inside objects, arrays, `like`, `eachLike`, `eachKeyLike` and `equalTo`. The representation is
+/// internal, so new matchers can be added without breaking clients; there is no `switch` over a `PactValue`.
 ///
-/// There is no `nil` literal: write `.null`. Literals map as follows: a string literal is `.string`, an integer literal `.int`, a float literal `.double`,
-/// a boolean literal `.bool`, array and dictionary literals are `.array` and `.object`.
+/// There is no `nil` literal: write ``null``. Literals map as follows: a string literal is ``string(_:)``, an integer
+/// literal ``int(_:)``, a float literal ``double(_:)``, a boolean literal ``bool(_:)``, and array and dictionary
+/// literals are ``array(_:)`` and ``object(_:)``.
 /// A dictionary literal with a repeated key keeps the last value.
 /// Equality and hashing follow `Double` and `Decimal`: NaN is never equal to itself, and `0.0` equals `-0.0`.
-public enum PactValue: Sendable, Hashable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral,
-  ExpressibleByFloatLiteral, ExpressibleByBooleanLiteral,
+public struct PactValue: Sendable, Hashable, CustomStringConvertible, ExpressibleByStringLiteral,
+  ExpressibleByIntegerLiteral, ExpressibleByFloatLiteral, ExpressibleByBooleanLiteral,
   ExpressibleByArrayLiteral, ExpressibleByDictionaryLiteral
 {
-  case string(String), int(Int), double(Double), decimal(Decimal), bool(Bool), null
-  case array([PactValue]), object([String: PactValue])
-  case matched(Matcher), generated(Generator)
+  internal enum Kind: Sendable, Hashable {
+    case string(String), int(Int), double(Double), decimal(Decimal), bool(Bool), null
+    case array([PactValue]), object([String: PactValue])
+    case matched(Matcher), generated(Generator)
+  }
 
-  public init(stringLiteral value: String) { self = .string(value) }
-  public init(integerLiteral value: Int) { self = .int(value) }
-  public init(floatLiteral value: Double) { self = .double(value) }
-  public init(booleanLiteral value: Bool) { self = .bool(value) }
-  public init(arrayLiteral elements: PactValue...) { self = .array(elements) }
+  internal let kind: Kind
+
+  internal init(_ kind: Kind) {
+    self.kind = kind
+  }
+
+  public static func string(_ value: String) -> PactValue { PactValue(.string(value)) }
+  public static func int(_ value: Int) -> PactValue { PactValue(.int(value)) }
+  public static func double(_ value: Double) -> PactValue { PactValue(.double(value)) }
+  public static func decimal(_ value: Decimal) -> PactValue { PactValue(.decimal(value)) }
+  public static func bool(_ value: Bool) -> PactValue { PactValue(.bool(value)) }
+  public static let null = PactValue(.null)
+  public static func array(_ elements: [PactValue]) -> PactValue { PactValue(.array(elements)) }
+  public static func object(_ members: [String: PactValue]) -> PactValue { PactValue(.object(members)) }
+
+  public init(stringLiteral value: String) { self.init(.string(value)) }
+  public init(integerLiteral value: Int) { self.init(.int(value)) }
+  public init(floatLiteral value: Double) { self.init(.double(value)) }
+  public init(booleanLiteral value: Bool) { self.init(.bool(value)) }
+  public init(arrayLiteral elements: PactValue...) { self.init(.array(elements)) }
 
   /// A repeated key keeps the last value.
   public init(dictionaryLiteral elements: (String, PactValue)...) {
     var members: [String: PactValue] = [:]
     for (key, value) in elements { members[key] = value }
-    self = .object(members)
+    self.init(.object(members))
+  }
+
+  /// A short text for messages: `string("a")`, `int(1)`, `matcher`, `generator`. It never prints a whole tree.
+  public var description: String {
+    switch kind {
+    case .string(let text): return "string(\"\(text)\")"
+    case .int(let number): return "int(\(number))"
+    case .double(let number): return "double(\(number))"
+    case .decimal(let number): return "decimal(\(number))"
+    case .bool(let flag): return "bool(\(flag))"
+    case .null: return "null"
+    case .array(let items): return "array(\(items.count) elements)"
+    case .object(let members): return "object(\(members.count) members)"
+    case .matched: return "matcher"
+    case .generated: return "generator"
+    }
   }
 }
 
 extension PactValue {
   /// Whether a matcher or generator appears here or anywhere below, through arrays and objects.
   var containsMatcherOrGenerator: Bool {
-    switch self {
+    switch kind {
     case .matched, .generated: return true
     case .array(let items): return items.contains { $0.containsMatcherOrGenerator }
     case .object(let members): return members.values.contains { $0.containsMatcherOrGenerator }
