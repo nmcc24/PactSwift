@@ -1,0 +1,14 @@
+// expect-error: has no member 'add'
+import PactFFI
+
+func addOnRunningServer() throws {
+  let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: "2.0.0-dev")
+  let server = try handle.start(tls: false)
+  try server.add(
+    InteractionPayload(
+      description: "too late",
+      request: RequestPayload(method: "GET", path: "/"),
+      response: ResponsePayload(status: 200)
+    )
+  )
+}

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#
+# Swift has no compile-fail tests, so this script makes them. Each file in
+# Tests/CompileFailures starts with a line `// expect-error: <ERE>` and holds code that
+# must not compile. The script copies one file at a time into the PactFFITests target, runs
+# `swift build --build-tests`, and fails unless the build fails with an error in that file
+# whose text matches the pattern. One build per file, because a type-check error in one file
+# hides the ownership errors of the others.
+#
+# Usage: Scripts/check-compile-failures
+# Needs the Pact core like any build: PACTSWIFT_FFI_PATH is inherited when set.
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+log="$(mktemp)"
+copy="Tests/PactFFITests/CompileFailure_unset.swift"
+trap 'rm -f "$copy" "$log"' EXIT
+
+fixtures=(Tests/CompileFailures/*.swift)
+if [[ ! -e "${fixtures[0]}" ]]; then
+  echo "error: no fixtures in Tests/CompileFailures" >&2
+  exit 1
+fi
+
+status=0
+for fixture in "${fixtures[@]}"; do
+  name="$(basename "$fixture" .swift)"
+  first="$(head -n 1 "$fixture")"
+  if [[ "$first" != "// expect-error: "* ]]; then
+    echo "error: $fixture must start with '// expect-error: <pattern>'" >&2
+    exit 1
+  fi
+  pattern="${first#// expect-error: }"
+
+  copy="Tests/PactFFITests/CompileFailure_${name}.swift"
+  cp "$fixture" "$copy"
+  built=0
+  swift build --build-tests >"$log" 2>&1 || built=$?
+  rm -f "$copy"
+
+  if [[ "$built" -eq 0 ]]; then
+    echo "error: $name compiled, but it must not" >&2
+    status=1
+    continue
+  fi
+  # The compiler colours its diagnostics when run by CI; strip the escape codes first.
+  found="$(sed $'s/\x1b\\[[0-9;]*m//g' "$log" \
+    | grep -E "CompileFailure_${name}\.swift:[0-9]+:[0-9]+: error: .*(${pattern})" | head -n 1 || true)"
+  if [[ -z "$found" ]]; then
+    echo "error: $name failed to build, but not with an error matching '$pattern'. Build output:" >&2
+    tail -n 60 "$log" >&2
+    status=1
+    continue
+  fi
+  echo "ok: $name does not compile: $found"
+done
+
+exit "$status"
