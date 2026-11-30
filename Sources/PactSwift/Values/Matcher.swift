@@ -1,6 +1,6 @@
 public import Foundation
 
-/// A matcher. Build one with the constructors on ``PactValue``, which return ``PactValue/matched(_:)``.
+/// A matcher. Build one with the constructors on ``PactValue``, such as ``PactValue/like(_:)``.
 public struct Matcher: Sendable, Hashable {
   /// How the values of an ``PactValue/includes(_:combine:generate:)`` matcher combine.
   public enum Combine: Sendable, Hashable { case and, or }
@@ -37,7 +37,7 @@ extension PactValue {
   /// for elements that look alike, or a plain array, without `like`, to match each element by position. A
   /// single-element array is allowed, and so are arrays nested deeper, such as an array inside an object.
   public static func like(_ example: PactValue) -> PactValue {
-    .matched(Matcher(kind: .like(example)))
+    PactValue(.matched(Matcher(kind: .like(example))))
   }
 
   /// Matches an array whose elements all look like `element`. 1.x: `EachLike`.
@@ -49,22 +49,22 @@ extension PactValue {
   /// `max` below 1, a negative `count` and an example of more than 1000 elements are invalid arguments. The bound
   /// applies to each `eachLike`, not to nested ones together.
   public static func eachLike(_ element: PactValue, min: Int? = nil, max: Int? = nil, count: Int = 1) -> PactValue {
-    .matched(Matcher(kind: .eachLike(element, min: min, max: max, count: count)))
+    PactValue(.matched(Matcher(kind: .eachLike(element, min: min, max: max, count: count))))
   }
 
   /// Matches any integer. 1.x: `IntegerLike`. (Named `integerLike` for symmetry with `decimalLike`.)
   public static func integerLike(_ example: Int) -> PactValue {
-    .matched(Matcher(kind: .integerLike(example)))
+    PactValue(.matched(Matcher(kind: .integerLike(example))))
   }
 
   /// Matches any decimal number. 1.x: `DecimalLike`.
-  /// (Named `decimalLike` because `decimal(_:)` would redeclare the case ``PactValue/decimal(_:)``.)
+  /// (Named `decimalLike` because ``PactValue/decimal(_:)`` is the plain decimal value.)
   ///
   /// The example is always written with a fractional part (`1234` becomes `1234.0`), because the Pact core's
   /// decimal rule rejects whole numbers. The Pact core reads numbers as 64-bit floats, so more than about 17
   /// significant digits are rounded in the pact. Matching is by type, so nothing fails.
   public static func decimalLike(_ example: Decimal) -> PactValue {
-    .matched(Matcher(kind: .decimalLike(.decimal(example))))
+    PactValue(.matched(Matcher(kind: .decimalLike(.decimal(example)))))
   }
 
   /// Like ``decimalLike(_:)-(Decimal)``, from an integer, so `.decimalLike(1234)` is unambiguous. The Pact core
@@ -78,7 +78,7 @@ extension PactValue {
   /// encoded. The Pact core reads numbers as 64-bit floats; more than about 17 significant digits are rounded in
   /// the pact.
   public static func decimalLike(_ example: Double) -> PactValue {
-    .matched(Matcher(kind: .decimalLike(.double(example))))
+    PactValue(.matched(Matcher(kind: .decimalLike(.double(example)))))
   }
 
   /// Matches only a value equal to `example`. 1.x: `EqualTo`.
@@ -86,19 +86,19 @@ extension PactValue {
   /// An array of two or more elements that holds a matcher or generator is an invalid argument, as for
   /// ``like(_:)``.
   public static func equalTo(_ example: PactValue) -> PactValue {
-    .matched(Matcher(kind: .equalTo(example)))
+    PactValue(.matched(Matcher(kind: .equalTo(example))))
   }
 
   /// Matches `null`. 1.x: `MatchNull`.
-  /// (Named `matchNull` because `null()` would collide with the case ``PactValue/null``.)
+  /// (Named `matchNull` because `null()` would collide with ``PactValue/null``.)
   public static func matchNull() -> PactValue {
-    .matched(Matcher(kind: .matchNull))
+    PactValue(.matched(Matcher(kind: .matchNull)))
   }
 
   /// Matches strings that match the regular expression `pattern`, with `example` as the example.
   /// 1.x: `RegexLike`.
   public static func regex(_ pattern: String, example: String) -> PactValue {
-    .matched(Matcher(kind: .regex(pattern: pattern, example: example)))
+    PactValue(.matched(Matcher(kind: .regex(pattern: pattern, example: example))))
   }
 
   /// Matches strings that contain the given substrings. 1.x: `IncludesLike`.
@@ -108,7 +108,7 @@ extension PactValue {
   /// expression, `.*(a|b).*`, with each value escaped; that expression does not match across newlines. The example is `generate`, or the values joined by a space.
   /// An empty list is an invalid argument.
   public static func includes(_ values: [String], combine: Matcher.Combine = .and, generate: String? = nil) -> PactValue {
-    .matched(Matcher(kind: .includes(values: values, combine: combine, generate: generate)))
+    PactValue(.matched(Matcher(kind: .includes(values: values, combine: combine, generate: generate))))
   }
 
   /// Matches one of the values. 1.x: `OneOf`.
@@ -117,7 +117,7 @@ extension PactValue {
   /// number or bool). It is written as the regular expression `^(a|b)$` with each value escaped, so a value such
   /// as `100.15` becomes `100\.15`, which differs from 1.x. An empty list is an invalid argument.
   public static func oneOf(_ values: [PactValue]) -> PactValue {
-    .matched(Matcher(kind: .oneOf(values)))
+    PactValue(.matched(Matcher(kind: .oneOf(values))))
   }
 
   /// Matches an object whose values all look like the values of `map`. 1.x: `EachKeyLike`.
@@ -127,7 +127,7 @@ extension PactValue {
   /// or generator matches by type, as in 1.x, so `["a": "x"]` accepts any string. An empty map is an invalid
   /// argument, and so is an entry that is an array of two or more elements holding matchers.
   public static func eachKeyLike(_ map: [String: PactValue]) -> PactValue {
-    .matched(Matcher(kind: .eachKeyLike(map)))
+    PactValue(.matched(Matcher(kind: .eachKeyLike(map))))
   }
 
   /// Takes the value from a provider state parameter, such as `${userId}`; `example` is used by the consumer test.
@@ -136,7 +136,7 @@ extension PactValue {
   /// An array example of two or more elements that holds a matcher or generator is an invalid argument, as for
   /// ``like(_:)``.
   public static func fromProviderState(_ expression: String, example: PactValue) -> PactValue {
-    .matched(Matcher(kind: .fromProviderState(expression: expression, example: example)))
+    PactValue(.matched(Matcher(kind: .fromProviderState(expression: expression, example: example))))
   }
 }
 
@@ -195,7 +195,7 @@ extension ValueEncoder {
       // matches by type, as in 1.x; without the wrapper the core would compare the values by equality.
       var entries: [String: PactValue] = [:]
       for (key, entry) in map {
-        switch entry {
+        switch entry.kind {
         case .matched, .generated:
           entries[key] = entry
         default:
@@ -221,7 +221,7 @@ extension ValueEncoder {
   /// The core puts every rule inside the array of a matcher at `[*]`, so rules meant for single elements would
   /// apply to all of them.
   private func rejectMatcherArray(_ example: PactValue, constructor: String) throws(IntegrationJSONError) {
-    guard case .array(let items) = example, items.count >= 2, items.contains(where: { $0.containsMatcherOrGenerator }) else {
+    guard case .array(let items) = example.kind, items.count >= 2, items.contains(where: { $0.containsMatcherOrGenerator }) else {
       return
     }
     let name = String(constructor.prefix(while: { $0 != "(" }))
@@ -304,7 +304,7 @@ extension ValueEncoder {
   }
 
   private func scalarText(_ value: PactValue) throws(IntegrationJSONError) -> String {
-    switch value {
+    switch value.kind {
     case .string(let text): return text
     case .int(let number): return String(number)
     case .double(let number):
