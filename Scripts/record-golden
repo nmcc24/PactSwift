@@ -10,6 +10,10 @@
 # when comparing, so editing recorded files would only make them harder to trust. The one change made is a
 # newline at the end of each file, which the 1.x writer leaves out.
 #
+# Only the time zone is pinned (TZ=UTC). 1.x formats dates with Foundation's current locale, which on macOS comes
+# from the user's settings, not from LC_ALL, so the recording test checks that a fixed date formats as expected
+# and fails on a locale with another calendar or digits.
+#
 # The recording test writes `expected-files.txt`, the name of every file a complete run produces, and the script
 # adds the pact file PactContractTests writes, recorded as `pactContractTests-sanity.json`. The script
 # fails unless the files it finds are exactly those, so a case that wrote no file cannot go unnoticed.
@@ -20,12 +24,15 @@ repo_root="$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)"
 fixtures_dir="${repo_root}/Tests/Fixtures/golden-1x"
 
 recording_dir="$(mktemp -d "${TMPDIR:-/tmp}/golden-1x.XXXXXX")"
-trap 'rm -rf "${recording_dir}"' EXIT
+# Staged next to the fixtures, so the final swap is a rename on the same volume
+staged_dir="${fixtures_dir}.new"
+previous_dir="${fixtures_dir}.old"
+trap 'rm -rf "${recording_dir}" "${staged_dir}"' EXIT
 
 cd "${repo_root}"
 
-# 1.x formats dates in the current time zone and locale: pin both, so recorded dates are the same everywhere.
-if ! TZ=UTC LC_ALL=en_US_POSIX PACTSWIFT_RECORD_GOLDEN=1 PACT_OUTPUT_DIR="${recording_dir}" swift test --filter GoldenRecordingTests; then
+# 1.x formats dates in the current time zone: pin it, so recorded dates are the same everywhere.
+if ! TZ=UTC PACTSWIFT_RECORD_GOLDEN=1 PACT_OUTPUT_DIR="${recording_dir}" swift test --filter GoldenRecordingTests; then
 	echo "error: recording failed, so ${fixtures_dir} was left unchanged" >&2
 	exit 1
 fi
@@ -41,7 +48,7 @@ fi
 contract_dir="${recording_dir}/pact-contract-tests"
 contract_name="pactContractTests-sanity.json"
 mkdir -p "${contract_dir}"
-if ! TZ=UTC LC_ALL=en_US_POSIX PACT_OUTPUT_DIR="${contract_dir}" swift test --filter PactContractTests; then
+if ! TZ=UTC PACT_OUTPUT_DIR="${contract_dir}" swift test --filter PactContractTests; then
 	echo "error: PactContractTests failed, so ${fixtures_dir} was left unchanged" >&2
 	exit 1
 fi
@@ -62,16 +69,23 @@ if [[ "${recorded_names}" != "${expected_names}" ]]; then
 fi
 count="$(printf '%s\n' "${expected_names}" | wc -l | tr -d ' ')"
 
-# Replace the whole set, so cases removed from the tests do not leave stale files behind.
-mkdir -p "${fixtures_dir}"
-find "${fixtures_dir}" -maxdepth 1 -name '*.json' -type f -delete
-find "${recording_dir}" -maxdepth 1 -name '*.json' -type f -exec mv {} "${fixtures_dir}/" \;
-
-# End every file with a newline.
-for file in "${fixtures_dir}"/*.json; do
+# End every file with a newline, while the files are still in the recording directory.
+for file in "${recording_dir}"/*.json; do
 	if [[ -n "$(tail -c 1 "${file}")" ]]; then
 		printf '\n' >> "${file}"
 	fi
 done
+
+# Replace the whole set at once, so cases removed from the tests do not leave stale files behind and an
+# interrupted run never leaves a mix of old and new files: stage the new set next to the fixtures, then swap
+# the directories. The fixtures directory holds only the recorded pact files.
+rm -rf "${staged_dir}" "${previous_dir}"
+mkdir -p "${staged_dir}"
+find "${recording_dir}" -maxdepth 1 -name '*.json' -type f -exec mv {} "${staged_dir}/" \;
+if [[ -d "${fixtures_dir}" ]]; then
+	mv "${fixtures_dir}" "${previous_dir}"
+fi
+mv "${staged_dir}" "${fixtures_dir}"
+rm -rf "${previous_dir}"
 
 echo "Recorded ${count} pact files in ${fixtures_dir}"
