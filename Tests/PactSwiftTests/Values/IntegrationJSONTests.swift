@@ -238,6 +238,9 @@ let invalidCases: [InvalidCase] = [
   InvalidCase(constructor: "oneOf", value: .oneOf([])),
   InvalidCase(constructor: "oneOf", value: .oneOf([.array([1])])),
   InvalidCase(constructor: "oneOf", value: .oneOf([.null])),
+  InvalidCase(constructor: "like", value: .like([.integerLike(1), .like("a")])),
+  InvalidCase(constructor: "equalTo", value: .equalTo([.integerLike(1), "a"])),
+  InvalidCase(constructor: "fromProviderState", value: .fromProviderState("${x}", example: [.like(1), 2])),
 ]
 
 /// A thread-safe counter for a stateful example source.

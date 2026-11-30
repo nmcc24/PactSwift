@@ -24,6 +24,11 @@ public struct Matcher: Sendable, Hashable {
 
 extension PactValue {
   /// Matches by type, with `example` as the example value. 1.x: `SomethingLike`.
+  ///
+  /// The Pact core applies the matchers and generators inside an array to every element of that array. So an
+  /// array of two or more elements that holds a matcher or generator is an invalid argument: use ``eachLike(_:min:max:count:)``
+  /// for elements that look alike, or a plain array, without `like`, to match each element by position. A
+  /// single-element array is allowed, and so are arrays nested deeper, such as an array inside an object.
   public static func like(_ example: PactValue) -> PactValue {
     .matched(Matcher(kind: .like(example)))
   }
@@ -64,6 +69,9 @@ extension PactValue {
   }
 
   /// Matches only a value equal to `example`. 1.x: `EqualTo`.
+  ///
+  /// An array of two or more elements that holds a matcher or generator is an invalid argument, as for
+  /// ``like(_:)``.
   public static func equalTo(_ example: PactValue) -> PactValue {
     .matched(Matcher(kind: .equalTo(example)))
   }
@@ -108,6 +116,9 @@ extension PactValue {
 
   /// Takes the value from a provider state parameter, such as `${userId}`; `example` is used by the consumer test.
   /// 1.x: `FromProviderState` and its `ProviderStateGenerator`.
+  ///
+  /// An array example of two or more elements that holds a matcher or generator is an invalid argument, as for
+  /// ``like(_:)``.
   public static func fromProviderState(_ expression: String, example: PactValue) -> PactValue {
     .matched(Matcher(kind: .fromProviderState(expression: expression, example: example)))
   }
@@ -117,6 +128,7 @@ extension ValueEncoder {
   func encodeMatcher(_ matcher: Matcher) throws(IntegrationJSONError) -> JSONValue {
     switch matcher.kind {
     case .like(let example):
+      try rejectMatcherArray(example, constructor: "like(_:)")
       let value = try encode(example)
       return .object([matcherTypeKey: .string("type"), "value": value])
 
@@ -131,6 +143,7 @@ extension ValueEncoder {
       return .object([matcherTypeKey: .string("decimal"), "value": value])
 
     case .equalTo(let example):
+      try rejectMatcherArray(example, constructor: "equalTo(_:)")
       let value = try encode(example)
       return .object([matcherTypeKey: .string("equality"), "value": value])
 
@@ -161,6 +174,7 @@ extension ValueEncoder {
       return .object([matcherTypeKey: .string("values"), "value": value])
 
     case .fromProviderState(let expression, let example):
+      try rejectMatcherArray(example, constructor: "fromProviderState(_:example:)")
       let value = try encode(example)
       return .object([
         "expression": .string(expression),
@@ -169,6 +183,18 @@ extension ValueEncoder {
         "value": value,
       ])
     }
+  }
+
+  /// The core puts every rule inside the array of a matcher at `[*]`, so rules meant for single elements would
+  /// apply to all of them.
+  private func rejectMatcherArray(_ example: PactValue, constructor: String) throws(IntegrationJSONError) {
+    guard case .array(let items) = example, items.count >= 2, items.contains(where: { $0.containsMatcherOrGenerator }) else {
+      return
+    }
+    let name = String(constructor.prefix(while: { $0 != "(" }))
+    throw .invalidArgument(
+      "\(constructor): an array of more than one element cannot hold matchers or generators: the Pact core applies them to every element ([*]). Use eachLike for elements that look alike, or a plain array (without \(name)) to match each element by position"
+    )
   }
 
   private func encodeEachLike(

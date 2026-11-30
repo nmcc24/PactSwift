@@ -45,6 +45,9 @@ private let matcherRows: [CoreRow] = [
   CoreRow(
     name: "eachLike object", value: .eachLike(["id": .integerLike(1)], max: 5),
     matching: [#"{"v":[{"id":4},{"id":5}]}"#], notMatching: mismatch(#"{"v":[{"id":"x"}]}"#, at: "$.v[0].id")),
+  CoreRow(
+    name: "like single-element array of a matcher", value: .like([.integerLike(1)]), matching: [#"{"v":[2,3,4]}"#],
+    notMatching: mismatch(#"{"v":[2,"x"]}"#, at: "$.v[1]")),
   CoreRow(name: "integerLike", value: .integerLike(1), notMatching: mismatch(#"{"v":1.5}"#)),
   CoreRow(name: "decimalLike", value: .decimalLike(12.5), matching: [#"{"v":99.25}"#], notMatching: mismatch(#"{"v":99}"#)),
   CoreRow(name: "equalTo", value: .equalTo("a"), notMatching: mismatch(#"{"v":"b"}"#)),

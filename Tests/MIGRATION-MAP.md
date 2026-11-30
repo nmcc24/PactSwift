@@ -89,6 +89,10 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDLowerCaseHyphenatedFormat` | `Values/Generators/RandomUUIDTests.swift` | `lowerCaseHyphenated` | ported |
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDURNFormat` | `Values/Generators/RandomUUIDTests.swift` | `urn` | ported |
 
+## Encoding fixes before 2.0 (values fix PR)
+
+- `like`, `equalTo` and `fromProviderState` reject an array of two or more elements that holds matchers. 1.x wrote per-index rules, which the core cannot express. PR 7 re-expresses golden `somethingLikeArray` (the only affected fixture of the 131) as a plain array, without the array-level `type` rule.
+
 ## Deleted Objective-C tests (29)
 
 The Objective-C API is removed in 2.0 (Swift only), so these tests have no replacement.
