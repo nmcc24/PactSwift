@@ -7,7 +7,7 @@
       "description": "golden randomStringSize in body",
       "request": {
         "body": {
-          "value": "2iEkVLhuWhk5"
+          "value": "Y31fmhy6MfBh"
         },
         "generators": {
           "body": {
@@ -25,7 +25,7 @@
       },
       "response": {
         "body": {
-          "value": "2iEkVLhuWhk5"
+          "value": "Y31fmhy6MfBh"
         },
         "generators": {
           "body": {
