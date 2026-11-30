@@ -141,4 +141,10 @@ struct CoreRoundTripTests {
     #expect(generators["$.n"]?["max"]?.number == 2_147_483_647)
     #expect(generators["$.s"]?["size"]?.number == 65_535)
   }
+
+  @Test func eachLikeWritesEachRuleOnce() async throws {
+    let result = try await coreRoundTrip(.object(["v": .eachLike(["id": .integerLike(1)], count: 3)]))
+    let rules = try #require(result.rules)
+    #expect(rules["$.v[*].id"]?["matchers"]?.items?.count == 1)
+  }
 }
