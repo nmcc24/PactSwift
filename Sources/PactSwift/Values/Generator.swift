@@ -45,8 +45,8 @@ extension PactValue {
   }
 
   /// A random decimal with `digits` digits, at most 9. 1.x: `RandomDecimal`.
-  /// The digits are the integer part of the example, which is written with a `.0` fractional part because the
-  /// `decimal` matcher requires one. `digits` below 1 is an invalid argument.
+  /// The example has `digits` digits with the decimal point inside them, such as `1.00000`, as the Pact core
+  /// generates it. `digits` below 1 is an invalid argument.
   public static func randomDecimal(digits: Int = 6, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDecimal(digits: digits), verification)
   }
@@ -172,15 +172,21 @@ extension ValueEncoder {
     case .randomDecimal(let digits):
       guard digits >= 1 else { throw .invalidArgument("randomDecimal(digits:): digits \(digits) is below 1") }
       let capped = Swift.min(digits, 9)
-      let text = examples.randomString(count: capped, from: "123456789")
-      guard let number = Decimal(string: text) else {
-        throw .invalidArgument("randomDecimal(digits:): the example \"\(text)\" is not a number")
+      // As the core's generator does: `capped` digits with the point inside them, and no leading zero.
+      let first = examples.randomString(count: 1, from: "123456789")
+      let rest = examples.randomString(count: capped - 1, from: "0123456789")
+      let text: String
+      if capped == 1 {
+        text = first + ".0"
+      } else {
+        let integerDigits = capped == 2 ? 1 : examples.nextInt(1...(capped - 2))
+        let all = Array(first + rest)
+        text = String(all[..<integerDigits]) + "." + String(all[integerDigits...])
       }
-      let value = try JSONValue.fractional(number)
       return GeneratorParts(
         generatorType: "RandomDecimal", matcherType: "decimal",
         attributes: ["digits": .int(capped)],
-        value: value)
+        value: .number(text))
 
     case .randomHexadecimal(let digits):
       guard (1...Self.maximumStoredSize).contains(digits) else {

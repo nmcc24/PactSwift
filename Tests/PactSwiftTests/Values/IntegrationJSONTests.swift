@@ -74,6 +74,11 @@ struct IntegrationJSONTests {
     #expect(IntegrationJSON.escapeRegex("") == "")
   }
 
+  @Test func escapeRegexWorksOnScalarsNotCharacters() {
+    #expect(IntegrationJSON.escapeRegex(".\u{301}") == "\\.\u{301}")
+    #expect(IntegrationJSON.escapeRegex("-\u{20DD}") == "\\-\u{20DD}")
+  }
+
   @Test func parameterPlainScalars() throws {
     let source = fixedSource()
     #expect(try IntegrationJSON.parameter("plain", at: .header, examples: source) == "plain")

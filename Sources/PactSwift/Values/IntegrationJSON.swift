@@ -133,11 +133,12 @@ package enum IntegrationJSON {
 
   /// Backslash-escapes the characters that Rust's `regex::escape` escapes.
   package static func escapeRegex(_ literal: String) -> String {
-    let special: Set<Character> = ["\\", ".", "+", "*", "?", "(", ")", "|", "[", "]", "{", "}", "^", "$", "#", "&", "-", "~"]
+    let special: Set<Unicode.Scalar> = ["\\", ".", "+", "*", "?", "(", ")", "|", "[", "]", "{", "}", "^", "$", "#", "&", "-", "~"]
+    // Scalars, not characters: a combining mark after a metacharacter makes one character that is not in the set.
     var result = ""
-    for character in literal {
-      if special.contains(character) { result.append("\\") }
-      result.append(character)
+    for scalar in literal.unicodeScalars {
+      if special.contains(scalar) { result.unicodeScalars.append("\\") }
+      result.unicodeScalars.append(scalar)
     }
     return result
   }
@@ -194,6 +195,14 @@ indirect enum JSONValue {
     case .bool(let flag): return .string(flag ? "true" : "false")
     default: return self
     }
+  }
+
+  /// A double that always has a fractional part, written as its own shortest text (`1e-300`, `1e+21`).
+  static func fractional(_ value: Double) throws(IntegrationJSONError) -> JSONValue {
+    guard value.isFinite else { throw .nonFiniteNumber }
+    let text = value.description
+    let hasFraction = text.contains(".") || text.contains("e") || text.contains("E")
+    return .number(hasFraction ? text : text + ".0")
   }
 
   /// A decimal that always has a fractional part (`1234` is `1234.0`), as the `decimal` matcher requires.
