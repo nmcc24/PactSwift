@@ -7,7 +7,7 @@
       "description": "golden randomTime in body",
       "request": {
         "body": {
-          "value": "05:43:26Z"
+          "value": "05:50:13Z"
         },
         "generators": {
           "body": {
@@ -24,7 +24,7 @@
       },
       "response": {
         "body": {
-          "value": "05:43:26Z"
+          "value": "05:50:13Z"
         },
         "generators": {
           "body": {

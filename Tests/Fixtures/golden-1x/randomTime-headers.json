@@ -14,7 +14,7 @@
           }
         },
         "headers": {
-          "X-Golden": "05:43:26Z"
+          "X-Golden": "05:50:13Z"
         },
         "method": "GET",
         "path": "/golden/randomTime"
@@ -28,7 +28,7 @@
           }
         },
         "headers": {
-          "X-Golden": "05:43:26Z"
+          "X-Golden": "05:50:13Z"
         },
         "status": 200
       }

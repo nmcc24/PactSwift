@@ -7,7 +7,7 @@
       "description": "golden randomDecimal in body",
       "request": {
         "body": {
-          "value": 879271
+          "value": 842488
         },
         "generators": {
           "body": {
@@ -25,7 +25,7 @@
       },
       "response": {
         "body": {
-          "value": 879271
+          "value": 842488
         },
         "generators": {
           "body": {

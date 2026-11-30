@@ -15,7 +15,7 @@
           }
         },
         "headers": {
-          "X-Golden": "urn:uuid:c9b27122-f3ef-491f-981d-acbf5fea5544"
+          "X-Golden": "urn:uuid:2024a3b1-7472-4853-a244-4223f6235033"
         },
         "method": "GET",
         "path": "/golden/randomUuidUrn"
@@ -30,7 +30,7 @@
           }
         },
         "headers": {
-          "X-Golden": "urn:uuid:c9b27122-f3ef-491f-981d-acbf5fea5544"
+          "X-Golden": "urn:uuid:2024a3b1-7472-4853-a244-4223f6235033"
         },
         "status": 200
       }

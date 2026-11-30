@@ -15,7 +15,7 @@
           }
         },
         "headers": {
-          "X-Golden": "Y31fmhy6MfBh"
+          "X-Golden": "Cu647wsakeRr"
         },
         "method": "GET",
         "path": "/golden/randomStringSize"
@@ -30,7 +30,7 @@
           }
         },
         "headers": {
-          "X-Golden": "Y31fmhy6MfBh"
+          "X-Golden": "Cu647wsakeRr"
         },
         "status": 200
       }
