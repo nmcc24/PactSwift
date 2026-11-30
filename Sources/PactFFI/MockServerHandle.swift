@@ -37,10 +37,17 @@ package struct RunningServer: ~Copyable, Sendable {
   /// Writes `<consumer>-<provider>.json` into `directory`. With `overwrite: false` the core
   /// merges with a file that is already there, and locks it while it does.
   package func writePact(to directory: String, overwrite: Bool) throws(FFIError) {
-    let port = Int32(self.port)
+    try Self.writePact(port: port, to: directory, overwrite: overwrite)
+  }
+
+  /// Writes the pact of the server on `port`. The caller keeps the `RunningServer` alive until this returns.
+  ///
+  /// `pactffi_write_pact_file` sets the core's last error only when the core panics. A write that
+  /// fails normally (code 2) is logged by the core and carries the header text only.
+  package static func writePact(port: UInt16, to directory: String, overwrite: Bool) throws(FFIError) {
     let before = FFIError.coreMessage()
     let code = try unsafe withCString(directory, argument: "directory") { (d) throws(FFIError) -> Int32 in
-      unsafe pactffi_write_pact_file(port, d, overwrite)
+      unsafe pactffi_write_pact_file(Int32(port), d, overwrite)
     }
     guard code == 0 else {
       throw FFIError.writeFailure(code: code, message: FFIError.newCoreMessage(since: before))

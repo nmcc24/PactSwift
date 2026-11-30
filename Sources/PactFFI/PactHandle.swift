@@ -130,8 +130,10 @@ package struct PactHandle: ~Copyable, Sendable {
   }
 
   // The with_*, given and response_status calls never set the core's LAST_ERROR and the core never
-  // clears it, so their messages are the header text only. Only the calls that do set it
-  // (given_with_params, create_mock_server_for_transport, write_pact_file) read it.
+  // clears it, so their messages are the header text only. given_with_params sets it for bad
+  // parameters. create_mock_server_for_transport and write_pact_file set it only when the core
+  // panics: their real failures ("Address already in use", the write error) go to the core's log,
+  // so their messages are normally the header text too. All three are still read, for the panics.
 
   /// Adds an interaction, in a fixed order, so the FFI calls and the pact file are deterministic.
   ///
