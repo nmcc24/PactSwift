@@ -38,6 +38,8 @@ let package = Package(
       swiftSettings: swiftSettings,
       linkerSettings: [
         .linkedFramework("SystemConfiguration"),
+        .linkedFramework("Security"),
+        .linkedFramework("IOKit", .when(platforms: [.macOS])),
         .linkedFramework("UIKit", .when(platforms: [.iOS])),
       ]
     ),
