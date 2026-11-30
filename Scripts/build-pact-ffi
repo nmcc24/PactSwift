@@ -91,7 +91,7 @@ else
 fi
 WORK_DIR="$OUTPUT_DIR/work"
 rm -rf "$OUTPUT_DIR"
-mkdir -p "$WORK_DIR/include" "$WORK_DIR/libs"
+mkdir -p "$WORK_DIR/include/CPactFFI" "$WORK_DIR/libs"
 cd "$PACT_REFERENCE_DIR/rust"
 
 # The build must run on exactly the pinned toolchain. RUSTUP_TOOLCHAIN (set by
@@ -214,15 +214,17 @@ done
 
 # The C header. The build does not generate it, so download the release asset
 # of the tag and verify it against the pinned SHA-256. Its module map lets
-# Swift import it as CPactFFI.
+# Swift import it as CPactFFI. Header and module map live in Headers/CPactFFI/,
+# not at the Headers root, where the module map would collide with those of
+# other static xcframeworks in a consumer's build.
 curl --retry 3 --retry-all-errors --fail --silent --show-error --location \
-  --output "$WORK_DIR/include/pact_ffi.h" \
+  --output "$WORK_DIR/include/CPactFFI/pact_ffi.h" \
   "https://github.com/pact-foundation/pact-reference/releases/download/$PACT_FFI_TAG/pact.h" ||
   fail "downloading pact.h failed"
-header_sha="$(shasum -a 256 "$WORK_DIR/include/pact_ffi.h" | awk '{print $1}')"
+header_sha="$(shasum -a 256 "$WORK_DIR/include/CPactFFI/pact_ffi.h" | awk '{print $1}')"
 [[ "$header_sha" == "$PACT_H_SHA256" ]] || fail "pact.h has SHA-256 $header_sha, expected $PACT_H_SHA256"
-grep -q 'pactffi_version' "$WORK_DIR/include/pact_ffi.h" || fail "the header does not declare pactffi_version"
-printf 'module CPactFFI {\n\theader "pact_ffi.h"\n\texport *\n}\n' >"$WORK_DIR/include/module.modulemap"
+grep -q 'pactffi_version' "$WORK_DIR/include/CPactFFI/pact_ffi.h" || fail "the header does not declare pactffi_version"
+printf 'module CPactFFI {\n\theader "pact_ffi.h"\n\texport *\n}\n' >"$WORK_DIR/include/CPactFFI/module.modulemap"
 
 XCFRAMEWORK="$OUTPUT_DIR/PactFFI.xcframework"
 ZIP="$OUTPUT_DIR/PactFFI.xcframework.zip"
@@ -261,6 +263,12 @@ done
 
 for slice in "${SLICES[@]}"; do
   lib="$XCFRAMEWORK/$slice/libpact_ffi.a"
+  headers="$XCFRAMEWORK/$slice/Headers"
+  [[ -f "$headers/CPactFFI/module.modulemap" ]] || fail "$slice has no Headers/CPactFFI/module.modulemap"
+  [[ -f "$headers/CPactFFI/pact_ffi.h" ]] || fail "$slice has no Headers/CPactFFI/pact_ffi.h"
+  [[ ! -e "$headers/module.modulemap" && ! -e "$headers/pact_ffi.h" ]] ||
+    fail "$slice has a header or module map at the Headers root"
+  echo "$slice headers: $(cd "$headers" && find . -type f | sort | tr '\n' ' ')"
   arch_info="$(lipo -info "$lib")"
   # vtool cannot read archives, so read every member's version load command
   # (LC_BUILD_VERSION, or the older LC_VERSION_MIN_*). Members with neither are
