@@ -1,0 +1,72 @@
+{
+  "consumer": {
+    "name": "rootEachLikeScalar"
+  },
+  "interactions": [
+    {
+      "description": "golden rootEachLikeScalar in body",
+      "request": {
+        "body": [
+          "element",
+          "element"
+        ],
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 2
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/rootEachLikeScalar"
+      },
+      "response": {
+        "body": [
+          "element",
+          "element"
+        ],
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 2
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

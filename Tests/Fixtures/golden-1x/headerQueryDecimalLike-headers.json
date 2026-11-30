@@ -1,0 +1,62 @@
+{
+  "consumer": {
+    "name": "headerQueryDecimalLike"
+  },
+  "interactions": [
+    {
+      "description": "golden headerQueryDecimalLike in headers",
+      "request": {
+        "headers": {
+          "X-Golden": "12.5"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/headerQueryDecimalLike"
+      },
+      "response": {
+        "headers": {
+          "X-Golden": "12.5"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "mockserver": "1.2.3",
+      "models": "1.1.9"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "1.1.0"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

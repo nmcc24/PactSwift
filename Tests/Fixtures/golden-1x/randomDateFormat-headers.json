@@ -15,7 +15,7 @@
           }
         },
         "headers": {
-          "X-Golden": "29/11/2026"
+          "X-Golden": "30/11/2026"
         },
         "method": "GET",
         "path": "/golden/randomDateFormat"
@@ -30,7 +30,7 @@
           }
         },
         "headers": {
-          "X-Golden": "29/11/2026"
+          "X-Golden": "30/11/2026"
         },
         "status": 200
       }

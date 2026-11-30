@@ -7,7 +7,7 @@
       "description": "golden randomDateFormat in body",
       "request": {
         "body": {
-          "value": "29/11/2026"
+          "value": "30/11/2026"
         },
         "generators": {
           "body": {
@@ -25,7 +25,7 @@
       },
       "response": {
         "body": {
-          "value": "29/11/2026"
+          "value": "30/11/2026"
         },
         "generators": {
           "body": {
