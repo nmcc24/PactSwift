@@ -72,7 +72,7 @@ package enum IntegrationJSON {
   /// Inside the object of a matcher or generator, a scalar `value` is written as a string, because headers,
   /// queries and paths are text. At `.path` every generator uses an `equality` matcher. Arrays and objects throw
   /// `notAParameterValue`, also as the `value` of a matcher (`.eachLike`, `.like(["a"])`). `.null` throws at
-  /// `.header` and `.path`.
+  /// `.header` and `.path`, also as the `value` of a matcher (`.matchNull()`).
   package static func parameter(
     _ value: PactValue,
     at location: ParameterLocation,
@@ -100,6 +100,8 @@ package enum IntegrationJSON {
         switch member {
         case .array, .object:
           throw .notAParameterValue("a matcher or generator with an array or object value cannot be a \(location) value")
+        case .null where location != .query:
+          throw .notAParameterValue("a matcher with a null value cannot be a \(location) value")
         default: break
         }
         members["value"] = member.stringifiedScalar
