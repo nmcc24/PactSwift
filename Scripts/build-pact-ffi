@@ -137,6 +137,25 @@ done
 
 BUILD_SECONDS=$(($(date +%s) - START))
 
+# Prints the global symbols of the archive in argument 1. Apple's nm cannot
+# read the LLVM bitcode members that the prebuilt Rust standard library puts
+# into the archive ("Not an int attribute", "Unknown attribute kind"): it reports
+# them on stderr and exits non-zero but still lists every other member. Only
+# those messages are tolerated; any other nm error, or no output, is fatal.
+nm_symbols() {
+  local archive="$1" errors status=0 output
+  errors="$(mktemp)"
+  output="$(nm -g "$archive" 2>"$errors")" || status=$?
+  if [[ "$status" -ne 0 ]] && grep -v -E 'Not an int attribute|Unknown attribute kind' "$errors" | grep -q .; then
+    cat "$errors" >&2
+    rm -f "$errors"
+    fail "nm failed for $archive"
+  fi
+  rm -f "$errors"
+  [[ -n "$output" ]] || fail "nm listed no symbols for $archive"
+  printf '%s\n' "$output"
+}
+
 # Number of definitions of _lua_newstate in nm's output (argument 1).
 count_lua_newstate() {
   grep -c ' T _lua_newstate$' <<<"$1" || true
@@ -153,7 +172,7 @@ package_library() {
   lua="$(find "target/$target/release/build" -name 'liblua5.4.a' -path '*mlua-sys*' 2>/dev/null | head -1 || true)"
   # Read all of nm's output before testing it: `grep -q` in a pipeline exits
   # early, nm dies of SIGPIPE and pipefail then reports "not defined".
-  symbols="$(nm -g "$lib")" || fail "nm failed for $lib"
+  symbols="$(nm_symbols "$lib")"
   lua_defined="$(count_lua_newstate "$symbols")"
   if [[ -n "$lua" && "$lua_defined" -eq 0 ]]; then
     echo "Merging $lua into $target (the staticlib does not define the Lua symbols)"
@@ -164,7 +183,7 @@ package_library() {
   fi
   strip -S "$out" || fail "strip -S failed for $target"
   duplicates="$(ar -t "$out" | sort | uniq -d | wc -l | tr -d ' ')"
-  symbols="$(nm -g "$out")" || fail "nm failed for $out"
+  symbols="$(nm_symbols "$out")"
   lua_defined="$(count_lua_newstate "$symbols")"
   echo "$target: $(ar -t "$out" | wc -l | tr -d ' ') archive members, $duplicates duplicated member names, lua_newstate defined $lua_defined time(s)"
   [[ "$lua_defined" -eq 1 ]] || fail "$target defines _lua_newstate $lua_defined times, expected exactly once"
@@ -235,7 +254,7 @@ for slice in "${SLICES[@]}"; do
     cmd == "LC_BUILD_VERSION" && $1 == "minos" { print "LC_BUILD_VERSION platform " platform " minos " $2; seen = 1 }
     cmd ~ /^LC_VERSION_MIN_/ && $1 == "version" { print cmd " minos " $2; seen = 1 }
     END { if (member && !seen) print "none" }' | sort | uniq -c)"
-  symbols="$(nm "$lib")" || fail "nm failed for $lib"
+  symbols="$(nm_symbols "$lib")"
   version_symbols="$(grep -c ' T _pactffi_version$' <<<"$symbols" || true)"
   ffi_symbols="$(grep -c ' T _pactffi_' <<<"$symbols" || true)"
   lua_symbols="$(count_lua_newstate "$symbols")"
