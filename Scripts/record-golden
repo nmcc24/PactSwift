@@ -10,7 +10,8 @@
 # when comparing, so editing recorded files would only make them harder to trust. The one change made is a
 # newline at the end of each file, which the 1.x writer leaves out.
 #
-# The recording test writes `expected-files.txt`, the name of every file a complete run produces. The script
+# The recording test writes `expected-files.txt`, the name of every file a complete run produces, and the script
+# adds the pact file PactContractTests writes, recorded as `pactContractTests-sanity.json`. The script
 # fails unless the files it finds are exactly those, so a case that wrote no file cannot go unnoticed.
 
 set -euo pipefail
@@ -34,6 +35,23 @@ if [[ ! -s "${manifest}" ]]; then
 	echo "error: the recording test wrote no list of expected files, so ${fixtures_dir} was left unchanged" >&2
 	exit 1
 fi
+
+# The pact file PactContractTests writes: eleven interactions of one consumer and provider, built by its tests.
+# It is recorded as one more golden file, under a name that says where it comes from.
+contract_dir="${recording_dir}/pact-contract-tests"
+contract_name="pactContractTests-sanity.json"
+mkdir -p "${contract_dir}"
+if ! TZ=UTC LC_ALL=en_US_POSIX PACT_OUTPUT_DIR="${contract_dir}" swift test --filter PactContractTests; then
+	echo "error: PactContractTests failed, so ${fixtures_dir} was left unchanged" >&2
+	exit 1
+fi
+if [[ ! -f "${contract_dir}/sanity-consumer-sanity-provider.json" ]]; then
+	echo "error: PactContractTests wrote no pact file, so ${fixtures_dir} was left unchanged" >&2
+	exit 1
+fi
+mv "${contract_dir}/sanity-consumer-sanity-provider.json" "${recording_dir}/${contract_name}"
+rm -rf "${contract_dir}"
+printf '%s\n' "${contract_name}" >> "${manifest}"
 
 expected_names="$(LC_ALL=C sort "${manifest}")"
 recorded_names="$(cd "${recording_dir}" && find . -maxdepth 1 -name '*.json' -type f | sed 's|^\./||' | LC_ALL=C sort)"
