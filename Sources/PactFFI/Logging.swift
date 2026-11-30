@@ -1,6 +1,28 @@
 internal import CPactFFI
 internal import Foundation
 
+/// A log level, in the core's terms. It is mapped to the core's `LevelFilter` in one place.
+enum LogLevel: Sendable, Equatable {
+  case trace, debug, info, warn, error, off
+
+  var filter: LevelFilter {
+    switch self {
+    case .trace: return LevelFilter_Trace
+    case .debug: return LevelFilter_Debug
+    case .info: return LevelFilter_Info
+    case .warn: return LevelFilter_Warn
+    case .error: return LevelFilter_Error
+    case .off: return LevelFilter_Off
+    }
+  }
+}
+
+/// What the one-time installation of the core's logger did. `applyStatus` is nil when the sink failed.
+struct LogInstallation: Sendable, Equatable {
+  let sinkStatus: Int32
+  let applyStatus: Int32?
+}
+
 /// Routes the Pact core's log to stderr, once per process.
 ///
 /// The level comes from `PACT_LOG_LEVEL` (trace, debug, info, warn, error, off). Without it,
@@ -11,32 +33,36 @@ package enum PactLogging {
     _ = once
   }
 
-  private static let once: Void = {
-    let filter = PactLogging.level(from: ProcessInfo.processInfo.environment)
+  /// What the installation did, for tests.
+  static var installation: LogInstallation { once }
+
+  private static let once: LogInstallation = {
+    let filter = PactLogging.level(from: ProcessInfo.processInfo.environment).filter
     pactffi_logger_init()
     let attached = unsafe pactffi_logger_attach_sink("stderr", filter)
     guard attached == 0 else {
       PactLogging.report("could not attach the log sink (code \(attached)); logging stays off")
-      return
+      return LogInstallation(sinkStatus: attached, applyStatus: nil)
     }
     let applied = pactffi_logger_apply()
     if applied != 0 {
       // -1: a logger is installed already, for example by the host app. Not an error.
       PactLogging.report("could not apply the logger (code \(applied)); logging stays as it is")
     }
+    return LogInstallation(sinkStatus: attached, applyStatus: applied)
   }()
 
-  static func level(from environment: [String: String]) -> LevelFilter {
+  static func level(from environment: [String: String]) -> LogLevel {
     switch environment["PACT_LOG_LEVEL"]?.lowercased() {
-    case "trace": return LevelFilter_Trace
-    case "debug": return LevelFilter_Debug
-    case "info": return LevelFilter_Info
-    case "warn", "warning": return LevelFilter_Warn
-    case "error": return LevelFilter_Error
-    case "off": return LevelFilter_Off
+    case "trace": return .trace
+    case "debug": return .debug
+    case "info": return .info
+    case "warn", "warning": return .warn
+    case "error": return .error
+    case "off": return .off
     default: break
     }
-    return environment["PACT_ENABLE_LOGGING"] == "all" ? LevelFilter_Debug : LevelFilter_Error
+    return environment["PACT_ENABLE_LOGGING"] == "all" ? .debug : .error
   }
 
   /// Logs an error through the core, source `pactswift`. It is ERROR, not WARN, so the default
