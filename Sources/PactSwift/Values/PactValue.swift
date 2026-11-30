@@ -9,6 +9,7 @@ public import Foundation
 /// There is no `nil` literal: write `.null`. Literals map as follows: a string literal is `.string`, an integer literal `.int`, a float literal `.double`,
 /// a boolean literal `.bool`, array and dictionary literals are `.array` and `.object`.
 /// A dictionary literal with a repeated key keeps the last value.
+/// Equality and hashing follow `Double` and `Decimal`: NaN is never equal to itself, and `0.0` equals `-0.0`.
 public enum PactValue: Sendable, Hashable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral,
   ExpressibleByFloatLiteral, ExpressibleByBooleanLiteral,
   ExpressibleByArrayLiteral, ExpressibleByDictionaryLiteral
