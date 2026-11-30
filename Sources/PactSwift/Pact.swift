@@ -1,0 +1,142 @@
+public import Foundation
+internal import PactFFI
+
+/// A consumer, a provider and how to write their pact. `run` serves the
+/// interactions from a mock server for the scope of a test body, verifies them, and writes the pact file.
+///
+/// The library never records a test failure by itself: every failure is a thrown ``PactError``, reported at the
+/// test's own `try await`, whether the test runs under XCTest or Swift Testing.
+public struct Pact: Sendable {
+  let consumer: String
+  let provider: String
+  let writer: PactFileWriter
+  let directory: URL?
+  let transport: Transport
+
+  /// - Parameter directory: where the pact file goes. Without it, `PACT_OUTPUT_DIR`, then the 1.x defaults
+  ///   (`~/Documents` on macOS, `/tmp/pacts` on iOS). On a physical iOS device `/tmp/pacts` is not writable:
+  ///   pass a writable directory, such as `FileManager.default.temporaryDirectory`, or the write throws
+  ///   ``PactError/pactFileWriteFailed(path:code:message:)``.
+  public init(
+    consumer: String,
+    provider: String,
+    writer: PactFileWriter,
+    directory: URL? = nil,
+    transport: Transport = .http
+  ) {
+    self.consumer = consumer
+    self.provider = provider
+    self.writer = writer
+    self.directory = directory
+    self.transport = transport
+  }
+
+  /// Serves `interactions`, runs `body` against the mock server, verifies that exactly the expected requests
+  /// arrived, and writes the pact file. Nothing is written when the verification fails or `body` throws.
+  ///
+  /// `body` runs in the caller's isolation, so a `@MainActor` test can touch main-actor state in it.
+  ///
+  /// The pact file is written on every platform, physical iOS devices included (1.x skipped the write there).
+  @discardableResult
+  public func run<R>(
+    _ interactions: Interaction...,
+    isolation: isolated (any Actor)? = #isolation,
+    _ body: (MockServer) async throws -> R
+  ) async throws(PactError) -> R {
+    try await run(interactions, isolation: isolation, body)
+  }
+
+  /// The same as the variadic `run`, for interactions in an array.
+  @discardableResult
+  public func run<R>(
+    _ interactions: [Interaction],
+    isolation: isolated (any Actor)? = #isolation,
+    _ body: (MockServer) async throws -> R
+  ) async throws(PactError) -> R {
+    // 1. Everything that needs no core, so an invalid interaction never starts a server.
+    guard !consumer.isEmpty else { throw .invalidPact(reason: "the consumer name is empty") }
+    guard !provider.isEmpty else { throw .invalidPact(reason: "the provider name is empty") }
+    guard !interactions.isEmpty else { throw .invalidPact(reason: "run needs at least one interaction") }
+    var descriptions: Set<String> = []
+    for interaction in interactions {
+      guard descriptions.insert(interaction.description).inserted else {
+        throw .invalidInteraction(description: interaction.description, reason: "appears twice in this run")
+      }
+    }
+    let examples = ExampleSource(regexExample: { RegexExample.generate(matching: $0) })
+    var payloads: [InteractionPayload] = []
+    for interaction in interactions {
+      let payload = try interaction.payload(examples: examples)
+      payloads.append(payload)
+    }
+
+    // 2. The pact in the core, and the server.
+    let server = try startServer(payloads)
+
+    // 3. The body.
+    let mock = try mockServer(on: server.port)
+    let result: R
+    do {
+      result = try await body(mock)
+    } catch {
+      let seenSoFar = (try? server.mismatches()) ?? []
+      throw .body(error, mismatches: seenSoFar.map { Mismatch($0) })
+    }
+
+    // 4. The verdict. Using `server` here and below keeps it alive across the body's `await`.
+    let seen: [MismatchPayload]
+    do throws(FFIError) {
+      seen = try server.mismatches()
+    } catch {
+      throw PactError(mismatchFailure: error)
+    }
+    if !seen.isEmpty || !server.allRequestsMatched {
+      throw .verificationFailed(mismatches: seen.map { Mismatch($0) })
+    }
+
+    // 5. The write, while the server is still alive.
+    try await writer.write(
+      port: server.port,
+      directory: PactDirectory.resolve(explicit: directory),
+      consumer: consumer,
+      provider: provider,
+      interactions: interactions
+    )
+    _ = consume server
+
+    // 6.
+    return result
+  }
+
+  private func startServer(_ payloads: [InteractionPayload]) throws(PactError) -> RunningServer {
+    let handle: PactHandle
+    do throws(FFIError) {
+      handle = try PactHandle(consumer: consumer, provider: provider, pactSwiftVersion: PactSwiftVersion.current)
+    } catch {
+      throw PactError(handleFailure: error)
+    }
+    for payload in payloads {
+      do throws(FFIError) {
+        try handle.add(payload)
+      } catch {
+        throw PactError(addFailure: error, description: payload.description)
+      }
+    }
+    do throws(FFIError) {
+      return try handle.start(tls: transport == .https)
+    } catch {
+      throw PactError(startFailure: error)
+    }
+  }
+
+  private func mockServer(on port: UInt16) throws(PactError) -> MockServer {
+    var components = URLComponents()
+    components.scheme = transport == .https ? "https" : "http"
+    components.host = "127.0.0.1"
+    components.port = Int(port)
+    guard let url = components.url else {
+      throw .coreFailure(message: "the mock server URL for port \(port) could not be built")
+    }
+    return MockServer(baseURL: url, port: port, transport: transport)
+  }
+}
