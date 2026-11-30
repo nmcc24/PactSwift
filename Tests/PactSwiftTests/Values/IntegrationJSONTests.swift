@@ -98,6 +98,21 @@ struct IntegrationJSONTests {
     }
   }
 
+  @Test func exampleStripsMatchers() throws {
+    let value: PactValue = ["a": .like(1), "b": .eachLike(.integerLike(2), count: 2)]
+    #expect(try IntegrationJSON.example(value, examples: fixedSource()) == #"{"a":1,"b":[2,2]}"#)
+  }
+
+  @Test func bodyAndExampleShareOneEncode() throws {
+    let counter = Counter()
+    let source = ExampleSource(nextInt: { $0.lowerBound + 7 + counter.next() })
+    let pair = try IntegrationJSON.bodyAndExample(["v": .randomInt(min: 0, max: 100)], examples: source)
+    let body = try TestJSON.parse(pair.body)
+    let example = try TestJSON.parse(pair.example)
+    #expect(body["v"]?["value"]?.number == 7)
+    #expect(example["v"]?.number == 7)
+  }
+
   @Test func systemExampleSourceShapes() {
     let source = ExampleSource()
     #expect((1...3).contains(source.nextInt(1...3)))
