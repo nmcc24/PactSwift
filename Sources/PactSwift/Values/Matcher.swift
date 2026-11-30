@@ -9,7 +9,7 @@ public struct Matcher: Sendable, Hashable {
     case like(PactValue)
     case eachLike(PactValue, min: Int?, max: Int?, count: Int)
     case integerLike(Int)
-    case decimalLike(Decimal)
+    case decimalLike(DecimalExample)
     case equalTo(PactValue)
     case matchNull
     case regex(pattern: String, example: String)
@@ -20,6 +20,13 @@ public struct Matcher: Sendable, Hashable {
   }
 
   internal let kind: Kind
+}
+
+/// The example of a ``PactValue/decimalLike(_:)-(Decimal)`` matcher. A `Double` keeps its own shortest text, so
+/// small and large finite values survive.
+internal enum DecimalExample: Sendable, Hashable {
+  case decimal(Decimal)
+  case double(Double)
 }
 
 extension PactValue {
@@ -54,20 +61,24 @@ extension PactValue {
   /// (Named `decimalLike` because `decimal(_:)` would redeclare the case ``PactValue/decimal(_:)``.)
   ///
   /// The example is always written with a fractional part (`1234` becomes `1234.0`), because the Pact core's
-  /// decimal rule rejects whole numbers.
+  /// decimal rule rejects whole numbers. The Pact core reads numbers as 64-bit floats, so more than about 17
+  /// significant digits are rounded in the pact. Matching is by type, so nothing fails.
   public static func decimalLike(_ example: Decimal) -> PactValue {
-    .matched(Matcher(kind: .decimalLike(example)))
+    .matched(Matcher(kind: .decimalLike(.decimal(example))))
   }
 
-  /// Like ``decimalLike(_:)-(Decimal)``, from an integer, so `.decimalLike(1234)` is unambiguous.
+  /// Like ``decimalLike(_:)-(Decimal)``, from an integer, so `.decimalLike(1234)` is unambiguous. The Pact core
+  /// reads numbers as 64-bit floats; more than about 17 significant digits are rounded in the pact.
   public static func decimalLike(_ example: Int) -> PactValue {
     .decimalLike(Decimal(example))
   }
 
-  /// Like ``decimalLike(_:)-(Decimal)``, from a `Double` converted through its shortest decimal text, so
-  /// `1234.56` is written as `1234.56` exactly. A non-finite value fails when encoded.
+  /// Like ``decimalLike(_:)-(Decimal)``, from a `Double` written as its own shortest text, so `1234.56` is
+  /// written as `1234.56` and `1e-300` as `1e-300`. Every finite value is valid; a non-finite value fails when
+  /// encoded. The Pact core reads numbers as 64-bit floats; more than about 17 significant digits are rounded in
+  /// the pact.
   public static func decimalLike(_ example: Double) -> PactValue {
-    .matched(Matcher(kind: .decimalLike(Decimal(string: "\(example)") ?? .nan)))
+    .matched(Matcher(kind: .decimalLike(.double(example))))
   }
 
   /// Matches only a value equal to `example`. 1.x: `EqualTo`.
@@ -102,7 +113,7 @@ extension PactValue {
 
   /// Matches one of the values. 1.x: `OneOf`.
   ///
-  /// Duplicates are dropped in order and the first value is the example. The values must be scalars (string,
+  /// Values with the same text are one alternative: the first is kept in order and is the example. The values must be scalars (string,
   /// number or bool). It is written as the regular expression `^(a|b)$` with each value escaped, so a value such
   /// as `100.15` becomes `100\.15`, which differs from 1.x. An empty list is an invalid argument.
   public static func oneOf(_ values: [PactValue]) -> PactValue {
@@ -144,7 +155,11 @@ extension ValueEncoder {
       return .object([matcherTypeKey: .string("integer"), "value": .int(example)])
 
     case .decimalLike(let example):
-      let value = try JSONValue.fractional(example)
+      let value: JSONValue
+      switch example {
+      case .decimal(let number): value = try JSONValue.fractional(number)
+      case .double(let number): value = try JSONValue.fractional(number)
+      }
       return .object([matcherTypeKey: .string("decimal"), "value": value])
 
     case .equalTo(let example):
@@ -270,12 +285,15 @@ extension ValueEncoder {
     guard !values.isEmpty else { throw .invalidArgument("oneOf(_:): the list of values is empty") }
 
     var unique: [PactValue] = []
-    for value in values where !unique.contains(value) { unique.append(value) }
-
     var alternatives: [String] = []
-    for value in unique {
+    var seen = Set<String>()
+    for value in values {
       let text = try scalarText(value)
-      alternatives.append(IntegrationJSON.escapeRegex(text))
+      let escaped = IntegrationJSON.escapeRegex(text)
+      if seen.insert(escaped).inserted {
+        unique.append(value)
+        alternatives.append(escaped)
+      }
     }
     let example = try encode(unique[0])
     return .object([

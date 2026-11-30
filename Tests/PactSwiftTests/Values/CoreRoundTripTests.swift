@@ -53,6 +53,7 @@ private let matcherRows: [CoreRow] = [
     matching: [#"{"v":{"other":"different"}}"#], notMatching: mismatch(#"{"v":{"other":1}}"#, at: "$.v.other")),
   CoreRow(name: "integerLike", value: .integerLike(1), notMatching: mismatch(#"{"v":1.5}"#)),
   CoreRow(name: "decimalLike", value: .decimalLike(12.5), matching: [#"{"v":99.25}"#], notMatching: mismatch(#"{"v":99}"#)),
+  CoreRow(name: "decimalLike small double", value: .decimalLike(1e-300), notMatching: mismatch(#"{"v":99}"#)),
   CoreRow(name: "equalTo", value: .equalTo("a"), notMatching: mismatch(#"{"v":"b"}"#)),
   CoreRow(name: "matchNull", value: .matchNull(), notMatching: mismatch(#"{"v":1}"#)),
   CoreRow(
@@ -72,6 +73,8 @@ private let matcherRows: [CoreRow] = [
 private let generatorRows: [CoreRow] = [
   CoreRow(name: "randomInt", value: .randomInt(min: 10, max: 99), notMatching: mismatch(#"{"v":"10"}"#)),
   CoreRow(name: "randomDecimal", value: .randomDecimal(), notMatching: mismatch(#"{"v":99}"#)),
+  CoreRow(name: "randomDecimal 1 digit", value: .randomDecimal(digits: 1)),
+  CoreRow(name: "randomDecimal 2 digits", value: .randomDecimal(digits: 2)),
   CoreRow(name: "randomHexadecimal", value: .randomHexadecimal(), notMatching: mismatch(#"{"v":"xyz"}"#)),
   CoreRow(name: "randomString size", value: .randomString(size: 12)),
   CoreRow(

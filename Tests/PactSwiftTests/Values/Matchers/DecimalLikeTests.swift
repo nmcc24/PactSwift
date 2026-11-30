@@ -35,7 +35,12 @@ struct DecimalLikeTests {
     #expect(small["value"]?.number == 1e-7)
     let large = try parsed(.decimalLike(1e21))
     #expect(large["value"]?.number == 1e21)
-    let text = try encoded(.decimalLike(1e21))
-    #expect(text.contains(".") || text.contains("E"))
+    #expect(try encoded(.decimalLike(1e21)) == #"{"pact:matcher:type":"decimal","value":1e+21}"#)
+  }
+
+  @Test func smallAndLargeFiniteDoublesEncode() throws {
+    #expect(try encoded(.decimalLike(1e-300)) == #"{"pact:matcher:type":"decimal","value":1e-300}"#)
+    #expect(try parsed(.decimalLike(5e-324))["value"]?.number == 5e-324)
+    #expect(try parsed(.decimalLike(1e300))["value"]?.number == 1e300)
   }
 }
