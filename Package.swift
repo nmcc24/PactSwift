@@ -5,7 +5,7 @@ import PackageDescription
 // release tag (pact-ffi-<version>-<revision>), so the checksum of a tag never changes.
 // Scripts/check-pact-ffi-release reads both lines: keep them literal.
 let pactFFIURL = "https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip"
-let pactFFIChecksum = "0000000000000000000000000000000000000000000000000000000000000000"
+let pactFFIChecksum = "d479390521950e2637c68d4843737dfae528883ab738ac04fd5f81792b7c4527"
 
 // Maintainers and CI only: PACTSWIFT_FFI_PATH is a path, relative to the package root, to a local
 // PactFFI.xcframework.zip (or an unzipped PactFFI.xcframework), e.g. build/pact-ffi/PactFFI.xcframework.zip.
