@@ -11,13 +11,30 @@
 
 set -euo pipefail
 
-if Scripts/check-pact-ffi-release; then
+# Exit status 3 means the checksum is still the zero placeholder: only then is the
+# workflow artifact used. Any other failure (mismatch, download) fails the job.
+status=0
+Scripts/check-pact-ffi-release || status=$?
+if [[ "$status" -eq 0 ]]; then
   echo "Using the pinned release asset."
   exit 0
+elif [[ "$status" -ne 3 ]]; then
+  exit "$status"
 fi
 
 out="build/pact-ffi"
-run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build_libpact_ffi.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')"
+# Only runs dispatched on this repository's main, whose commit is on main (not a fork's branch named main).
+runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build_libpact_ffi.yml/runs?event=workflow_dispatch&branch=main&status=success&per_page=30" \
+  --jq '[.workflow_runs[] | select(.head_repository.full_name == "'"$GITHUB_REPOSITORY"'")] | .[] | "\(.id) \(.head_sha)"')"
+run_id=""
+while read -r id sha; do
+  [[ -n "$id" ]] || continue
+  state="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$sha" --jq .status || true)"
+  if [[ "$state" == "identical" || "$state" == "behind" ]]; then
+    run_id="$id"
+    break
+  fi
+done <<<"$runs"
 if [[ -z "$run_id" ]]; then
   echo "error: no successful Build libpact_ffi run on main with an artifact; dispatch Build libpact_ffi on main with publish=false" >&2
   exit 1

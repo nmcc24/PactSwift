@@ -5,7 +5,7 @@ Usage: Scripts/compare-golden-runs <first-dir> <second-dir>
 
 Each pair of files with the same name is compared after dropping `metadata` and replacing every value that
 a generator produces (the paths listed in the pact's own `generators`, in body, header, query and path)
-with a placeholder, so two runs of Scripts/record-golden can be checked for stability.
+with a placeholder, so two runs of Scripts/record-golden (which lives at the v1-final tag) can be checked for stability.
 Exits 1 when a file exists in only one directory or a pair differs. Needs only the Python standard library.
 """
 

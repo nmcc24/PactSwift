@@ -9,7 +9,7 @@ assignees: ''
 
  - Xcode: [e.g. 27.2]
  - Platform: [e.g. iOS]
- - Version/Release: [e.g. 1.0.2]
+ - Version/Release: [e.g. 2.0.0]
  - Dependency manager: Swift Package Manager
 
 # 💬 Description

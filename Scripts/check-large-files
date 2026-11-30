@@ -29,6 +29,7 @@ is_allowed_image() {
   return 1
 }
 
+# (binary content is looked for in the whole blob)
 # check_blob DESCRIPTION PATH OBJECT: PATH is the tracked path, OBJECT a revision
 # or index spec that `git cat-file` can read.
 check_blob() {
@@ -48,7 +49,7 @@ check_blob() {
       echo "error: image $path is $size bytes, over the $MAX_IMAGE_BYTES byte limit ($where)" >&2
       status=1
     fi
-  elif [[ "$size" -gt 0 ]] && [[ "$(git cat-file blob "$object" | head -c 8000 | tr -cd '\000' | wc -c)" -gt 0 ]]; then
+  elif [[ "$size" -gt 0 ]] && [[ "$(git cat-file blob "$object" | tr -cd '\000' | wc -c)" -gt 0 ]]; then
     echo "error: $path has binary content ($where)" >&2
     status=1
   fi
