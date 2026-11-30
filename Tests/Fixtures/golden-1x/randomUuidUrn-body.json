@@ -7,7 +7,7 @@
       "description": "golden randomUuidUrn in body",
       "request": {
         "body": {
-          "value": "urn:uuid:c9b27122-f3ef-491f-981d-acbf5fea5544"
+          "value": "urn:uuid:2024a3b1-7472-4853-a244-4223f6235033"
         },
         "generators": {
           "body": {
@@ -25,7 +25,7 @@
       },
       "response": {
         "body": {
-          "value": "urn:uuid:c9b27122-f3ef-491f-981d-acbf5fea5544"
+          "value": "urn:uuid:2024a3b1-7472-4853-a244-4223f6235033"
         },
         "generators": {
           "body": {

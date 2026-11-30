@@ -7,7 +7,7 @@
       "description": "golden randomStringRegex in body",
       "request": {
         "body": {
-          "value": "461-tt"
+          "value": "446-ky"
         },
         "generators": {
           "body": {
@@ -25,7 +25,7 @@
       },
       "response": {
         "body": {
-          "value": "461-tt"
+          "value": "446-ky"
         },
         "generators": {
           "body": {

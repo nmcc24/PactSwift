@@ -1,20 +1,30 @@
 {
   "consumer": {
-    "name": "headerQueryIntegerLike"
+    "name": "rootEachLikeInteger"
   },
   "interactions": [
     {
-      "description": "golden headerQueryIntegerLike in body",
+      "description": "golden rootEachLikeInteger in body",
       "request": {
-        "body": {
-          "value": 42
-        },
+        "body": [
+          1,
+          1
+        ],
         "headers": {
           "Content-Type": "application/json"
         },
         "matchingRules": {
           "body": {
-            "$.value": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$[*]": {
               "combine": "AND",
               "matchers": [
                 {
@@ -25,18 +35,28 @@
           }
         },
         "method": "POST",
-        "path": "/golden/headerQueryIntegerLike"
+        "path": "/golden/rootEachLikeInteger"
       },
       "response": {
-        "body": {
-          "value": 42
-        },
+        "body": [
+          1,
+          1
+        ],
         "headers": {
           "Content-Type": "application/json"
         },
         "matchingRules": {
           "body": {
-            "$.value": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$[*]": {
               "combine": "AND",
               "matchers": [
                 {

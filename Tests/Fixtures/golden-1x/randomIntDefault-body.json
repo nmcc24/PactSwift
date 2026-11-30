@@ -7,7 +7,7 @@
       "description": "golden randomIntDefault in body",
       "request": {
         "body": {
-          "value": 470863306
+          "value": 482666494
         },
         "generators": {
           "body": {
@@ -26,7 +26,7 @@
       },
       "response": {
         "body": {
-          "value": 470863306
+          "value": 482666494
         },
         "generators": {
           "body": {
