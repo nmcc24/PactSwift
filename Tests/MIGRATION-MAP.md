@@ -134,3 +134,7 @@ The Objective-C API is removed in 2.0 (Swift only), so these tests have no repla
 - `MatchNullTests.testMatcher_MatchNull`: the value is JSON `null`; the 1.x sentinel is gone.
 - `EachKeyLikeTests`: the argument is the whole map, written as the `values` matcher.
 - `DateTimeTests.testDateTimeExampleGenerator`: the format is `yyyy-MM-dd HH:mm`, since 1.x `YYYY-MM-DD` meant week-year and day of year.
+- `DecimalLikeTests.testMatcher_DecimalLike_InitsWithValue` and the `RandomDecimal` tests: the example always has a fractional part (`1234` is `1234.0`), because the Pact core's decimal rule rejects whole numbers.
+- `RandomDateTests`, `RandomTimeTests`, `RandomDateTimeTests`: a `format` key is always written, with the defaults `yyyy-MM-dd`, `HH:mm:ssXXX` and `yyyy-MM-dd'T'HH:mm:ssXXX`, so the 1.x "no format key" assertions became assertions on those defaults.
+- `EachKeyLikeTests`: the argument is a `[String: PactValue]`, so a non-object no longer compiles.
+- `IntegrationJSON.parameter` writes scalar `value`s as strings for headers, queries and paths, and maps `.null` to no value.

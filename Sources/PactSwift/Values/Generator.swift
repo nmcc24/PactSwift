@@ -43,7 +43,8 @@ extension PactValue {
   }
 
   /// A random decimal with `digits` digits, at most 9. 1.x: `RandomDecimal`.
-  /// The example is written as an integer, as in 1.x. `digits` below 1 is an invalid argument.
+  /// The digits are the integer part of the example, which is written with a `.0` fractional part because the
+  /// `decimal` matcher requires one. `digits` below 1 is an invalid argument.
   public static func randomDecimal(digits: Int = 6, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDecimal(digits: digits), verification)
   }
@@ -80,18 +81,18 @@ extension PactValue {
     generator(.randomBool, verification)
   }
 
-  /// A date. 1.x: `RandomDate`. Without a format the example is an ISO 8601 date in UTC and no `format` key is written.
+  /// A date. 1.x: `RandomDate`. A `format` key is always written, which differs from 1.x: `yyyy-MM-dd` without a format.
   public static func randomDate(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDate(format: format), verification)
   }
 
-  /// A time. 1.x: `RandomTime`. Without a format the example is an ISO 8601 time in UTC and no `format` key is written.
+  /// A time. 1.x: `RandomTime`. A `format` key is always written, which differs from 1.x: `HH:mm:ssXXX` without a format.
   public static func randomTime(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomTime(format: format), verification)
   }
 
-  /// A date and time. 1.x: `RandomDateTime`. Without a format the example is an ISO 8601 timestamp in UTC and
-  /// no `format` key is written.
+  /// A date and time. 1.x: `RandomDateTime`. A `format` key is always written, which differs from 1.x:
+  /// `yyyy-MM-dd'T'HH:mm:ssXXX` without a format.
   public static func randomDateTime(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDateTime(format: format), verification)
   }
@@ -157,7 +158,7 @@ extension ValueEncoder {
       return GeneratorParts(
         generatorType: "RandomInt", matcherType: "integer",
         attributes: ["min": .int(lower), "max": .int(upper)],
-        value: .int(examples.randomInt(in: lower...upper)))
+        value: .int(examples.nextInt(lower...upper)))
 
     case .randomDecimal(let digits):
       guard digits >= 1 else { throw .invalidArgument("randomDecimal(digits:): digits \(digits) is below 1") }
@@ -166,10 +167,11 @@ extension ValueEncoder {
       guard let number = Decimal(string: text) else {
         throw .invalidArgument("randomDecimal(digits:): the example \"\(text)\" is not a number")
       }
+      let value = try JSONValue.fractional(number)
       return GeneratorParts(
         generatorType: "RandomDecimal", matcherType: "decimal",
         attributes: ["digits": .int(capped)],
-        value: .decimal(number))
+        value: value)
 
     case .randomHexadecimal(let digits):
       guard digits >= 1 else { throw .invalidArgument("randomHexadecimal(digits:): digits \(digits) is below 1") }
@@ -224,13 +226,13 @@ extension ValueEncoder {
         value: .bool(examples.randomBool()))
 
     case .randomDate(let format):
-      return dateParts("Date", "date", format: format, iso: [.withFullDate])
+      return dateParts("Date", "date", format: format ?? "yyyy-MM-dd")
 
     case .randomTime(let format):
-      return dateParts("Time", "time", format: format, iso: [.withFullTime])
+      return dateParts("Time", "time", format: format ?? "HH:mm:ssXXX")
 
     case .randomDateTime(let format):
-      return dateParts("DateTime", "timestamp", format: format, iso: [.withFullDate, .withFullTime, .withInternetDateTime])
+      return dateParts("DateTime", "timestamp", format: format ?? "yyyy-MM-dd'T'HH:mm:ssXXX")
 
     case .dateTime(let format, let example):
       return GeneratorParts(
@@ -246,28 +248,14 @@ extension ValueEncoder {
     }
   }
 
-  private func dateParts(
-    _ generatorType: String,
-    _ matcherType: String,
-    format: String?,
-    iso: ISO8601DateFormatter.Options
-  ) -> GeneratorParts {
-    let now = examples.now()
-    if let format {
-      return GeneratorParts(
-        generatorType: generatorType, matcherType: matcherType,
-        attributes: ["format": .string(format)],
-        value: .string(formatted(now, format: format)))
-    }
-    let formatter = ISO8601DateFormatter()
-    formatter.timeZone = .gmt
-    formatter.formatOptions = iso
-    return GeneratorParts(
+  private func dateParts(_ generatorType: String, _ matcherType: String, format: String) -> GeneratorParts {
+    GeneratorParts(
       generatorType: generatorType, matcherType: matcherType,
-      value: .string(formatter.string(from: now)))
+      attributes: ["format": .string(format)],
+      value: .string(formatted(examples.now(), format: format)))
   }
 
-  /// Explicit formats use `en_US_POSIX` and the source's time zone.
+  /// Formats use `en_US_POSIX` and the source's time zone.
   private func formatted(_ date: Date, format: String) -> String {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")

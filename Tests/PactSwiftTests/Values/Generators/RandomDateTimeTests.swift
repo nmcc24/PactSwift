@@ -5,17 +5,17 @@ import Testing
 @Suite("RandomDateTime")
 struct RandomDateTimeTests {
   @Test("testRandomDateTime")
-  func isoExampleWithoutAFormatKey() throws {
+  func defaultFormatIsExplicit() throws {
     for source in allExampleSources() {
       let json = try parsed(.randomDateTime(), using: source)
       #expect(json["pact:generator:type"]?.string == "DateTime")
       #expect(json["pact:matcher:type"]?.string == "timestamp")
-      #expect(json["format"] == nil)
-      let formatter = ISO8601DateFormatter()
-      formatter.formatOptions = [.withInternetDateTime]
-      #expect(formatter.date(from: try #require(json["value"]?.string)) != nil)
+      let format = "yyyy-MM-dd'T'HH:mm:ssXXX"
+      #expect(json["format"]?.string == format)
+      let value = try #require(json["value"]?.string)
+      #expect(exampleFormatter(format, timeZone: source.timeZone).date(from: value) != nil)
     }
-    #expect(try encoded(.randomDateTime()) == #"{"pact:generator:type":"DateTime","pact:matcher:type":"timestamp","value":"2020-09-13T12:26:40Z"}"#)
+    #expect(try encoded(.randomDateTime()) == #"{"format":"yyyy-MM-dd'T'HH:mm:ssXXX","pact:generator:type":"DateTime","pact:matcher:type":"timestamp","value":"2020-09-13T12:26:40Z"}"#)
   }
 
   @Test("testRandomDateTime_WithFormat")

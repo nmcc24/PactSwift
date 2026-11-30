@@ -24,13 +24,8 @@ struct PactValueTests {
     #expect(value == .bool(true))
   }
 
-  @Test func nilLiteralIsNull() {
-    let value: PactValue = nil
-    #expect(value == .null)
-  }
-
   @Test func arrayLiteral() {
-    let value: PactValue = [1, "two", nil]
+    let value: PactValue = [1, "two", .null]
     #expect(value == .array([.int(1), .string("two"), .null]))
   }
 

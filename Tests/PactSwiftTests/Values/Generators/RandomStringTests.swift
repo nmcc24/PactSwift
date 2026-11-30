@@ -32,9 +32,9 @@ struct RandomStringTests {
 
   @Test("testRandomRegex")
   func regexGenerator() throws {
-    let fixed = FixedExampleSource(regexExamples: [pattern: "12/3"])
-    let system = SystemExampleSource(regexExample: { _ in "12/3" })
-    for source in [fixed as any ExampleSource, system] {
+    let fixed = fixedSource(regexExamples: [pattern: "12/3"])
+    let system = ExampleSource(regexExample: { _ in "12/3" })
+    for source in [fixed, system] {
       let json = try parsed(.randomString(regex: pattern), using: source)
       #expect(json["pact:generator:type"]?.string == "Regex")
       #expect(json["regex"]?.string == pattern)
@@ -50,13 +50,13 @@ struct RandomStringTests {
 
   @Test("testRandomString_SetsRegexRules")
   func setsRegexRules() throws {
-    let source = FixedExampleSource(regexExamples: [pattern: "1/2"])
+    let source = fixedSource(regexExamples: [pattern: "1/2"])
     #expect(try parsed(.randomString(regex: pattern), using: source)["regex"]?.string == pattern)
   }
 
   @Test func regexExampleIsUnavailableWithoutTheCore() {
     #expect(throws: IntegrationJSONError.regexExampleUnavailable(pattern: "[a-z]+")) {
-      try encoded(.randomString(regex: "[a-z]+"), using: SystemExampleSource())
+      try encoded(.randomString(regex: "[a-z]+"), using: ExampleSource())
     }
   }
 }

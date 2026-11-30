@@ -13,8 +13,9 @@ struct RandomDecimalTests {
       #expect(json["pact:matcher:type"]?.string == "decimal")
       let value = try #require(json["value"]?.number)
       #expect(String(Int(value)).count == 6)
+      #expect(try encoded(.randomDecimal(), using: source).contains("."))
     }
-    #expect(try encoded(.randomDecimal()) == #"{"digits":6,"pact:generator:type":"RandomDecimal","pact:matcher:type":"decimal","value":111111}"#)
+    #expect(try encoded(.randomDecimal()) == #"{"digits":6,"pact:generator:type":"RandomDecimal","pact:matcher:type":"decimal","value":111111.0}"#)
   }
 
   @Test("testRandomDecimal_WithDigits")

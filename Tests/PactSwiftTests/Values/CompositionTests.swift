@@ -14,7 +14,7 @@ struct CompositionTests {
     let expected = [
       #"{"min":1,"pact:matcher:type":"type","value":[{"#,
       #""count":{"max":9,"min":1,"pact:generator:type":"RandomInt","pact:matcher:type":"integer","value":1},"#,
-      #""created":{"pact:generator:type":"DateTime","pact:matcher:type":"timestamp","value":"2020-09-13T12:26:40Z"},"#,
+      #""created":{"format":"yyyy-MM-dd'T'HH:mm:ssXXX","pact:generator:type":"DateTime","pact:matcher:type":"timestamp","value":"2020-09-13T12:26:40Z"},"#,
       #""id":{"format":"upper-case-hyphenated","pact:generator:type":"Uuid","pact:matcher:type":"regex","#,
       #""regex":"^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$","value":"E621E1F8-C36C-495A-93FC-0C247A3E6E5F"},"#,
       #""state":{"expression":"${state}","pact:generator:type":"ProviderState","pact:matcher:type":"type","value":"open"}"#,

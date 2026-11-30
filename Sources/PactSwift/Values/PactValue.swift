@@ -6,11 +6,11 @@ public import Foundation
 /// ``Generator``, built with the static constructors such as ``like(_:)`` and ``randomInt(min:max:verification:)``.
 /// Matchers and generators nest anywhere: inside objects, arrays, `like`, `eachLike`, `eachKeyLike` and `equalTo`.
 ///
-/// Literals map as follows: a string literal is `.string`, an integer literal `.int`, a float literal `.double`,
-/// a boolean literal `.bool`, `nil` is `.null`, array and dictionary literals are `.array` and `.object`.
+/// There is no `nil` literal: write `.null`. Literals map as follows: a string literal is `.string`, an integer literal `.int`, a float literal `.double`,
+/// a boolean literal `.bool`, array and dictionary literals are `.array` and `.object`.
 /// A dictionary literal with a repeated key keeps the last value.
 public enum PactValue: Sendable, Hashable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral,
-  ExpressibleByFloatLiteral, ExpressibleByBooleanLiteral, ExpressibleByNilLiteral,
+  ExpressibleByFloatLiteral, ExpressibleByBooleanLiteral,
   ExpressibleByArrayLiteral, ExpressibleByDictionaryLiteral
 {
   case string(String), int(Int), double(Double), decimal(Decimal), bool(Bool), null
@@ -21,7 +21,6 @@ public enum PactValue: Sendable, Hashable, ExpressibleByStringLiteral, Expressib
   public init(integerLiteral value: Int) { self = .int(value) }
   public init(floatLiteral value: Double) { self = .double(value) }
   public init(booleanLiteral value: Bool) { self = .bool(value) }
-  public init(nilLiteral: ()) { self = .null }
   public init(arrayLiteral elements: PactValue...) { self = .array(elements) }
 
   /// A repeated key keeps the last value.

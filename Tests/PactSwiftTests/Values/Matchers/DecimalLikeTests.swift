@@ -6,12 +6,23 @@ import Testing
 struct DecimalLikeTests {
   @Test("testMatcher_DecimalLike_InitsWithValue")
   func initsWithValue() throws {
-    #expect(try encoded(.decimalLike(1234)) == #"{"pact:matcher:type":"decimal","value":1234}"#)
+    #expect(try encoded(.decimalLike(decimal("1234"))) == #"{"pact:matcher:type":"decimal","value":1234.0}"#)
     #expect(try encoded(.decimalLike(decimal("1234.56"))) == #"{"pact:matcher:type":"decimal","value":1234.56}"#)
+    #expect(try encoded(.decimalLike(1234.56)) == #"{"pact:matcher:type":"decimal","value":1234.56}"#)
   }
 
   @Test("testMatcher_DecimalLike_SetsRules")
   func setsRules() throws {
-    #expect(try parsed(.decimalLike(1234))["pact:matcher:type"]?.string == "decimal")
+    #expect(try parsed(.decimalLike(1234.0))["pact:matcher:type"]?.string == "decimal")
+  }
+
+  @Test func wholeNumbersAlwaysHaveAFractionalPart() throws {
+    #expect(try encoded(.decimalLike(1234.0)) == #"{"pact:matcher:type":"decimal","value":1234.0}"#)
+    #expect(try encoded(.decimalLike(decimal("0"))) == #"{"pact:matcher:type":"decimal","value":0.0}"#)
+    #expect(try encoded(.decimalLike(decimal("-5"))) == #"{"pact:matcher:type":"decimal","value":-5.0}"#)
+  }
+
+  @Test func nonFiniteDoubleFailsWhenEncoded() {
+    #expect(throws: IntegrationJSONError.nonFiniteNumber) { try encoded(.decimalLike(.infinity)) }
   }
 }

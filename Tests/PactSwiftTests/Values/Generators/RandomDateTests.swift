@@ -5,17 +5,16 @@ import Testing
 @Suite("RandomDate")
 struct RandomDateTests {
   @Test("testRandomDate")
-  func isoExampleWithoutAFormatKey() throws {
+  func defaultFormatIsExplicit() throws {
     for source in allExampleSources() {
       let json = try parsed(.randomDate(), using: source)
       #expect(json["pact:generator:type"]?.string == "Date")
       #expect(json["pact:matcher:type"]?.string == "date")
-      #expect(json["format"] == nil)
-      let formatter = ISO8601DateFormatter()
-      formatter.formatOptions = [.withFullDate]
-      #expect(formatter.date(from: try #require(json["value"]?.string)) != nil)
+      #expect(json["format"]?.string == "yyyy-MM-dd")
+      let value = try #require(json["value"]?.string)
+      #expect(exampleFormatter("yyyy-MM-dd", timeZone: source.timeZone).date(from: value) != nil)
     }
-    #expect(try encoded(.randomDate()) == #"{"pact:generator:type":"Date","pact:matcher:type":"date","value":"2020-09-13"}"#)
+    #expect(try encoded(.randomDate()) == #"{"format":"yyyy-MM-dd","pact:generator:type":"Date","pact:matcher:type":"date","value":"2020-09-13"}"#)
   }
 
   @Test("testRandomDate_WithFormat")

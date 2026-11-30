@@ -12,7 +12,7 @@ struct IntegrationJSONTests {
     #expect(try encoded(.decimal(decimal("1234.56"))) == "1234.56")
     #expect(try encoded(true) == "true")
     #expect(try encoded(false) == "false")
-    #expect(try encoded(nil) == "null")
+    #expect(try encoded(.null) == "null")
   }
 
   @Test func writesArraysInOrderWithoutWhitespace() throws {
@@ -74,39 +74,42 @@ struct IntegrationJSONTests {
   }
 
   @Test func parameterPlainScalars() throws {
-    let source = FixedExampleSource()
+    let source = fixedSource()
     #expect(try IntegrationJSON.parameter("plain", at: .header, examples: source) == "plain")
     #expect(try IntegrationJSON.parameter(12, at: .query, examples: source) == "12")
     #expect(try IntegrationJSON.parameter(1.5, at: .query, examples: source) == "1.5")
     #expect(try IntegrationJSON.parameter(.decimal(decimal("1.25")), at: .path, examples: source) == "1.25")
     #expect(try IntegrationJSON.parameter(true, at: .header, examples: source) == "true")
-    #expect(try IntegrationJSON.parameter(nil, at: .header, examples: source) == "null")
+    #expect(try IntegrationJSON.parameter(.null, at: .query, examples: source) == nil)
   }
 
   @Test(arguments: [ParameterLocation.header, .query, .path])
   func parameterRejectsArraysAndObjects(location: ParameterLocation) {
-    let source = FixedExampleSource()
+    let source = fixedSource()
     #expect(throws: IntegrationJSONError.self) { try IntegrationJSON.parameter([1, 2], at: location, examples: source) }
     #expect(throws: IntegrationJSONError.self) { try IntegrationJSON.parameter(["a": 1], at: location, examples: source) }
   }
 
   @Test func parameterRejectsNonFiniteNumbers() {
-    let source = FixedExampleSource()
+    let source = fixedSource()
     #expect(throws: IntegrationJSONError.nonFiniteNumber) {
       try IntegrationJSON.parameter(.double(.nan), at: .query, examples: source)
     }
   }
 
   @Test func systemExampleSourceShapes() {
-    let source = SystemExampleSource()
-    #expect((1...3).contains(source.randomInt(in: 1...3)))
+    let source = ExampleSource()
+    #expect((1...3).contains(source.nextInt(1...3)))
     #expect(source.randomString(count: 5, from: "ab").count == 5)
     #expect(source.randomString(count: 0, from: "ab").isEmpty)
     #expect(source.randomString(count: 3, from: "").isEmpty)
     #expect(source.string(matchingRegex: "x") == nil)
-    let custom = SystemExampleSource(timeZone: .gmt, regexExample: { _ in "from-core" })
+    let custom = ExampleSource(timeZone: .gmt, regexExample: { _ in "from-core" })
     #expect(custom.string(matchingRegex: "x") == "from-core")
     #expect(custom.timeZone == .gmt)
+    #expect(source.randomString(count: 4, from: "x") == "xxxx")
+    _ = source.uuid()
+    _ = source.randomBool()
   }
 }
 
@@ -123,16 +126,22 @@ struct InvalidArgumentTests {
   }
 
   @Test func parameterEncodesMatchersAndGenerators() throws {
-    let source = FixedExampleSource()
+    let source = fixedSource()
     let matcher = try IntegrationJSON.parameter(.like("x"), at: .header, examples: source)
     #expect(matcher == #"{"pact:matcher:type":"type","value":"x"}"#)
+    let integer = try IntegrationJSON.parameter(.integerLike(42), at: .header, examples: source)
+    #expect(integer == #"{"pact:matcher:type":"integer","value":"42"}"#)
+    let decimalText = try IntegrationJSON.parameter(.decimalLike(12.5), at: .header, examples: source)
+    #expect(decimalText == #"{"pact:matcher:type":"decimal","value":"12.5"}"#)
+    let whole = try IntegrationJSON.parameter(.decimalLike(12.0), at: .query, examples: source)
+    #expect(whole == #"{"pact:matcher:type":"decimal","value":"12.0"}"#)
     let generator = try IntegrationJSON.parameter(.randomBool(), at: .query, examples: source)
-    #expect(generator == #"{"pact:generator:type":"RandomBoolean","pact:matcher:type":"boolean","value":true}"#)
+    #expect(generator == #"{"pact:generator:type":"RandomBoolean","pact:matcher:type":"boolean","value":"true"}"#)
   }
 
   @Test func parameterReportsInvalidArguments() {
     #expect(throws: IntegrationJSONError.self) {
-      try IntegrationJSON.parameter(.randomInt(min: 2, max: 1), at: .query, examples: FixedExampleSource())
+      try IntegrationJSON.parameter(.randomInt(min: 2, max: 1), at: .query, examples: fixedSource())
     }
   }
 }
@@ -155,6 +164,4 @@ let invalidCases: [InvalidCase] = [
   InvalidCase(constructor: "oneOf", value: .oneOf([])),
   InvalidCase(constructor: "oneOf", value: .oneOf([.array([1])])),
   InvalidCase(constructor: "oneOf", value: .oneOf([.null])),
-  InvalidCase(constructor: "eachKeyLike", value: .eachKeyLike("text")),
-  InvalidCase(constructor: "eachKeyLike", value: .eachKeyLike([1, 2])),
 ]

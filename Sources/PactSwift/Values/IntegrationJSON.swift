@@ -1,44 +1,41 @@
 public import Foundation
 
 /// The source of the example values that generators write into the pact.
-package protocol ExampleSource: Sendable {
-  func randomInt(in range: ClosedRange<Int>) -> Int
-  func randomBool() -> Bool
-  func randomString(count: Int, from alphabet: String) -> String
-  func uuid() -> UUID
-  func now() -> Date
-  /// Used for explicit date and time formats. ISO defaults always use UTC.
-  var timeZone: TimeZone { get }
-  func string(matchingRegex pattern: String) -> String?
-}
+///
+/// `ExampleSource()` is the system source. Tests inject fixed closures. Regex examples need the Pact core, so
+/// the caller supplies `regexExample`; the default produces none.
+package struct ExampleSource: Sendable {
+  /// A random integer in the range.
+  package var nextInt: @Sendable (ClosedRange<Int>) -> Int
+  package var uuid: @Sendable () -> UUID
+  package var now: @Sendable () -> Date
+  /// Used for the formats of date and time generators.
+  package var timeZone: TimeZone
+  package var regexExample: @Sendable (String) -> String?
 
-/// Random examples from the system. Regex examples need the Pact core, so the caller supplies them.
-package struct SystemExampleSource: ExampleSource {
-  private let zone: TimeZone
-  private let regexExample: @Sendable (String) -> String?
-
-  package init(timeZone: TimeZone = .current, regexExample: @escaping @Sendable (String) -> String? = { _ in nil }) {
-    self.zone = timeZone
+  package init(
+    nextInt: @escaping @Sendable (ClosedRange<Int>) -> Int = { Int.random(in: $0) },
+    uuid: @escaping @Sendable () -> UUID = { UUID() },
+    now: @escaping @Sendable () -> Date = { Date() },
+    timeZone: TimeZone = .current,
+    regexExample: @escaping @Sendable (String) -> String? = { _ in nil }
+  ) {
+    self.nextInt = nextInt
+    self.uuid = uuid
+    self.now = now
+    self.timeZone = timeZone
     self.regexExample = regexExample
   }
 
-  package var timeZone: TimeZone { zone }
-
-  package func randomInt(in range: ClosedRange<Int>) -> Int { Int.random(in: range) }
-
-  package func randomBool() -> Bool { Bool.random() }
+  package func randomBool() -> Bool { nextInt(0...1) == 0 }
 
   package func randomString(count: Int, from alphabet: String) -> String {
     let characters = Array(alphabet)
     guard !characters.isEmpty, count > 0 else { return "" }
     var result = ""
-    for _ in 0..<count { result.append(characters[Int.random(in: 0..<characters.count)]) }
+    for _ in 0..<count { result.append(characters[nextInt(0...(characters.count - 1))]) }
     return result
   }
-
-  package func uuid() -> UUID { UUID() }
-
-  package func now() -> Date { Date() }
 
   package func string(matchingRegex pattern: String) -> String? { regexExample(pattern) }
 }
@@ -60,19 +57,23 @@ package enum ParameterLocation: Sendable { case header, query, path }
 /// the same value with the same examples twice gives byte-identical text.
 package enum IntegrationJSON {
   /// Compact JSON text for `pactffi_with_body`.
-  package static func body(_ value: PactValue, examples: some ExampleSource) throws(IntegrationJSONError) -> String {
+  package static func body(_ value: PactValue, examples: ExampleSource) throws(IntegrationJSONError) -> String {
     let encoder = ValueEncoder(examples: examples, atPath: false)
     let tree = try encoder.encode(value)
     return try JSONWriter.write(tree)
   }
 
-  /// The raw text for a plain scalar, and the JSON object text for a matcher or generator.
-  /// At `.path` every generator uses an `equality` matcher. Arrays and objects throw `notAParameterValue`.
+  /// The raw text for a plain scalar, and the JSON object text for a matcher or generator. `.null` gives `nil`,
+  /// which a query parameter reads as "no value".
+  ///
+  /// Inside the object of a matcher or generator, a scalar `value` is written as a string, because headers,
+  /// queries and paths are text. At `.path` every generator uses an `equality` matcher. Arrays and objects throw
+  /// `notAParameterValue`.
   package static func parameter(
     _ value: PactValue,
     at location: ParameterLocation,
-    examples: some ExampleSource
-  ) throws(IntegrationJSONError) -> String {
+    examples: ExampleSource
+  ) throws(IntegrationJSONError) -> String? {
     switch value {
     case .string(let text): return text
     case .int(let number): return String(number)
@@ -83,12 +84,16 @@ package enum IntegrationJSON {
       guard !number.isNaN else { throw .nonFiniteNumber }
       return number.description
     case .bool(let flag): return flag ? "true" : "false"
-    case .null: return "null"
+    case .null: return nil
     case .array: throw .notAParameterValue("an array cannot be a \(location) value")
     case .object: throw .notAParameterValue("an object cannot be a \(location) value")
     case .matched, .generated:
       let encoder = ValueEncoder(examples: examples, atPath: location == .path)
-      let tree = try encoder.encode(value)
+      var tree = try encoder.encode(value)
+      if case .object(var members) = tree, let member = members["value"] {
+        members["value"] = member.stringifiedScalar
+        tree = .object(members)
+      }
       return try JSONWriter.write(tree)
     }
   }
@@ -121,7 +126,29 @@ func includeAllMatcherType(_ values: [String]) -> JSONValue {
 /// The JSON tree that ``JSONWriter`` serializes.
 indirect enum JSONValue {
   case string(String), int(Int), double(Double), decimal(Decimal), bool(Bool), null
+  /// A number written as given, such as a decimal with a fractional part.
+  case number(String)
   case array([JSONValue]), object([String: JSONValue])
+
+  /// A scalar as a string; anything else unchanged. For header, query and path values.
+  var stringifiedScalar: JSONValue {
+    switch self {
+    case .int(let number): return .string(String(number))
+    case .double(let number): return .string(number.description)
+    case .decimal(let number): return .string(number.description)
+    case .number(let text): return .string(text)
+    case .bool(let flag): return .string(flag ? "true" : "false")
+    default: return self
+    }
+  }
+
+  /// A decimal that always has a fractional part (`1234` is `1234.0`), as the `decimal` matcher requires.
+  static func fractional(_ value: Decimal) throws(IntegrationJSONError) -> JSONValue {
+    guard !value.isNaN else { throw .nonFiniteNumber }
+    let text = value.description
+    let hasFraction = text.contains(".") || text.contains("e") || text.contains("E")
+    return .number(hasFraction ? text : text + ".0")
+  }
 }
 
 enum JSONWriter {
@@ -143,6 +170,7 @@ enum JSONWriter {
       output += number.description
     case .bool(let flag): output += flag ? "true" : "false"
     case .null: output += "null"
+    case .number(let text): output += text
     case .array(let items):
       output += "["
       var first = true
@@ -195,7 +223,7 @@ enum JSONWriter {
 /// Turns a ``PactValue`` into a ``JSONValue``. The matcher and generator cases live in `Matcher.swift` and
 /// `Generator.swift`.
 struct ValueEncoder {
-  let examples: any ExampleSource
+  let examples: ExampleSource
   /// A path value cannot carry a type matcher with a generator, so every generator uses `equality` there.
   let atPath: Bool
 
