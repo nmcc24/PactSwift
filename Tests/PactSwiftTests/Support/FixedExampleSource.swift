@@ -41,3 +41,17 @@ func decimal(_ text: String) -> Decimal {
 func parsed(_ value: PactValue, using source: any ExampleSource = FixedExampleSource()) throws -> TestJSON {
   try TestJSON.parse(encoded(value, using: source))
 }
+
+/// A formatter that reads the explicit formats of the date and time generators.
+func exampleFormatter(_ format: String, timeZone: TimeZone) -> DateFormatter {
+  let formatter = DateFormatter()
+  formatter.locale = Locale(identifier: "en_US_POSIX")
+  formatter.timeZone = timeZone
+  formatter.dateFormat = format
+  return formatter
+}
+
+/// Whether the whole text matches the regular expression.
+func matches(_ text: String, regex: String) -> Bool {
+  text.range(of: regex, options: .regularExpression) == text.startIndex..<text.endIndex
+}
