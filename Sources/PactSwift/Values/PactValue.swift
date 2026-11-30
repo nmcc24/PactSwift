@@ -32,6 +32,18 @@ public enum PactValue: Sendable, Hashable, ExpressibleByStringLiteral, Expressib
   }
 }
 
+extension PactValue {
+  /// Whether a matcher or generator appears here or anywhere below, through arrays and objects.
+  var containsMatcherOrGenerator: Bool {
+    switch self {
+    case .matched, .generated: return true
+    case .array(let items): return items.contains { $0.containsMatcherOrGenerator }
+    case .object(let members): return members.values.contains { $0.containsMatcherOrGenerator }
+    case .string, .int, .double, .decimal, .bool, .null: return false
+    }
+  }
+}
+
 /// How the Pact core checks a generated value during provider verification.
 public enum GeneratorVerification: Sendable, Hashable {
   /// The provider's value only has to match the type of the example (the default).
