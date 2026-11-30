@@ -109,3 +109,52 @@ struct IntegrationJSONTests {
     #expect(custom.timeZone == .gmt)
   }
 }
+
+@Suite("IntegrationJSON invalid arguments")
+struct InvalidArgumentTests {
+  @Test(arguments: invalidCases)
+  func invalidArgumentsThrowAndNameTheConstructor(_ invalid: InvalidCase) {
+    let error = #expect(throws: IntegrationJSONError.self) { try encoded(invalid.value) }
+    guard case .invalidArgument(let message)? = error else {
+      Issue.record("expected invalidArgument, got \(String(describing: error))")
+      return
+    }
+    #expect(message.contains(invalid.constructor))
+  }
+
+  @Test func parameterEncodesMatchersAndGenerators() throws {
+    let source = FixedExampleSource()
+    let matcher = try IntegrationJSON.parameter(.like("x"), at: .header, examples: source)
+    #expect(matcher == #"{"pact:matcher:type":"type","value":"x"}"#)
+    let generator = try IntegrationJSON.parameter(.randomBool(), at: .query, examples: source)
+    #expect(generator == #"{"pact:generator:type":"RandomBoolean","pact:matcher:type":"boolean","value":true}"#)
+  }
+
+  @Test func parameterReportsInvalidArguments() {
+    #expect(throws: IntegrationJSONError.self) {
+      try IntegrationJSON.parameter(.randomInt(min: 2, max: 1), at: .query, examples: FixedExampleSource())
+    }
+  }
+}
+
+struct InvalidCase: Sendable, CustomTestStringConvertible {
+  let constructor: String
+  let value: PactValue
+  var testDescription: String { constructor }
+}
+
+let invalidCases: [InvalidCase] = [
+  InvalidCase(constructor: "randomInt", value: .randomInt(min: 5, max: 3)),
+  InvalidCase(constructor: "randomDecimal", value: .randomDecimal(digits: 0)),
+  InvalidCase(constructor: "randomHexadecimal", value: .randomHexadecimal(digits: 0)),
+  InvalidCase(constructor: "randomString", value: .randomString(size: -1)),
+  InvalidCase(constructor: "eachLike", value: .eachLike("a", min: -1)),
+  InvalidCase(constructor: "eachLike", value: .eachLike("a", max: 0)),
+  InvalidCase(constructor: "eachLike", value: .eachLike("a", count: -1)),
+  InvalidCase(constructor: "includes", value: .includes([])),
+  InvalidCase(constructor: "oneOf", value: .oneOf([])),
+  InvalidCase(constructor: "oneOf", value: .oneOf([.array([1])])),
+  InvalidCase(constructor: "oneOf", value: .oneOf([.null])),
+  InvalidCase(constructor: "eachKeyLike", value: .eachKeyLike("text")),
+  InvalidCase(constructor: "eachKeyLike", value: .eachKeyLike([1, 2])),
+]

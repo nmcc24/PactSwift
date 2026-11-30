@@ -1,7 +1,7 @@
 import Foundation
 
 /// A parsed JSON value, for assertions on the shape of generated examples.
-enum TestJSON: Decodable, Equatable {
+enum TestJSON: Decodable, Hashable {
   case string(String), number(Double), bool(Bool), null
   case array([TestJSON]), object([String: TestJSON])
 

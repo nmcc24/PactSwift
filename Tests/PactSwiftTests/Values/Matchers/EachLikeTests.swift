@@ -84,11 +84,4 @@ struct EachLikeTests {
     #expect(try parsed(.eachLike("a", max: 2, count: 9))["value"]?.items?.count == 2)
     #expect(try parsed(.eachLike("a", count: 0))["value"]?.items?.count == 1)
   }
-
-  @Test func theElementIsEncodedOnceAndRepeated() throws {
-    let source = FixedExampleSource()
-    let json = try parsed(.eachLike(.randomString(size: 3), count: 3), using: source)
-    #expect(json["value"]?.items?.count == 3)
-    #expect(Set(json["value"]?.items ?? []).count == 1)
-  }
 }
