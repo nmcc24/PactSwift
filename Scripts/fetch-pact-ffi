@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+#
+# Makes the Pact core available to the macOS CI job.
+#
+# When the release asset pinned in Package.swift is published and matches its
+# checksum, nothing is set and SwiftPM downloads it. Otherwise this downloads
+# the xcframework artifact of the newest successful build_libpact_ffi.yml run on
+# main and points PACTSWIFT_FFI_PATH at its zip through $GITHUB_ENV.
+#
+# Needs: gh with GH_TOKEN, GITHUB_REPOSITORY, GITHUB_ENV.
+
+set -euo pipefail
+
+if Scripts/check-pact-ffi-release; then
+  echo "Using the pinned release asset."
+  exit 0
+fi
+
+out="build/pact-ffi"
+run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build_libpact_ffi.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')"
+if [[ -z "$run_id" ]]; then
+  echo "error: no successful Build libpact_ffi run on main with an artifact; dispatch Build libpact_ffi on main with publish=false" >&2
+  exit 1
+fi
+
+rm -rf "$out"
+if ! gh run download "$run_id" -n PactFFI.xcframework -D "$out"; then
+  echo "error: run $run_id has no downloadable artifact (retention is 7 days); dispatch Build libpact_ffi on main with publish=false" >&2
+  exit 1
+fi
+
+find "$out" -type f
+zip="$out/PactFFI.xcframework.zip"
+sum_file="$zip.sha256"
+if [[ ! -f "$zip" || ! -f "$sum_file" ]]; then
+  echo "error: the artifact of run $run_id lacks PactFFI.xcframework.zip or its .sha256 file" >&2
+  exit 1
+fi
+
+expected="$(cut -d ' ' -f 1 <"$sum_file")"
+actual="$(shasum -a 256 "$zip" | cut -d ' ' -f 1)"
+if [[ "$expected" != "$actual" ]]; then
+  echo "error: the zip of run $run_id does not match its .sha256 file" >&2
+  exit 1
+fi
+
+echo "PACTSWIFT_FFI_PATH=$zip" >>"$GITHUB_ENV"
+echo "::warning::Using the Pact core artifact of build_libpact_ffi run $run_id, not the pinned release asset"

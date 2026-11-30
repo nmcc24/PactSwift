@@ -1,19 +1,14 @@
-# Weekly pull requests for new releases, each validated by CI.
+# Monthly pull requests for new action releases, each validated by CI.
+# The swift ecosystem is not enabled: Dependabot cannot track a binaryTarget. The Pact core,
+# the libc pin and the Rust toolchain are bumped by hand (see Scripts/build-pact-ffi).
 version: 2
 updates:
-  # Updates the Swift package dependencies declared in Package.swift.
-  - package-ecosystem: swift
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      swift-packages:
-        patterns: ["*"]
-  # Updates the actions used by the workflows.
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
-      github-actions:
-        patterns: ["*"]
+      github-actions-minor-patch:
+        update-types: ["minor", "patch"]
+      github-actions-major:
+        update-types: ["major"]

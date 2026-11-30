@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+#
+# Fails when a Swift upcoming feature that the compiler marks "enabled in 7"
+# has no enableUpcomingFeature(...) line in Package.swift.
+
+set -euo pipefail
+
+features="$(swiftc -frontend -print-supported-features)"
+
+FEATURES="$features" exec python3 -I - <<'PY'
+import json
+import os
+import re
+import sys
+
+raw = os.environ["FEATURES"]
+manifest = open("Package.swift", encoding="utf-8").read()
+
+
+def walk(node, found):
+    if isinstance(node, dict):
+        name = node.get("name")
+        if isinstance(name, str) and any(str(v) == "7" for k, v in node.items() if "enabled" in k.lower()):
+            found.add(name)
+        for value in node.values():
+            walk(value, found)
+    elif isinstance(node, list):
+        for value in node:
+            walk(node=value, found=found)
+
+
+found = set()
+try:
+    walk(json.loads(raw), found)
+except ValueError:
+    for line in raw.splitlines():
+        match = re.search(r"\b([A-Z][A-Za-z0-9]+)\b.*enabled in (?:Swift )?7", line, re.IGNORECASE)
+        if match:
+            found.add(match.group(1))
+
+if not found:
+    print("error: no feature marked 'enabled in 7' found; compiler output was:", file=sys.stderr)
+    print(raw, file=sys.stderr)
+    sys.exit(1)
+
+enabled = set(re.findall(r'\.enableUpcomingFeature\("([A-Za-z0-9]+)"\)', manifest))
+missing = sorted(found - enabled)
+print("Features enabled in Swift 7:", ", ".join(sorted(found)))
+if missing:
+    print("error: Package.swift does not enable: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+print("All of them are enabled in Package.swift.")
+PY

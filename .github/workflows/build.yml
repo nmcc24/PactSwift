@@ -3,141 +3,162 @@ name: Build
 on:
   pull_request:
     types:
-        - opened
-        - synchronize
-        - reopened
+      - opened
+      - synchronize
+      - reopened
+  push:
+    branches: [main]
   workflow_dispatch:
 
-# A newer push to the same pull request replaces the run still going for it.
+permissions:
+  contents: read
+
+# A newer push to the same pull request or branch replaces the run still going for it.
 concurrency:
   group: build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
-  RUST_TARGET_PATH: pact-reference
+  ACTIONLINT_VERSION: "1.7.7"
+  ACTIONLINT_SHA256: "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757"
 
 jobs:
-  test_ios:
-    name: "🤖 Test iOS"
-    runs-on: ${{ matrix.host }}
-
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - host: macos-15
-            xcode: "16.4"
-            scheme: "PactSwift-iOS"
-            destination: "platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5"
-          - host: macos-26
-            xcode: "26.5"
-            scheme: "PactSwift-iOS"
-            destination: "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5"
-          # - host: macos-27
-          #   xcode: "27.0 (beta)"
-          #   scheme: "PactSwift-iOS"
-          #   destination: "platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0"
-          - host: macos-15
-            xcode: "16.4"
-            scheme: "PactSwift-macOS"
-            destination: "arch=x86_64"
-          - host: macos-26
-            xcode: "26.5"
-            scheme: "PactSwift-macOS"
-            destination: "arch=arm64"
-          # - host: macos-27
-          #   xcode: "27.0 (beta)"
-          #   scheme: "PactSwift-macOS"
-          #   destination: "arch=x86_64"
-
-    env:
-      SCHEME: ${{ matrix.scheme }}
-      DESTINATION: ${{ matrix.destination }}
-
-    concurrency:
-      group: test_${{ matrix.host }}_${{ matrix.xcode }}_${{ matrix.scheme}}_${{ matrix.destination }}_${{ github.ref }}
-      cancel-in-progress: true
-
+  lint:
+    name: "🧹 Lint"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: "🧑‍💻 Checkout repository"
         uses: actions/checkout@v7
 
-      - name: "🏭 Use Xcode ${{ matrix.xcode }}"
-        run: sudo xcode-select -switch /Applications/Xcode_${{ matrix.xcode }}.app
-
-      # Right after switching Xcode the simulator service can still be starting, and xcodebuild then fails with
-      # "Unable to find a device matching the provided destination specifier" because no simulator is listed yet.
-      - name: "📱 Wait for the simulator to be listed"
+      - name: "🏷 Check the pull request title is semantic"
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
-          name="$(sed -n 's/.*name=\([^,]*\).*/\1/p' <<<"$DESTINATION")"
-          if [ -z "$name" ]; then
-            echo "The destination is not a simulator, nothing to wait for."
-            exit 0
+          pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9-]+\))?!?: [A-Z].+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "error: the pull request title must look like 'type(scope)!: Summary', got: $TITLE" >&2
+            exit 1
           fi
-          for attempt in $(seq 1 18); do
-            if xcrun simctl list devices available | grep -qF "$name ("; then
-              echo "Simulator '$name' is listed."
-              exit 0
-            fi
-            echo "Simulator '$name' is not listed yet (attempt $attempt of 18)."
-            sleep 10
-          done
-          xcrun simctl list devices
-          exit 1
 
-      - name: "🧪 Run tests (xcodebuild)"
+      - name: "🔎 Install actionlint"
         run: |
-          set -o pipefail && \
-          xcodebuild -resolvePackageDependencies && \
-          xcodebuild test \
-            -project PactSwift.xcodeproj \
-            -scheme "$SCHEME" \
-            -destination "$DESTINATION" \
-            | xcbeautify
+          curl --retry 3 --retry-all-errors -fsSL -o "$RUNNER_TEMP/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
 
-    #   - name: "⚗️ Run tests (swift)"
-    #     run: |
-    #       swift build
-    #       swift test -c release
+      - name: "🔎 Lint the workflows (actionlint also runs shellcheck on run blocks)"
+        run: '"$RUNNER_TEMP/actionlint" -color'
+
+      - name: "🔎 Lint the bash scripts (shellcheck -S style)"
+        run: |
+          scripts=()
+          while IFS= read -r -d '' path; do
+            if [[ "$(head -n 1 "$path")" == '#!/usr/bin/env bash' ]]; then
+              scripts+=("$path")
+            fi
+          done < <(git ls-files -z -- Scripts)
+          printf 'shellcheck: %s\n' "${scripts[@]}"
+          shellcheck -S style "${scripts[@]}"
+
+      - name: "🔎 Compile the Python script"
+        run: python3 -I -m py_compile Scripts/compare-golden-runs
 
   large_files:
     name: "🐘 Large files"
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
+    steps:
+      - name: "🧑‍💻 Checkout repository"
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: "🔎 Fail on large files, tracked binaries and binary content"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ -n "$BASE" ]]; then
+            Scripts/check-large-files "$BASE..$HEAD"
+          else
+            Scripts/check-large-files
+          fi
+
+  release_asset:
+    name: "📦 Release asset"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: "🧑‍💻 Checkout repository"
         uses: actions/checkout@v7
 
-      - name: "🔎 Fail on files over 5 MB and tracked binaries"
-        run: Scripts/check-large-files
+      - name: "🔎 Check the pinned Pact core release asset"
+        run: Scripts/check-pact-ffi-release
+
+  apple:
+    name: "🍎 Build and test"
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: "🧑‍💻 Checkout repository"
+        uses: actions/checkout@v7
+
+      - name: "🏭 Use Xcode 27.2"
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+          swift --version
+
+      - name: "🔎 Check the upcoming features"
+        run: Scripts/check-upcoming-features
+
+      - name: "⬇️ Fetch the Pact core"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: Scripts/fetch-pact-ffi
+
+      - name: "🏗 Build with SwiftPM"
+        run: swift build --build-tests
+
+      - name: "🧪 Test with SwiftPM"
+        run: swift test
+
+      - name: "📱 Find an iOS 27.2 simulator"
+        id: simulator
+        run: echo "udid=$(Scripts/ci-simulator 'iOS 27.2')" >>"$GITHUB_OUTPUT"
+
+      - name: "📱 List the schemes"
+        run: xcodebuild -list
+
+      - name: "🧪 Test on the iOS simulator"
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          xcodebuild test -scheme PactSwift-Package -destination "id=$UDID" \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
+
+      - name: "📲 Build for an iOS device"
+        run: |
+          xcodebuild build -scheme PactSwift -destination generic/platform=iOS \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
 
   # The single check that the default branch's ruleset requires. It depends on every other job, so
-  # adding or removing matrix entries never leaves the ruleset requiring a stale check name.
+  # adding or removing jobs never leaves the ruleset requiring a stale check name.
   ci_passed:
     name: CI passed
     if: always()
-    needs: [test_ios, large_files]
+    needs: [lint, large_files, release_asset, apple]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      actions: read
+    timeout-minutes: 5
+    permissions: {}
     steps:
       - name: Fail unless every job succeeded
-        if: needs.test_ios.result != 'success' || needs.large_files.result != 'success'
-        run: |
-          echo '${{ toJSON(needs) }}'
-          exit 1
-      # A matrix job's result in `needs` reads `success` even when some of its legs were cancelled, such as a macOS
-      # leg that never got a runner, so every leg's own conclusion is checked too.
-      - name: Fail unless every matrix leg succeeded
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          not_passed="$(gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?filter=latest" \
-            --jq '.jobs[] | select(.name != "CI passed" and .conclusion != "success") | "\(.name): \(.conclusion // .status)"')"
-          if [ -n "$not_passed" ]; then
-            echo "$not_passed"
-            exit 1
-          fi
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<<"$NEEDS"

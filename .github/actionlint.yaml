@@ -1,0 +1,4 @@
+# The hosted macOS 27 runner label is newer than the labels actionlint knows.
+self-hosted-runner:
+  labels:
+    - xcode-27
