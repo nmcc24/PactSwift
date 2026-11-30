@@ -52,6 +52,11 @@ extension PactValue {
     .matched(Matcher(kind: .decimalLike(example)))
   }
 
+  /// Like ``decimalLike(_:)-(Decimal)``, from an integer, so `.decimalLike(1234)` is unambiguous.
+  public static func decimalLike(_ example: Int) -> PactValue {
+    .decimalLike(Decimal(example))
+  }
+
   /// Like ``decimalLike(_:)-(Decimal)``, from a `Double` converted through its shortest decimal text, so
   /// `1234.56` is written as `1234.56` exactly. A non-finite value fails when encoded.
   public static func decimalLike(_ example: Double) -> PactValue {

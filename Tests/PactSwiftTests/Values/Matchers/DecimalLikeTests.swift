@@ -25,4 +25,17 @@ struct DecimalLikeTests {
   @Test func nonFiniteDoubleFailsWhenEncoded() {
     #expect(throws: IntegrationJSONError.nonFiniteNumber) { try encoded(.decimalLike(.infinity)) }
   }
+
+  @Test func integerLiteralIsUnambiguous() throws {
+    #expect(try encoded(.decimalLike(1234)) == #"{"pact:matcher:type":"decimal","value":1234.0}"#)
+  }
+
+  @Test func doubleExponentFormsStayNumbers() throws {
+    let small = try parsed(.decimalLike(1e-7))
+    #expect(small["value"]?.number == 1e-7)
+    let large = try parsed(.decimalLike(1e21))
+    #expect(large["value"]?.number == 1e21)
+    let text = try encoded(.decimalLike(1e21))
+    #expect(text.contains(".") || text.contains("E"))
+  }
 }
