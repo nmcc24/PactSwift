@@ -351,3 +351,33 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   }
   PactLogging.bootstrap()
 }
+
+@Test func writesByPort() async throws {
+  try await withTemporaryDirectory { directory in
+    let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
+    try handle.add(simpleInteraction("a ping"))
+    let server = try handle.start(tls: false)
+    try RunningServer.writePact(port: server.port, to: directory.path, overwrite: true)
+
+    let written = try readJSON(at: directory.appending(path: "web-users.json"))
+    #expect(written["interactions"]?.elementCount == 1)
+    // The server is used after the write, so it is alive during it.
+    #expect(try server.mismatches().isEmpty)
+  }
+}
+
+@Test func writeByUnknownPortFails() async throws {
+  try await withTemporaryDirectory { directory in
+    do throws(FFIError) {
+      try RunningServer.writePact(port: 1, to: directory.path, overwrite: true)
+      Issue.record("writing for a port without a mock server should fail")
+    } catch {
+      guard case .pactFileWriteFailed(let code, let reason, _) = error else {
+        Issue.record("unexpected error \(error)")
+        return
+      }
+      #expect(code == 3)
+      #expect(reason == .serverNotFound)
+    }
+  }
+}
