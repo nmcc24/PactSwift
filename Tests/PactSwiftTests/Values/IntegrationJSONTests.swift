@@ -234,6 +234,8 @@ let invalidCases: [InvalidCase] = [
   InvalidCase(constructor: "eachLike", value: .eachLike("a", min: -1)),
   InvalidCase(constructor: "eachLike", value: .eachLike("a", max: 0)),
   InvalidCase(constructor: "eachLike", value: .eachLike("a", count: -1)),
+  InvalidCase(constructor: "eachLike", value: .eachLike("a", count: 1001)),
+  InvalidCase(constructor: "eachLike", value: .eachLike("a", min: 1001)),
   InvalidCase(constructor: "includes", value: .includes([])),
   InvalidCase(constructor: "oneOf", value: .oneOf([])),
   InvalidCase(constructor: "oneOf", value: .oneOf([.array([1])])),

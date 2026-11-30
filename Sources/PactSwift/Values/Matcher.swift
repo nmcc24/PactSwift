@@ -37,8 +37,10 @@ extension PactValue {
   ///
   /// With no `min` and no `max` the matcher requires at least one element. When both are given and `min` is
   /// greater than `max`, they are swapped, as in 1.x. The example array holds `count` copies of the element,
-  /// clamped to the bounds and to at least one. The element is encoded once and repeated, so a generated
-  /// example repeats too. `min` below 0, `max` below 1 and a negative `count` are invalid arguments.
+  /// clamped to the bounds and to at least one. Only the first copy carries matchers and generators; the other
+  /// copies are its plain example, so a generated example repeats and the pact holds each rule once. `min` below 0,
+  /// `max` below 1, a negative `count` and an example of more than 1000 elements are invalid arguments. The bound
+  /// applies to each `eachLike`, not to nested ones together.
   public static func eachLike(_ element: PactValue, min: Int? = nil, max: Int? = nil, count: Int = 1) -> PactValue {
     .matched(Matcher(kind: .eachLike(element, min: min, max: max, count: count)))
   }
@@ -197,6 +199,9 @@ extension ValueEncoder {
     )
   }
 
+  /// The most elements an `eachLike` example may hold.
+  static var maximumExampleCount: Int { 1000 }
+
   private func encodeEachLike(
     _ element: PactValue,
     min: Int?,
@@ -214,12 +219,22 @@ extension ValueEncoder {
       upper = low
     }
 
-    let encodedElement = try encode(element)
     let copies = Swift.max(1, Swift.min(Swift.max(count, lower ?? 1), upper ?? Int.max))
+    if copies > Self.maximumExampleCount {
+      throw .invalidArgument(
+        "eachLike(_:min:max:count:): the example would hold \(copies) elements; at most \(Self.maximumExampleCount)")
+    }
+
+    // The Pact core adds the rules of every copy at the same path (`[*]`) and never removes duplicates, so only
+    // the first copy carries matchers. The others are its plain example.
+    let encodedElement = try encode(element)
+    let plainCopy = encodedElement.plainExample
+    var elements = [encodedElement]
+    elements.append(contentsOf: Array(repeating: plainCopy, count: copies - 1))
 
     var object: [String: JSONValue] = [
       matcherTypeKey: .string("type"),
-      "value": .array(Array(repeating: encodedElement, count: copies)),
+      "value": .array(elements),
     ]
     if lower == nil && upper == nil {
       object["min"] = .int(1)
