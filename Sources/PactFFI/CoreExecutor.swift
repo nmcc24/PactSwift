@@ -8,8 +8,8 @@ package import Dispatch
 /// mutex is isolated to this actor: only a thread of this queue ever waits for the core's locks. No function
 /// isolated to this actor is `async`, so the actor never suspends in the middle of an operation.
 ///
-/// The queue runs at user-initiated QoS. The core builds its runtime, and the threads that serve every mock
-/// server, on its first mock-server call, which therefore runs on this queue.
+/// The queue runs at user-initiated QoS. The core's tokio workers, which serve every mock server, run at default
+/// QoS whichever thread builds the runtime (`coreWorkersNeverRunBelowDefaultQoS` pins this).
 @globalActor
 package actor PactCoreActor {
   package static let shared = PactCoreActor()
