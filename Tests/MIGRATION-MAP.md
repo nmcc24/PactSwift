@@ -195,3 +195,76 @@ New in PR 6, with no 1.x test: payload validation, ordering and content type (`I
 - Failures are thrown as `PactError` at the test's own `try await`; the library no longer calls `XCTFail`.
 - The pact file is written on physical iOS devices too (1.x skipped the write there). Pass a writable `directory:` there, such as the temporary directory.
 - The pact directory is required: `Pact(consumer:provider:writer:directory:)`. `PACT_OUTPUT_DIR` is no longer read, and the 1.x defaults (`~/Documents` on macOS, `/tmp/pacts` on iOS) are gone, so the location is always the one the test names. The 1.x `MockServiceWithDirectoryPathTests` cases for the environment variable have nothing left to test (PR 8).
+
+## Consumer suite (PR 8)
+
+The 40 tests of plan section 3 ("Ported as end-to-end tests") reconcile to 35 kept (ported or rewritten) and 5 deleted (the `Retry` tests). The 3 `PFMockServiceTests` are outside the 40: they are deleted with the Objective-C bridge. `MockServiceWithDirectoryPathTests` has one 1.x test, ported. No 1.x test covered `PACT_OUTPUT_DIR` or the default directories; their removal is the PR 6 bullet on the required directory (#22). The 12 1.x `AnyEncodableTests` are not mapped here.
+
+| 1.x file | Tests | Kept (ported or rewritten) | Deleted |
+|---|---|---|---|
+| `MockServiceTests` | 25 | 20 | 5 (Retry) |
+| `AsyncMockServiceTests` | 4 | 4 | 0 |
+| `PactContractTests` | 10 | 10 | 0 |
+| `MockServiceWithDirectoryPathTests` | 1 | 1 | 0 |
+| **Plan's 40** | **40** | **35** | **5** |
+| `PFMockServiceTests` (in the plan's deleted 85) | 3 | 0 | 3 |
+
+| 1.x file | 1.x test | 2.0 file | 2.0 test | Status |
+|---|---|---|---|---|
+| `Services/MockServiceTests.swift` | `testMockService_SimpleGetRequest` | `Consumer/MockServiceTests.swift` | `simpleGetRequest` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_SuccessfulGETRequest` | `Consumer/MockServiceTests.swift` | `successfulGETRequest` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_SuccessfulGETRequest_OverSSL` | `Consumer/MockServiceTests.swift` | `successfulGETRequestOverHTTPS` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_Fails_WhenRequestMissing` | `Consumer/MockServiceTests.swift` | `failsWhenRequestMissing` | rewritten: thrown error instead of "Missing request" text |
+| `Services/MockServiceTests.swift` | `testMockService_Fails_WhenRequestPathInvalid` | `Consumer/MockServiceTests.swift` | `failsWhenRequestPathInvalid` | rewritten: thrown error instead of reported text, as `failsWhenRequestMissing` |
+| `Services/MockServiceTests.swift` | `testMockService_Fails_WhenUnexpectedQuery` | `Consumer/MockServiceTests.swift` | `failsWhenUnexpectedQuery` | rewritten: thrown error instead of reported text, as `failsWhenRequestMissing` |
+| `Services/MockServiceTests.swift` | `testMockService_Fails_WhenBodyMismatch` | `Consumer/MockServiceTests.swift` | `failsWhenBodyMismatch` | rewritten: thrown error instead of reported text, as `failsWhenRequestMissing`, plus the header deviation |
+| `Services/MockServiceTests.swift` | `testMockService_Fails_WhenBodyIsEmptyObject` | `Consumer/MockServiceTests.swift` | `failsWhenBodyIsEmptyObject` | rewritten: thrown error instead of reported text, as `failsWhenRequestMissing` |
+| `Services/MockServiceTests.swift` | `testMockService_Fails_WhenRequestBodyMissing` | `Consumer/MockServiceTests.swift` | `failsWhenRequestBodyMissing` | rewritten: thrown error instead of reported text, as `failsWhenRequestMissing` |
+| `Services/MockServiceTests.swift` | `testMockService_Fails_WithHeaderMismatch` | `Consumer/MockServiceTests.swift` | `failsWithHeaderMismatch` | rewritten: thrown error instead of reported text, as `failsWhenRequestMissing` |
+| `Services/MockServiceTests.swift` | `testMockService_Succeeds_ForGetWithMatcherInRequestPath` | `Consumer/MockServiceTests.swift` | `matcherInRequestPath` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_Succeeds_ForPOSTRequestWithMatchersInRequestBody` | `Consumer/MockServiceTests.swift` | `matchersInPOSTBodyAndDateTimeExpression` | rewritten: 1.x compared exact text at minute precision, which is flaky at a minute boundary; now a window of 180 s before to 1 s after the expected time |
+| `Services/MockServiceTests.swift` | `testMockService_Succeeds_WithMatchersInRequestBody` | `Consumer/MockServiceTests.swift` | `matchersInRequestBody` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_Succeeds_WithMatchersInEachLike` | `Consumer/MockServiceTests.swift` | `matchersInEachLike` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_Succeeds_WithMatchers` | `Consumer/MockServiceTests.swift` | `responseMatchers` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_Succeeds_WithMatcherInHeaders` | `Consumer/MockServiceTests.swift` | `matcherInHeaders` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_Succeeds_WithMatchersInRequestQuery` | `Consumer/MockServiceTests.swift` | `matchersInRequestQuery` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_Succeeds_WithMatcherFromProviderState` | `Consumer/MockServiceTests.swift` | `matcherFromProviderState` | ported |
+| `Services/MockServiceTests.swift` | `testMockService_Succeeds_WithGenerators` | `Consumer/MockServiceTests.swift` | `generators` | rewritten: the core regenerates `specificDateTime` as now (a 1.x quirk), so it is parsed in the local zone and compared with the clock within a window of 120 s before to 1 s after, instead of 1.x's comparison of the text at minute precision (which used the odd format `YYYY-MM-DD`); the shape is checked too |
+| `Services/MockServiceTests.swift` | `testMockService_Writes_PactContract` | `Consumer/MockServiceTests.swift` | `writesThePactContract` | ported |
+| `Services/MockServiceTests.swift` | `testRetry_ReturnsFirstSuccess_WithoutRetrying` | | | deleted: 2.0 binds port 0 and reports a start failure once, as `PactError.serverStartFailed`; the `Retry` helper is gone |
+| `Services/MockServiceTests.swift` | `testRetry_RetriesUntilSuccess_WhenErrorIsWorthRetrying` | | | deleted: as `testRetry_ReturnsFirstSuccess_WithoutRetrying` |
+| `Services/MockServiceTests.swift` | `testRetry_ReturnsLastFailure_WhenOutOfAttempts` | | | deleted: as `testRetry_ReturnsFirstSuccess_WithoutRetrying` |
+| `Services/MockServiceTests.swift` | `testRetry_DoesNotRetry_WhenErrorIsNotWorthRetrying` | | | deleted: as `testRetry_ReturnsFirstSuccess_WithoutRetrying` |
+| `Services/MockServiceTests.swift` | `testRetry_RunsOperationOnce_WhenMaxAttemptsIsLessThanOne` | | | deleted: as `testRetry_ReturnsFirstSuccess_WithoutRetrying` |
+| `Services/AsyncMockServiceTests.swift` | `testMockService_SimpleGetRequest_InsideTask` | `Consumer/AsyncRunTests.swift` | `requestFromAnUnstructuredTask` | ported |
+| `Services/AsyncMockServiceTests.swift` | `testMockService_SimpleGetRequest_RunAsync` | `Consumer/AsyncRunTests.swift` | `asyncBody` | ported |
+| `Services/AsyncMockServiceTests.swift` | `testMockService_SimpleGetRequest_RunAsyncTimesOut` | `Consumer/AsyncRunTests.swift` | `cancelledBodyThrowsAndWritesNothing` | rewritten: 2.0 has no `timeout:` (gap G1), so cancellation stands in |
+| `Services/AsyncMockServiceTests.swift` | `testMockService_SimpleGetRequest_RunAsyncThrows` | `Consumer/AsyncRunTests.swift` | `bodyErrorIsThrownAndWritesNothing` | rewritten: thrown `.body` instead of the `errorCapture` text |
+| `Services/PactContractTests.swift` | `testBugExample` | `Consumer/PactContractTests.swift` | `bugExample` | rewritten: the tearDown check moved into the test |
+| `Services/PactContractTests.swift` | `testExample_AnimalsWithChildren` | `Consumer/PactContractTests.swift` | `animalsWithChildren` | rewritten: the tearDown check moved into the test |
+| `Services/PactContractTests.swift` | `testExample_AnimalsWithChildrenMultipleInteractionsInOneTest` | `Consumer/PactContractTests.swift` | `twoInteractionsInOneRun` | rewritten: the tearDown check moved into the test, and the first description is renamed |
+| `Services/PactContractTests.swift` | `testExample_ArrayOnRoot` | `Consumer/PactContractTests.swift` | `eachLikeAtTheRoot` | rewritten: the tearDown check moved into the test |
+| `Services/PactContractTests.swift` | `testPactContract_WritesMatchersAndGenerators` | `Consumer/PactContractTests.swift` | `writesMatchersAndGenerators` | rewritten: the tearDown check moved into the test |
+| `Services/PactContractTests.swift` | `testPactContract_ArrayAsRoot` | `Consumer/PactContractTests.swift` | `explicitArrayAtTheRoot` | ported |
+| `Services/PactContractTests.swift` | `testPactContract_WithMatcherInRequestBody` | `Consumer/PactContractTests.swift` | `matcherInRequestBodyAndProviderStatePath` | rewritten: the tearDown check moved into the test |
+| `Services/PactContractTests.swift` | `testPactContract_WithTwoMatchersOfSameType` | `Consumer/PactContractTests.swift` | `twoMatchersOfTheSameType` | rewritten: the tearDown check moved into the test |
+| `Services/PactContractTests.swift` | `testPactContract_WithEachKeyLikeMatcher` | `Consumer/PactContractTests.swift` | `nestedEachKeyLike` | rewritten: the tearDown check moved into the test, with the whole-map form |
+| `Services/PactContractTests.swift` | `testPactContract_WithSimplerEachKeyLikeMatcher` | `Consumer/PactContractTests.swift` | `eachKeyLike` | rewritten: the tearDown check moved into the test, with the whole-map form |
+| `Services/MockServiceWithDirectoryPathTests.swift` | `testRunAPactTest` | `Consumer/ExplicitDirectoryTests.swift` | `writesToTheGivenDirectory` | ported |
+| `Services/PFMockServiceTests.swift` | `testSimpleGETRequest` | | | deleted: `PFMockService` is the Objective-C bridge, which 2.0 removes |
+| `Services/PFMockServiceTests.swift` | `testSimplePOSTRequestWithTimeout` | | | deleted: `PFMockService` is the Objective-C bridge, which 2.0 removes |
+| `Services/PFMockServiceTests.swift` | `testTwoRequestsInOneTest` | | | deleted: `PFMockService` is the Objective-C bridge, which 2.0 removes |
+
+New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/PactContractTests.swift`), which replaces the 1.x class `tearDown`. Under XCTest the library is covered by `Pact/XCTestRunTests.swift` (PR 6); PR 8 adds no XCTest file.
+
+### Changed behaviour (PR 8)
+
+- `run` has no `timeout:`. Use the test framework's limit (`.timeLimit` in Swift Testing, `executionTimeAllowance` in XCTest) or cancel the task. A cancelled body throws `PactError.body(CancellationError, ...)` and writes nothing.
+- There is no start retry: a start failure throws `serverStartFailed` once.
+- The `errorReporter:` / `ErrorCapture` injection is gone. Failures are thrown, and tests assert on `Mismatch` fields instead of message text.
+- 1.x shared one `MockService` across a test class and wrote one file. In 2.0 each test calls `Pact.run`, and runs that use the same consumer, provider and directory merge into one file (`.merge`, or `.resetOnFirstWrite` for 1.x `merge: false`).
+- The 1.x `PactContractTests` wrote two different interactions under "a request for animals with children" with the same state. 2.0 rejects that within one process (PR 6), so the first interaction of the two-interaction test is renamed "..., first of two".
+- A request with a body should set its `Content-Type`. Without one, `URLSession` on Apple platforms sends `application/x-www-form-urlencoded`, and the core reports `BodyTypeMismatch` instead of comparing the bodies. `failsWhenBodyMismatch` therefore sends `application/json`, where 1.x sent no header.
+- 1.x `["key": EachKeyLike(x)]` is `.eachKeyLike(["key": x])`.
+- The pact file is written before `run` returns.
+- `DateTime` with a fixed date is still regenerated as now by the core, so `generators` compares it with the clock within a window instead of with the example.
