@@ -57,15 +57,15 @@ struct InteractionKey: Hashable {
   }
 }
 
-/// Serialises the writes of the process and remembers what each pact file got. It receives only a port, never
-/// the noncopyable server, which the caller keeps alive until `write` returns.
-actor PactFileRegistry {
+/// Serialises the writes of the process and remembers what each pact file got. It is isolated to the Pact core's
+/// executor, where the write runs, so each write is atomic with its bookkeeping (no `await` inside).
+@PactCoreActor
+final class PactFileRegistry {
   static let shared = PactFileRegistry()
 
   /// Per canonical pact file path, in this process.
   private var files: [String: [InteractionKey: Interaction]] = [:]
 
-  /// Synchronous inside the actor (no `await`), so each write is atomic with its bookkeeping.
   func write(
     port: UInt16,
     directory: URL,
