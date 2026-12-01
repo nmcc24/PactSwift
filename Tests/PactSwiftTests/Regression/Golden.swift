@@ -364,8 +364,8 @@ enum Golden {
     of server: MockServer,
     in scratch: URL,
     golden: Case
-  ) throws -> [String: Example] {
-    try RunningServer.writePact(port: server.port, to: scratch.path, overwrite: true)
+  ) async throws -> [String: Example] {
+    try await RunningServer.writePact(port: server.port, to: scratch.path, overwrite: true)
     let data = try Data(contentsOf: scratch.appending(path: fileName(golden)))
     return try Example.read(from: data)
   }
@@ -395,7 +395,7 @@ enum Golden {
     return try await withDirectories { (directory: URL, scratch: URL) async throws -> Data in
       try await makePact(directory, consumer: golden.consumer, provider: golden.provider, mode: .merge)
         .run(interactions) { server in
-          let examples = try readExamples(of: server, in: scratch, golden: golden)
+          let examples = try await readExamples(of: server, in: scratch, golden: golden)
           for interaction in interactions {
             let probe = try exampleOf(interaction, in: examples)
             let reply = try await deliver(probe, to: server)
@@ -422,7 +422,7 @@ enum Golden {
         {
           try await makePact(directory, consumer: golden.consumer, provider: golden.provider, mode: .merge)
             .run(interactions) { server in
-              let examples = try readExamples(of: server, in: scratch, golden: golden)
+              let examples = try await readExamples(of: server, in: scratch, golden: golden)
               for (position, interaction) in interactions.enumerated() {
                 var probe = try exampleOf(interaction, in: examples)
                 if position == index { probe = try probe.applying(exchange.mutation) }
