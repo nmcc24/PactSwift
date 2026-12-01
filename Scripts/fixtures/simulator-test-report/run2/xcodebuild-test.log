@@ -1,0 +1,13 @@
+Writing result bundle at path:
+	/Users/runner/work/_temp/simulator-tests.xcresult
+
+2026-12-01 21:16:49.160 xcodebuild[3149:13410] [MT] IDETestOperationsObserverDebug: 532.225 elapsed -- Testing started completed.
+2026-12-01 21:16:49.166 xcodebuild[3149:13410] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-01 21:16:49.166 xcodebuild[3149:13410] [MT] IDETestOperationsObserverDebug: 532.225 sec, +532.225 sec -- end
+Failing tests:
+	CompletionRunTests.missingDoneTimesOut()
+	CompletionRunTests.lateDoneIsIgnored()
+
+** TEST FAILED **
+
+Testing started

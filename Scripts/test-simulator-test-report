@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Tests Scripts/simulator-test-report. Usage: python3 -I Scripts/test-simulator-test-report"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import argparse
+import importlib.machinery
+import importlib.util
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent
+FIXTURES = SCRIPTS / "fixtures" / "simulator-test-report"
+PYCACHE = SCRIPTS / "__pycache__"
+
+
+def listing():
+    """The bytecode files next to the scripts, with their modification times, so a rewrite shows too."""
+    if not PYCACHE.exists():
+        return {}
+    return {name: (PYCACHE / name).stat().st_mtime_ns for name in os.listdir(PYCACHE)}
+
+
+CACHE_BEFORE = listing()
+
+
+def load(name):
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), str(SCRIPTS / name))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+REPORT = load("simulator-test-report")
+
+FILES = [
+    "Tests/PactSwiftTests/Deprecated/CompletionRunTests.swift",
+    "Tests/PactSwiftTests/Consumer/MockServiceTests.swift",
+]
+LAUNCHED_AT = 1796159246  # 2026-12-01T21:07:26Z, a little before run 2's first XCTest line
+
+FAILED_ISSUE = "✘ Test {name} recorded an issue at {file}:{line}:9: Expectation failed: ok == false"
+PARAMETERISED_ISSUE = (
+    "✘ Test baseURLIsSchemeHostAndPort(transport:) recorded an issue with 1 argument transport → .https "
+    "at CompletionRunTests.swift:60:9: Expectation failed: url.scheme == \"https\""
+)
+
+
+def summary_json(passed=10, failed=0, failures=()):
+    return json.dumps({"passedTests": passed, "failedTests": failed, "testFailures": list(failures)})
+
+
+class Run:
+    """The report on one set of inputs, each written to a temporary directory."""
+
+    def __init__(self, test, **inputs):
+        self.root = Path(tempfile.mkdtemp(dir=test.tmp))
+        status = inputs.pop("status", 0)
+        bundle = inputs.pop("bundle", True)
+        summary = inputs.pop("summary", summary_json())
+        log = inputs.pop("log", "")
+        diagnostics = inputs.pop("diagnostics", "")
+        files = inputs.pop("files", FILES)
+        diagnostics_dir = inputs.pop("diagnostics_dir", None)
+        assert not inputs, inputs
+        self.args = argparse.Namespace(
+            status=status,
+            bundle=str(self.root / "bundle.xcresult"),
+            summary=str(self.root / "summary.json"),
+            log=str(self.root / "log.txt"),
+            diagnostics=diagnostics_dir or str(self.root / "diagnostics"),
+            launched_at=LAUNCHED_AT,
+        )
+        if bundle:
+            (self.root / "bundle.xcresult").mkdir()
+        if summary is not None:
+            (self.root / "summary.json").write_text(summary, encoding="utf-8")
+        (self.root / "log.txt").write_text(log, encoding="utf-8")
+        if diagnostics is not None and diagnostics_dir is None:
+            target = self.root / "diagnostics" / "PactSwiftTests"
+            target.mkdir(parents=True)
+            (target / "StandardOutputAndStandardError.txt").write_text(diagnostics, encoding="utf-8")
+        self.out = []
+        self.code, self.annotations, self.summary = REPORT.report(self.args, self.out, files)
+
+    @property
+    def errors(self):
+        return [a for a in self.annotations if a.startswith("::error")]
+
+    @property
+    def warnings(self):
+        return [a for a in self.annotations if a.startswith("::warning")]
+
+    @property
+    def text(self):
+        return "\n".join(self.out)
+
+
+class FixtureRun(Run):
+    """One of the fixture sets: run2 is hosted run 2 of #28, green is a passing hosted run."""
+
+    def __init__(self, test, name, status, **overrides):
+        folder = FIXTURES / name
+        super().__init__(
+            test,
+            status=status,
+            summary=(folder / "summary.json").read_text(encoding="utf-8"),
+            log=(folder / "xcodebuild-test.log").read_text(encoding="utf-8"),
+            diagnostics_dir=str(folder / "diagnostics"),
+            **overrides,
+        )
+
+
+class ReportTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = self._tmp.name
+
+    # The run 2 evidence
+
+    def test_01_run_2_has_exactly_two_failures(self):
+        run = FixtureRun(self, "run2", 65)
+        self.assertEqual(len(run.errors), 2, run.annotations)
+        self.assertEqual(run.text.count("Failed: "), 2)
+        self.assertNotEqual(run.code, 0)
+
+    def test_02_run_2_exit_keeps_xcodebuilds_status(self):
+        self.assertEqual(FixtureRun(self, "run2", 65).code, 65)
+
+    def test_03_missing_done_is_not_in_the_bundle_and_has_a_location(self):
+        run = FixtureRun(self, "run2", 65)
+        (annotation,) = [a for a in run.errors if "missingDoneTimesOut" in a]
+        self.assertIn("elapsed → 9.79", annotation)
+        self.assertIn("file=Tests/PactSwiftTests/Deprecated/CompletionRunTests.swift,line=124,", annotation)
+        self.assertIn("title=CompletionRunTests.missingDoneTimesOut()", annotation)
+        self.assertIn("Failed: CompletionRunTests.missingDoneTimesOut() (not in the result bundle;", run.text)
+
+    def test_04_late_done_is_in_the_bundle(self):
+        run = FixtureRun(self, "run2", 65)
+        self.assertIn("Failed: CompletionRunTests.lateDoneIsIgnored() (seen in result bundle,", run.text)
+        self.assertNotIn("lateDoneIsIgnored() (not in the result bundle", run.text)
+        (annotation,) = [a for a in run.errors if "lateDoneIsIgnored" in a]
+        self.assertIn("Test exceeded execution time allowance of 1 minute", annotation)
+
+    def test_05_run_2_warns_once_about_the_relaunch_and_prints_both_launches(self):
+        run = FixtureRun(self, "run2", 65)
+        self.assertEqual(len(run.warnings), 1)
+        self.assertIn("Result bundle incomplete", run.warnings[0])
+        self.assertIn("Relaunches: 1", run.text)
+        self.assertIn("(PactSwiftTests, launch 1): 299 tests in 37 suites failed after 104.469 s with 2 issues", run.text)
+        self.assertIn("(PactSwiftTests, launch 2): 7 tests in 9 suites passed after 1.798 s", run.text)
+        self.assertIn("Simulator tests (bundle): 328 passed, 1 failed", run.text)
+
+    def test_06_time_to_first_test_prints_both_raw_values(self):
+        run = FixtureRun(self, "run2", 65)
+        self.assertIn(
+            "Time to first test: 185.9 s (launched 21:07:26Z, XCTest 'All tests' started 21:10:31.9Z)", run.text
+        )
+
+    # A green run
+
+    def test_07_green_passes_and_prints_the_duration(self):
+        run = FixtureRun(self, "green", 0, files=FILES)
+        self.assertEqual(run.code, 0, run.text)
+        self.assertEqual(run.annotations, [])
+        self.assertIn("Simulator tests (bundle): 344 passed, 0 failed", run.text)
+        self.assertIn("(PactSwiftTests, launch 1): 299 tests in 37 suites passed after 3.287 s", run.text)
+        self.assertIn("(PactFFITests, launch 1): 42 tests in 1 suites passed after 0.433 s", run.text)
+        self.assertIn("Time to first test:", run.text)
+        self.assertIn("Relaunches: 0", run.text)
+
+    # The gate
+
+    def test_10_no_passed_test_fails(self):
+        run = Run(self, summary=summary_json(passed=0), diagnostics=RUN_PASSED)
+        self.assertEqual(run.code, 1)
+        self.assertTrue(any("no passed test" in e for e in run.errors), run.annotations)
+
+    def test_11_status_65_with_a_clean_summary_exits_65(self):
+        run = Run(self, status=65, diagnostics=RUN_PASSED)
+        self.assertEqual(run.code, 65)
+        self.assertTrue(any("status 65" in e for e in run.errors), run.annotations)
+
+    def test_12_a_failed_bundle_count_fails(self):
+        self.assertEqual(Run(self, summary=summary_json(failed=1), diagnostics=RUN_PASSED).code, 1)
+
+    def test_13_a_missing_bundle_fails_even_with_status_0(self):
+        self.assertEqual(Run(self, bundle=False, diagnostics=RUN_PASSED).code, 1)
+
+    def test_14_an_unusable_summary_fails(self):
+        for label, summary in [
+            ("missing", None),
+            ("empty", ""),
+            ("truncated", '{"passedTests": 10, "failedT'),
+            ("string counts", '{"passedTests": "10", "failedTests": "0"}'),
+            ("boolean counts", '{"passedTests": true, "failedTests": false}'),
+            ("a list", "[1, 2]"),
+            ("no counts", "{}"),
+        ]:
+            with self.subTest(label):
+                run = Run(self, summary=summary, diagnostics=RUN_PASSED)
+                self.assertEqual(run.code, 1, run.text)
+                self.assertTrue(run.errors, run.annotations)
+
+    def test_15_a_failing_tests_block_alone_fails(self):
+        run = Run(self, log="Failing tests:\n\tCompletionRunTests.missingDoneTimesOut()\n\n", diagnostics=RUN_PASSED)
+        self.assertEqual(run.code, 1)
+        self.assertEqual(len(run.errors), 1)
+        self.assertIn("not in the result bundle", run.text)
+
+    def test_16_a_failed_run_line_alone_fails(self):
+        run = Run(self, diagnostics="✘ Test run with 3 tests in 1 suite failed after 1.0 seconds with 1 issue.\n")
+        self.assertEqual(run.code, 1)
+
+    def test_17_an_issue_line_alone_fails(self):
+        run = Run(self, diagnostics=FAILED_ISSUE.format(name="a()", file="CompletionRunTests.swift", line=5) + "\n")
+        self.assertEqual(run.code, 1)
+
+    # The sources
+
+    def test_20_missing_diagnostics_warn_and_the_other_sources_decide(self):
+        run = Run(self, diagnostics=None)
+        self.assertEqual(run.code, 0, run.text)
+        self.assertEqual(len(run.warnings), 1)
+        self.assertIn("exported diagnostics", run.warnings[0])
+        failing = Run(self, diagnostics=None, log="Failing tests:\n\tSuite.test()\n\n")
+        self.assertEqual(failing.code, 1)
+
+    def test_21_diagnostics_without_a_run_line_warn(self):
+        run = Run(self, diagnostics="◇ Test run started.\n")
+        self.assertEqual(run.code, 0)
+        self.assertTrue(any("No Swift Testing run line" in w for w in run.warnings), run.annotations)
+
+    def test_22_a_parameterised_issue_is_annotated(self):
+        run = Run(self, diagnostics=PARAMETERISED_ISSUE + "\n↳ url → http://x\n")
+        (annotation,) = run.errors
+        self.assertIn("title=baseURLIsSchemeHostAndPort(transport%3A) (CompletionRunTests.swift)", annotation)
+        self.assertIn("file=Tests/PactSwiftTests/Deprecated/CompletionRunTests.swift,line=60,", annotation)
+        self.assertIn("%0A↳ url → http://x", annotation)
+
+    def test_23_a_known_issue_is_not_a_failure(self):
+        line = "✔ Test knownThing() recorded a known issue at CompletionRunTests.swift:9:9: Known issue: x\n"
+        run = Run(self, diagnostics=line + RUN_PASSED)
+        self.assertEqual(run.code, 0, run.text)
+        self.assertEqual(run.errors, [])
+
+    def test_24_an_ambiguous_basename_gets_no_file(self):
+        run = Run(
+            self,
+            diagnostics=FAILED_ISSUE.format(name="a()", file="CompletionRunTests.swift", line=5) + "\n",
+            files=[*FILES, "Other/CompletionRunTests.swift"],
+        )
+        (annotation,) = run.errors
+        self.assertNotIn("file=", annotation)
+        self.assertNotIn("line=", annotation)
+        unknown = Run(self, diagnostics=FAILED_ISSUE.format(name="a()", file="Nowhere.swift", line=5) + "\n")
+        self.assertNotIn("file=", unknown.errors[0])
+
+    def test_25_titles_escape_colons_and_commas_and_messages_escape_newlines_and_percent(self):
+        failure = {"testIdentifierString": "Suite/f(a:b:, c)", "failureText": "100% sure\r\nnext"}
+        run = Run(self, summary=summary_json(passed=1, failed=1, failures=[failure]))
+        (annotation,) = run.errors
+        self.assertEqual(annotation, "::error title=Suite.f(a%3Ab%3A%2C c)::100%25 sure%0D%0Anext")
+
+    def test_26_the_same_failure_in_three_forms_is_one_entry(self):
+        failure = {"testIdentifierString": "PactSwiftTests/CompletionRunTests/missingDoneTimesOut()", "failureText": "boom"}
+        run = Run(
+            self,
+            summary=summary_json(passed=1, failed=1, failures=[failure]),
+            log="Failing tests:\n\tCompletionRunTests.missingDoneTimesOut()\n\n",
+            diagnostics=FAILED_ISSUE.format(name="missingDoneTimesOut()", file="CompletionRunTests.swift", line=124) + "\n",
+        )
+        (annotation,) = run.errors
+        self.assertTrue(annotation.endswith("::boom"), annotation)
+        self.assertIn("(seen in result bundle, xcodebuild's Failing tests list, Swift Testing output)", run.text)
+
+    def test_27_an_issue_matching_two_suites_keeps_its_own_entry(self):
+        failures = [
+            {"testIdentifierString": "A/same()", "failureText": "a"},
+            {"testIdentifierString": "B/same()", "failureText": "b"},
+        ]
+        run = Run(
+            self,
+            summary=summary_json(passed=1, failed=2, failures=failures),
+            diagnostics=FAILED_ISSUE.format(name="same()", file="CompletionRunTests.swift", line=1) + "\n",
+        )
+        self.assertEqual(len(run.errors), 3, run.annotations)
+        self.assertTrue(any("title=same() (CompletionRunTests.swift)" in e for e in run.errors))
+
+    def test_28_timestamps_ansi_codes_and_zero_width_spaces_are_removed(self):
+        stamped = "2026-12-01T21:16:49.9548680Z \x1b[31;1mFailing tests:\x1b[0m"
+        log = f"{stamped}\n2026-12-01T21:16:50.0065670Z \tCompletionRunTests.missingDoneTimesOut()\n2026-12-01T21:16:50.0187740Z \n"
+        diagnostics = "​" + FAILED_ISSUE.format(name="missingDoneTimesOut()", file="CompletionRunTests.swift", line=124)
+        run = Run(self, log=log, diagnostics=diagnostics + "\n")
+        self.assertEqual(len(run.errors), 1)
+        self.assertIn("(not in the result bundle; seen in xcodebuild's Failing tests list, Swift Testing output)", run.text)
+
+    def test_29_sf_symbol_glyphs_are_read(self):
+        line = "\U00100884 Test a() recorded an issue at CompletionRunTests.swift:3:4: bad\n"
+        run = Run(self, diagnostics=line + "\U0010105B Test run with 2 tests in 1 suite passed after 1.5 seconds.\n")
+        self.assertEqual(len(run.errors), 1)
+        self.assertIn("2 tests in 1 suites passed after 1.5 s", run.text)
+
+    # Running it
+
+    def test_30_it_runs_from_the_command_line_without_a_step_summary(self):
+        folder = FIXTURES / "green"
+        environment = {k: v for k, v in os.environ.items() if k != "GITHUB_STEP_SUMMARY"}
+        bundle = Path(self.tmp) / "bundle.xcresult"
+        bundle.mkdir()
+        done = subprocess.run(
+            [
+                sys.executable, "-I", str(SCRIPTS / "simulator-test-report"), "--status", "0", "--bundle", str(bundle),
+                "--summary", str(folder / "summary.json"), "--log", str(folder / "xcodebuild-test.log"),
+                "--diagnostics", str(folder / "diagnostics"), "--launched-at", "1796158400",
+            ],
+            capture_output=True, text=True, env=environment, check=False,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("Simulator tests (bundle): 344 passed, 0 failed", done.stdout)
+
+    def test_31_the_step_summary_lists_every_failure(self):
+        run = FixtureRun(self, "run2", 65)
+        text = "\n".join(run.summary)
+        self.assertIn("| CompletionRunTests.missingDoneTimesOut() |", text)
+        self.assertIn("| CompletionRunTests.lateDoneIsIgnored() |", text)
+
+    def test_32_no_bytecode_is_written(self):
+        FixtureRun(self, "run2", 65)
+        self.assertEqual(listing(), CACHE_BEFORE)
+
+
+RUN_PASSED = "✔ Test run with 10 tests in 2 suites passed after 1.000 seconds.\n"
+
+
+if __name__ == "__main__":
+    unittest.main()

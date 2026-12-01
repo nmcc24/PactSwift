@@ -1,0 +1,1 @@
+{"passedTests":328,"failedTests":1,"testFailures":[{"failureText":"Test exceeded execution time allowance of 1 minute","targetName":"PactSwiftTests","testIdentifier":1,"testIdentifierString":"CompletionRunTests/lateDoneIsIgnored()","testName":"lateDoneIsIgnored()"}]}

@@ -1,0 +1,4 @@
+Test Suite 'All tests' started at 2026-12-01 20:54:18.020.
+✔ Test lateDoneIsIgnored() passed after 3.277 seconds.
+✔ Suite CompletionRunTests passed after 3.286 seconds.
+✔ Test run with 299 tests in 37 suites passed after 3.287 seconds.
