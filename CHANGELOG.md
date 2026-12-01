@@ -2,6 +2,7 @@
 * Rewrite of PactSwift in Swift 6, distributed as a single SwiftPM package (`CPactFFI` binary target, `PactFFI`, `PactSwift`); no other build systems.
 * Requires Xcode 27, iOS 17 or macOS 14 and arm64.
 * Built on Pact core 0.5.13.
+* Deprecated: the completion-handler `Pact.run(_:timeout:isolation:testFunction:)` (the 1.x `run { baseURL, done in }` body, async, with `baseURL` as a `URL`) is kept for the 2.x releases and will be removed in 3.0.
 # 1.1.0 - v1.1.0
 * 8a30412 - Merge pull request #97 from huwr/huwr/sendable-done-function (Marko Justinek)
 * 34c8056 - Make the `done` function Sendable (Huw Rowlands)

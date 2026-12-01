@@ -324,3 +324,31 @@ New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/Pac
 - 1.x `["key": EachKeyLike(x)]` is `.eachKeyLike(["key": x])`.
 - The pact file is written before `run` returns.
 - `DateTime` with a fixed date is still regenerated as now by the core, so `generators` compares it with the clock within a window instead of with the example.
+
+## Deprecated completion-handler run (PR 10)
+
+`Pact.run(_:timeout:isolation:testFunction:)` keeps the 1.x `run { baseURL, done in }` body through the 2.x releases. It is deprecated in favour of `run(_:isolation:_:)` and will be removed in 3.0 (never in a 2.x release; tracked in the 2.0 CHANGELOG).
+
+| 1.x | 2.0 |
+|---|---|
+| `mockService.run(timeout: 5) { baseURL, done in ... }` in a sync test, wrapped in an `XCTestExpectation` | `try await pact.run(interaction, timeout: 5) { baseURL, done in ... }` in an `async throws` test; drop the expectation |
+| `URL(string: "\(baseURL)/users")!` (`baseURL` was a `String`) | `baseURL.appending(path: "users")` (`baseURL` is a `URL`). `appending(path:)` percent-encodes `?`, so `"\(baseURL)/users?page=2"` becomes `baseURL.appending(path: "users").appending(queryItems: [URLQueryItem(name: "page", value: "2")])` |
+| `run(verify: [a, b], ...)` | `run([a, b], ...)` or `run(a, b, ...)` |
+| `run(_ file:, line:, ...)` | gone: failures are thrown at the test's `try await` |
+| a missed `done()` fails the test through `XCTFail` after 10 s | throws `PactError.body` after `timeout` seconds (10 by default), saying that `done()` was not called within that time; the mock server is shut down |
+| `mockService.run(timeout:) { baseURL in async }` | the new `run(interaction) { server in ... }`; use `server.baseURL`. It has no `timeout`. For a time limit, use Swift Testing's `.timeLimit`, or XCTest's `executionTimeAllowance` (it applies only when test timeouts are enabled) |
+| `PFMockService.run` (Objective-C) | no replacement (Objective-C API dropped) |
+| a sync test, so the body ran on the main thread | mark the test `@MainActor` if the body uses main-actor state; the body then runs on the main actor |
+| `run(timeout:)` with any value | `timeout` must be finite and in `0 < timeout ≤ 86400`, else `PactError.invalidPact` |
+
+New tests, with no 1.x test: `Deprecated/CompletionRunTests` (13 tests, on the non-deprecated `completionRun`) and `Deprecated/CompletionRunXCTests` (2 tests, on the public deprecated overloads).
+
+### Changed behaviour (PR 10)
+
+- The completion-handler `run` is `async`: the calling test is `async throws`, and the run waits for `done()` without blocking a thread. There is no blocking variant.
+- `baseURL` is a `URL`, not a `String`.
+- A missed `done()`, a throwing test function, or a cancelled test is thrown as `PactError.body`; nothing calls `XCTFail`, so the failure shows under Swift Testing too.
+- Calling `done()` twice, or after the timeout, has no effect.
+- `timeout` is limited to `0 < timeout ≤ 86400` seconds (1.x accepted any value). It exists on this deprecated form only.
+- A timeout is recognisable only by the description of the error inside `PactError.body`.
+- Under Swift Testing, check values after `run` returns rather than with `#expect` on a callback thread.
