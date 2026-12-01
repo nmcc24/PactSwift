@@ -1,0 +1,6 @@
+full simulator run 1 at ca02725 (TEST_RUNNER_PACTSWIFT_GOLDEN_OUTPUT set):
+  Passed: 338 passed, 0 failed, 0 skipped, 30 s
+full simulator run 2 at ca02725 (TEST_RUNNER_PACTSWIFT_GOLDEN_OUTPUT set):
+  Passed: 338 passed, 0 failed, 0 skipped, 29 s
+full simulator run 3 at ca02725 (TEST_RUNNER_PACTSWIFT_GOLDEN_OUTPUT set):
+  Passed: 338 passed, 0 failed, 0 skipped, 30 s

@@ -1,0 +1,1 @@
+macOS CoreRoundTripTests: 300 passed, 0 failed of 300

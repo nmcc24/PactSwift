@@ -1,0 +1,10 @@
+Writing result bundle at path:
+
+
+2026-12-01 11:33:49.695 xcodebuild[4055:15939] [MT] IDETestOperationsObserverDebug: 376.085 elapsed -- Testing started completed.
+2026-12-01 11:33:49.695 xcodebuild[4055:15939] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-01 11:33:49.695 xcodebuild[4055:15939] [MT] IDETestOperationsObserverDebug: 376.085 sec, +376.085 sec -- end
+Failing tests:
+
+
+** TEST FAILED **
