@@ -100,6 +100,62 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 - Date and time formats are limited to what the Pact core 0.5.13 reads and generates (the owner's probe of 2026-11-30; DocC lists them), and `D`, `w`, `k` and `K` are rejected because the core fails on some dates or hours with them. `randomDate` takes date letters only; `randomTime` takes time letters and offsets. Examples are in UTC.
 - `PactValue` is a struct with static constructors (`.string(_:)`, `.int(_:)`, `.array(_:)`, and so on): `switch` over it is not supported, so new matchers can be added without breaking clients.
 
+## Golden regression (PR 7)
+
+The 131 golden files (149 interactions) in `Fixtures/golden-1x` are re-expressed in `PactSwiftTests/Regression/GoldenCases+*.swift` and run through `Pact.run` against the real Pact core. `matchesTheGoldenInteraction` sends each interaction the request that the pact itself holds (read back from the core while the mock server runs), which must match, and a request with one part broken, which must fail with the expected mismatch. `Scripts/pact-diff` compares the pact files that the runs write, on macOS and on the iOS simulator, with the golden files. Every difference is listed with its reason in `Fixtures/expected-diffs.json`. A difference that is not listed fails CI, and so does a listed item that matches nothing.
+
+27 1.x tests are mapped here: the 24 tests of `Model/PactBuilderTests.swift` and the 3 tests of the 1.x recorder. 1.x asserted on the encoded model, and the golden files are the recorded output of that model, so the regression covers each of them. The expected-diffs file keeps one entry per cause.
+
+| 1.x file | 1.x test | 2.0 file | 2.0 test | Status |
+|---|---|---|---|---|
+| `Model/PactBuilderTests.swift` | `testPact_SetsMatcher_EqualTo` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`equalTo-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsMatcher_SomethingLike` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`somethingLike-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsNestedMatchers_in_SomethingLike` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`somethingLikeObject-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsDefaultMin_EachLikeMatcher` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`eachLike-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsProvidedMin_ForEachLikeMatcher` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`eachLikeMin-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsProvidedMax_ForEachLikeMatcher` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`eachLikeMax-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsMinMax_ForEachLikeMatcher` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`eachLikeMinMax-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsMatcher_IntegerLike` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`integerLike-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsMatcher_DecimalLike` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`decimalLike-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsMatcher_RegexLike` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`regexLike-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_FailsMatcher_InvalidRegex` | `Regression/GoldenRegressionTests.swift` | `regexExampleNotMatchingItsPattern` and `unparsableRegex` | changed behaviour |
+| `Model/PactBuilderTests.swift` | `testPact_SetsMatcher_IncludesLike_DefaultsToAND` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`includesAnd-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsMatcher_IncludesLike_CombineMatchersWithOR` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`includesOr-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsExampleGenerator_RandomBool` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`randomBool-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsExampleGenerator_RandomDate` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`randomDateFormat-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsExampleGenerator_RandomDateTime` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`randomDateFormat-body.json`, `randomDateTimeFormat-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsExampleGenerator_RandomDecimal` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`randomDecimal-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsExampleGenerator_RandomHexadecimal` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`randomHexadecimal-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsExampleGenerator_RandomInt` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`randomInt-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsExampleGenerator_RandomString` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`randomStringSize-body.json`, `randomStringRegex-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsExampleGenerator_RandomTime` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`randomTimeFormat-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_SetsExampleGenerator_RandomUUID` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`randomUuidUpper-body.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_ProcessesMatchers_InHeaders` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (the `*-headers.json` cases, such as `somethingLike-headers.json` and `randomUuidUpper-headers.json`) | superseded by the golden regression |
+| `Model/PactBuilderTests.swift` | `testPact_ProcessesMatcher_InRequestPath` | `Regression/GoldenRegressionTests.swift` | `matchesTheGoldenInteraction` (`regexLike-path.json`) | superseded by the golden regression |
+| `Golden/GoldenRecordingTests.swift` | `record` | | | deleted: the recorder stays at `v1-final`; superseded by the golden regression |
+| `Golden/GoldenRecordingTests.swift` | `recordScenario` | | | deleted: the recorder stays at `v1-final`; superseded by the golden regression |
+| `Golden/GoldenRecordingTests.swift` | `writeManifest` | | | deleted: the recorder stays at `v1-final`; superseded by the golden regression |
+
+### Changed behaviour (PR 7)
+
+- 2.0 does not check a regex example against its pattern when the pact is built. A request-side mismatch fails at verification (or the core refuses the pattern); a response-side mismatch is not detected by the consumer run.
+- D1, D1b, D1c: `eachKeyLike` writes the `values` matcher at the map, which 1.x did not. A nested `eachKeyLike` entry is a matcher, so `$.*` of `eachKeyLikeNested` changes from `type` to `values`. Several entries add equal `type` or `integer` matchers to one rule, which changes nothing.
+- D2, D2b: every generator written with `verification: .exactExample` gets an `equality` matcher beside it, because the core ignores a generator alone. Where 1.x had no rule at or above the value, this verifies as 1.x did (D2). Inside an `eachLike`, 1.x's `type` rule on the array cascaded to the elements, so 1.x verified those values by type, and 2.0's `.exactExample` verifies them by equality (D2b: `eachLikeObjectsGenerators`, the `list orders` response of the generators scenario, and in the sanity file `array_of_arrays[*][2]` and the bug example's `key_for_datetime_expression`). That last value is a `today + 1 day` date, so a provider that verifies this contract has to return exactly that date.
+- D3: `randomDate`, `randomTime` and `randomDateTime` always write a `format`.
+- D4: `includes(combine: .or)` is the regex `.*(Jane|John).*`.
+- D5: a part with a JSON body gets `Content-Type: application/json` where 1.x wrote no header.
+- D6: `somethingLikeArray` is written as a plain array, so the `$.value` type rule is gone.
+- D7: `objectMixed` scopes the `eachKeyLike` to its key `lookup`. 1.x replaced the key with `*`, so its rules covered every member of the object.
+- D8: `headerQuerySomethingLikeInt-query` holds `42`. 1.x wrote the text `"[42]"` (a bug).
+- D9: the interaction at `/animals1` of `pactContractTests-sanity.json` is renamed to `a request for animals with children, first of two`, because 2.0 rejects a reused description with the same states.
+- D10, D11: the examples of `dateTimeExpression` and `randomDecimal` are masked in the comparison, as are all random and clock-based examples, but their JSON type and shape are compared. 1.x wrote "now" for `dateTimeExpression` and so does 2.0. 1.x wrote an integer example for `randomDecimal` (`842488`) and 2.0 writes digits around a decimal point (`32.1619`), which is the one type difference (D11).
+- D12: none. `.exactExample` drops the matcher's regex, and a `regex` key in a generator file would be a bug.
+- D13: `oneOf` escapes `-`, so `mid-day` becomes `mid\-day`.
+- D14: the core writes a key that is not a plain identifier (it starts with a digit, or contains `-`, for example `3rd_level_nested`) in bracket form, `$.array_of_arrays[*][3][*]['3rd_level_nested']`. 1.x passed its own path strings, and pact_models 1.1.9 kept them as given, so it wrote `.3rd_level_nested`. The location and the matchers are the same.
+- Observed, not a difference: 2.0 writes different random examples for the request and the response of one interaction, where 1.x wrote one. The examples are masked.
+- U1: `dateTime(format:example:)` has the fixed example `2020-09-13` in both versions, so it is compared and not masked.
+- N1: `oneOf([1, 2])` matches the text `"1"` too, because a regex on a number matches its text. Pinned by `oneOfIntegerMatchesItsTextAsAString`.
+
 ## Deleted Objective-C tests (29)
 
 The Objective-C API is removed in 2.0 (Swift only), so these tests have no replacement.
