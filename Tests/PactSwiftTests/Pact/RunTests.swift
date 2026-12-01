@@ -183,6 +183,23 @@ private func failingRun() async throws {
   }
 }
 
+@Test func nulRegexIsRejectedBeforeTheCore() async throws {
+  try await withTemporaryDirectory { directory in
+    let nul = Interaction("nul regex")
+      .withRequest(method: .get, path: "/x")
+      .willRespondWith(status: 200, body: ["code": .randomString(regex: #"[\x00-\x1F]"#)])
+    let error = await thrownPactError {
+      try await makePact(directory).run(nul) { _ in }
+    }
+    guard case .invalidInteraction(let description, let reason)? = error else {
+      Issue.record("unexpected result \(String(describing: error))")
+      return
+    }
+    #expect(description == "nul regex")
+    #expect(reason.contains("patterns that can produce NUL"))
+  }
+}
+
 @Test func invalidInteractionStartsNoServerAndWritesNothing() async throws {
   try await withTemporaryDirectory { directory in
     let noResponse = Interaction("no response").withRequest(method: .get, path: "/x")
