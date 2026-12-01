@@ -223,9 +223,11 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
           status: 201,
           body: ["start": .dateTimeExpression("@ next hour", format: format)]
         )
+      let before = Date()
       let reply = try await mockPact(directory).run(interaction) { server in
         try await call(server, "/user/add", method: "POST", headers: jsonHeader, body: #"{"name":"Joseph","age":24}"#)
       }
+      let after = Date()
       #expect(reply.status == 201)
       let start = try reply.json()["start"]?.string ?? ""
       #expect(matches(start, regex: #"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"#))
@@ -233,9 +235,11 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
       // minute boundary, so this is a window.
       let date = exampleFormatter(format, timeZone: .current).date(from: start)
       if let date {
-        // The minute is truncated and the core's clock is read before this one, so the error only goes one way.
-        let delta = date.timeIntervalSince(Date().addingTimeInterval(3600))
-        #expect((-180.0...1.0).contains(delta), "start \(start) is \(delta) s from now + 1 h")
+        // The core reads its clock while serving the request inside `run`, so between `before` and `after`. The minute
+        // is truncated, hence 60 s, plus 1 s of slack as before.
+        let earliest = before.addingTimeInterval(3600 - 60 - 1)
+        let latest = after.addingTimeInterval(3600 + 1)
+        #expect(date > earliest && date <= latest, "start \(start) is outside \(earliest) to \(latest)")
       } else {
         Issue.record("the date \(start) does not follow the format \(format)")
       }
