@@ -1,0 +1,9 @@
+macOS: swift test, Xcode 27.2, Swift 6.4.2, commit f887f5b
+Test run with 280 tests in 34 suites passed after 3.236 seconds.
+Test run with 37 tests in 0 suites passed after 0.076 seconds.
+XCTest: 4 tests, 0 failures
+Failing tests: none
+check-upcoming-features: exit 0
+swift-build: exit 0
+swift-test: exit 0
+check-compile-failures: exit 0
