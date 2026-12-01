@@ -1,0 +1,34 @@
+Building for debugging...
+[1 / 48]
+[2 / 49] PactFFI
+[6 / 53] PactFFI
+[10 / 49] PactSwift
+[19 / 60] PactSwift
+[20 / 60] PactSwift
+[22 / 60] PactSwift
+[29 / 60] PactFFI
+[32 / 63] PactSwift
+[35 / 63] PactFFI
+[43 / 65] PactSwift-product
+[43 / 65] PactFFITests-product
+[44 / 78] PactSwiftTests-product
+[58 / 121]
+[67 / 121] PactFFITests-product
+[74 / 121]
+[76 / 121] PactFFITests-product
+[79 / 121]
+[86 / 121] PactFFITests-product
+[88 / 121]
+[89 / 121] PactFFITests-product
+[90 / 121]
+[92 / 121]
+[93 / 121]
+[104 / 121] PactSwiftTests-product
+[105 / 121] PactFFITests-product
+[106 / 121] PactSwiftTests-product
+[111 / 121] PactFFITests-product
+[113 / 121] PactFFITests-product
+[115 / 121] PactSwiftTests-product
+[117 / 121] PactSwiftTests-product
+[119 / 121] PactSwiftTests-product
+Build complete! (8.48 secs)

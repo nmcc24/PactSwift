@@ -1,0 +1,76 @@
+diff --git a/Sources/PactFFI/FFIProbe.swift b/Sources/PactFFI/FFIProbe.swift
+index 053e2cb..e0847ba 100644
+--- a/Sources/PactFFI/FFIProbe.swift
++++ b/Sources/PactFFI/FFIProbe.swift
+@@ -1,4 +1,5 @@
+ internal import CPactFFI
++internal import Darwin
+ 
+ /// Read-only checks that the core still knows a server or a handle. Only tests use them, to prove
+ /// that nothing leaks and nothing is freed twice. They live here because the test target cannot
+@@ -29,3 +30,65 @@ extension PactHandle {
+     self.raw = raw
+   }
+ }
++
++extension FFIProbe {
++  /// The QoS classes of the core's tokio worker threads (`tokio-runtime-worker`), read from every thread of this
++  /// process. Empty before the core has built its runtime. Only tests use it.
++  static func coreWorkerQoS() -> [UInt32] {
++    var list: thread_act_array_t?
++    var count: mach_msg_type_number_t = 0
++    guard unsafe task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let threads = unsafe list else {
++      return []
++    }
++    defer {
++      for index in 0..<Int(count) { _ = unsafe mach_port_deallocate(mach_task_self_, threads[index]) }
++      _ = unsafe vm_deallocate(
++        mach_task_self_,
++        vm_address_t(UInt(bitPattern: threads)),
++        vm_size_t(Int(count) * MemoryLayout<thread_t>.stride))
++    }
++    var classes: [UInt32] = []
++    for index in 0..<Int(count) {
++      guard let thread = unsafe pthread_from_mach_thread_np(threads[index]) else { continue }
++      var name = [CChar](repeating: 0, count: 64)
++      guard unsafe pthread_getname_np(thread, &name, name.count) == 0 else { continue }
++      let text = String(decoding: name.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
++      guard text == "tokio-rt-worker" else { continue }  // SPIKE: the brief had "tokio-runtime-worker"; the core names them "tokio-rt-worker"
++      var qos = QOS_CLASS_UNSPECIFIED
++      var relative: Int32 = 0
++      guard unsafe pthread_get_qos_class_np(thread, &qos, &relative) == 0 else { continue }
++      classes.append(qos.rawValue)
++    }
++    return classes
++  }
++}
++
++// SPIKE DIAGNOSTIC ONLY (not part of the brief's code): every thread's name and QoS.
++extension FFIProbe {
++  static func allThreadNamesAndQoS() -> [(String, UInt32)] {
++    var list: thread_act_array_t?
++    var count: mach_msg_type_number_t = 0
++    guard unsafe task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let threads = unsafe list else {
++      return []
++    }
++    defer {
++      for index in 0..<Int(count) { _ = unsafe mach_port_deallocate(mach_task_self_, threads[index]) }
++      _ = unsafe vm_deallocate(
++        mach_task_self_,
++        vm_address_t(UInt(bitPattern: threads)),
++        vm_size_t(Int(count) * MemoryLayout<thread_t>.stride))
++    }
++    var result: [(String, UInt32)] = []
++    for index in 0..<Int(count) {
++      guard let thread = unsafe pthread_from_mach_thread_np(threads[index]) else { result.append(("<no pthread>", 0)); continue }
++      var name = [CChar](repeating: 0, count: 64)
++      _ = unsafe pthread_getname_np(thread, &name, name.count)
++      let text = String(decoding: name.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
++      var qos = QOS_CLASS_UNSPECIFIED
++      var relative: Int32 = 0
++      _ = unsafe pthread_get_qos_class_np(thread, &qos, &relative)
++      result.append((text, qos.rawValue))
++    }
++    return result
++  }
++}

@@ -1,0 +1,9 @@
+Building for debugging...
+[1 / 5]
+[2 / 6] PactFFI
+[3 / 7] PactFFI
+[7 / 9] PactFFI
+[10 / 11] PactFFITests-product
+[13 / 14] PactSwiftTests-product
+[15 / 15] PactSwiftTests-product
+Build complete! (1.95 secs)

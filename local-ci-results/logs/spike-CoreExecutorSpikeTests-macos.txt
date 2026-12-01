@@ -1,0 +1,48 @@
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite CoreExecutorSpikeWorkers started.
+􀟈  Suite CoreExecutorSpikeBaseline started.
+􀟈  Suite CoreExecutorSpikeTests started.
+􀟈  Test workersAfterAFirstCallOnTheActor() started.
+􀟈  Test workersAfterAFirstCallFromABackgroundTask() started.
+􀟈  Test queueQoSFloor() started.
+􀟈  Test isolatedTaskRunsBeforeALaterActorJob() started.
+􀟈  Test crossesFromANonisolatedTask() started.
+􀟈  Test crossesFromTheMainActor() started.
+􀟈  Test droppedOffTheActorRunsTheFallbackFirst() started.
+􀟈  Test queueBlockRunsBeforeALaterActorJob() started.
+􀟈  Test isolatedClosureInheritsTheActor() started.
+􀟈  Test isolatedSyncTest() started.
+􀟈  Test isolatedClassSingleton() started.
+SPIKE workers after a first call from a background task: []
+􀢄  Test workersAfterAFirstCallFromABackgroundTask() recorded an issue at CoreExecutorSpikeTests.swift:142:5: Expectation failed: !classes.isEmpty
+􀄵  !classes.isEmpty → true
+􀄵    classes.isEmpty → false
+􀄵      classes → []
+􀄵      isEmpty → true
+􀢄  Test workersAfterAFirstCallFromABackgroundTask() failed after 0.001 seconds with 1 issue.
+􀢄  Suite CoreExecutorSpikeBaseline failed after 0.001 seconds with 1 issue.
+􀄵  /// Run alone. It records whether workers inherit a background caller's QoS: evidence for H1, not a gate.
+􁁛  Test isolatedClosureInheritsTheActor() passed after 0.002 seconds.
+􁁛  Test isolatedSyncTest() passed after 0.002 seconds.
+SPIKE workers after a first call on the actor: []
+􀢄  Test workersAfterAFirstCallOnTheActor() recorded an issue at CoreExecutorSpikeTests.swift:131:5: Expectation failed: !classes.isEmpty
+􀄵  !classes.isEmpty → true
+􀄵    classes.isEmpty → false
+􀄵      classes → []
+􀄵      isEmpty → true
+􀢄  Test workersAfterAFirstCallOnTheActor() failed after 0.003 seconds with 1 issue.
+􀢄  Suite CoreExecutorSpikeWorkers failed after 0.003 seconds with 1 issue.
+􀄵  /// Run alone, so that its first core call builds the runtime.
+􁁛  Test queueQoSFloor() passed after 0.207 seconds.
+􁁛  Test isolatedClassSingleton() passed after 0.207 seconds.
+􁁛  Test droppedOffTheActorRunsTheFallbackFirst() passed after 0.207 seconds.
+􁁛  Test crossesFromANonisolatedTask() passed after 0.208 seconds.
+􁁛  Test crossesFromTheMainActor() passed after 0.208 seconds.
+􁁛  Test queueBlockRunsBeforeALaterActorJob() passed after 0.209 seconds.
+􁁛  Test isolatedTaskRunsBeforeALaterActorJob() passed after 0.209 seconds.
+􁁛  Suite CoreExecutorSpikeTests passed after 0.209 seconds.
+􀢄  Test run with 11 tests in 3 suites failed after 0.210 seconds with 2 issues.
+Note: Some test targets reported failures:
+  - PactFFITests (Swift Testing)

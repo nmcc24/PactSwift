@@ -1,0 +1,124 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme PactSwift -destination id=E0C37804-B99A-4359-BDC4-C3691F25D4DB "-only-testing:PactFFITests/CoreExecutorSpikeTests" -derivedDataPath <tmp> -resultBundlePath ../spike-logs/spike-CoreExecutorSpikeTests-sim.xcresult SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES
+
+Build settings from command line:
+    GCC_TREAT_WARNINGS_AS_ERRORS = YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+
+Resolve Package Graph
+2026-12-01 13:20:14.587 xcodebuild[78116:13068412] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  PactSwift: <tmp>
+
+Writing result bundle at path:
+	<tmp>
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (5 targets)
+    Target 'PactSwift-product' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactSwift' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactFFI' in project 'PactSwift'
+    Target 'PactFFITests-product' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactFFI' in project 'PactSwift'
+    Target 'PactSwiftTests-product' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactFFI' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactSwift' in project 'PactSwift'
+    Target 'PactSwift' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactFFI' in project 'PactSwift'
+    Target 'PactFFI' in project 'PactSwift' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk <tmp>
+    cd .swiftpm/xcode
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o <tmp>
+
+PruneExplicitPrecompiledModules <tmp>
+
+PruneExplicitPrecompiledModules <tmp>
+
+PruneExplicitPrecompiledModules <tmp>
+
+2026-12-01 13:20:17.749 xcodebuild[78116:13068412] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+Test Suite 'Selected tests' started at 2026-12-01 13:20:28.452.
+Test Suite 'PactFFITests.xctest' started at 2026-12-01 13:20:28.453.
+Test Suite 'PactFFITests.xctest' passed at 2026-12-01 13:20:28.454.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-01 13:20:28.454.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite CoreExecutorSpikeTests started.
+◇ Test isolatedSyncTest() started.
+◇ Test crossesFromTheMainActor() started.
+◇ Test isolatedTaskRunsBeforeALaterActorJob() started.
+◇ Test queueBlockRunsBeforeALaterActorJob() started.
+◇ Test droppedOffTheActorRunsTheFallbackFirst() started.
+◇ Test isolatedClassSingleton() started.
+◇ Test isolatedClosureInheritsTheActor() started.
+◇ Test crossesFromANonisolatedTask() started.
+◇ Test queueQoSFloor() started.
+✔ Test isolatedSyncTest() passed after 0.001 seconds.
+Thread Performance Checker: Thread running at User-initiated quality-of-service class waiting on a lower QoS thread running at Default quality-of-service class. Investigate ways to avoid priority inversions
+PID: 78207, TID: 13069982
+Backtrace
+=================================================================
+0   PactFFITests                        0x0000000109d75a34 _RNvMs_NtNtCscWbYNskHv2g_3std6thread6threadNtB4_6Thread12park_timeout + 100
+1   PactFFITests                        0x0000000109530964 _RNvMNtNtNtCscWbYNskHv2g_3std4sync4mpmc7contextNtB2_7Context10wait_until + 120
+2   PactFFITests                        0x0000000109521070 _RNCNvMs1_NtNtNtCscWbYNskHv2g_3std4sync4mpmc4listINtB7_7ChanneluE4recvs_0Cs3emlk9Zeu4d_16pact_mock_server + 84
+3   PactFFITests                        0x0000000109536908 _RNvMs1_NtNtNtCscWbYNskHv2g_3std4sync4mpmc4listINtB5_7ChanneluE4recvCs3emlk9Zeu4d_16pact_mock_server + 120
+4   PactFFITests                        0x000000010953e868 _RNvMsg_NtNtCscWbYNskHv2g_3std4sync4mpmcINtB5_8ReceiveruE12recv_timeoutCs3emlk9Zeu4d_16pact_mock_server + 88
+5   PactFFITests                        0x000000010953a040 _RNvMs6_NtCs3emlk9Zeu4d_16pact_mock_server11mock_serverNtB5_10MockServer8shutdown + 700
+6   PactFFITests                        0x00000001094f9970 _RINvMNtCs3emlk9Zeu4d_16pact_mock_server14server_managerNtB3_13ServerManager26shutdown_mock_server_by_idNtNtCsfGVR97hlNIQ_5alloc6string6StringEB5_ + 132
+7   PactFFITests                        0x000000010946e760 pactffi_cleanup_mock_server + 588
+8   PactFFITests                        0x00000001093e5c2c $s7PactFFI13RunningServerVfD + 72
+9   PactFFITests                        0x00000001093ea1b0 $s7PactFFI13RunningServerVwxx + 44
+10  PactFFITests                        0x0000000109378814 $s12PactFFITests16startAndDropHere027_9D5492A323ABF6B2F0E85AF9C3N4A9C0LLyyKF + 648
+11  PactFFITests                        0x000000010937d5a0 $s12PactFFITests22CoreExecutorSpikeTestsV31isolatedClosureInheritsTheActoryyYaKFy10Foundation3URLVYaKXEfU_ + 276
+12  libswift_Concurrency.dylib          0x00000001c155c7b8 _ZN5swift34runJobInEstablishedExecutorContextEPNS_3JobENS_17SerialExecutorRefENS_15TaskExecutorRefE + 168
+13  libswift_Concurrency.dylib          0x00000001c155e09c _ZL17swift_job_runImplPN5swift3JobENS_17SerialExecutorRefE + 180
+14  libdispatch.dylib                   0x00000001e6800358 _dispatch_lane_serial_drain + 304
+15  libdispatch.dylib                   0x00000001e68010c8 _dispatch_lane_invoke + 396
+16  libdispatch.dylib                   0x00000001e680bfd4 _dispatch_root_queue_drain_deferred_wlh + 288
+17  libdispatch.dylib                   0x00000001e680b71c _dispatch_workloop_worker_thread + 692
+18  libsystem_pthread.dylib             0x00000001014a6c60 _pthread_wqthread + 288
+19  libsystem_pthread.dylib             0x00000001014a5a60 start_wqthread + 8
+✔ Test isolatedClosureInheritsTheActor() passed after 0.240 seconds.
+✔ Test isolatedClassSingleton() passed after 0.240 seconds.
+✔ Test crossesFromANonisolatedTask() passed after 0.240 seconds.
+✔ Test droppedOffTheActorRunsTheFallbackFirst() passed after 0.244 seconds.
+✔ Test crossesFromTheMainActor() passed after 0.246 seconds.
+✔ Test isolatedTaskRunsBeforeALaterActorJob() passed after 0.247 seconds.
+✔ Test queueBlockRunsBeforeALaterActorJob() passed after 0.247 seconds.
+✔ Test queueQoSFloor() passed after 3.068 seconds.
+✔ Suite CoreExecutorSpikeTests passed after 3.072 seconds.
+✔ Test run with 9 tests in 1 suite passed after 3.075 seconds.
+2026-12-01 13:20:31.557 xcodebuild[78116:13068412] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-01 13:20:31.558 xcodebuild[78116:13068412] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-01 13:20:31.560 xcodebuild[78116:13068412] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-01 13:20:54.076 xcodebuild[78116:13068412] [MT] IDETestOperationsObserverDebug: 39.022 elapsed -- Testing started completed.
+2026-12-01 13:20:54.076 xcodebuild[78116:13068412] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-01 13:20:54.076 xcodebuild[78116:13068412] [MT] IDETestOperationsObserverDebug: 39.022 sec, +39.022 sec -- end
+
+Test session results, code coverage, and logs:
+	<tmp>
+
+** TEST SUCCEEDED **
+
+Testing started

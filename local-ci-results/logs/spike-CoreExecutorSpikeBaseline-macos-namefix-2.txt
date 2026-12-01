@@ -1,0 +1,9 @@
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite CoreExecutorSpikeBaseline started.
+􀟈  Test workersAfterAFirstCallFromABackgroundTask() started.
+SPIKE workers after a first call from a background task: ["15", "15", "15", "15", "15", "15", "15", "15", "15", "15"]
+􁁛  Test workersAfterAFirstCallFromABackgroundTask() passed after 0.001 seconds.
+􁁛  Suite CoreExecutorSpikeBaseline passed after 0.001 seconds.
+􁁛  Test run with 1 test in 1 suite passed after 0.001 seconds.

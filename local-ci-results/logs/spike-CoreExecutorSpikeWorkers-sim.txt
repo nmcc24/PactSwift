@@ -1,0 +1,1161 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme PactSwift -destination id=E0C37804-B99A-4359-BDC4-C3691F25D4DB "-only-testing:PactFFITests/CoreExecutorSpikeWorkers" -derivedDataPath <tmp> -resultBundlePath ../spike-logs/spike-CoreExecutorSpikeWorkers-sim.xcresult SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES
+
+Build settings from command line:
+    GCC_TREAT_WARNINGS_AS_ERRORS = YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+
+Resolve Package Graph
+2026-12-01 13:18:53.389 xcodebuild[77420:13060730] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  PactSwift: <tmp>
+
+Writing result bundle at path:
+	<tmp>
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (5 targets)
+    Target 'PactSwift-product' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactSwift' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactFFI' in project 'PactSwift'
+    Target 'PactFFITests-product' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactFFI' in project 'PactSwift'
+    Target 'PactSwiftTests-product' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactFFI' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactSwift' in project 'PactSwift'
+    Target 'PactSwift' in project 'PactSwift'
+        ➜ Explicit dependency on target 'PactFFI' in project 'PactSwift'
+    Target 'PactFFI' in project 'PactSwift' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 5b687b2ea58c512847505229dfdc4777
+Build description path: <tmp>
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk <tmp>
+    cd .swiftpm/xcode
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+CreateBuildDirectory <tmp>
+    cd .swiftpm/xcode
+    builtin-create-build-directory <tmp>
+
+ProcessXCFramework CPactFFI/PactFFI.xcframework <tmp> ios simulator
+    cd .swiftpm/xcode
+    builtin-process-xcframework --xcframework CPactFFI/PactFFI.xcframework --platform ios --environment simulator --library-identifier ios-arm64-simulator --target-path <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+Copy <tmp> <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks <tmp> <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+WriteAuxiliaryFile <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    write-file <tmp>
+
+MkDir <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    /bin/mkdir -p <tmp>
+
+MkDir <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    /bin/mkdir -p <tmp>
+
+Copy <tmp> <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks <tmp> <tmp>
+
+SwiftDriver PactFFI normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactFFI -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <tmp> -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ PactFFI (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    
+
+SwiftCompile normal arm64 Compiling\ PactCore.swift Sources/PactFFI/PactCore.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/PactCore.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactCore.swift
+
+SwiftCompile normal arm64 Compiling\ PactHandle.swift Sources/PactFFI/PactHandle.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/PactHandle.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactHandle.swift
+
+SwiftCompile normal arm64 Compiling\ MockServerHandle.swift Sources/PactFFI/MockServerHandle.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/MockServerHandle.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile MockServerHandle.swift
+
+SwiftCompile normal arm64 Compiling\ FFIError.swift Sources/PactFFI/FFIError.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/FFIError.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile FFIError.swift
+
+SwiftCompile normal arm64 Compiling\ FFIProbe.swift Sources/PactFFI/FFIProbe.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/FFIProbe.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile FFIProbe.swift
+
+SwiftCompile normal arm64 Compiling\ Logging.swift Sources/PactFFI/Logging.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/Logging.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile Logging.swift
+
+SwiftCompile normal arm64 Compiling\ CString.swift Sources/PactFFI/CString.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/CString.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CString.swift
+
+SwiftCompile normal arm64 Compiling\ CoreExecutor.swift Sources/PactFFI/CoreExecutor.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/CoreExecutor.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CoreExecutor.swift
+
+SwiftCompile normal arm64 Compiling\ DateFormatProbe.swift Sources/PactFFI/DateFormatProbe.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/DateFormatProbe.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile DateFormatProbe.swift
+
+SwiftCompile normal arm64 Compiling\ RegexExample.swift Sources/PactFFI/RegexExample.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactFFI/RegexExample.swift (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RegexExample.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for PactFFI (in target 'PactFFI' from project 'PactSwift')
+
+SwiftDriver\ Compilation\ Requirements PactFFI normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactFFI -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <tmp> -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling PactCore.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling RegexExample.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling CString.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftMergeGeneratedHeaders <tmp> <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    builtin-swiftHeaderTool -arch arm64 <tmp> -o <tmp>
+
+Copy <tmp> <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling DateFormatProbe.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftDriver PactSwift normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactSwift -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <tmp> -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver PactFFITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactFFITests -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling FFIError.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PactHandle.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling FFIProbe.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling CoreExecutor.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Compiling\ InteractionPayload.swift,\ Mismatch.swift Sources/PactSwift/InteractionPayload.swift Sources/PactSwift/Mismatch.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/InteractionPayload.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile InteractionPayload.swift
+
+SwiftCompile normal arm64 Sources/PactSwift/Mismatch.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile Mismatch.swift
+
+SwiftCompile normal arm64 Compiling\ PactSwift.swift Sources/PactSwift/PactSwift.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/PactSwift.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactSwift.swift
+
+SwiftCompile normal arm64 Compiling\ MockServer.swift,\ Pact.swift Sources/PactSwift/MockServer.swift Sources/PactSwift/Pact.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/MockServer.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile MockServer.swift
+
+SwiftCompile normal arm64 Sources/PactSwift/Pact.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile Pact.swift
+
+SwiftCompile normal arm64 Compiling\ Pact+Completion.swift,\ Interaction.swift Sources/PactSwift/Deprecated/Pact+Completion.swift Sources/PactSwift/Interaction.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/Deprecated/Pact+Completion.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile Pact+Completion.swift
+
+SwiftCompile normal arm64 Sources/PactSwift/Interaction.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile Interaction.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ PactSwift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    
+
+SwiftCompile normal arm64 Compiling\ PactValue.swift Sources/PactSwift/Values/PactValue.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/Values/PactValue.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactValue.swift
+
+SwiftCompile normal arm64 Compiling\ DateFormatPattern.swift Sources/PactSwift/Values/DateFormatPattern.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/Values/DateFormatPattern.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile DateFormatPattern.swift
+
+SwiftCompile normal arm64 Compiling\ Generator.swift Sources/PactSwift/Values/Generator.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/Values/Generator.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile Generator.swift
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling PactSwift.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Compiling\ IntegrationJSON.swift Sources/PactSwift/Values/IntegrationJSON.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/Values/IntegrationJSON.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile IntegrationJSON.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling Logging.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Compiling\ Matcher.swift Sources/PactSwift/Values/Matcher.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/Values/Matcher.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile Matcher.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling MockServerHandle.swift (in target 'PactFFI' from project 'PactSwift')
+
+SwiftCompile normal arm64 Compiling\ PactError.swift,\ PactFileWriter.swift Sources/PactSwift/PactError.swift Sources/PactSwift/PactFileWriter.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftCompile normal arm64 Sources/PactSwift/PactError.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactError.swift
+
+SwiftCompile normal arm64 Sources/PactSwift/PactFileWriter.swift (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactFileWriter.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for PactSwift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftDriver\ Compilation\ Requirements PactSwift normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactSwift -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <tmp> -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling PactValue.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftDriver\ Compilation PactFFI normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactFFI' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactFFI -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <tmp> -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders <tmp> <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    builtin-swiftHeaderTool -arch arm64 <tmp> -o <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling DateFormatPattern.swift (in target 'PactSwift' from project 'PactSwift')
+
+Copy <tmp> <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Ld <tmp> normal (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -F<tmp> -F<tmp> -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist <tmp> -nostdlib -Xlinker -object_path_lto -Xlinker <tmp> -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <tmp> -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <tmp> -o <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling MockServer.swift, Pact.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftDriver PactSwiftTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactSwiftTests -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+ExtractAppIntentsMetadata (in target 'PactFFI' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name PactFFI --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier pactswift-spike.PactFFI --output <tmp> --target-triple arm64-apple-ios17.0-simulator --binary-file <tmp> --dependency-file <tmp> --stringsdata-file <tmp> --source-file-list <tmp> --metadata-file-list <tmp> --static-metadata-file-list <tmp> --swift-const-vals-list <tmp> --force --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-01 13:18:57.174 appintentsmetadataprocessor[77505:13061166] Starting App Intents metadata extraction
+2026-12-01 13:18:57.290 appintentsmetadataprocessor[77505:13061166] Extracted no relevant App Intents symbols, skipping writing output
+
+SwiftDriverJobDiscovery normal arm64 Compiling Generator.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling Pact+Completion.swift, Interaction.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling InteractionPayload.swift, Mismatch.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <tmp>
+
+ProcessInfoPlistFile <tmp> <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-infoPlistUtility <tmp> -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling IntegrationJSON.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling Matcher.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ PactFFITests (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    
+
+SwiftCompile normal arm64 Compiling\ TestSupport.swift Tests/PactFFITests/TestSupport.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/TestSupport.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile TestSupport.swift
+
+SwiftCompile normal arm64 Compiling\ RegexExampleTests.swift Tests/PactFFITests/RegexExampleTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/RegexExampleTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RegexExampleTests.swift
+
+SwiftCompile normal arm64 Compiling\ PactCoreTests.swift Tests/PactFFITests/PactCoreTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/PactCoreTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactCoreTests.swift
+
+SwiftCompile normal arm64 Compiling\ MockServerTests.swift Tests/PactFFITests/MockServerTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/MockServerTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile MockServerTests.swift
+
+SwiftCompile normal arm64 Compiling\ LoggingTests.swift Tests/PactFFITests/LoggingTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/LoggingTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile LoggingTests.swift
+
+SwiftCompile normal arm64 Compiling\ CoreExecutorSpikeDiag.swift Tests/PactFFITests/CoreExecutorSpikeDiag.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/CoreExecutorSpikeDiag.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CoreExecutorSpikeDiag.swift
+
+SwiftCompile normal arm64 Compiling\ CStringTests.swift Tests/PactFFITests/CStringTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/CStringTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CStringTests.swift
+
+SwiftCompile normal arm64 Compiling\ MismatchPayloadTests.swift Tests/PactFFITests/MismatchPayloadTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/MismatchPayloadTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile MismatchPayloadTests.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling PactError.swift, PactFileWriter.swift (in target 'PactSwift' from project 'PactSwift')
+
+SwiftDriver\ Compilation PactSwift normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactSwift' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactSwift -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <tmp> -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling TestSupport.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Compiling\ FFIErrorTests.swift Tests/PactFFITests/FFIErrorTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/FFIErrorTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile FFIErrorTests.swift
+
+Ld <tmp> normal (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -F<tmp> -F<tmp> -F<tmp> -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist <tmp> -nostdlib -Xlinker -object_path_lto -Xlinker <tmp> -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <tmp> -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <tmp> -o <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling CoreExecutorSpikeDiag.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Compiling\ CoreExecutorSpikeTests.swift Tests/PactFFITests/CoreExecutorSpikeTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactFFITests/CoreExecutorSpikeTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CoreExecutorSpikeTests.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling PactCoreTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+ExtractAppIntentsMetadata (in target 'PactSwift' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name PactSwift --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier pactswift-spike.PactSwift --output <tmp> --target-triple arm64-apple-ios17.0-simulator --binary-file <tmp> --dependency-file <tmp> --stringsdata-file <tmp> --source-file-list <tmp> --metadata-file-list <tmp> --static-metadata-file-list <tmp> --swift-const-vals-list <tmp> --force --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-01 13:18:57.713 appintentsmetadataprocessor[77520:13061279] Starting App Intents metadata extraction
+2026-12-01 13:18:57.798 appintentsmetadataprocessor[77520:13061279] Extracted no relevant App Intents symbols, skipping writing output
+
+SwiftDriverJobDiscovery normal arm64 Compiling LoggingTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for PactFFITests (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftDriver\ Compilation\ Requirements PactFFITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactFFITests -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Copy <tmp> <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling RegexExampleTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling MismatchPayloadTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+ProcessInfoPlistFile <tmp> <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-infoPlistUtility <tmp> -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling CStringTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling FFIErrorTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling CoreExecutorSpikeTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling MockServerTests.swift (in target 'PactFFITests-product' from project 'PactSwift')
+
+SwiftDriver\ Compilation PactFFITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactFFITests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactFFITests -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Ld <tmp> normal (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -Xlinker -bundle -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -Xlinker -no_warn_duplicate_libraries -L<tmp> -L<tmp> -L/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F<tmp> -F<tmp> -F<tmp> -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks @<tmp> -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker <tmp> -Xlinker -rpath -Xlinker @loader_path/../.. -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <tmp> -Xclang-linker -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <tmp> -link-objc-runtime -profile-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <tmp> -framework SystemConfiguration -framework Security -framework UIKit -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -lpact_ffi -Xlinker -no_adhoc_codesign -o <tmp> -no-stdlib-rpath
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+CopySwiftLibs <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <tmp> --scan-folder <tmp> --scan-folder <tmp> --scan-folder <tmp> --scan-folder <tmp> --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <tmp> --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <tmp> --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name PactFFITests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier pactswift-spike.PactFFITests --output <tmp> --target-triple arm64-apple-ios17.0-simulator --binary-file <tmp> --dependency-file <tmp> --stringsdata-file <tmp> --source-file-list <tmp> --metadata-file-list <tmp> --static-metadata-file-list <tmp> --swift-const-vals-list <tmp> --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-01 13:18:59.001 appintentsmetadataprocessor[77571:13061400] Starting App Intents metadata extraction
+2026-12-01 13:18:59.003 appintentsmetadataprocessor[77571:13061400] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+AppIntentsSSUTraining (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path <tmp> --temp-dir-path <tmp> --bundle-id pactswift-spike.PactFFITests --product-path <tmp> --extracted-metadata-path <tmp> --metadata-file-list <tmp> --source-file <tmp> --archive-ssu-assets
+2026-12-01 13:18:59.033 appintentsnltrainingprocessor[77572:13061401] Parsing options for appintentsnltrainingprocessor
+2026-12-01 13:18:59.034 appintentsnltrainingprocessor[77572:13061401] Starting AppIntents SSU YAML Generation
+2026-12-01 13:18:59.036 appintentsnltrainingprocessor[77572:13061401] No AppShortcuts found - Skipping.
+
+CodeSign <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <tmp>
+
+SwiftExplicitDependencyGeneratePcm arm64 <tmp>
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <tmp>
+
+RegisterExecutionPolicyException <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-RegisterExecutionPolicyException <tmp>
+
+Touch <tmp> (in target 'PactFFITests-product' from project 'PactSwift')
+    cd <tmp>
+    /usr/bin/touch -c <tmp>
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <tmp>
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ PactSwiftTests (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    
+
+SwiftCompile normal arm64 Compiling\ CompositionTests.swift,\ CoreRoundTripTests.swift,\ DateFormatCases.swift,\ DateFormatEvidenceTests.swift,\ GeneratorVerificationTests.swift Tests/PactSwiftTests/Values/CompositionTests.swift Tests/PactSwiftTests/Values/CoreRoundTripTests.swift Tests/PactSwiftTests/Values/DateFormatCases.swift Tests/PactSwiftTests/Values/DateFormatEvidenceTests.swift Tests/PactSwiftTests/Values/GeneratorVerificationTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/CompositionTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CompositionTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/CoreRoundTripTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CoreRoundTripTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/DateFormatCases.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile DateFormatCases.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/DateFormatEvidenceTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile DateFormatEvidenceTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/GeneratorVerificationTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile GeneratorVerificationTests.swift
+
+SwiftCompile normal arm64 Compiling\ PactFileWriterTests.swift,\ ParallelRunTests.swift,\ RunTests.swift,\ XCTestRunTests.swift,\ CoreRoundTrip.swift Tests/PactSwiftTests/Pact/PactFileWriterTests.swift Tests/PactSwiftTests/Pact/ParallelRunTests.swift Tests/PactSwiftTests/Pact/RunTests.swift Tests/PactSwiftTests/Pact/XCTestRunTests.swift Tests/PactSwiftTests/Support/CoreRoundTrip.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Pact/PactFileWriterTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactFileWriterTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Pact/ParallelRunTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile ParallelRunTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Pact/RunTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RunTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Pact/XCTestRunTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile XCTestRunTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Support/CoreRoundTrip.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CoreRoundTrip.swift
+
+SwiftCompile normal arm64 Compiling\ MatchNullTests.swift,\ OneOfTests.swift,\ RegexLikeTests.swift,\ PactValueTests.swift Tests/PactSwiftTests/Values/Matchers/MatchNullTests.swift Tests/PactSwiftTests/Values/Matchers/OneOfTests.swift Tests/PactSwiftTests/Values/Matchers/RegexLikeTests.swift Tests/PactSwiftTests/Values/PactValueTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/MatchNullTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile MatchNullTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/OneOfTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile OneOfTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/RegexLikeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RegexLikeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/PactValueTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactValueTests.swift
+
+SwiftCompile normal arm64 Compiling\ DateTimeTests.swift,\ RandomBoolTests.swift,\ RandomDateTests.swift,\ RandomDateTimeTests.swift,\ RandomDecimalTests.swift Tests/PactSwiftTests/Values/Generators/DateTimeTests.swift Tests/PactSwiftTests/Values/Generators/RandomBoolTests.swift Tests/PactSwiftTests/Values/Generators/RandomDateTests.swift Tests/PactSwiftTests/Values/Generators/RandomDateTimeTests.swift Tests/PactSwiftTests/Values/Generators/RandomDecimalTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/DateTimeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile DateTimeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/RandomBoolTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RandomBoolTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/RandomDateTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RandomDateTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/RandomDateTimeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RandomDateTimeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/RandomDecimalTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RandomDecimalTests.swift
+
+SwiftCompile normal arm64 Compiling\ AsyncRunTests.swift,\ ExplicitDirectoryTests.swift,\ MockServiceTests.swift,\ PactContractTests.swift,\ CompletionRunTests.swift Tests/PactSwiftTests/Consumer/AsyncRunTests.swift Tests/PactSwiftTests/Consumer/ExplicitDirectoryTests.swift Tests/PactSwiftTests/Consumer/MockServiceTests.swift Tests/PactSwiftTests/Consumer/PactContractTests.swift Tests/PactSwiftTests/Deprecated/CompletionRunTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Consumer/AsyncRunTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile AsyncRunTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Consumer/ExplicitDirectoryTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile ExplicitDirectoryTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Consumer/MockServiceTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile MockServiceTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Consumer/PactContractTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactContractTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Deprecated/CompletionRunTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CompletionRunTests.swift
+
+SwiftCompile normal arm64 Compiling\ RandomHexadecimalTests.swift,\ RandomIntTests.swift,\ RandomStringTests.swift,\ RandomTimeTests.swift,\ RandomUUIDTests.swift Tests/PactSwiftTests/Values/Generators/RandomHexadecimalTests.swift Tests/PactSwiftTests/Values/Generators/RandomIntTests.swift Tests/PactSwiftTests/Values/Generators/RandomStringTests.swift Tests/PactSwiftTests/Values/Generators/RandomTimeTests.swift Tests/PactSwiftTests/Values/Generators/RandomUUIDTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/RandomHexadecimalTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RandomHexadecimalTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/RandomIntTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RandomIntTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/RandomStringTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RandomStringTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/RandomTimeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RandomTimeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Generators/RandomUUIDTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RandomUUIDTests.swift
+
+SwiftCompile normal arm64 Compiling\ FromProviderStateTests.swift,\ IncludesTests.swift,\ IntegerLikeTests.swift,\ LikeTests.swift Tests/PactSwiftTests/Values/Matchers/FromProviderStateTests.swift Tests/PactSwiftTests/Values/Matchers/IncludesTests.swift Tests/PactSwiftTests/Values/Matchers/IntegerLikeTests.swift Tests/PactSwiftTests/Values/Matchers/LikeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/FromProviderStateTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile FromProviderStateTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/IncludesTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile IncludesTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/IntegerLikeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile IntegerLikeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/LikeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile LikeTests.swift
+
+SwiftCompile normal arm64 Compiling\ CompletionRunXCTests.swift,\ BodyContentTypeTests.swift,\ CoreSmokeTests.swift,\ InteractionTests.swift,\ PactErrorMappingTests.swift Tests/PactSwiftTests/Deprecated/CompletionRunXCTests.swift Tests/PactSwiftTests/Pact/BodyContentTypeTests.swift Tests/PactSwiftTests/Pact/CoreSmokeTests.swift Tests/PactSwiftTests/Pact/InteractionTests.swift Tests/PactSwiftTests/Pact/PactErrorMappingTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Deprecated/CompletionRunXCTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CompletionRunXCTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Pact/BodyContentTypeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile BodyContentTypeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Pact/CoreSmokeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile CoreSmokeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Pact/InteractionTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile InteractionTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Pact/PactErrorMappingTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactErrorMappingTests.swift
+
+SwiftCompile normal arm64 Compiling\ IntegrationJSONTests.swift,\ DecimalLikeTests.swift,\ EachKeyLikeTests.swift,\ EachLikeTests.swift,\ EqualToTests.swift Tests/PactSwiftTests/Values/IntegrationJSONTests.swift Tests/PactSwiftTests/Values/Matchers/DecimalLikeTests.swift Tests/PactSwiftTests/Values/Matchers/EachKeyLikeTests.swift Tests/PactSwiftTests/Values/Matchers/EachLikeTests.swift Tests/PactSwiftTests/Values/Matchers/EqualToTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/IntegrationJSONTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile IntegrationJSONTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/DecimalLikeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile DecimalLikeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/EachKeyLikeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile EachKeyLikeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/EachLikeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile EachLikeTests.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Values/Matchers/EqualToTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile EqualToTests.swift
+
+SwiftCompile normal arm64 Compiling\ FixedExampleSource.swift,\ HTTP.swift,\ PactFile.swift,\ RoundTrip.swift,\ TestJSON.swift Tests/PactSwiftTests/Support/FixedExampleSource.swift Tests/PactSwiftTests/Support/HTTP.swift Tests/PactSwiftTests/Support/PactFile.swift Tests/PactSwiftTests/Support/RoundTrip.swift Tests/PactSwiftTests/Support/TestJSON.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Support/FixedExampleSource.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile FixedExampleSource.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Support/HTTP.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile HTTP.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Support/PactFile.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile PactFile.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Support/RoundTrip.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile RoundTrip.swift
+
+SwiftCompile normal arm64 Tests/PactSwiftTests/Support/TestJSON.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-SwiftPerFileCompile TestJSON.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling FromProviderStateTests.swift, IncludesTests.swift, IntegerLikeTests.swift, LikeTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling DateTimeTests.swift, RandomBoolTests.swift, RandomDateTests.swift, RandomDateTimeTests.swift, RandomDecimalTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling MatchNullTests.swift, OneOfTests.swift, RegexLikeTests.swift, PactValueTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for PactSwiftTests (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriver\ Compilation\ Requirements PactSwiftTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactSwiftTests -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Copy <tmp> <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+Copy <tmp> <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <tmp> <tmp>
+
+SwiftDriverJobDiscovery normal arm64 Compiling FixedExampleSource.swift, HTTP.swift, PactFile.swift, RoundTrip.swift, TestJSON.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling CompositionTests.swift, CoreRoundTripTests.swift, DateFormatCases.swift, DateFormatEvidenceTests.swift, GeneratorVerificationTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling RandomHexadecimalTests.swift, RandomIntTests.swift, RandomStringTests.swift, RandomTimeTests.swift, RandomUUIDTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PactFileWriterTests.swift, ParallelRunTests.swift, RunTests.swift, XCTestRunTests.swift, CoreRoundTrip.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling CompletionRunXCTests.swift, BodyContentTypeTests.swift, CoreSmokeTests.swift, InteractionTests.swift, PactErrorMappingTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling IntegrationJSONTests.swift, DecimalLikeTests.swift, EachKeyLikeTests.swift, EachLikeTests.swift, EqualToTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AsyncRunTests.swift, ExplicitDirectoryTests.swift, MockServiceTests.swift, PactContractTests.swift, CompletionRunTests.swift (in target 'PactSwiftTests-product' from project 'PactSwift')
+
+SwiftDriver\ Compilation PactSwiftTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd .swiftpm/xcode
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name PactSwiftTests -Onone @<tmp> -DSWIFT_PACKAGE -DDEBUG -DXcode -warnings-as-errors -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <tmp> -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -warnings-as-errors -index-store-path <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <tmp> -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <tmp> -F <tmp> -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <tmp> -output-file-map <tmp> -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <tmp> -clang-scanner-module-cache-path <tmp> -sdk-module-cache-path <tmp> -emit-dependencies -emit-module -emit-module-path <tmp> -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <tmp> -validate-clang-modules-once -clang-build-session-file <tmp> -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name pactswift_spike -emit-const-values -const-gather-protocols-list <tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -I<tmp> -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory .swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Ld <tmp> normal (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -Xlinker -bundle -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -Xlinker -no_warn_duplicate_libraries -L<tmp> -L<tmp> -L/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F<tmp> -F<tmp> -F<tmp> -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks @<tmp> -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker <tmp> -Xlinker -rpath -Xlinker @loader_path/../.. -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <tmp> -Xclang-linker -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <tmp> -link-objc-runtime -profile-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <tmp> -framework SystemConfiguration -framework Security -framework UIKit -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -lpact_ffi -Xlinker -no_adhoc_codesign -o <tmp> -no-stdlib-rpath
+
+CopySwiftLibs <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <tmp> --scan-folder <tmp> --scan-folder <tmp> --scan-folder <tmp> --scan-folder <tmp> --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <tmp> --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <tmp> --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name PactSwiftTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier pactswift-spike.PactSwiftTests --output <tmp> --target-triple arm64-apple-ios17.0-simulator --binary-file <tmp> --dependency-file <tmp> --stringsdata-file <tmp> --source-file-list <tmp> --metadata-file-list <tmp> --static-metadata-file-list <tmp> --swift-const-vals-list <tmp> --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-01 13:19:03.228 appintentsmetadataprocessor[77607:13061565] Starting App Intents metadata extraction
+2026-12-01 13:19:03.230 appintentsmetadataprocessor[77607:13061565] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+AppIntentsSSUTraining (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path <tmp> --temp-dir-path <tmp> --bundle-id pactswift-spike.PactSwiftTests --product-path <tmp> --extracted-metadata-path <tmp> --metadata-file-list <tmp> --source-file <tmp> --archive-ssu-assets
+2026-12-01 13:19:03.257 appintentsnltrainingprocessor[77608:13061566] Parsing options for appintentsnltrainingprocessor
+2026-12-01 13:19:03.257 appintentsnltrainingprocessor[77608:13061566] Starting AppIntents SSU YAML Generation
+2026-12-01 13:19:03.257 appintentsnltrainingprocessor[77608:13061566] No AppShortcuts found - Skipping.
+
+CodeSign <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <tmp>
+
+RegisterExecutionPolicyException <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    builtin-RegisterExecutionPolicyException <tmp>
+
+Touch <tmp> (in target 'PactSwiftTests-product' from project 'PactSwift')
+    cd <tmp>
+    /usr/bin/touch -c <tmp>
+
+PruneExplicitPrecompiledModules <tmp>
+
+PruneExplicitPrecompiledModules <tmp>
+
+PruneExplicitPrecompiledModules <tmp>
+
+2026-12-01 13:19:09.801 xcodebuild[77420:13060730] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+Test Suite 'Selected tests' started at 2026-12-01 13:19:24.335.
+Test Suite 'PactFFITests.xctest' started at 2026-12-01 13:19:24.337.
+Test Suite 'PactFFITests.xctest' passed at 2026-12-01 13:19:24.337.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-01 13:19:24.338.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite CoreExecutorSpikeWorkers started.
+◇ Test workersAfterAFirstCallOnTheActor() started.
+SPIKE workers after a first call on the actor: ["15", "15", "15", "15", "15", "15", "15", "15", "15", "15"]
+✘ Test workersAfterAFirstCallOnTheActor() recorded an issue at CoreExecutorSpikeTests.swift:132:5: Expectation failed: classes.allSatisfy { $0 >= QOS_CLASS_USER_INITIATED.rawValue }
+↳ classes.allSatisfy { $0 >= QOS_CLASS_USER_INITIATED.rawValue } → <not evaluated>
+✘ Test workersAfterAFirstCallOnTheActor() failed after 0.040 seconds with 1 issue.
+✘ Suite CoreExecutorSpikeWorkers failed after 0.041 seconds with 1 issue.
+↳ /// Run alone, so that its first core call builds the runtime.
+✘ Test run with 1 test in 1 suite failed after 0.045 seconds with 1 issue.
+2026-12-01 13:19:27.359 xcodebuild[77420:13060730] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-01 13:19:27.360 xcodebuild[77420:13060730] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-01 13:19:27.362 xcodebuild[77420:13060730] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-01 13:19:51.123 xcodebuild[77420:13060730] [MT] IDETestOperationsObserverDebug: 47.737 elapsed -- Testing started completed.
+2026-12-01 13:19:51.123 xcodebuild[77420:13060730] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-01 13:19:51.123 xcodebuild[77420:13060730] [MT] IDETestOperationsObserverDebug: 47.737 sec, +47.737 sec -- end
+
+Test session results, code coverage, and logs:
+	<tmp>
+
+Failing tests:
+	CoreExecutorSpikeWorkers.workersAfterAFirstCallOnTheActor()
+
+** TEST FAILED **
+
+Testing started

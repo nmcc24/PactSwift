@@ -1,0 +1,14 @@
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite CoreExecutorSpikeWorkers started.
+􀟈  Test workersAfterAFirstCallOnTheActor() started.
+SPIKE workers after a first call on the actor: ["15", "15", "15", "15", "15", "15", "15", "15", "15", "15"]
+􀢄  Test workersAfterAFirstCallOnTheActor() recorded an issue at CoreExecutorSpikeTests.swift:132:5: Expectation failed: classes.allSatisfy { $0 >= QOS_CLASS_USER_INITIATED.rawValue }
+􀄵  classes.allSatisfy { $0 >= QOS_CLASS_USER_INITIATED.rawValue } → <not evaluated>
+􀢄  Test workersAfterAFirstCallOnTheActor() failed after 0.004 seconds with 1 issue.
+􀢄  Suite CoreExecutorSpikeWorkers failed after 0.004 seconds with 1 issue.
+􀄵  /// Run alone, so that its first core call builds the runtime.
+􀢄  Test run with 1 test in 1 suite failed after 0.004 seconds with 1 issue.
+Note: Some test targets reported failures:
+  - PactFFITests (Swift Testing)

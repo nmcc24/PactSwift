@@ -1,0 +1,3 @@
+  10 DIAG thread '' qos 0x15
+   1 DIAG thread '' qos 0x21
+  10 DIAG thread 'tokio-rt-worker' qos 0x15

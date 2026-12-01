@@ -1,0 +1,130 @@
+Fetching binary artifact https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache
+Fetched https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache (2.59s)
+Building for debugging...
+[Pre-planning 1 / 155]
+[Planning deferred tasks]
+[44 / 91]
+[45 / 92] PactFFI
+[55 / 138]
+[60 / 138]
+[64 / 138]
+[65 / 138]
+[69 / 138]
+[71 / 138]
+[74 / 138]
+[77 / 138]
+[79 / 138]
+[80 / 138]
+[91 / 138] PactFFI
+error: SwiftCompile normal arm64 Sources/PactFFI/FFIProbe.swift failed with a nonzero exit code. Command line:     cd <tmp>
+    builtin-SwiftPerFileCompile FFIProbe.swift
+Sources/PactFFI/FFIProbe.swift:37:15: error: cannot find type 'thread_act_array_t' in scope
+35 |   /// process. Empty before the core has built its runtime. Only tests use it.
+36 |   static func coreWorkerQoS() -> [UInt32] {
+37 |     var list: thread_act_array_t?
+   |               `- error: cannot find type 'thread_act_array_t' in scope
+38 |     var count: mach_msg_type_number_t = 0
+39 |     guard unsafe task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let threads = unsafe list else {
+
+Sources/PactFFI/FFIProbe.swift:38:16: error: cannot find type 'mach_msg_type_number_t' in scope
+36 |   static func coreWorkerQoS() -> [UInt32] {
+37 |     var list: thread_act_array_t?
+38 |     var count: mach_msg_type_number_t = 0
+   |                `- error: cannot find type 'mach_msg_type_number_t' in scope
+39 |     guard unsafe task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let threads = unsafe list else {
+40 |       return []
+
+Sources/PactFFI/FFIProbe.swift:39:18: error: cannot find 'task_threads' in scope
+37 |     var list: thread_act_array_t?
+38 |     var count: mach_msg_type_number_t = 0
+39 |     guard unsafe task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let threads = unsafe list else {
+   |                  `- error: cannot find 'task_threads' in scope
+40 |       return []
+41 |     }
+
+Sources/PactFFI/FFIProbe.swift:39:31: error: cannot find 'mach_task_self_' in scope
+37 |     var list: thread_act_array_t?
+38 |     var count: mach_msg_type_number_t = 0
+39 |     guard unsafe task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let threads = unsafe list else {
+   |                               `- error: cannot find 'mach_task_self_' in scope
+40 |       return []
+41 |     }
+
+Sources/PactFFI/FFIProbe.swift:39:66: error: cannot find 'KERN_SUCCESS' in scope
+37 |     var list: thread_act_array_t?
+38 |     var count: mach_msg_type_number_t = 0
+39 |     guard unsafe task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let threads = unsafe list else {
+   |                                                                  `- error: cannot find 'KERN_SUCCESS' in scope
+40 |       return []
+41 |     }
+
+Sources/PactFFI/FFIProbe.swift:43:48: error: cannot find 'mach_port_deallocate' in scope
+41 |     }
+42 |     defer {
+43 |       for index in 0..<Int(count) { _ = unsafe mach_port_deallocate(mach_task_self_, threads[index]) }
+   |                                                `- error: cannot find 'mach_port_deallocate' in scope
+44 |       _ = unsafe vm_deallocate(
+45 |         mach_task_self_,
+
+Sources/PactFFI/FFIProbe.swift:43:69: error: cannot find 'mach_task_self_' in scope
+41 |     }
+42 |     defer {
+43 |       for index in 0..<Int(count) { _ = unsafe mach_port_deallocate(mach_task_self_, threads[index]) }
+   |                                                                     `- error: cannot find 'mach_task_self_' in scope
+44 |       _ = unsafe vm_deallocate(
+45 |         mach_task_self_,
+
+Sources/PactFFI/FFIProbe.swift:44:18: error: cannot find 'vm_deallocate' in scope
+42 |     defer {
+43 |       for index in 0..<Int(count) { _ = unsafe mach_port_deallocate(mach_task_self_, threads[index]) }
+44 |       _ = unsafe vm_deallocate(
+   |                  `- error: cannot find 'vm_deallocate' in scope
+45 |         mach_task_self_,
+46 |         vm_address_t(UInt(bitPattern: threads)),
+
+Sources/PactFFI/FFIProbe.swift:45:9: error: cannot find 'mach_task_self_' in scope
+43 |       for index in 0..<Int(count) { _ = unsafe mach_port_deallocate(mach_task_self_, threads[index]) }
+44 |       _ = unsafe vm_deallocate(
+45 |         mach_task_self_,
+   |         `- error: cannot find 'mach_task_self_' in scope
+46 |         vm_address_t(UInt(bitPattern: threads)),
+47 |         vm_size_t(Int(count) * MemoryLayout<thread_t>.stride))
+
+Sources/PactFFI/FFIProbe.swift:46:9: error: cannot find 'vm_address_t' in scope
+44 |       _ = unsafe vm_deallocate(
+45 |         mach_task_self_,
+46 |         vm_address_t(UInt(bitPattern: threads)),
+   |         `- error: cannot find 'vm_address_t' in scope
+47 |         vm_size_t(Int(count) * MemoryLayout<thread_t>.stride))
+48 |     }
+
+Sources/PactFFI/FFIProbe.swift:47:9: error: cannot find 'vm_size_t' in scope
+45 |         mach_task_self_,
+46 |         vm_address_t(UInt(bitPattern: threads)),
+47 |         vm_size_t(Int(count) * MemoryLayout<thread_t>.stride))
+   |         `- error: cannot find 'vm_size_t' in scope
+48 |     }
+49 |     var classes: [UInt32] = []
+
+Sources/PactFFI/FFIProbe.swift:47:45: error: cannot find type 'thread_t' in scope
+45 |         mach_task_self_,
+46 |         vm_address_t(UInt(bitPattern: threads)),
+47 |         vm_size_t(Int(count) * MemoryLayout<thread_t>.stride))
+   |                                             `- error: cannot find type 'thread_t' in scope
+48 |     }
+49 |     var classes: [UInt32] = []
+
+Sources/PactFFI/FFIProbe.swift:39:94: error: no unsafe operations occur within 'unsafe' expression [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-effect-marker\UnnecessaryEffectMarker]8;;\::]8;;https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-unsafe\UnnecessaryUnsafe]8;;\]
+37 |     var list: thread_act_array_t?
+38 |     var count: mach_msg_type_number_t = 0
+39 |     guard unsafe task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let threads = unsafe list else {
+   |                                                                                              `- error: no unsafe operations occur within 'unsafe' expression [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-effect-marker\UnnecessaryEffectMarker]8;;\::]8;;https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-unsafe\UnnecessaryUnsafe]8;;\]
+40 |       return []
+41 |     }
+
+[#UnnecessaryEffectMarker]: <https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-effect-marker>
+[#UnnecessaryUnsafe]: <https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-unsafe>
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c Sources/PactFFI/CString.swift Sources/PactFFI/CoreExecutor.swift Sources/PactFFI/DateFormatProbe.swift Sources/PactFFI/FFIError.swift -primary-file Sources/PactFFI/FFIProbe.swift Sources/PactFFI/Logging.swift Sources/PactFFI/MockServerHandle.swift Sources/PactFFI/PactCore.swift Sources/PactFFI/PactHandle.swift Sources/PactFFI/RegexExample.swift -emit-dependencies-path .build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/Objects-normal/arm64/FFIProbe.d -emit-const-values-path .build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/Objects-normal/arm64/FFIProbe.swiftconstvalues -emit-reference-dependencies-path .build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/Objects-normal/arm64/FFIProbe.swiftdeps -serialize-diagnostics-path .build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/Objects-normal/arm64/FFIProbe.dia -target arm64-apple-macos14.0 -disable-cross-import-overlay-search -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libFoundationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#FoundationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libObservationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#ObservationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file .build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/Objects-normal/arm64/PactFFI-dependencies-1.json -Xllvm -aarch64-use-tbi -enable-objc-interop -stack-check -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -I .build/out/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F .build/out/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -module-cache-path .build/out/Intermediates.noindex/SwiftExplicitPrecompiledModules -color-diagnostics -Xcc -fcolor-diagnostics -enable-testing -g -debug-info-format\=dwarf -dwarf-version\=4 -warnings-as-errors -warnings-as-errors -swift-version 6 -Onone -D SWIFT_PACKAGE -D DEBUG -D SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -D Xcode -serialize-debugging-options -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures -enable-experimental-feature DebugDescriptionMacro -strict-memory-safety -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file .build/out/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc <tmp> -enable-anonymous-context-mangled-names -file-compilation-dir <tmp> -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -Xcc -ivfsstatcache -Xcc .build/out/SDKStatCaches.noindex/macosx27.2-26B118-a0facfad118c1a7a18f0aad9463f6549a7ff82d74745d5ef33555b35c4238456.sdkstatcache -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -Xcc -I.build/out/Products/Debug/include -Xcc -I.build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/DerivedSources-normal/arm64 -Xcc -I.build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/DerivedSources/arm64 -Xcc -I.build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -no-auto-bridging-header-chaining -module-name PactFFI -package-name pactswift_spike -const-gather-protocols-file .build/out/Intermedia[92 / 138] PactFFI
+tes.noindex/PactSwift.build/Debug/PactFFI-t.build/Objects-normal/arm64/PactFFI_const_extract_protocols.json -disable-clang-spi -clang-target arm64-apple-macos27.2 -target-sdk-version 27.2 -target-sdk-name macosx27.2 -in-process-plugin-server-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -parse-as-library -o .build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/Objects-normal/arm64/FFIProbe.o -debug-module-path .build/out/Intermediates.noindex/PactSwift.build/Debug/PactFFI-t.build/Objects-normal/arm64/PactFFI.swiftmodule -index-unit-output-path /PactSwift.build/Debug/PactFFI-t.build/Objects-normal/arm64/FFIProbe.o -index-store-path .build/out -index-system-modules
+error: Build failed

@@ -1,0 +1,15 @@
+import Foundation
+@testable import PactFFI
+import Testing
+
+@Suite struct CoreExecutorSpikeDiag {
+  @Test func listThreadsAfterAServerStarts() async throws {
+    let handle = try PactHandle(consumer: "diag", provider: "core", pactSwiftVersion: testPactSwiftVersion)
+    try handle.add(simpleInteraction("a ping"))
+    let server = try handle.start(tls: false)
+    for (name, qos) in FFIProbe.allThreadNamesAndQoS() {
+      print("DIAG thread '\(name)' qos 0x\(String(qos, radix: 16))")
+    }
+    _ = server.port
+  }
+}

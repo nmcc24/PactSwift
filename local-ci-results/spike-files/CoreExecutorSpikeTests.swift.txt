@@ -1,0 +1,144 @@
+import Foundation
+@testable import PactFFI
+import Testing
+
+/// RunningServer's shape, without the core.
+private struct Token: ~Copyable, Sendable {
+  let port: UInt16
+  @PactCoreActor static var fallbacks: [UInt16: Int] = [:]
+  deinit {
+    let port = port
+    Task { @PactCoreActor in
+      Token.fallbacks[port, default: 0] += 1
+      Token.release(port)
+    }
+  }
+  consuming func shutdown() async {
+    let port = port
+    discard self
+    await Token.stop(port)
+  }
+  func value() async throws(FFIError) -> UInt16 { try await Token.read(port) }
+  @PactCoreActor static func stop(_ port: UInt16) { release(port) }
+  @PactCoreActor static func read(_ port: UInt16) throws(FFIError) -> UInt16 {
+    guard port != 0 else { throw .mockServerNotFound(port: port) }
+    return port
+  }
+  private static func release(_ port: UInt16) {
+    dispatchPrecondition(condition: .onQueue(PactCoreActor.queue))
+  }
+}
+
+@PactCoreActor private func makeToken(_ port: UInt16) throws(FFIError) -> Token { Token(port: port) }
+@PactCoreActor private func fallbacks(_ port: UInt16) -> Int { Token.fallbacks[port, default: 0] }
+@PactCoreActor private func onTheActor() {}
+@PactCoreActor private func queueQoS() -> UInt32 { qos_class_self().rawValue }
+private func use(_ token: borrowing Token, isolation: isolated (any Actor)? = #isolation) async throws(FFIError) -> UInt16 {
+  try await token.value()
+}
+@PactCoreActor private final class Counter {
+  static let shared = Counter()
+  private var value = 0
+  func next() -> Int { value += 1; return value }
+}
+
+/// Today's synchronous API, called wherever the caller runs.
+private func startAndDropHere() throws {
+  let handle = try PactHandle(consumer: "spike", provider: "core", pactSwiftVersion: testPactSwiftVersion)
+  try handle.add(simpleInteraction("a ping"))
+  let server = try handle.start(tls: false)
+  _ = server.port
+}
+@PactCoreActor private func startAndDropOnTheActor() throws { try startAndDropHere() }
+
+private func count(_ marks: AsyncStream<Void>) async -> Int {
+  var total = 0
+  for await _ in marks { total += 1 }
+  return total
+}
+
+@Suite struct CoreExecutorSpikeTests {
+  @Test func crossesFromANonisolatedTask() async throws {
+    let token = try await makeToken(7)
+    #expect(try await use(token) == 7)
+    await token.shutdown()
+    #expect(await fallbacks(7) == 0)
+  }
+
+  @MainActor @Test func crossesFromTheMainActor() async throws {
+    let token = try await makeToken(17)
+    #expect(try await use(token) == 17)
+    await token.shutdown()
+  }
+
+  @PactCoreActor @Test func isolatedSyncTest() throws {
+    let token = try makeToken(8)
+    _ = consume token
+  }
+
+  @PactCoreActor @Test func isolatedClosureInheritsTheActor() async throws {
+    try await withTemporaryDirectory { _ in
+      dispatchPrecondition(condition: .onQueue(PactCoreActor.queue))
+      try startAndDropHere()
+    }
+  }
+
+  @Test func droppedOffTheActorRunsTheFallbackFirst() async throws {
+    let token = try await makeToken(9)
+    _ = consume token
+    #expect(await fallbacks(9) == 1)   // FIFO: the fallback Task ran before this later actor call
+  }
+
+  @Test func queueBlockRunsBeforeALaterActorJob() async {
+    for round in 0..<100 {
+      let (marks, mark) = AsyncStream<Void>.makeStream()
+      PactCoreActor.queue.async {
+        if round == 0 { Thread.sleep(forTimeInterval: 0.2) }
+        mark.yield()
+      }
+      await onTheActor()
+      mark.finish()
+      #expect(await count(marks) == 1, "round \(round)")
+    }
+  }
+
+  @Test func isolatedTaskRunsBeforeALaterActorJob() async {
+    for round in 0..<100 {
+      let (marks, mark) = AsyncStream<Void>.makeStream()
+      Task(priority: round.isMultiple(of: 2) ? .background : .high) { @PactCoreActor in mark.yield() }
+      await onTheActor()
+      mark.finish()
+      #expect(await count(marks) == 1, "round \(round)")
+    }
+  }
+
+  @Test func queueQoSFloor() async {
+    let raw = await Task(priority: .background) { await queueQoS() }.value
+    #expect(raw >= QOS_CLASS_USER_INITIATED.rawValue)
+  }
+
+  @Test func isolatedClassSingleton() async {
+    #expect(await Counter.shared.next() >= 1)
+  }
+}
+
+/// Run alone, so that its first core call builds the runtime.
+@Suite struct CoreExecutorSpikeWorkers {
+  @Test func workersAfterAFirstCallOnTheActor() async throws {
+    try await startAndDropOnTheActor()
+    let classes = FFIProbe.coreWorkerQoS()
+    print("SPIKE workers after a first call on the actor: \(classes.map { String($0, radix: 16) })")
+    #expect(!classes.isEmpty)
+    #expect(classes.allSatisfy { $0 >= QOS_CLASS_USER_INITIATED.rawValue })
+  }
+}
+
+/// Run alone. It records whether workers inherit a background caller's QoS: evidence for H1, not a gate.
+@Suite struct CoreExecutorSpikeBaseline {
+  @Test func workersAfterAFirstCallFromABackgroundTask() async throws {
+    try await Task(priority: .background) { try startAndDropHere() }.value
+    let classes = FFIProbe.coreWorkerQoS()
+    print("SPIKE workers after a first call from a background task: \(classes.map { String($0, radix: 16) })")
+    #expect(!classes.isEmpty)
+  }
+}
