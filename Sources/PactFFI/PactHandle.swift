@@ -301,7 +301,7 @@ package struct PactHandle: ~Copyable, Sendable {
     }
   }
 
-  private static func addProviderState(
+  @PactCoreActor private static func addProviderState(
     _ state: ProviderStatePayload,
     to handle: UInt32,
     interaction: String
@@ -340,7 +340,7 @@ package struct PactHandle: ~Copyable, Sendable {
     }
   }
 
-  private static func addHeaders(
+  @PactCoreActor private static func addHeaders(
     _ headers: [ParameterPayload],
     part: InteractionPart,
     to handle: UInt32,
@@ -361,7 +361,7 @@ package struct PactHandle: ~Copyable, Sendable {
     }
   }
 
-  private static func addBody(
+  @PactCoreActor private static func addBody(
     _ body: BodyPayload?,
     part: InteractionPart,
     to handle: UInt32,
