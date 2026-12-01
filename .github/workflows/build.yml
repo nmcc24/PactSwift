@@ -136,6 +136,8 @@ jobs:
         run: swift build --build-tests
 
       - name: "🧪 Test with SwiftPM"
+        env:
+          PACTSWIFT_GOLDEN_OUTPUT: ${{ runner.temp }}/golden-2x-macos
         run: |
           set -o pipefail
           swift test 2>&1 | tee "$RUNNER_TEMP/swift-test.log"
@@ -161,6 +163,8 @@ jobs:
       - name: "🧪 Test on the iOS simulator"
         env:
           UDID: ${{ steps.simulator.outputs.udid }}
+          # xcodebuild passes TEST_RUNNER_* to the tests without the prefix. The simulator writes to the host disk.
+          TEST_RUNNER_PACTSWIFT_GOLDEN_OUTPUT: ${{ runner.temp }}/golden-2x-ios
         run: |
           bundle="$RUNNER_TEMP/simulator-tests.xcresult"
           rm -rf "$bundle"
@@ -182,6 +186,36 @@ jobs:
         run: |
           xcodebuild build -scheme PactSwift -destination generic/platform=iOS \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
+
+      # These two steps come last, so a difference never hides the results of the steps above.
+      - name: "🔎 Compare the pact files with the 1.x golden files"
+        run: |
+          status=0
+          for platform in macos ios; do
+            echo "::group::pact-diff on $platform"
+            PYTHONDONTWRITEBYTECODE=1 python3 -I Scripts/pact-diff --suggest \
+              Tests/Fixtures/golden-1x "$RUNNER_TEMP/golden-2x-$platform" Tests/Fixtures/expected-diffs.json || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+      - name: "📦 Upload the pact files generated on macOS"
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-2x-macos
+          path: ${{ runner.temp }}/golden-2x-macos
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: "📦 Upload the pact files generated on the iOS simulator"
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-2x-ios
+          path: ${{ runner.temp }}/golden-2x-ios
+          retention-days: 7
+          if-no-files-found: warn
 
   # The single check that the default branch's ruleset requires. It depends on every other job, so
   # adding or removing jobs never leaves the ruleset requiring a stale check name.
