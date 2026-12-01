@@ -68,10 +68,14 @@ extension PactValue {
   /// The example comes from the Pact core, so encoding with a source that has no regex example throws
   /// `regexExampleUnavailable`.
   ///
-  /// The core generates examples only for ASCII patterns without `.`, `\S`, `\W`, `\D` or negated classes:
+  /// The core starts with Unicode off, so it generates examples only for ASCII patterns without `.`, `\S`, `\W`,
+  /// `\D` or negated classes:
   /// `".+"` and `"[^/]+"` fail, and `Pact.run` then throws `PactError.invalidInteraction`. Write the pattern
-  /// with explicit classes, such as `"[A-Za-z0-9]+"`. A pattern that can produce a NUL character (`\x00`,
-  /// `[\x00-\x1F]`) makes the core abort the whole process: never pass one.
+  /// with explicit classes, such as `"[A-Za-z0-9]+"`. A pattern that can produce a NUL character makes the core
+  /// abort the whole process. `Pact.run` rejects, with `PactError.invalidInteraction`, the patterns that spell NUL
+  /// out (`\x00`, `\x{0}`, `\u0000`, `[\x00-\x1F]`, `[[:cntrl:]]`, `[[:ascii:]]`) and inline flag groups that
+  /// switch on Unicode (`(?u)`) or verbose mode (`(?x)`), before the core sees them. The check is best effort:
+  /// never pass a pattern that can match NUL.
   public static func randomString(regex: String, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomStringRegex(regex), verification)
   }

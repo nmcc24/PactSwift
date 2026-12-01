@@ -23,3 +23,41 @@ import Testing
 @Test func negatedClassGivesNil() {
   #expect(RegexExample.generate(matching: "[^/]+") == nil)
 }
+
+/// Patterns that may produce a NUL character. The core would abort the process on each of them.
+private let nulPatterns = [
+  #"\x00"#, #"a\x00b"#, #"[\x00-\x1F]"#, #"\x{0}"#, #"\x{000}"#, #"\u0000"#, #"\u{0}"#, #"\U00000000"#, #"\0"#,
+  "a[[:cntrl:]]", "[[:ascii:]]{3}",
+  #"(?u)[^\x01-\x{10FFFF}]"#, #"(?u)\p{Cc}{5}"#, #"(?su).+"#, #"(?i-s:a)(?u:.)"#,
+  #"(?x)\x0 0"#, #"(?x)\x{ 0 }"#, #"(?x)[\x0 0-\x1F]"#,
+]
+
+@Test(arguments: nulPatterns)
+func nulPatternIsRejectedBeforeTheCore(_ pattern: String) throws {
+  // A miss must fail here, not reach the core, which would abort the whole test run.
+  try #require(RegexExample.mayProduceNUL(pattern))
+  #expect(RegexExample.generate(matching: pattern) == nil)
+}
+
+@Test(arguments: [
+  #"[a-c]{3}"#, #"\x01"#, #"\x{10}"#, #"\x0A"#, #"\u0041"#, #"\d{3}"#, #"\\x00"#, #"\\\\0"#,
+  #"(?i)abc"#, #"(?-u)[a-z]"#, #"(?i-u:x)"#, #"(?P<name>a)"#, #"\(?u\)"#,
+])
+func patternWithoutNULIsNotFlagged(_ pattern: String) {
+  #expect(!RegexExample.mayProduceNUL(pattern))
+}
+
+/// An escaped backslash is a literal: `\\x00` matches the four characters `\x00`, not NUL.
+@Test func escapedBackslashReachesTheCore() {
+  #expect(RegexExample.generate(matching: #"\\x00"#) == #"\x00"#)
+}
+
+#if os(macOS)
+/// Why the check exists: without it the core panics in a function that has no panic guard, and the process
+/// exits. Exit tests are not available on iOS.
+@Test func coreAbortsOnANULPatternWithoutTheCheck() async {
+  await #expect(processExitsWith: .failure) {
+    _ = RegexExample.generateWithoutNULCheck(matching: #"\x00"#)
+  }
+}
+#endif
