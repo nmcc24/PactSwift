@@ -67,10 +67,15 @@ jobs:
           shellcheck -S style "${scripts[@]}"
 
       - name: "🔎 Compile the Python scripts"
-        run: python3 -I -m py_compile Scripts/compare-golden-runs Scripts/pact-diff Scripts/test-pact-diff
+        run: |
+          python3 -I -m py_compile Scripts/compare-golden-runs Scripts/pact-diff Scripts/test-pact-diff \
+            Scripts/simulator-test-report Scripts/test-simulator-test-report
 
       - name: "🧪 Test pact-diff"
         run: python3 -I Scripts/test-pact-diff
+
+      - name: "🧪 Test simulator-test-report"
+        run: python3 -I Scripts/test-simulator-test-report
 
       - name: "🔎 Check unsafe code stays in PactFFI"
         run: Scripts/check-unsafe
@@ -166,36 +171,26 @@ jobs:
           # xcodebuild passes TEST_RUNNER_* to the tests without the prefix. The simulator writes to the host disk.
           TEST_RUNNER_PACTSWIFT_GOLDEN_OUTPUT: ${{ runner.temp }}/golden-2x-ios
         run: |
+          set -o pipefail
           bundle="$RUNNER_TEMP/simulator-tests.xcresult"
-          rm -rf "$bundle"
+          rm -rf "$bundle" "$RUNNER_TEMP/simulator-diagnostics" "$RUNNER_TEMP/summary.json"
+          launched_at="$(date -u +%s)"
           status=0
           xcodebuild test -scheme PactSwift -destination "id=$UDID" -resultBundlePath "$bundle" \
-            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet || status=$?
-          # Without a result bundle there is nothing to report: fail, even if xcodebuild said 0.
-          if [ ! -d "$bundle" ]; then
-            echo "error: xcodebuild wrote no result bundle" >&2
-            exit $(( status == 0 ? 1 : status ))
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet 2>&1 \
+            | tee "$RUNNER_TEMP/xcodebuild-test.log" || status=$?
+          if [ -d "$bundle" ]; then
+            # A failure here leaves summary.json missing or partial; the report fails on that (it does not trust it).
+            xcrun xcresulttool get test-results summary --path "$bundle" --format json >"$RUNNER_TEMP/summary.json" \
+              || echo "::warning::xcresulttool could not read the result bundle's summary"
+            xcrun xcresulttool export diagnostics --path "$bundle" \
+              --output-path "$RUNNER_TEMP/simulator-diagnostics" || echo "::warning::could not export the bundle's diagnostics"
           fi
-          # xcodebuild exits 0 when no test ran, so assert on the result bundle. Failing tests are
-          # printed with their messages, which -quiet hides.
-          xcrun xcresulttool get test-results summary --path "$bundle" --format json >"$RUNNER_TEMP/summary.json"
-          python3 -I - "$RUNNER_TEMP/summary.json" <<'PY'
-          import json
-          import sys
-
-          summary = json.load(open(sys.argv[1], encoding="utf-8"))
-          passed, failed = summary.get("passedTests", 0), summary.get("failedTests", 0)
-          print(f"Simulator tests: {passed} passed, {failed} failed")
-          def escape(value, title=False):
-              value = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-              return value.replace(":", "%3A").replace(",", "%2C") if title else value
-
-          for failure in summary.get("testFailures", []):
-              name = failure.get("testIdentifierString") or failure.get("testName", "?")
-              print(f"::error title={escape(name, title=True)}::{escape(failure.get('failureText', '').strip())}")
-          sys.exit(0 if passed >= 1 and failed == 0 else 1)
-          PY
-          exit "$status"
+          # The report lists every failure from the bundle, xcodebuild's log and the test output (the bundle drops
+          # results after a time-limit relaunch), prints the run's duration, and decides the step's status.
+          python3 -I Scripts/simulator-test-report --status "$status" --bundle "$bundle" \
+            --summary "$RUNNER_TEMP/summary.json" --log "$RUNNER_TEMP/xcodebuild-test.log" \
+            --diagnostics "$RUNNER_TEMP/simulator-diagnostics" --launched-at "$launched_at"
 
       - name: "📦 Keep the simulator result bundle"
         if: failure()

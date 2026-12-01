@@ -1,0 +1,20 @@
+Test Suite 'All tests' started at 2026-12-01 21:10:31.918.
+​​✔ Test emptyVerificationFailureExplainsItself() passed after 6.511 seconds.
+​​✔ Test givenWithArray() passed after 6.928 seconds.
+​✔ Test emptyQueryValuesRejected() passed after 6.958 seconds.
+✘ Test missingDoneTimesOut() recorded an issue at CompletionRunTests.swift:124:7: Expectation failed: elapsed < .seconds(5)
+↳ elapsed < .seconds(5) → false
+↳   elapsed → 9.794629833999998 seconds
+↳     _low → 9794629834000000000
+↳     _high → 0
+↳   .seconds(5) → 5.0 seconds
+↳     _low → 5000000000000000000
+↳     _high → 0
+✘ Test lateDoneIsIgnored() recorded an issue at CompletionRunTests.swift:151:4: Time limit was exceeded: 60.000 seconds
+✘ Test run with 299 tests in 37 suites failed after 104.469 seconds with 2 issues.
+
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-01 21:13:37.385.
+✔ Test run with 7 tests in 9 suites passed after 1.798 seconds.

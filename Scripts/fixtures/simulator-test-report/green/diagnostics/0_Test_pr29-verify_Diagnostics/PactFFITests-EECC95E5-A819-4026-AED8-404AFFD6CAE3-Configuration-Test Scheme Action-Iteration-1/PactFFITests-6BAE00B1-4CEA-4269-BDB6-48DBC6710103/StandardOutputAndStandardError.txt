@@ -1,0 +1,26 @@
+Test Suite 'All tests' started at 2026-12-01 22:21:24.779.
+Test Suite 'All tests' passed at 2026-12-01 22:21:24.780.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Test writesByPort() started.
+◇ Test errorsWithoutACodeHaveNone() started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "debug"] gives debug to levelFromEnvironment(_:) started.
+​​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warn"] gives warn to levelFromEnvironment(_:) started.
+​◇ Test bootstrapAttachesTheSink() started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "off"] gives off to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "verbose"] gives error to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "DEBUG"] gives debug to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_ENABLE_LOGGING": "all"] gives debug to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "off", "PACT_ENABLE_LOGGING": "all"] gives off to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "info"] gives info to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warning"] gives warn to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument pattern → "\x00" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​◇ Test case passing 1 argument pattern → "a\x00b" to nulPatternIsRejectedBeforeTheCore(_:) started.
+PACTSWIFT_PORT 44 51363
+​​​✔ Test bindsAnEphemeralLoopbackPort(_:) with 50 test cases passed after 0.118 seconds.
+✔ Test servesAndVerifiesIntegrationJSON() passed after 0.118 seconds.
+✔ Test servesOverHTTPS() passed after 0.139 seconds.
+✔ Test reportsParsedMismatches() passed after 0.144 seconds.
+✔ Test run with 36 tests in 0 suites passed after 0.149 seconds.

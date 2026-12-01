@@ -1,0 +1,15 @@
+.
+./0_Test_pr29-verify_Diagnostics
+./0_Test_pr29-verify_Diagnostics/My Mac_00006000-000C30E80C06801E
+./0_Test_pr29-verify_Diagnostics/PactFFITests-EECC95E5-A819-4026-AED8-404AFFD6CAE3-Configuration-Test Scheme Action-Iteration-1
+./0_Test_pr29-verify_Diagnostics/PactFFITests-EECC95E5-A819-4026-AED8-404AFFD6CAE3-Configuration-Test Scheme Action-Iteration-1/PactFFITests-6BAE00B1-4CEA-4269-BDB6-48DBC6710103
+./0_Test_pr29-verify_Diagnostics/PactFFITests-EECC95E5-A819-4026-AED8-404AFFD6CAE3-Configuration-Test Scheme Action-Iteration-1/PactFFITests-6BAE00B1-4CEA-4269-BDB6-48DBC6710103/Session-PactFFITests-2026-12-01_222123-nED6s2.log
+./0_Test_pr29-verify_Diagnostics/PactFFITests-EECC95E5-A819-4026-AED8-404AFFD6CAE3-Configuration-Test Scheme Action-Iteration-1/PactFFITests-6BAE00B1-4CEA-4269-BDB6-48DBC6710103/StandardOutputAndStandardError.txt
+./0_Test_pr29-verify_Diagnostics/PactFFITests-EECC95E5-A819-4026-AED8-404AFFD6CAE3-Configuration-Test Scheme Action-Iteration-1/scheduling.log
+./0_Test_pr29-verify_Diagnostics/PactSwiftTests-BDB33AF8-F7C4-4E82-91F5-D742716B6F05-Configuration-Test Scheme Action-Iteration-1
+./0_Test_pr29-verify_Diagnostics/PactSwiftTests-BDB33AF8-F7C4-4E82-91F5-D742716B6F05-Configuration-Test Scheme Action-Iteration-1/PactSwiftTests-84024129-F221-4876-BB9E-899DECBDF2E2
+./0_Test_pr29-verify_Diagnostics/PactSwiftTests-BDB33AF8-F7C4-4E82-91F5-D742716B6F05-Configuration-Test Scheme Action-Iteration-1/PactSwiftTests-84024129-F221-4876-BB9E-899DECBDF2E2/Session-PactSwiftTests-2026-12-01_222052-xHThjl.log
+./0_Test_pr29-verify_Diagnostics/PactSwiftTests-BDB33AF8-F7C4-4E82-91F5-D742716B6F05-Configuration-Test Scheme Action-Iteration-1/PactSwiftTests-84024129-F221-4876-BB9E-899DECBDF2E2/StandardOutputAndStandardError.txt
+./0_Test_pr29-verify_Diagnostics/PactSwiftTests-BDB33AF8-F7C4-4E82-91F5-D742716B6F05-Configuration-Test Scheme Action-Iteration-1/scheduling.log
+./0_Test_pr29-verify_Diagnostics/pr29-verify_0215D2D7-ABDC-456B-84C9-05672576979E
+./0_Test_pr29-verify_Diagnostics/pr29-verify_0215D2D7-ABDC-456B-84C9-05672576979E/testmanagerd.log
