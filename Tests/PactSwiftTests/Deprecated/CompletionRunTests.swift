@@ -197,7 +197,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       let dones = Outbox<@Sendable () -> Void>()
       await withTaskGroup(of: RunStep.self) { group in
         group.addTask {
-          await finish {
+          await finish { () async throws(PactError) in
             try await pact.completionRun([getUser], timeout: 0.2, timerSleep: timer.sleep) { _, done in
               dones.send(done)
             }
@@ -244,7 +244,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       let events = Outbox<RunEvent>()
       await withTaskGroup(of: RunStep.self) { group in
         group.addTask {
-          let step = await finish {
+          let step = await finish { () async throws(PactError) in
             try await pact.completionRun([getUser], timeout: 0.5, timerSleep: timer.sleep) { _, _ in }
           }
           events.send(.ended)
@@ -283,7 +283,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       let dones = Outbox<@Sendable () -> Void>()
       await withTaskGroup(of: RunStep.self) { group in
         group.addTask {
-          await finish {
+          await finish { () async throws(PactError) in
             try await pact.completionRun([getUser], timerSleep: timer.sleep) { baseURL, done in
               getInBackground(baseURL.appending(path: "users/1")) { _ in dones.send(done) }
             }
