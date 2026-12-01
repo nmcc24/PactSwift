@@ -168,9 +168,16 @@ jobs:
         run: |
           bundle="$RUNNER_TEMP/simulator-tests.xcresult"
           rm -rf "$bundle"
+          status=0
           xcodebuild test -scheme PactSwift -destination "id=$UDID" -resultBundlePath "$bundle" \
-            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
-          # xcodebuild exits 0 when no test ran, so assert on the result bundle.
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet || status=$?
+          # Without a result bundle there is nothing to report: fail, even if xcodebuild said 0.
+          if [ ! -d "$bundle" ]; then
+            echo "error: xcodebuild wrote no result bundle" >&2
+            exit $(( status == 0 ? 1 : status ))
+          fi
+          # xcodebuild exits 0 when no test ran, so assert on the result bundle. Failing tests are
+          # printed with their messages, which -quiet hides.
           xcrun xcresulttool get test-results summary --path "$bundle" --format json >"$RUNNER_TEMP/summary.json"
           python3 -I - "$RUNNER_TEMP/summary.json" <<'PY'
           import json
@@ -179,8 +186,25 @@ jobs:
           summary = json.load(open(sys.argv[1], encoding="utf-8"))
           passed, failed = summary.get("passedTests", 0), summary.get("failedTests", 0)
           print(f"Simulator tests: {passed} passed, {failed} failed")
+          def escape(value, title=False):
+              value = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              return value.replace(":", "%3A").replace(",", "%2C") if title else value
+
+          for failure in summary.get("testFailures", []):
+              name = failure.get("testIdentifierString") or failure.get("testName", "?")
+              print(f"::error title={escape(name, title=True)}::{escape(failure.get('failureText', '').strip())}")
           sys.exit(0 if passed >= 1 and failed == 0 else 1)
           PY
+          exit "$status"
+
+      - name: "📦 Keep the simulator result bundle"
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: simulator-tests-xcresult
+          path: ${{ runner.temp }}/simulator-tests.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: "📲 Build for an iOS device"
         run: |
