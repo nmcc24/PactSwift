@@ -1,0 +1,169 @@
+{
+  "consumer": {
+    "name": "arrayWithMatchers"
+  },
+  "interactions": [
+    {
+      "description": "golden arrayWithMatchers in body",
+      "request": {
+        "body": {
+          "plain": [
+            "a",
+            1,
+            true
+          ],
+          "x": [
+            1,
+            "a",
+            "AB12"
+          ],
+          "y": [
+            {
+              "z": 1.5
+            },
+            {
+              "z": null
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.x[0]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.x[1]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.x[2]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[A-Z]{2}\\d{2}$"
+                }
+              ]
+            },
+            "$.y[0].z": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            },
+            "$.y[1].z": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "null"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/arrayWithMatchers"
+      },
+      "response": {
+        "body": {
+          "plain": [
+            "a",
+            1,
+            true
+          ],
+          "x": [
+            1,
+            "a",
+            "AB12"
+          ],
+          "y": [
+            {
+              "z": 1.5
+            },
+            {
+              "z": null
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.x[0]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.x[1]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.x[2]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[A-Z]{2}\\d{2}$"
+                }
+              ]
+            },
+            "$.y[0].z": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            },
+            "$.y[1].z": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "null"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

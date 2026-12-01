@@ -1,0 +1,85 @@
+{
+  "consumer": {
+    "name": "randomDecimal"
+  },
+  "interactions": [
+    {
+      "description": "golden randomDecimal in body",
+      "request": {
+        "body": {
+          "value": 32.1619
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "digits": 6,
+              "type": "RandomDecimal"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/randomDecimal"
+      },
+      "response": {
+        "body": {
+          "value": 342.536
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "digits": 6,
+              "type": "RandomDecimal"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

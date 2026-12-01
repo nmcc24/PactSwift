@@ -1,0 +1,81 @@
+{
+  "consumer": {
+    "name": "dateTimeExpression"
+  },
+  "interactions": [
+    {
+      "description": "golden dateTimeExpression in headers",
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "expression": "today + 1 day",
+              "format": "yyyy-MM-dd",
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "2026-12-01"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/dateTimeExpression"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "expression": "today + 1 day",
+              "format": "yyyy-MM-dd",
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "2026-12-01"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

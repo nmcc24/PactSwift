@@ -1,0 +1,9 @@
+macOS: swift test, Xcode 27.2, Swift 6.4.2, commit cda976a, PACTSWIFT_GOLDEN_OUTPUT set
+Test run with 247 tests in 31 suites passed after 1.461 seconds.
+Test run with 37 tests in 0 suites passed after 0.087 seconds.
+XCTest: 2 tests, 0 failures
+Failing tests: none
+check-upcoming-features: exit 0
+swift-build: exit 0
+swift-test: exit 0
+check-compile-failures: exit 0

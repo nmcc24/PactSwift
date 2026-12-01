@@ -1,0 +1,79 @@
+{
+  "consumer": {
+    "name": "randomUuidLower"
+  },
+  "interactions": [
+    {
+      "description": "golden randomUuidLower in headers",
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "lower-case-hyphenated",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "809af268-bc69-43f1-ab85-c3296e4120aa"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomUuidLower"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "lower-case-hyphenated",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "16dc5c3b-e726-4ab5-91b2-831e11fab80c"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

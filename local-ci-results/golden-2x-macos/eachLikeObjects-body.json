@@ -1,0 +1,183 @@
+{
+  "consumer": {
+    "name": "eachLikeObjects"
+  },
+  "interactions": [
+    {
+      "description": "golden eachLikeObjects in body",
+      "request": {
+        "body": {
+          "value": [
+            {
+              "deleted": null,
+              "email": "jane@example.com",
+              "id": 1,
+              "name": "Jane",
+              "price": 1.5
+            },
+            {
+              "deleted": null,
+              "email": "jane@example.com",
+              "id": 1,
+              "name": "Jane",
+              "price": 1.5
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 2
+                }
+              ]
+            },
+            "$.value[*].deleted": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.value[*].email": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[^@]+@[^@]+$"
+                }
+              ]
+            },
+            "$.value[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.value[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.value[*].price": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/eachLikeObjects"
+      },
+      "response": {
+        "body": {
+          "value": [
+            {
+              "deleted": null,
+              "email": "jane@example.com",
+              "id": 1,
+              "name": "Jane",
+              "price": 1.5
+            },
+            {
+              "deleted": null,
+              "email": "jane@example.com",
+              "id": 1,
+              "name": "Jane",
+              "price": 1.5
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 2
+                }
+              ]
+            },
+            "$.value[*].deleted": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.value[*].email": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[^@]+@[^@]+$"
+                }
+              ]
+            },
+            "$.value[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.value[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.value[*].price": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "consumer": {
+    "name": "eachLikeIncludes"
+  },
+  "interactions": [
+    {
+      "description": "golden eachLikeIncludes in body",
+      "request": {
+        "body": {
+          "value": [
+            {
+              "allOf": "Jane has a pony",
+              "anyOf": "Jane has a pony"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.value[*].allOf": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "pony"
+                }
+              ]
+            },
+            "$.value[*].anyOf": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": ".*(Jane|John).*"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/eachLikeIncludes"
+      },
+      "response": {
+        "body": {
+          "value": [
+            {
+              "allOf": "Jane has a pony",
+              "anyOf": "Jane has a pony"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.value[*].allOf": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "Jane"
+                },
+                {
+                  "match": "include",
+                  "value": "pony"
+                }
+              ]
+            },
+            "$.value[*].anyOf": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": ".*(Jane|John).*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

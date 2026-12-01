@@ -1,0 +1,33 @@
+{
+  "consumer": {
+    "name": "plainString"
+  },
+  "interactions": [
+    {
+      "description": "golden plainString in path",
+      "request": {
+        "method": "GET",
+        "path": "/golden/plainString/abc123"
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "path"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "consumer": {
+    "name": "fromProviderState"
+  },
+  "interactions": [
+    {
+      "description": "golden fromProviderState in path",
+      "providerStates": [
+        {
+          "name": "a user exists",
+          "params": {
+            "userId": "100"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/golden/fromProviderState/${userId}",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/golden/fromProviderState/100"
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "path"
+  }
+}

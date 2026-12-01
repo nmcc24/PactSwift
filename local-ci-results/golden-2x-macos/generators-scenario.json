@@ -1,0 +1,228 @@
+{
+  "consumer": {
+    "name": "generators"
+  },
+  "interactions": [
+    {
+      "description": "create an order with generated values",
+      "request": {
+        "body": {
+          "createdAt": "2026-12-01T10:26:40Z",
+          "reference": "xnNMb8jq"
+        },
+        "generators": {
+          "body": {
+            "$.createdAt": {
+              "format": "yyyy-MM-dd'T'HH:mm:ssXXX",
+              "type": "DateTime"
+            },
+            "$.reference": {
+              "size": 8,
+              "type": "RandomString"
+            }
+          },
+          "header": {
+            "X-Request-Id": {
+              "format": "lower-case-hyphenated",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Request-Id": "38ad5e25-a6e7-4295-9fec-12f0d2a982e3"
+        },
+        "matchingRules": {
+          "body": {
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.reference": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          },
+          "header": {
+            "X-Request-Id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/generators/orders"
+      },
+      "response": {
+        "body": {
+          "date": "2020-09-13",
+          "id": 83,
+          "token": "75B9E184"
+        },
+        "generators": {
+          "body": {
+            "$.date": {
+              "format": "yyyy-MM-dd",
+              "type": "DateTime"
+            },
+            "$.id": {
+              "max": 99,
+              "min": 1,
+              "type": "RandomInt"
+            },
+            "$.token": {
+              "digits": 8,
+              "type": "RandomHexadecimal"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.date": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.token": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      }
+    },
+    {
+      "description": "list orders",
+      "request": {
+        "generators": {
+          "query": {
+            "cursor": {
+              "digits": 6,
+              "type": "RandomHexadecimal"
+            }
+          }
+        },
+        "matchingRules": {
+          "query": {
+            "cursor": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/generators/orders",
+        "query": {
+          "cursor": [
+            "60F5CD"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "items": [
+            {
+              "id": "36DBD7F6-8D3A-438C-A878-0C78CC460320",
+              "paid": false
+            }
+          ]
+        },
+        "generators": {
+          "body": {
+            "$.items[*].id": {
+              "format": "upper-case-hyphenated",
+              "type": "Uuid"
+            },
+            "$.items[*].paid": {
+              "type": "RandomBoolean"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.items": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.items[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.items[*].paid": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "scenario"
+  }
+}

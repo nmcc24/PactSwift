@@ -1,0 +1,58 @@
+{
+  "consumer": {
+    "name": "randomUuidUrn"
+  },
+  "interactions": [
+    {
+      "description": "golden randomUuidUrn in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "format": "URN",
+              "type": "Uuid"
+            }
+          }
+        },
+        "matchingRules": {
+          "query": {
+            "value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomUuidUrn",
+        "query": {
+          "value": [
+            "urn:uuid:1708b5fb-1f66-4244-aadc-ee89ea5acfab"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

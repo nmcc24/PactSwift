@@ -1,0 +1,199 @@
+{
+  "consumer": {
+    "name": "eachLikeObjectsGenerators"
+  },
+  "interactions": [
+    {
+      "description": "golden eachLikeObjectsGenerators in body",
+      "providerStates": [
+        {
+          "name": "a user exists",
+          "params": {
+            "userId": "100"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "value": [
+            {
+              "count": 2,
+              "created": "2026-12-01T10:27:15Z",
+              "id": "BF28123E-9303-4528-932B-5FD6F5F86C03",
+              "state": "open"
+            }
+          ]
+        },
+        "generators": {
+          "body": {
+            "$.value[*].count": {
+              "max": 9,
+              "min": 1,
+              "type": "RandomInt"
+            },
+            "$.value[*].created": {
+              "format": "yyyy-MM-dd'T'HH:mm:ssXXX",
+              "type": "DateTime"
+            },
+            "$.value[*].id": {
+              "format": "upper-case-hyphenated",
+              "type": "Uuid"
+            },
+            "$.value[*].state": {
+              "expression": "${state}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.value[*].count": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.value[*].created": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.value[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.value[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/eachLikeObjectsGenerators"
+      },
+      "response": {
+        "body": {
+          "value": [
+            {
+              "count": 6,
+              "created": "2026-12-01T10:27:15Z",
+              "id": "96B71EE6-8879-4A71-A6B2-AF9E1A118E40",
+              "state": "open"
+            }
+          ]
+        },
+        "generators": {
+          "body": {
+            "$.value[*].count": {
+              "max": 9,
+              "min": 1,
+              "type": "RandomInt"
+            },
+            "$.value[*].created": {
+              "format": "yyyy-MM-dd'T'HH:mm:ssXXX",
+              "type": "DateTime"
+            },
+            "$.value[*].id": {
+              "format": "upper-case-hyphenated",
+              "type": "Uuid"
+            },
+            "$.value[*].state": {
+              "expression": "${state}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.value[*].count": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.value[*].created": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.value[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.value[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "consumer": {
+    "name": "randomDateTimeFormat"
+  },
+  "interactions": [
+    {
+      "description": "golden randomDateTimeFormat in headers",
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "yyyy-MM-dd HH:mm:ss",
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "2026-12-01 10:26:39"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomDateTimeFormat"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "yyyy-MM-dd HH:mm:ss",
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "2026-12-01 10:26:39"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}

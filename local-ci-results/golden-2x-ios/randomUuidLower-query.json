@@ -1,0 +1,58 @@
+{
+  "consumer": {
+    "name": "randomUuidLower"
+  },
+  "interactions": [
+    {
+      "description": "golden randomUuidLower in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "format": "lower-case-hyphenated",
+              "type": "Uuid"
+            }
+          }
+        },
+        "matchingRules": {
+          "query": {
+            "value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomUuidLower",
+        "query": {
+          "value": [
+            "8c9deee0-01ac-4931-80fd-90c0b5c266c3"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

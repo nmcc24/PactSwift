@@ -1,0 +1,58 @@
+{
+  "consumer": {
+    "name": "randomTimeFormat"
+  },
+  "interactions": [
+    {
+      "description": "golden randomTimeFormat in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "format": "HH:mm",
+              "type": "Time"
+            }
+          }
+        },
+        "matchingRules": {
+          "query": {
+            "value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomTimeFormat",
+        "query": {
+          "value": [
+            "10:27"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

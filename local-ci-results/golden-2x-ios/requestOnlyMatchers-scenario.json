@@ -1,0 +1,94 @@
+{
+  "consumer": {
+    "name": "requestOnlyMatchers"
+  },
+  "interactions": [
+    {
+      "description": "matchers in the request",
+      "request": {
+        "body": {
+          "id": 1,
+          "tags": [
+            "tag"
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.tags": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^/golden/requestOnlyMatchers/\\w+$"
+              }
+            ]
+          },
+          "query": {
+            "q": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/requestOnlyMatchers/abc123",
+        "query": {
+          "q": [
+            "x"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "id": 1,
+          "ok": true
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "scenario"
+  }
+}

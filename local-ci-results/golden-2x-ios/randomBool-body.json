@@ -1,0 +1,83 @@
+{
+  "consumer": {
+    "name": "randomBool"
+  },
+  "interactions": [
+    {
+      "description": "golden randomBool in body",
+      "request": {
+        "body": {
+          "value": false
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "type": "RandomBoolean"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/randomBool"
+      },
+      "response": {
+        "body": {
+          "value": true
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "type": "RandomBoolean"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

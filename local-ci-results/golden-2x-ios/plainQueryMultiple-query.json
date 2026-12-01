@@ -1,0 +1,40 @@
+{
+  "consumer": {
+    "name": "plainQueryMultiple"
+  },
+  "interactions": [
+    {
+      "description": "golden plainQueryMultiple in query",
+      "request": {
+        "method": "GET",
+        "path": "/golden/plainQueryMultiple",
+        "query": {
+          "value": [
+            "first",
+            "second",
+            "third"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

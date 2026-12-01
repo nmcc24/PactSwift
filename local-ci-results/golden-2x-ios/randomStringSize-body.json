@@ -1,0 +1,85 @@
+{
+  "consumer": {
+    "name": "randomStringSize"
+  },
+  "interactions": [
+    {
+      "description": "golden randomStringSize in body",
+      "request": {
+        "body": {
+          "value": "0rxYHyexLnKt"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "size": 12,
+              "type": "RandomString"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/randomStringSize"
+      },
+      "response": {
+        "body": {
+          "value": "y5gp5fCKEU9o"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "size": 12,
+              "type": "RandomString"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

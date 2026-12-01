@@ -1,0 +1,58 @@
+{
+  "consumer": {
+    "name": "randomDateTime"
+  },
+  "interactions": [
+    {
+      "description": "golden randomDateTime in query",
+      "request": {
+        "generators": {
+          "query": {
+            "value": {
+              "format": "yyyy-MM-dd'T'HH:mm:ssXXX",
+              "type": "DateTime"
+            }
+          }
+        },
+        "matchingRules": {
+          "query": {
+            "value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomDateTime",
+        "query": {
+          "value": [
+            "2026-12-01T10:27:15Z"
+          ]
+        }
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "query"
+  }
+}

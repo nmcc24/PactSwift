@@ -1,0 +1,85 @@
+{
+  "consumer": {
+    "name": "randomUuidUrn"
+  },
+  "interactions": [
+    {
+      "description": "golden randomUuidUrn in body",
+      "request": {
+        "body": {
+          "value": "urn:uuid:28f3a7d2-327b-4cf7-9040-c59d0cc34fa7"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "format": "URN",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/golden/randomUuidUrn"
+      },
+      "response": {
+        "body": {
+          "value": "urn:uuid:bd4d2cee-0a7f-43d0-b16f-fcc6c6a50779"
+        },
+        "generators": {
+          "body": {
+            "$.value": {
+              "format": "URN",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "body"
+  }
+}

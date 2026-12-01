@@ -1,0 +1,120 @@
+{
+  "consumer": {
+    "name": "providerStates"
+  },
+  "interactions": [
+    {
+      "description": "without a state",
+      "request": {
+        "method": "GET",
+        "path": "/golden/providerStates/none"
+      },
+      "response": {
+        "status": 200
+      }
+    },
+    {
+      "description": "with a state description",
+      "providerStates": [
+        {
+          "name": "a user exists"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/golden/providerStates/text"
+      },
+      "response": {
+        "status": 200
+      }
+    },
+    {
+      "description": "with one state and params",
+      "providerStates": [
+        {
+          "name": "a user exists",
+          "params": {
+            "userId": "100"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/golden/providerStates/one"
+      },
+      "response": {
+        "body": {
+          "id": 100
+        },
+        "generators": {
+          "body": {
+            "$.id": {
+              "expression": "${userId}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "with several states and params",
+      "providerStates": [
+        {
+          "name": "a user exists",
+          "params": {
+            "role": "admin",
+            "userId": "100"
+          }
+        },
+        {
+          "name": "the user has orders",
+          "params": {
+            "count": "2"
+          }
+        },
+        {
+          "name": "the shop is open"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/golden/providerStates/several"
+      },
+      "response": {
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "scenario"
+  }
+}

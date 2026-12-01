@@ -1,0 +1,1007 @@
+{
+  "consumer": {
+    "name": "sanity-consumer"
+  },
+  "interactions": [
+    {
+      "description": "bug example",
+      "providerStates": [
+        {
+          "name": "some state"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/bugfix"
+      },
+      "response": {
+        "body": {
+          "array_of_objects": [
+            {
+              "key_for_datetime_expression": "2026-12-01",
+              "key_for_explicit_array": [
+                "explicit_array_value_one",
+                1,
+                936,
+                123.23,
+                "2021-05-17",
+                "Included in explicit array"
+              ],
+              "key_for_matcher_array": [
+                "matcher_array_value"
+              ],
+              "key_int": 123,
+              "key_string": "String value"
+            }
+          ],
+          "array_of_strings": [
+            "A string"
+          ],
+          "includes_like": "Value _included_ is included in this string"
+        },
+        "generators": {
+          "body": {
+            "$.array_of_objects[*].key_for_datetime_expression": {
+              "expression": "today +1 day",
+              "format": "yyyy-MM-dd",
+              "type": "DateTime"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.array_of_objects": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_for_datetime_expression": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_for_explicit_array[0]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_for_explicit_array[1]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_for_explicit_array[2]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_for_explicit_array[3]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "decimal"
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_for_explicit_array[4]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}"
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_for_explicit_array[5]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "in"
+                },
+                {
+                  "match": "include",
+                  "value": "array"
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_for_matcher_array": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_for_matcher_array[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_int": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.array_of_objects[*].key_string": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.array_of_strings": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.array_of_strings[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.includes_like": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "include",
+                  "value": "included"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a request for animals with children",
+      "providerStates": [
+        {
+          "name": "animals have children"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/animals"
+      },
+      "response": {
+        "body": {
+          "animals": [
+            {
+              "children": [
+                "Mary"
+              ]
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.animals": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.animals[*].children": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.animals[*].children[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a request for animals with children, first of two",
+      "providerStates": [
+        {
+          "name": "animals have children"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/animals1"
+      },
+      "response": {
+        "body": {
+          "animals": [
+            {
+              "children": [
+                "Mary"
+              ]
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.animals": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.animals[*].children": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.animals[*].children[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a request for animals with Children",
+      "providerStates": [
+        {
+          "name": "animals have children"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/animals2"
+      },
+      "response": {
+        "body": {
+          "animals": [
+            {
+              "children": [
+                "Mary"
+              ]
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.animals": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.animals[*].children": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.animals[*].children[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a request for roles with sub-roles",
+      "providerStates": [
+        {
+          "name": "roles have sub-rules"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/roles"
+      },
+      "response": {
+        "body": [
+          {
+            "id": "1234abcd-1234-abcf-12ab-abcdef1234567"
+          }
+        ],
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "Request for list of users",
+      "providerStates": [
+        {
+          "name": "users exist"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/users"
+      },
+      "response": {
+        "body": {
+          "array_of_arrays": [
+            [
+              "array_value",
+              "2021-05-15",
+              "79F5300E-F654-45BE-A79D-DE66E7335FDB",
+              [
+                {
+                  "3rd_level_nested": [
+                    369,
+                    369
+                  ]
+                }
+              ]
+            ]
+          ],
+          "baz": [
+            123,
+            123,
+            123
+          ],
+          "enum_value": "night",
+          "foo": "bar",
+          "regex_array": [
+            {
+              "regex_key": [
+                "1235",
+                "1235"
+              ],
+              "regex_nested_object": [
+                {
+                  "regex_nested_key": "12345678"
+                }
+              ]
+            }
+          ]
+        },
+        "generators": {
+          "body": {
+            "$.array_of_arrays[*][2]": {
+              "format": "upper-case-hyphenated",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.array_of_arrays": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.array_of_arrays[*][0]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.array_of_arrays[*][1]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}-\\d{2}-\\d{2}"
+                }
+              ]
+            },
+            "$.array_of_arrays[*][2]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$.array_of_arrays[*][3]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.array_of_arrays[*][3][*]['3rd_level_nested']": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.array_of_arrays[*][3][*]['3rd_level_nested'][*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.baz": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 5,
+                  "min": 1
+                }
+              ]
+            },
+            "$.enum_value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^(night|morning|mid\\-day|afternoon|evening)$"
+                }
+              ]
+            },
+            "$.foo": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.regex_array": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.regex_array[*].regex_key": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 2
+                }
+              ]
+            },
+            "$.regex_array[*].regex_key[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{4}"
+                }
+              ]
+            },
+            "$.regex_array[*].regex_nested_object": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.regex_array[*].regex_nested_object[*].regex_nested_key": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d{8}"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "Request for an explicit array",
+      "providerStates": [
+        {
+          "name": "array exist"
+        }
+      ],
+      "request": {
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^/arrays/e\\w+$"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/arrays/explicit"
+      },
+      "response": {
+        "body": [
+          {
+            "id": 19231421
+          },
+          {
+            "id": 49817231
+          }
+        ],
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$[0].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[1].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "Request for list of users in state",
+      "providerStates": [
+        {
+          "name": "users in that state exist"
+        }
+      ],
+      "request": {
+        "body": {
+          "foo": "bar"
+        },
+        "generators": {
+          "path": {
+            "expression": "/users/state/${stateIdentifier}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.foo": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/users/state/nsw"
+      },
+      "response": {
+        "body": {
+          "baz": "qux",
+          "foo": "bar",
+          "identifier": 100,
+          "randomCode": "some-random-code"
+        },
+        "generators": {
+          "body": {
+            "$.identifier": {
+              "expression": "userId",
+              "type": "ProviderState"
+            },
+            "$.randomCode": {
+              "expression": "rndCode",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.baz": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.foo": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.identifier": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.randomCode": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "Request for a simple object",
+      "providerStates": [
+        {
+          "name": "data exists"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/users/data"
+      },
+      "response": {
+        "body": {
+          "group_identifier": 1,
+          "identifier": 1
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.group_identifier": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.identifier": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "Request for an object with wildcard matchers",
+      "providerStates": [
+        {
+          "name": "keys in response itself are ignored"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/articles/nested/keyLikeMatcher"
+      },
+      "response": {
+        "body": {
+          "articles": [
+            {
+              "variants": {
+                "001": {
+                  "bundles": {
+                    "001-A": {
+                      "description": "someDescription",
+                      "referencedArticles": [
+                        {
+                          "bundleId": "someId"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.articles": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.articles[*].variants": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "values"
+                }
+              ]
+            },
+            "$.articles[*].variants.*": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.articles[*].variants.*.bundles": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "values"
+                }
+              ]
+            },
+            "$.articles[*].variants.*.bundles.*": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.articles[*].variants.*.bundles.*.description": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.articles[*].variants.*.bundles.*.referencedArticles": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.articles[*].variants.*.bundles.*.referencedArticles[*].bundleId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "Request for a simpler object with wildcard matchers",
+      "providerStates": [
+        {
+          "name": "keys in response itself are ignored"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/articles/simpler/keyLikeMatcher"
+      },
+      "response": {
+        "body": {
+          "abc": {
+            "field1": "value1",
+            "field2": 123
+          },
+          "xyz": {
+            "field1": "value2",
+            "field2": 456
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "values"
+                }
+              ]
+            },
+            "$.*": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.*.field1": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.*.field2": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                },
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "sanity-provider"
+  }
+}

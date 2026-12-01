@@ -1,0 +1,79 @@
+{
+  "consumer": {
+    "name": "randomUuidUrn"
+  },
+  "interactions": [
+    {
+      "description": "golden randomUuidUrn in headers",
+      "request": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "URN",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "urn:uuid:6632cd0c-5e73-4771-aaad-e74181af98d1"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/golden/randomUuidUrn"
+      },
+      "response": {
+        "generators": {
+          "header": {
+            "X-Golden": {
+              "format": "URN",
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "X-Golden": "urn:uuid:a62c8553-51c9-4b60-ba1f-9b386fd1aaff"
+        },
+        "matchingRules": {
+          "header": {
+            "X-Golden": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "headers"
+  }
+}
