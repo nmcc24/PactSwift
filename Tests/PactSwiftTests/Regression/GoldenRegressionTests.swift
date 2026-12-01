@@ -37,8 +37,9 @@ struct GoldenRegressionTests {
 
     let interactions = Golden.all.flatMap { $0.exchanges }
     #expect(interactions.count == 149)
-    let singles = Golden.all.filter { $0.exchanges.count == 1 }
+    let singles = Golden.groups.filter { $0.name != "scenarios" && $0.name != "contract" }.flatMap { $0.cases }
     #expect(singles.count == 125)
+    #expect(singles.allSatisfy { $0.exchanges.count == 1 })
     #expect(Golden.scenarioCases.flatMap { $0.exchanges }.count == 13)
     #expect(Golden.contractCases.flatMap { $0.exchanges }.count == 11)
   }

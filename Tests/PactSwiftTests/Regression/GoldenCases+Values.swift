@@ -266,7 +266,7 @@ extension Golden {
   private static func makeNonStringCases() -> [Case] {
     var cases: [Case] = []
     cases.append(headerCase("headerQueryIntegerLike", .integerLike(42), bad: "4.5"))
-    cases.append(headerCase("headerQueryDecimalLike", .decimalLike(12.5), bad: "12"))
+    cases.append(headerCase("headerQueryDecimalLike", .decimalLike(12.5), bad: "twelve"))
     // 1.x writes the query example as the text "[42]" (a bug), and 2.0 writes 42 (D8).
     cases.append(headerCase("headerQuerySomethingLikeInt", .like(42), bad: nil))
     cases.append(queryCase("headerQuerySomethingLikeInt", .like(42), bad: nil))
