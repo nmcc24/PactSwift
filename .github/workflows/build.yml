@@ -162,8 +162,35 @@ jobs:
           udid="$(Scripts/ci-simulator 'iOS 27.2')"
           echo "udid=$udid" >>"$GITHUB_OUTPUT"
 
+      # Starts the boot without waiting for it, so the boot overlaps the build below. "Already booted" is fine.
+      - name: "📱 Boot the simulator"
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          date -u +%T; uptime
+          xcrun simctl boot "$UDID" 2>&1 || xcrun simctl list devices | grep -F "$UDID" | grep -q '(Booted)'
+
       - name: "📱 List the schemes"
         run: xcodebuild -list
+
+      # Building first keeps the compiler out of the test run, which measures a busy host, not the code.
+      - name: "🏗 Build for testing on the iOS simulator"
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          xcodebuild build-for-testing -scheme PactSwift -destination "id=$UDID" \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
+
+      # A cold-booted simulator keeps the CPUs busy with first-boot work. Tests that start meanwhile run far slower.
+      - name: "📱 Wait for the simulator to finish booting"
+        timeout-minutes: 10
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          start=$(date -u +%s)
+          xcrun simctl bootstatus "$UDID" -b
+          echo "bootstatus returned after $(( $(date -u +%s) - start )) s"; uptime
+          echo "::group::top before testing"; top -l 1 -o cpu -n 12; echo "::endgroup::"
 
       - name: "🧪 Test on the iOS simulator"
         env:
@@ -175,10 +202,15 @@ jobs:
           bundle="$RUNNER_TEMP/simulator-tests.xcresult"
           rm -rf "$bundle" "$RUNNER_TEMP/simulator-diagnostics" "$RUNNER_TEMP/summary.json"
           launched_at="$(date -u +%s)"
+          # A low-rate CPU log for the next run's diagnosis. It never affects the status.
+          top -l 0 -s 10 -n 8 -o cpu >"$RUNNER_TEMP/top-during-tests.log" 2>&1 &
+          top_pid=$!
           status=0
-          xcodebuild test -scheme PactSwift -destination "id=$UDID" -resultBundlePath "$bundle" \
+          xcodebuild test-without-building -scheme PactSwift -destination "id=$UDID" -resultBundlePath "$bundle" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet 2>&1 \
             | tee "$RUNNER_TEMP/xcodebuild-test.log" || status=$?
+          kill "$top_pid" 2>/dev/null || true
+          echo "::group::top during testing (every 10 s)"; cat "$RUNNER_TEMP/top-during-tests.log"; echo "::endgroup::"
           if [ -d "$bundle" ]; then
             # A failure here leaves summary.json missing or partial; the report fails on that (it does not trust it).
             xcrun xcresulttool get test-results summary --path "$bundle" --format json >"$RUNNER_TEMP/summary.json" \
