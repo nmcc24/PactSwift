@@ -93,7 +93,8 @@ package struct InteractionPayload: Sendable, Hashable {
 /// running server, and it is not copyable, so there is never a second owner to free it.
 ///
 /// All of its core calls run on ``PactCoreActor``; product code creates, fills and starts a handle in one isolated
-/// function, so a handle is only ever dropped on the actor.
+/// function, so a handle is only ever dropped on the actor. It is `Sendable` only so that isolated code can move it
+/// around; dropping one off ``PactCoreActor`` compiles but traps in `release`, which checks that it runs on the queue.
 package struct PactHandle: ~Copyable, Sendable {
   /// 0 is a valid handle.
   let raw: UInt16
