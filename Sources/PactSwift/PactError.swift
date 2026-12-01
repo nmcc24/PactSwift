@@ -120,7 +120,8 @@ extension PactError {
     case .regexExampleUnavailable(let pattern):
       reason =
         "\(location): the Pact core could not generate an example for regex \(pattern); "
-        + #"it generates examples only for ASCII patterns without '.', \S, \W, \D or negated classes"#
+        + #"it generates examples only for ASCII patterns without '.', \S, \W, \D or negated classes, "#
+        + "and PactSwift rejects patterns that can produce NUL, which would abort the core"
     }
     self = .invalidInteraction(description: description, reason: reason)
   }
