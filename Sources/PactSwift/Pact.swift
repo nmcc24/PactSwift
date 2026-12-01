@@ -10,18 +10,20 @@ public struct Pact: Sendable {
   let consumer: String
   let provider: String
   let writer: PactFileWriter
-  let directory: URL?
+  let directory: URL
   let transport: Transport
 
-  /// - Parameter directory: where the pact file goes. Without it, `PACT_OUTPUT_DIR`, then the 1.x defaults
-  ///   (`~/Documents` on macOS, `/tmp/pacts` on iOS). On a physical iOS device `/tmp/pacts` is not writable:
-  ///   pass a writable directory, such as `FileManager.default.temporaryDirectory`, or the write throws
+  /// - Parameter directory: where the pact file goes; it is created if missing. There is no default and no
+  ///   environment variable (1.x read `PACT_OUTPUT_DIR` and fell back to `~/Documents` or `/tmp/pacts`), so the
+  ///   location is always the one the test names. Pass an absolute file URL, built for example from `#filePath`
+  ///   or `FileManager.default.temporaryDirectory`. On a physical iOS device the directory must be writable by
+  ///   the app, such as the temporary directory, or the write throws
   ///   ``PactError/pactFileWriteFailed(path:code:message:)``.
   public init(
     consumer: String,
     provider: String,
     writer: PactFileWriter,
-    directory: URL? = nil,
+    directory: URL,
     transport: Transport = .http
   ) {
     self.consumer = consumer
@@ -97,7 +99,7 @@ public struct Pact: Sendable {
     // 5. The write, while the server is still alive.
     try await writer.write(
       port: server.port,
-      directory: PactDirectory.resolve(explicit: directory),
+      directory: directory,
       consumer: consumer,
       provider: provider,
       interactions: interactions
