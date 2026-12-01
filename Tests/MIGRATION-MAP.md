@@ -335,7 +335,7 @@ New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/Pac
 | `URL(string: "\(baseURL)/users")!` (`baseURL` was a `String`) | `baseURL.appending(path: "users")` (`baseURL` is a `URL`). `appending(path:)` percent-encodes `?`, so `"\(baseURL)/users?page=2"` becomes `baseURL.appending(path: "users").appending(queryItems: [URLQueryItem(name: "page", value: "2")])` |
 | `run(verify: [a, b], ...)` | `run([a, b], ...)` or `run(a, b, ...)` |
 | `run(_ file:, line:, ...)` | gone: failures are thrown at the test's `try await` |
-| a missed `done()` fails the test through `XCTFail` after 10 s | throws `PactError.body` after `timeout` seconds (10 by default), saying that `done()` was not called within that time; the mock server is shut down |
+| a missed `done()` fails the test through `XCTFail` after 10 s | throws `PactError.body` after `timeout` seconds (10 by default), saying that `done()` was not called within that time; the mock server is stopped and removed from the Pact core |
 | `mockService.run(timeout:) { baseURL in async }` | the new `run(interaction) { server in ... }`; use `server.baseURL`. It has no `timeout`. For a time limit, use Swift Testing's `.timeLimit`, or XCTest's `executionTimeAllowance` (it applies only when test timeouts are enabled) |
 | `PFMockService.run` (Objective-C) | no replacement (Objective-C API dropped) |
 | a sync test, so the body ran on the main thread | mark the test `@MainActor` if the body uses main-actor state; the body then runs on the main actor |
@@ -352,3 +352,9 @@ New tests, with no 1.x test: `Deprecated/CompletionRunTests` (13 tests, on the n
 - `timeout` is limited to `0 < timeout ≤ 86400` seconds (1.x accepted any value). It exists on this deprecated form only.
 - A timeout is recognisable only by the description of the error inside `PactError.body`.
 - Under Swift Testing, check values after `run` returns rather than with `#expect` on a callback thread.
+
+## Pact core executor (fix)
+
+Calls that start, query, write or stop mock servers run on one serial executor (`PactCoreActor`, user-initiated QoS), never on the caller's thread or Swift's cooperative pool. `Pact.run` stops the mock server and removes it from the Pact core on every path before it returns or throws; the core closes the port asynchronously.
+
+New tests, with no 1.x test: `PactFFITests/CoreExecutorTests` (4), `Pact/CoreExecutorRunTests` (1, with 4 arguments), and the compile-failure fixture `CoreCallOffTheExecutor`. `MockServerTests.freesServerAndHandleOnDeinit` is split into `shutdownFreesServerAndHandle` and `failedStartFreesTheHandle`. `CompletionRunTests.missingDoneTimesOut` now checks that the core no longer knows the server, and that a late request neither hangs nor gets a 200.
