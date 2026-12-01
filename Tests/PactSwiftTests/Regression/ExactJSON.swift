@@ -67,7 +67,8 @@ enum ExactJSON: Sendable, Equatable {
       case "\\": result += "\\\\"
       default:
         if scalar.value < 0x20 {
-          result += String(format: "\\u%04x", scalar.value)
+          let digits = String(scalar.value, radix: 16)
+          result += "\\u" + String(repeating: "0", count: 4 - digits.count) + digits
         } else {
           result.unicodeScalars.append(scalar)
         }
@@ -258,7 +259,7 @@ private struct Parser {
       position += 1
       switch byte {
       case UInt8(ascii: "\""):
-        guard let text = String(validating: buffer, as: UTF8.self) else {
+        guard let text = String(bytes: buffer, encoding: .utf8) else {
           throw .syntax("the string is not UTF-8", offset: position)
         }
         return text
@@ -348,7 +349,7 @@ private struct Parser {
       if peek == UInt8(ascii: "+") || peek == UInt8(ascii: "-") { position += 1 }
       guard skipDigits() > 0 else { throw .syntax("digits are missing in the exponent", offset: position) }
     }
-    guard let text = String(validating: bytes[start..<position], as: UTF8.self) else {
+    guard let text = String(bytes: bytes[start..<position], encoding: .utf8) else {
       throw .syntax("the number is not UTF-8", offset: start)
     }
     return .number(text)
