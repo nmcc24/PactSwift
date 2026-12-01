@@ -13,9 +13,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request replaces the run still going for it; runs on main always finish.
+# A newer push to the same pull request replaces the run still going for it. Every other run (pushes to main,
+# manual runs) gets a group of its own, so a newer push neither cancels it nor replaces it while it waits for a
+# runner: every build of main finishes.
 concurrency:
-  group: build-${{ github.event.pull_request.number || github.ref }}
+  group: build-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
