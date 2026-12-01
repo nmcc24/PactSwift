@@ -1,4 +1,5 @@
 import Foundation
+import PactFFI
 import PactSwift
 import Testing
 
@@ -17,8 +18,17 @@ private struct Outbox<Value: Sendable>: Sendable {
 }
 
 /// Sends `GET url` on a URLSession callback thread and passes the status (nil on failure) to `completion` there.
-private func getInBackground(_ url: URL, then completion: @escaping @Sendable (_ status: Int?) -> Void) {
-  let session = URLSession(configuration: .ephemeral)
+private func getInBackground(
+  _ url: URL,
+  timeout: TimeInterval? = nil,
+  then completion: @escaping @Sendable (_ status: Int?) -> Void
+) {
+  let configuration = URLSessionConfiguration.ephemeral
+  if let timeout {
+    configuration.timeoutIntervalForRequest = timeout
+    configuration.timeoutIntervalForResource = timeout
+  }
+  let session = URLSession(configuration: configuration)
   session.dataTask(with: url) { _, response, _ in
     completion((response as? HTTPURLResponse)?.statusCode)
   }.resume()
@@ -171,17 +181,22 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       #expect(elapsed >= .seconds(0.5))
       #expect(!pactFileExists(in: directory))
 
-      // The mock server was shut down on the timeout: nothing answers on its port any more.
+      // The deterministic check: the core stopped the mock server and forgot it before run threw. The core closes
+      // the port asynchronously, so the request below may still connect. It asks for a path no interaction serves:
+      // it shows only that a late request neither hangs the test nor gets a 200, not whether the server answered.
       let urls = await recorded.collected()
-      guard let baseURL = urls.first else {
-        Issue.record("the test function was not called")
+      guard let baseURL = urls.first, let port = baseURL.port.flatMap({ UInt16(exactly: $0) }) else {
+        Issue.record("the test function was not called with a base URL that has a port")
         return
       }
+      let registered = await RunningServer.isRegistered(port: port)
+      #expect(!registered, "the core still knows the mock server after the run")
+
       let afterwards = Outbox<Int?>()
-      getInBackground(baseURL.appending(path: "users/1")) { afterwards.send($0) }
+      getInBackground(baseURL.appending(path: "not-an-interaction"), timeout: 5) { afterwards.send($0) }
       var statuses = afterwards.stream.makeAsyncIterator()
-      let status = await statuses.next()
-      #expect(status == .some(nil), "the mock server should not answer after the run")
+      let status = await statuses.next() ?? nil
+      #expect(status != 200, "a request after the run was answered with 200")
     }
   }
 
