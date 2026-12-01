@@ -1,0 +1,56 @@
+import Foundation
+import PactSwift
+import XCTest
+
+/// The deprecated completion-handler run, called through its public overloads under XCTest: a failure is a
+/// thrown error here too. The methods are deprecated themselves, so that calling the deprecated API is not a warning.
+final class CompletionRunXCTests: XCTestCase {
+  @available(*, deprecated, message: "Exercises the deprecated completion-handler run.")
+  func testDoneFromACallbackThread() async throws {
+    try await withTemporaryDirectory { directory in
+      try await makePact(directory).run(getUser, timeout: 5) { baseURL, done in
+        let session = URLSession(configuration: .ephemeral)
+        session.dataTask(with: baseURL.appending(path: "users/1")) { _, response, error in
+          XCTAssertNil(error)
+          XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+          done()
+        }.resume()
+        session.finishTasksAndInvalidate()
+      }
+      XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
+    }
+  }
+
+  @available(*, deprecated, message: "Exercises the deprecated completion-handler run.")
+  func testMissingDoneThrowsATimeout() async throws {
+    try await withTemporaryDirectory { directory in
+      do {
+        try await makePact(directory).run([getUser], timeout: 0.5, testFunction: { _, _ in })
+        XCTFail("the run should have thrown")
+      } catch let error as PactError {
+        guard case .body(let inner, _) = error else {
+          XCTFail("expected a body error, got \(error)")
+          return
+        }
+        XCTAssertTrue(error.description.contains("done() was not called within 0.5 seconds"))
+        XCTAssertTrue(inner is CompletionTimeout)
+        XCTAssertTrue(String(describing: inner).contains("done() was not called within"))
+      }
+      XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
+    }
+  }
+}
+
+/// Never called: pins the 1.x-style call shapes of the deprecated run at compile time.
+@available(*, deprecated, message: "Exercises the deprecated completion-handler run.")
+func completionRunSignaturesCompile(_ pact: Pact) async throws(PactError) {
+  try await pact.run(getUser) { _, done in done() }  // trailing closure, default timeout
+  try await pact.run(getUser, timeout: 5) { baseURL, done in
+    _ = baseURL.appending(path: "users")
+    done()
+  }
+  try await pact.run([getUser], testFunction: { _, done in done() })  // array, labelled
+  try await pact.run(getUser, Interaction("another"), timeout: 1) { _, done in done() }  // variadic before timeout:
+  try await pact.run(getUser, getUser, timeout: 1) { _, done in done() }  // two interactions
+  try await pact.run(getUser) { _, _ in throw URLError(.badURL) }  // a throwing body
+}
