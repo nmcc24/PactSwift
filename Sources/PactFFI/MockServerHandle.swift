@@ -72,6 +72,7 @@ package struct RunningServer: ~Copyable, Sendable {
   @PactCoreActor
   package static func fallbackCleanupCount(port: UInt16) -> Int { fallbackCleanups[port, default: 0] }
 
+  // Keyed by port, and ephemeral ports are reused: another server on the same port can raise the count.
   @PactCoreActor private static var fallbackCleanups: [UInt16: Int] = [:]
 
   /// The PEM certificate that signs the https mock servers.
