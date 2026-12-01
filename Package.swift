@@ -45,7 +45,7 @@ let package = Package(
     ),
     .target(name: "PactSwift", dependencies: ["PactFFI"], swiftSettings: swiftSettings),
     .testTarget(name: "PactFFITests", dependencies: ["PactFFI"], swiftSettings: swiftSettings),
-    .testTarget(name: "PactSwiftTests", dependencies: ["PactSwift"], swiftSettings: swiftSettings),
+    .testTarget(name: "PactSwiftTests", dependencies: ["PactSwift", "PactFFI"], swiftSettings: swiftSettings),
   ],
   swiftLanguageModes: [.v6]
 )

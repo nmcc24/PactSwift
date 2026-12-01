@@ -333,14 +333,17 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   }
 }
 
-@Test func startConsumesTheHandle() throws {
-  // The typestate: start takes the handle, so there is nothing left to add to. The negative
-  // half is Scripts/check-compile-failures.
+@Test func startHandsTheHandleToTheServer() throws {
+  // start consumes the handle without running its deinit, so the core still has the pact
+  // and the server owns it. The negative half (no add after start) is Scripts/check-compile-failures.
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
+  let raw = handle.raw
   try handle.add(simpleInteraction("a ping"))
   let server = try handle.start(tls: false)
-  let port = server.port
-  #expect(port > 0)
+  let pact = server.pact
+  #expect(pact == raw)
+  #expect(FFIProbe.handleExists(raw))
+  _ = server.port
 }
 
 @Test func loggingBootstrapIsIdempotent() async {

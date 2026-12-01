@@ -89,6 +89,17 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDLowerCaseHyphenatedFormat` | `Values/Generators/RandomUUIDTests.swift` | `lowerCaseHyphenated` | ported |
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDURNFormat` | `Values/Generators/RandomUUIDTests.swift` | `urn` | ported |
 
+## Encoding fixes before 2.0 (values fix PR)
+
+- `like`, `equalTo` and `fromProviderState` reject an array of two or more elements that holds matchers. 1.x wrote per-index rules, which the core cannot express. PR 7 re-expresses golden `somethingLikeArray` (the only affected fixture of the 131) as a plain array, without the array-level `type` rule.
+- `eachLike` writes matchers and generators in the first copy only; copies after it are the plain example, so the pact holds each rule once (1.x wrote them per copy, and the core never removes duplicates). An example of more than 1000 elements, after clamping to `min` and `max`, is an invalid argument.
+- `eachKeyLike` matches the values by type, as 1.x did: each entry that is not a matcher or generator is written inside `like`, so the core writes `type` at `$.v.*`. This supersedes the `EachKeyLikeTests` "`values` matcher" line below, which wrote plain entries without a child rule (the core then compares the values by equality). An empty map is an invalid argument. Side effects, for PR 7's `expected-diffs.json`: a plain-array entry of two or more elements with matchers is rejected (it gave per-index rules at `$.v.*[i]`); a nested `eachKeyLike` entry is a matcher, so it is not wrapped and the core writes no `type` rule at `$.*` there, while golden `eachKeyLikeNested` has one; several plain entries each add one `type` rule at `$.v.*` (duplicates in the rule list, harmless).
+- `randomInt` takes `Int32`, the core's range. `randomString(size:)` and `randomHexadecimal(digits:)` are limited to 65535, the core's 16-bit storage; a generated hexadecimal value never has more than 16 characters.
+- Generators verify by type by default (`GeneratorVerification.byType`); 1.x pinned the example. Pass `verification: .exactExample` for the 1.x behaviour.
+- `decimalLike(_: Double)` keeps the double's own shortest text, so very small and large finite values encode (`1e-300`). `RandomDecimal` examples now have the decimal point inside the digits, as the core generates them (`1.00000`); this supersedes the `DecimalLikeTests`/`RandomDecimal` line below for `randomDecimal`. `escapeRegex` works on Unicode scalars, and `oneOf` keeps one alternative per escaped text.
+- Date and time formats are limited to what the Pact core 0.5.13 reads and generates (the owner's probe of 2026-11-30; DocC lists them), and `D`, `w`, `k` and `K` are rejected because the core fails on some dates or hours with them. `randomDate` takes date letters only; `randomTime` takes time letters and offsets. Examples are in UTC.
+- `PactValue` is a struct with static constructors (`.string(_:)`, `.int(_:)`, `.array(_:)`, and so on): `switch` over it is not supported, so new matchers can be added without breaking clients.
+
 ## Deleted Objective-C tests (29)
 
 The Objective-C API is removed in 2.0 (Swift only), so these tests have no replacement.

@@ -30,7 +30,7 @@ struct CompositionTests {
 
   @Test func nestedEachKeyLike() throws {
     let text = try encoded(.eachKeyLike(["a": .eachKeyLike(["b": 1])]))
-    #expect(text == #"{"pact:matcher:type":"values","value":{"a":{"pact:matcher:type":"values","value":{"b":1}}}}"#)
+    #expect(text == #"{"pact:matcher:type":"values","value":{"a":{"pact:matcher:type":"values","value":{"b":{"pact:matcher:type":"type","value":1}}}}}"#)
   }
 
   @Test func includesInsideEachLike() throws {
@@ -49,12 +49,18 @@ struct CompositionTests {
     #expect(json["id"]?["pact:generator:type"]?.string == "Uuid")
   }
 
-  @Test func theElementOfEachLikeIsEncodedOnceAndRepeated() throws {
+  @Test func copiesRepeatTheFirstElementsExample() throws {
     for source in allExampleSources() {
       let json = try parsed(.eachLike(.randomString(size: 8), count: 3), using: source)
       let items = try #require(json["value"]?.items)
       #expect(items.count == 3)
-      #expect(Set(items).count == 1)
+      #expect(items[1] == items[0]["value"])
+      #expect(items[2] == items[0]["value"])
+
+      let example = try TestJSON.parse(IntegrationJSON.example(.eachLike(.randomString(size: 8), count: 3), examples: source))
+      let copies = try #require(example.items)
+      #expect(copies.count == 3)
+      #expect(Set(copies).count == 1)
     }
   }
 }

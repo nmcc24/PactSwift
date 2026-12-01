@@ -74,6 +74,11 @@ struct IntegrationJSONTests {
     #expect(IntegrationJSON.escapeRegex("") == "")
   }
 
+  @Test func escapeRegexWorksOnScalarsNotCharacters() {
+    #expect(IntegrationJSON.escapeRegex(".\u{301}") == "\\.\u{301}")
+    #expect(IntegrationJSON.escapeRegex("-\u{20DD}") == "\\-\u{20DD}")
+  }
+
   @Test func parameterPlainScalars() throws {
     let source = fixedSource()
     #expect(try IntegrationJSON.parameter("plain", at: .header, examples: source) == "plain")
@@ -96,6 +101,27 @@ struct IntegrationJSONTests {
     #expect(throws: IntegrationJSONError.nonFiniteNumber) {
       try IntegrationJSON.parameter(.double(.nan), at: .query, examples: source)
     }
+  }
+
+  @Test func exampleStripsMatchers() throws {
+    let value: PactValue = ["a": .like(1), "b": .eachLike(.integerLike(2), count: 2)]
+    #expect(try IntegrationJSON.example(value, examples: fixedSource()) == #"{"a":1,"b":[2,2]}"#)
+  }
+
+  @Test func bodyAndExampleShareOneEncode() throws {
+    let counter = Counter()
+    let source = ExampleSource(nextInt: { $0.lowerBound + 7 + counter.next() })
+    let pair = try IntegrationJSON.bodyAndExample(["v": .randomInt(min: 0, max: 100)], examples: source)
+    let body = try TestJSON.parse(pair.body)
+    let example = try TestJSON.parse(pair.example)
+    #expect(body["v"]?["value"]?.number == 7)
+    #expect(example["v"]?.number == 7)
+  }
+
+  @Test func dateExamplesUseUTCByDefault() throws {
+    let source = ExampleSource(now: { Date(timeIntervalSince1970: 1_600_000_000) })
+    #expect(try parsed(.randomDateTime(), using: source)["value"]?.string == "2020-09-13T12:26:40Z")
+    #expect(source.timeZone == .gmt)
   }
 
   @Test func systemExampleSourceShapes() {
@@ -182,6 +208,9 @@ struct InvalidArgumentTests {
       return
     }
     #expect(message.contains(invalid.constructor))
+    if let fragment = invalid.fragment {
+      #expect(message.contains(fragment), "the message should contain \(fragment): \(message)")
+    }
   }
 
   @Test func parameterEncodesMatchersAndGenerators() throws {
@@ -208,6 +237,8 @@ struct InvalidArgumentTests {
 struct InvalidCase: Sendable, CustomTestStringConvertible {
   let constructor: String
   let value: PactValue
+  /// Text that the message must contain, such as the offending run of a date format.
+  var fragment: String? = nil
   var testDescription: String { constructor }
 }
 
@@ -219,10 +250,46 @@ let invalidCases: [InvalidCase] = [
   InvalidCase(constructor: "eachLike", value: .eachLike("a", min: -1)),
   InvalidCase(constructor: "eachLike", value: .eachLike("a", max: 0)),
   InvalidCase(constructor: "eachLike", value: .eachLike("a", count: -1)),
+  InvalidCase(constructor: "eachLike", value: .eachLike("a", count: 1001)),
+  InvalidCase(constructor: "eachLike", value: .eachLike("a", min: 1001)),
   InvalidCase(constructor: "includes", value: .includes([])),
   InvalidCase(constructor: "oneOf", value: .oneOf([])),
   InvalidCase(constructor: "oneOf", value: .oneOf([.array([1])])),
   InvalidCase(constructor: "oneOf", value: .oneOf([.null])),
+  InvalidCase(constructor: "like", value: .like([.integerLike(1), .like("a")])),
+  InvalidCase(constructor: "equalTo", value: .equalTo([.integerLike(1), "a"])),
+  InvalidCase(constructor: "randomString", value: .randomString(size: 65_536)),
+  InvalidCase(constructor: "randomHexadecimal", value: .randomHexadecimal(digits: 65_536)),
+  InvalidCase(constructor: "randomInt", value: .randomInt(min: .max, max: .max)),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: ""), fragment: "empty"),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "yyyy-MM-dd zzzz"), fragment: "zzzz"),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "yyyy-DDDD"), fragment: "DDDD"),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "yyyy-DDD"), fragment: "DDD"),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "YYYY-'W'ww"), fragment: "ww"),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "yyyy-MM-dd HH:mm"), fragment: "HH"),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "yyyy-MM-ddZ"), fragment: "\"Z\""),
+  InvalidCase(constructor: "randomTime", value: .randomTime(format: "kkk:mm"), fragment: "kkk"),
+  InvalidCase(constructor: "randomTime", value: .randomTime(format: "kk:mm"), fragment: "kk"),
+  InvalidCase(constructor: "randomTime", value: .randomTime(format: "K:mm a"), fragment: "\"K\""),
+  InvalidCase(constructor: "randomTime", value: .randomTime(format: "HH:mm:ss.S"), fragment: "\"S\""),
+  InvalidCase(constructor: "randomTime", value: .randomTime(format: "HH:mm:ss.SSSS"), fragment: "SSSS"),
+  InvalidCase(constructor: "randomTime", value: .randomTime(format: "yyyy HH:mm"), fragment: "yyyy"),
+  InvalidCase(
+    constructor: "randomDateTime", value: .randomDateTime(format: "yyyy-MM-dd'T'HH:mm:ssZZZZZ"), fragment: "ZZZZZ"),
+  InvalidCase(constructor: "randomDateTime", value: .randomDateTime(format: "yyyy-MM-dd'T'HH:mmX"), fragment: "\"X\""),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "y-MM-dd"), fragment: "\"y\""),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "uu-MM-dd"), fragment: "uu"),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "yyyyyy-MM-dd"), fragment: "yyyyyy"),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "QQQ yyyy"), fragment: "QQQ"),
+  InvalidCase(constructor: "randomDate", value: .randomDate(format: "yyyy-MM-dd 'T"), fragment: "'T"),
+  InvalidCase(
+    constructor: "dateTime", value: .dateTime(format: "www yyyy", example: Date(timeIntervalSince1970: 0)),
+    fragment: "www"),
+  InvalidCase(
+    constructor: "dateTimeExpression", value: .dateTimeExpression("today", format: "yyyy-MM-dd 2"), fragment: "\"2\""),
+  InvalidCase(constructor: "eachKeyLike", value: .eachKeyLike([:])),
+  InvalidCase(constructor: "eachKeyLike", value: .eachKeyLike(["k": [.integerLike(1), "a"]])),
+  InvalidCase(constructor: "fromProviderState", value: .fromProviderState("${x}", example: [.like(1), 2])),
 ]
 
 /// A thread-safe counter for a stateful example source.

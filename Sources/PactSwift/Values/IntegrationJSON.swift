@@ -9,7 +9,8 @@ package struct ExampleSource: Sendable {
   package var nextInt: @Sendable (ClosedRange<Int>) -> Int
   package var uuid: @Sendable () -> UUID
   package var now: @Sendable () -> Date
-  /// Used for the formats of date and time generators.
+  /// Used for the formats of date and time generators. Examples are written in UTC by default, so a pact is the
+  /// same on every machine.
   package var timeZone: TimeZone
   package var regexExample: @Sendable (String) -> String?
 
@@ -17,7 +18,7 @@ package struct ExampleSource: Sendable {
     nextInt: @escaping @Sendable (ClosedRange<Int>) -> Int = { Int.random(in: $0) },
     uuid: @escaping @Sendable () -> UUID = { UUID() },
     now: @escaping @Sendable () -> Date = { Date() },
-    timeZone: TimeZone = .current,
+    timeZone: TimeZone = .gmt,
     regexExample: @escaping @Sendable (String) -> String? = { _ in nil }
   ) {
     self.nextInt = nextInt
@@ -66,6 +67,26 @@ package enum IntegrationJSON {
     return try JSONWriter.write(tree)
   }
 
+  /// The body JSON and its example, from one encode. The example is the body with every matcher and generator
+  /// replaced by its example value, which is what the Pact core writes into the pact file. A source with random
+  /// examples gives the same values in both texts.
+  package static func bodyAndExample(
+    _ value: PactValue,
+    examples: ExampleSource
+  ) throws(IntegrationJSONError) -> (body: String, example: String) {
+    let encoder = ValueEncoder(examples: examples, atPath: false)
+    let tree = try encoder.encode(value)
+    let body = try JSONWriter.write(tree)
+    let example = try JSONWriter.write(tree.plainExample)
+    return (body, example)
+  }
+
+  /// The example of a body: its JSON without any matcher or generator.
+  package static func example(_ value: PactValue, examples: ExampleSource) throws(IntegrationJSONError) -> String {
+    let pair = try bodyAndExample(value, examples: examples)
+    return pair.example
+  }
+
   /// The raw text for a plain scalar, and the JSON object text for a matcher or generator. `.null` gives `nil`,
   /// which a query parameter reads as "no value".
   ///
@@ -78,7 +99,7 @@ package enum IntegrationJSON {
     at location: ParameterLocation,
     examples: ExampleSource
   ) throws(IntegrationJSONError) -> String? {
-    switch value {
+    switch value.kind {
     case .string(let text): return text
     case .int(let number): return String(number)
     case .double(let number):
@@ -113,11 +134,12 @@ package enum IntegrationJSON {
 
   /// Backslash-escapes the characters that Rust's `regex::escape` escapes.
   package static func escapeRegex(_ literal: String) -> String {
-    let special: Set<Character> = ["\\", ".", "+", "*", "?", "(", ")", "|", "[", "]", "{", "}", "^", "$", "#", "&", "-", "~"]
+    let special: Set<Unicode.Scalar> = ["\\", ".", "+", "*", "?", "(", ")", "|", "[", "]", "{", "}", "^", "$", "#", "&", "-", "~"]
+    // Scalars, not characters: a combining mark after a metacharacter makes one character that is not in the set.
     var result = ""
-    for character in literal {
-      if special.contains(character) { result.append("\\") }
-      result.append(character)
+    for scalar in literal.unicodeScalars {
+      if special.contains(scalar) { result.unicodeScalars.append("\\") }
+      result.unicodeScalars.append(scalar)
     }
     return result
   }
@@ -148,6 +170,22 @@ indirect enum JSONValue {
   case number(String)
   case array([JSONValue]), object([String: JSONValue])
 
+  /// The tree without matchers, as the Pact core reads it: an object with a `pact:matcher:type` key becomes its
+  /// `value` (or `null` when it has none), and other objects and arrays map their members.
+  var plainExample: JSONValue {
+    switch self {
+    case .object(let members):
+      if members[matcherTypeKey] != nil { return members["value"]?.plainExample ?? .null }
+      var plain: [String: JSONValue] = [:]
+      for (key, member) in members { plain[key] = member.plainExample }
+      return .object(plain)
+    case .array(let items):
+      return .array(items.map { $0.plainExample })
+    default:
+      return self
+    }
+  }
+
   /// A scalar as a string; anything else unchanged. For header, query and path values.
   var stringifiedScalar: JSONValue {
     switch self {
@@ -158,6 +196,14 @@ indirect enum JSONValue {
     case .bool(let flag): return .string(flag ? "true" : "false")
     default: return self
     }
+  }
+
+  /// A double that always has a fractional part, written as its own shortest text (`1e-300`, `1e+21`).
+  static func fractional(_ value: Double) throws(IntegrationJSONError) -> JSONValue {
+    guard value.isFinite else { throw .nonFiniteNumber }
+    let text = value.description
+    let hasFraction = text.contains(".") || text.contains("e") || text.contains("E")
+    return .number(hasFraction ? text : text + ".0")
   }
 
   /// A decimal that always has a fractional part (`1234` is `1234.0`), as the `decimal` matcher requires.
@@ -246,7 +292,7 @@ struct ValueEncoder {
   let atPath: Bool
 
   func encode(_ value: PactValue) throws(IntegrationJSONError) -> JSONValue {
-    switch value {
+    switch value.kind {
     case .string(let text): return .string(text)
     case .int(let number): return .int(number)
     case .double(let number): return .double(number)

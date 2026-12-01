@@ -84,4 +84,16 @@ struct EachLikeTests {
     #expect(try parsed(.eachLike("a", max: 2, count: 9))["value"]?.items?.count == 2)
     #expect(try parsed(.eachLike("a", count: 0))["value"]?.items?.count == 1)
   }
+
+  @Test func copiesAfterTheFirstArePlain() throws {
+    #expect(
+      try encoded(.eachLike(["id": .integerLike(1)], count: 3))
+        == #"{"min":1,"pact:matcher:type":"type","value":[{"id":{"pact:matcher:type":"integer","value":1}},{"id":1},{"id":1}]}"#)
+  }
+
+  @Test func theBoundAppliesToTheClampedCopies() throws {
+    #expect(try parsed(.eachLike("a", max: 5, count: 2000))["value"]?.items?.count == 5)
+    #expect(try parsed(.eachLike("a", min: 2000, max: 10))["value"]?.items?.count == 10)
+    #expect(try parsed(.eachLike("a", count: 1000))["value"]?.items?.count == 1000)
+  }
 }

@@ -11,11 +11,18 @@ struct RandomDecimalTests {
       #expect(json["digits"]?.number == 6)
       #expect(json["pact:generator:type"]?.string == "RandomDecimal")
       #expect(json["pact:matcher:type"]?.string == "decimal")
-      let value = try #require(json["value"]?.number)
-      #expect(String(Int(value)).count == 6)
-      #expect(try encoded(.randomDecimal(), using: source).contains("."))
+      let text = try valueText(.randomDecimal(), using: source)
+      #expect(matches(text, regex: #"[1-9][0-9]*\.[0-9]+"#))
+      #expect(text.filter(\.isNumber).count == 6)
     }
-    #expect(try encoded(.randomDecimal()) == #"{"digits":6,"pact:generator:type":"RandomDecimal","pact:matcher:type":"decimal","value":111111.0}"#)
+    #expect(try encoded(.randomDecimal()) == #"{"digits":6,"pact:generator:type":"RandomDecimal","pact:matcher:type":"decimal","value":1.00000}"#)
+  }
+
+  /// The number text of `value`, cut from the encoded JSON because parsing would drop trailing zeros.
+  private func valueText(_ value: PactValue, using source: ExampleSource) throws -> String {
+    let text = try encoded(value, using: source)
+    let range = try #require(text.range(of: #"(?<="value":)[0-9.]+(?=\})"#, options: .regularExpression))
+    return String(text[range])
   }
 
   @Test("testRandomDecimal_WithDigits")
@@ -23,8 +30,17 @@ struct RandomDecimalTests {
     for source in allExampleSources() {
       let json = try parsed(.randomDecimal(digits: 12), using: source)
       #expect(json["digits"]?.number == 9)
-      let value = try #require(json["value"]?.number)
-      #expect(String(Int(value)).count == 9)
+      let text = try valueText(.randomDecimal(digits: 12), using: source)
+      #expect(text.filter(\.isNumber).count == 9)
+    }
+  }
+
+  @Test(arguments: [1, 2, 3])
+  func smallDigitCountsKeepThePointInsideTheDigits(digits: Int) throws {
+    for source in allExampleSources() {
+      let text = try valueText(.randomDecimal(digits: digits), using: source)
+      #expect(matches(text, regex: #"[1-9][0-9]*\.[0-9]+"#))
+      #expect(text.filter(\.isNumber).count == Swift.max(digits, 2))
     }
   }
 

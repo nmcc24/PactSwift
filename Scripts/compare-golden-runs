@@ -37,8 +37,14 @@ def mask(node, tokens):
 
 
 def parse(path):
-    """Splits `$.a.b[0].*` into [("a", ""), ("b", ""), ("", "0"), ("*", "")]."""
-    return re.findall(r"\.([^.\[]+)|\[(\d+|\*)\]", path[1:])
+    """Splits `$.a.b[0].*['c.d']` into [("a", ""), ("b", ""), ("", "0"), ("*", ""), ("c.d", "")]."""
+    tokens = []
+    for dotted, quoted, index in re.findall(r"\.([^.\[]+)|\['((?:[^'\\]|\\.)*)'\]|\[(\d+|\*)\]", path[1:]):
+        if quoted:
+            tokens.append((re.sub(r"\\(['\\])", r"\1", quoted), ""))
+        else:
+            tokens.append((dotted, index))
+    return tokens
 
 
 def normalise(pact):

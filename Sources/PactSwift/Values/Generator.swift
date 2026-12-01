@@ -1,6 +1,6 @@
 public import Foundation
 
-/// A generator. Build one with the constructors on ``PactValue``, which return ``PactValue/generated(_:)``.
+/// A generator. Build one with the constructors on ``PactValue``, such as ``PactValue/randomInt(min:max:verification:)``.
 ///
 /// A generator stores its parameters only. The example value is produced when the pact is encoded, so a
 /// generator stays deterministic and `Hashable`.
@@ -9,7 +9,7 @@ public import Foundation
 /// example as 1.x did: the matcher becomes `equality`, and the generator type and its attributes are kept.
 public struct Generator: Sendable, Hashable {
   internal enum Kind: Sendable, Hashable {
-    case randomInt(min: Int, max: Int)
+    case randomInt(min: Int32, max: Int32)
     case randomDecimal(digits: Int)
     case randomHexadecimal(digits: Int)
     case randomString(size: Int)
@@ -29,34 +29,37 @@ public struct Generator: Sendable, Hashable {
 
 extension PactValue {
   private static func generator(_ kind: Generator.Kind, _ verification: GeneratorVerification) -> PactValue {
-    .generated(Generator(kind: kind, verification: verification))
+    PactValue(.generated(Generator(kind: kind, verification: verification)))
   }
 
   /// A random integer in `min...max`. 1.x: `RandomInt`.
-  /// No v3 matcher enforces the range; the Pact core only checks the type. `min` above `max` is an invalid argument.
+  /// No v3 matcher enforces the range; the Pact core only checks the type. `min` above `max` is an invalid argument,
+  /// and so is `min` equal to `Int32.max`, which leaves the core an empty range to generate from. The Pact core
+  /// stores 32-bit bounds, so the parameters are `Int32`.
   public static func randomInt(
-    min: Int = 0,
-    max: Int = 2_147_483_647,
+    min: Int32 = 0,
+    max: Int32 = .max,
     verification: GeneratorVerification = .byType
   ) -> PactValue {
     generator(.randomInt(min: min, max: max), verification)
   }
 
   /// A random decimal with `digits` digits, at most 9. 1.x: `RandomDecimal`.
-  /// The digits are the integer part of the example, which is written with a `.0` fractional part because the
-  /// `decimal` matcher requires one. `digits` below 1 is an invalid argument.
+  /// The example has `digits` digits with the decimal point inside them, such as `1.00000`, as the Pact core
+  /// generates it. `digits` below 1 is an invalid argument.
   public static func randomDecimal(digits: Int = 6, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDecimal(digits: digits), verification)
   }
 
   /// A random hexadecimal string of `digits` characters. 1.x: `RandomHexadecimal`.
-  /// `digits` below 1 is an invalid argument.
+  /// `digits` must be in 1...65535, the range the Pact core stores. The core picks hexadecimal digits without
+  /// repeating one, so a generated value never has more than 16 characters, whatever `digits` is.
   public static func randomHexadecimal(digits: Int = 8, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomHexadecimal(digits: digits), verification)
   }
 
   /// A random alphanumeric string of `size` characters. 1.x: `RandomString(size:)`.
-  /// `size` below 0 is an invalid argument.
+  /// `size` must be in 0...65535, the range the Pact core stores.
   public static func randomString(size: Int = 20, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomString(size: size), verification)
   }
@@ -82,23 +85,37 @@ extension PactValue {
   }
 
   /// A date. 1.x: `RandomDate`. A `format` key is always written, which differs from 1.x: `yyyy-MM-dd` without a format.
+  ///
+  /// The format may use date letters only, in the widths the Pact core reads and writes: `G` (1-3), `y` and `Y`
+  /// (2, 4, 5), `u` (4, 5), `M` (1-4), `L` and `d` (1-2), `E` (1-4), `e` and `c` (1). Text in single quotes is
+  /// literal. Every other letter or width is an invalid argument that names it; time letters would make the core
+  /// panic when it generates the value.
   public static func randomDate(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDate(format: format), verification)
   }
 
   /// A time. 1.x: `RandomTime`. A `format` key is always written, which differs from 1.x: `HH:mm:ssXXX` without a format.
+  ///
+  /// The format may use time letters and offsets only, in the widths the Pact core reads and writes: `a` (1), `h`,
+  /// `H`, `m` and `s` (1-2), `S` (3), `Z` (1-3) and `X` and `x` (3, 5). Text in single quotes is literal. Every other
+  /// letter or width is an invalid argument that names it.
   public static func randomTime(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomTime(format: format), verification)
   }
 
   /// A date and time. 1.x: `RandomDateTime`. A `format` key is always written, which differs from 1.x:
   /// `yyyy-MM-dd'T'HH:mm:ssXXX` without a format.
+  ///
+  /// The format may use the date letters of ``randomDate(format:verification:)`` and the time letters and offsets
+  /// of ``randomTime(format:verification:)``; every other letter or width is an invalid argument that names it.
+  /// Examples are written in UTC.
   public static func randomDateTime(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDateTime(format: format), verification)
   }
 
   /// A date and time written with `format`; the example is `example` formatted. 1.x: `DateTime`.
-  /// The Pact core still regenerates the value as now, as in 1.x.
+  /// The Pact core still regenerates the value as now, as in 1.x. The format follows the rules of
+  /// ``randomDateTime(format:verification:)``.
   public static func dateTime(
     format: String,
     example: Date,
@@ -135,6 +152,9 @@ private let uuidBody = (
 )
 
 extension ValueEncoder {
+  /// The core stores `size` and `digits` as 16-bit numbers.
+  static var maximumStoredSize: Int { 65_535 }
+
   func encodeGenerator(_ generator: Generator) throws(IntegrationJSONError) -> JSONValue {
     let parts = try generatorParts(generator.kind)
     let exact = atPath || generator.verification == .exactExample
@@ -155,33 +175,48 @@ extension ValueEncoder {
       guard lower <= upper else {
         throw .invalidArgument("randomInt(min:max:): min \(lower) is greater than max \(upper)")
       }
+      guard lower < Int32.max else {
+        throw .invalidArgument("randomInt(min:max:): min \(lower) leaves the Pact core an empty range")
+      }
       return GeneratorParts(
         generatorType: "RandomInt", matcherType: "integer",
-        attributes: ["min": .int(lower), "max": .int(upper)],
-        value: .int(examples.nextInt(lower...upper)))
+        attributes: ["min": .int(Int(lower)), "max": .int(Int(upper))],
+        value: .int(examples.nextInt(Int(lower)...Int(upper))))
 
     case .randomDecimal(let digits):
       guard digits >= 1 else { throw .invalidArgument("randomDecimal(digits:): digits \(digits) is below 1") }
       let capped = Swift.min(digits, 9)
-      let text = examples.randomString(count: capped, from: "123456789")
-      guard let number = Decimal(string: text) else {
-        throw .invalidArgument("randomDecimal(digits:): the example \"\(text)\" is not a number")
+      // As the core's generator does: `capped` digits with the point inside them, and no leading zero.
+      let first = examples.randomString(count: 1, from: "123456789")
+      let rest = examples.randomString(count: capped - 1, from: "0123456789")
+      let text: String
+      if capped == 1 {
+        text = first + ".0"
+      } else {
+        let integerDigits = capped == 2 ? 1 : examples.nextInt(1...(capped - 2))
+        let all = Array(first + rest)
+        text = String(all[..<integerDigits]) + "." + String(all[integerDigits...])
       }
-      let value = try JSONValue.fractional(number)
       return GeneratorParts(
         generatorType: "RandomDecimal", matcherType: "decimal",
         attributes: ["digits": .int(capped)],
-        value: value)
+        value: .number(text))
 
     case .randomHexadecimal(let digits):
-      guard digits >= 1 else { throw .invalidArgument("randomHexadecimal(digits:): digits \(digits) is below 1") }
+      guard (1...Self.maximumStoredSize).contains(digits) else {
+        throw .invalidArgument(
+          "randomHexadecimal(digits:): digits \(digits) is outside 1...\(Self.maximumStoredSize), the range the Pact core stores")
+      }
       return GeneratorParts(
         generatorType: "RandomHexadecimal", matcherType: "regex", regex: "^[0-9a-fA-F]+$",
         attributes: ["digits": .int(digits)],
         value: .string(examples.randomString(count: digits, from: "0123456789ABCDEF")))
 
     case .randomString(let size):
-      guard size >= 0 else { throw .invalidArgument("randomString(size:): size \(size) is negative") }
+      guard (0...Self.maximumStoredSize).contains(size) else {
+        throw .invalidArgument(
+          "randomString(size:): size \(size) is outside 0...\(Self.maximumStoredSize), the range the Pact core stores")
+      }
       return GeneratorParts(
         generatorType: "RandomString", matcherType: "regex", regex: #"^[\s\S]*$"#,
         attributes: ["size": .int(size)],
@@ -226,21 +261,25 @@ extension ValueEncoder {
         value: .bool(examples.randomBool()))
 
     case .randomDate(let format):
-      return dateParts("Date", "date", format: format ?? "yyyy-MM-dd")
+      return try dateParts("Date", "date", format: format ?? "yyyy-MM-dd", kind: .date, constructor: "randomDate(format:)")
 
     case .randomTime(let format):
-      return dateParts("Time", "time", format: format ?? "HH:mm:ssXXX")
+      return try dateParts("Time", "time", format: format ?? "HH:mm:ssXXX", kind: .time, constructor: "randomTime(format:)")
 
     case .randomDateTime(let format):
-      return dateParts("DateTime", "timestamp", format: format ?? "yyyy-MM-dd'T'HH:mm:ssXXX")
+      return try dateParts(
+        "DateTime", "timestamp", format: format ?? "yyyy-MM-dd'T'HH:mm:ssXXX", kind: .timestamp,
+        constructor: "randomDateTime(format:)")
 
     case .dateTime(let format, let example):
+      try DateFormatPattern.validate(format, kind: .timestamp, constructor: "dateTime(format:example:)")
       return GeneratorParts(
         generatorType: "DateTime", matcherType: "timestamp",
         attributes: ["format": .string(format)],
         value: .string(formatted(example, format: format)))
 
     case .dateTimeExpression(let expression, let format):
+      try DateFormatPattern.validate(format, kind: .timestamp, constructor: "dateTimeExpression(_:format:)")
       return GeneratorParts(
         generatorType: "DateTime", matcherType: "timestamp",
         attributes: ["expression": .string(expression), "format": .string(format)],
@@ -248,8 +287,15 @@ extension ValueEncoder {
     }
   }
 
-  private func dateParts(_ generatorType: String, _ matcherType: String, format: String) -> GeneratorParts {
-    GeneratorParts(
+  private func dateParts(
+    _ generatorType: String,
+    _ matcherType: String,
+    format: String,
+    kind: DateFormatKind,
+    constructor: String
+  ) throws(IntegrationJSONError) -> GeneratorParts {
+    try DateFormatPattern.validate(format, kind: kind, constructor: constructor)
+    return GeneratorParts(
       generatorType: generatorType, matcherType: matcherType,
       attributes: ["format": .string(format)],
       value: .string(formatted(examples.now(), format: format)))

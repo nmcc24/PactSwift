@@ -48,6 +48,11 @@ struct OneOfTests {
     #expect(try encoded(.oneOf(["on", "off", "on"])) == #"{"pact:matcher:type":"regex","regex":"^(on|off)$","value":"on"}"#)
   }
 
+  @Test func valuesWithTheSameTextAreOneAlternative() throws {
+    let text = try encoded(.oneOf([1, 1.0, .decimal(1), "1"]))
+    #expect(text == #"{"pact:matcher:type":"regex","regex":"^(1|1\\.0)$","value":1}"#)
+  }
+
   @Test func escapesMetacharacters() throws {
     #expect(try parsed(.oneOf(["a+b", "c-d"]))["regex"]?.string == #"^(a\+b|c\-d)$"#)
   }

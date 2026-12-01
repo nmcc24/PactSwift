@@ -1,3 +1,5 @@
+Status: superseded in 2.0 by the single SwiftPM package (`CPactFFI` binary target, `PactFFI`, `PactSwift`); ADR-006 will record it.
+
 # Context
 
 Almost all software we write depends on some other code, library or development tool which allows us to build what we want faster. Although this project attempts to avoid bringing in 3rd party dependencies, there are is functionality already written that is critical to this projects success.

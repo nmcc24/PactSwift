@@ -17,4 +17,14 @@ struct LikeTests {
   func setsRules() throws {
     #expect(try parsed(.like("test"))["pact:matcher:type"]?.string == "type")
   }
+
+  @Test func singleElementArrayIsAllowed() throws {
+    #expect(
+      try encoded(.like([.integerLike(1)]))
+        == #"{"pact:matcher:type":"type","value":[{"pact:matcher:type":"integer","value":1}]}"#)
+  }
+
+  @Test func matchersInArraysNestedDeeperAreAllowed() throws {
+    #expect(try parsed(.like(["a": [.integerLike(1), .like("a")]]))["value"]?["a"]?.items?.count == 2)
+  }
 }
