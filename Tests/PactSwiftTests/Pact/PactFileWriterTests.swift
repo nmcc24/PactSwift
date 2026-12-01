@@ -23,7 +23,7 @@ private func pactFile(_ directory: URL) -> URL {
 
 @Test func mergeKeepsExistingInteractions() async throws {
   try await withTemporaryDirectory { directory in
-    try seedPact(in: directory, consumer: "web", provider: "users", description: "seeded")
+    try await seedPact(in: directory, consumer: "web", provider: "users", description: "seeded")
     try await run(makePact(directory, mode: .merge), interaction("fresh"))
     #expect(try readPact(at: pactFile(directory)).interactionDescriptions == ["fresh", "seeded"])
   }
@@ -31,7 +31,7 @@ private func pactFile(_ directory: URL) -> URL {
 
 @Test func resetOnFirstWriteReplacesThenMerges() async throws {
   try await withTemporaryDirectory { directory in
-    try seedPact(in: directory, consumer: "web", provider: "users", description: "stale")
+    try await seedPact(in: directory, consumer: "web", provider: "users", description: "stale")
     let pact = makePact(directory, mode: .resetOnFirstWrite)
     try await run(pact, interaction("a"))
     #expect(try readPact(at: pactFile(directory)).interactionDescriptions == ["a"])
@@ -63,7 +63,7 @@ private func pactFile(_ directory: URL) -> URL {
     }
 
     try FileManager.default.removeItem(at: blocker)
-    try seedPact(in: directory, consumer: "web", provider: "users", description: "stale")
+    try await seedPact(in: directory, consumer: "web", provider: "users", description: "stale")
     try await run(pact, interaction("a"))
     #expect(try readPact(at: blocker).interactionDescriptions == ["a"])
   }

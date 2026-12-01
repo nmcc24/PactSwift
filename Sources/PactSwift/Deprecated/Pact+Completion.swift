@@ -12,12 +12,14 @@ extension Pact {
   ///
   /// Every failure is thrown, never recorded, so this works under XCTest and Swift Testing:
   /// - `done` not called within `timeout` seconds: ``PactError/body(_:mismatches:)``, whose error says that
-  ///   `done()` was not called within that many seconds. The mock server is shut down;
+  ///   `done()` was not called within that many seconds;
   /// - `testFunction` throws: ``PactError/body(_:mismatches:)`` with that error;
   /// - the task is cancelled while waiting: ``PactError/body(_:mismatches:)`` with a `CancellationError`;
   /// - `timeout` is not finite, or not in `0 < timeout ≤ 86400`: ``PactError/invalidPact(reason:)``, before any
   ///   server starts (1.x accepted any value; a day is the most a test can sensibly wait);
   /// - everything else as in `run`.
+  ///
+  /// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its port asynchronously, so a request sent right afterwards can still connect briefly.
   ///
   /// A timeout is recognisable only by the description of the error inside ``PactError/body(_:mismatches:)``,
   /// which says that `done()` was not called in time. The timeout belongs to this form alone: the

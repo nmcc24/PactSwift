@@ -2,7 +2,7 @@ import Foundation
 @testable import PactFFI
 import Testing
 
-@Test func rejectsInteriorNUL() async throws {
+@PactCoreActor @Test func rejectsInteriorNUL() async throws {
   do throws(FFIError) {
     _ = try PactHandle(consumer: "con\0sumer", provider: "provider", pactSwiftVersion: testPactSwiftVersion)
     Issue.record("an interior NUL should be rejected")
@@ -24,12 +24,12 @@ import Testing
   }
 }
 
-@Test func nonASCIINamesRoundTrip() async throws {
+@PactCoreActor @Test func nonASCIINamesRoundTrip() async throws {
   try await withTemporaryDirectory { directory in
     let handle = try PactHandle(consumer: "Café ☕", provider: "Prøvider 日本", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("ünïcode ✓"))
     let server = try handle.start(tls: false)
-    try server.writePact(to: directory.path, overwrite: true)
+    try await server.writePact(to: directory.path, overwrite: true)
 
     let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
     #expect(files.count == 1)
@@ -41,7 +41,7 @@ import Testing
   }
 }
 
-@Test func interiorNULInAResponseHeaderLeavesNoInteraction() async throws {
+@PactCoreActor @Test func interiorNULInAResponseHeaderLeavesNoInteraction() async throws {
   try await withTemporaryDirectory { directory in
     let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("a ping"))
@@ -57,7 +57,7 @@ import Testing
       #expect(error == .invalidCString(argument: "header value"))
     }
     let server = try handle.start(tls: false)
-    try server.writePact(to: directory.path, overwrite: true)
+    try await server.writePact(to: directory.path, overwrite: true)
     let written = try readJSON(at: directory.appending(path: "web-users.json"))
     #expect(written["interactions"]?.elementCount == 1)
     #expect(written["interactions"]?[0]?["description"] == .string("a ping"))
@@ -65,7 +65,7 @@ import Testing
   }
 }
 
-@Test func nilHeaderValueIsRejected() throws {
+@PactCoreActor @Test func nilHeaderValueIsRejected() throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   let bad = InteractionPayload(
     description: "nil header",
@@ -86,7 +86,7 @@ import Testing
   }
 }
 
-@Test func unknownPactHandleRejectsTheInteraction() throws {
+@PactCoreActor @Test func unknownPactHandleRejectsTheInteraction() throws {
   let stale = PactHandle(adopting: FFIProbe.freedHandle())
   do throws(FFIError) {
     try stale.add(simpleInteraction("a ping"))

@@ -127,19 +127,42 @@ private func coreReadPact(at url: URL) throws -> TestJSON {
   try JSONDecoder().decode(TestJSON.self, from: Data(contentsOf: url))
 }
 
-/// Starts a server for the pact, sends one body to it, and reads the mismatches after the response. Reading them
-/// after the await keeps the noncopyable server alive for the whole request.
+/// Starts a server on the core's executor.
+@PactCoreActor
+private func coreStart(_ payload: InteractionPayload) throws -> RunningServer {
+  let handle = try PactHandle(consumer: "values", provider: "core", pactSwiftVersion: "2.0.0-dev")
+  try handle.add(payload)
+  return try handle.start(tls: false)
+}
+
+/// Sends one body to the server, and reads the mismatches after the response. Reading them after the await keeps the
+/// noncopyable server alive for the whole request.
+private func coreExchange(
+  _ server: borrowing RunningServer,
+  sending body: String,
+  writingPactTo directory: URL?,
+  isolation: isolated (any Actor)? = #isolation
+) async throws -> CoreServed {
+  if let directory { try await server.writePact(to: directory.path, overwrite: true) }
+  let reply = try await corePost(port: server.port, body: body)
+  let mismatches = try await server.mismatches()
+  let matched = await server.allRequestsMatched
+  return CoreServed(reply: reply, mismatches: mismatches, allMatched: matched)
+}
+
+/// Starts a server for the pact, sends one body to it, and shuts the server down on every path.
 private func coreServe(
   _ payload: InteractionPayload,
   sending body: String,
   writingPactTo directory: URL?
 ) async throws -> CoreServed {
-  let handle = try PactHandle(consumer: "values", provider: "core", pactSwiftVersion: "2.0.0-dev")
-  try handle.add(payload)
-  let server = try handle.start(tls: false)
-  if let directory { try server.writePact(to: directory.path, overwrite: true) }
-  let reply = try await corePost(port: server.port, body: body)
-  let mismatches = try server.mismatches()
-  let matched = server.allRequestsMatched
-  return CoreServed(reply: reply, mismatches: mismatches, allMatched: matched)
+  let server = try await coreStart(payload)
+  let outcome: Result<CoreServed, any Error>
+  do {
+    outcome = .success(try await coreExchange(server, sending: body, writingPactTo: directory))
+  } catch {
+    outcome = .failure(error)
+  }
+  await server.shutdown()
+  return try outcome.get()
 }

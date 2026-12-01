@@ -36,7 +36,11 @@ public struct Pact: Sendable {
   /// Serves `interactions`, runs `body` against the mock server, verifies that exactly the expected requests
   /// arrived, and writes the pact file. Nothing is written when the verification fails or `body` throws.
   ///
-  /// `body` runs in the caller's isolation, so a `@MainActor` test can touch main-actor state in it.
+  /// `body` runs in the caller's isolation, so a `@MainActor` test can touch main-actor state in it. Calls that
+  /// start, query, write or stop mock servers run on an executor of their own, never on the caller's thread or
+  /// Swift's cooperative thread pool, so many parallel runs do not hold up other tasks.
+  ///
+  /// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its port asynchronously, so a request sent right afterwards can still connect briefly.
   ///
   /// The pact file is written on every platform, physical iOS devices included (1.x skipped the write there).
   @discardableResult
@@ -72,27 +76,48 @@ public struct Pact: Sendable {
       payloads.append(payload)
     }
 
-    // 2. The pact in the core, and the server.
-    let server = try startServer(payloads)
+    // 2. The pact in the core, and the server, on the core's executor.
+    let server = try await Self.startServer(payloads, consumer: consumer, provider: provider, tls: transport == .https)
 
+    // 3.–5. The body, the verdict and the write, while the server is alive.
+    let outcome: Result<R, PactError>
+    do throws(PactError) {
+      outcome = .success(try await serve(server, interactions, isolation: isolation, body))
+    } catch {
+      outcome = .failure(error)
+    }
+
+    // 6. On every path, the core stops the server and forgets it before run returns or throws.
+    await server.shutdown()
+    return try outcome.get()
+  }
+
+  /// Steps 3 to 5 of `run`. It borrows the server, so `run` alone ends it.
+  private func serve<R>(
+    _ server: borrowing RunningServer,
+    _ interactions: [Interaction],
+    isolation: isolated (any Actor)?,
+    _ body: (MockServer) async throws -> R
+  ) async throws(PactError) -> R {
     // 3. The body.
     let mock = try mockServer(on: server.port)
     let result: R
     do {
       result = try await body(mock)
     } catch {
-      let seenSoFar = (try? server.mismatches()) ?? []
+      let seenSoFar = (try? await server.mismatches()) ?? []
       throw .body(error, mismatches: seenSoFar.map { Mismatch($0) })
     }
 
-    // 4. The verdict. Using `server` here and below keeps it alive across the body's `await`.
+    // 4. The verdict.
     let seen: [MismatchPayload]
     do throws(FFIError) {
-      seen = try server.mismatches()
+      seen = try await server.mismatches()
     } catch {
       throw PactError(mismatchFailure: error)
     }
-    if !seen.isEmpty || !server.allRequestsMatched {
+    let matched = await server.allRequestsMatched  // not inside `||`: its right side cannot await
+    if !seen.isEmpty || !matched {
       throw .verificationFailed(mismatches: seen.map { Mismatch($0) })
     }
 
@@ -104,13 +129,16 @@ public struct Pact: Sendable {
       provider: provider,
       interactions: interactions
     )
-    _ = consume server
-
-    // 6.
     return result
   }
 
-  private func startServer(_ payloads: [InteractionPayload]) throws(PactError) -> RunningServer {
+  @PactCoreActor
+  private static func startServer(
+    _ payloads: [InteractionPayload],
+    consumer: String,
+    provider: String,
+    tls: Bool
+  ) throws(PactError) -> RunningServer {
     let handle: PactHandle
     do throws(FFIError) {
       handle = try PactHandle(consumer: consumer, provider: provider, pactSwiftVersion: PactSwiftVersion.current)
@@ -125,7 +153,7 @@ public struct Pact: Sendable {
       }
     }
     do throws(FFIError) {
-      return try handle.start(tls: transport == .https)
+      return try handle.start(tls: tls)
     } catch {
       throw PactError(startFailure: error)
     }

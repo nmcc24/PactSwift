@@ -40,7 +40,7 @@ private let updateUser = InteractionPayload(
   )
 )
 
-@Test func servesAndVerifiesIntegrationJSON() async throws {
+@PactCoreActor @Test func servesAndVerifiesIntegrationJSON() async throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(updateUser)
   let server = try handle.start(tls: false)
@@ -58,20 +58,20 @@ private let updateUser = InteractionPayload(
   let user = try JSONDecoder().decode(UserReply.self, from: reply.body)
 
   // The server is used after the network call, or it would be cleaned up early.
-  let mismatches = try server.mismatches()
-  let matched = server.allRequestsMatched
+  let mismatches = try await server.mismatches()
+  let matched = await server.allRequestsMatched
   #expect(reply.status == 201)
   #expect(user == UserReply(id: 42, name: "Mary"))
   #expect(mismatches.isEmpty)
   #expect(matched)
 }
 
-@Test func writesThePactFileWithMetadata() async throws {
+@PactCoreActor @Test func writesThePactFileWithMetadata() async throws {
   try await withTemporaryDirectory { directory in
     let first = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try first.add(updateUser)
     let firstServer = try first.start(tls: false)
-    try firstServer.writePact(to: directory.path, overwrite: true)
+    try await firstServer.writePact(to: directory.path, overwrite: true)
 
     let file = directory.appending(path: "web-users.json")
     let written = try readJSON(at: file)
@@ -91,7 +91,7 @@ private let updateUser = InteractionPayload(
     let second = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try second.add(simpleInteraction("a ping"))
     let secondServer = try second.start(tls: false)
-    try secondServer.writePact(to: directory.path, overwrite: false)
+    try await secondServer.writePact(to: directory.path, overwrite: false)
     let merged = try readJSON(at: file)
     #expect(merged["interactions"]?.elementCount == 2)
     #expect(merged["metadata"]?["pactSwift"]?["version"] == .string(testPactSwiftVersion))
@@ -99,7 +99,7 @@ private let updateUser = InteractionPayload(
   }
 }
 
-@Test func writeFailureCarriesCode() async throws {
+@PactCoreActor @Test func writeFailureCarriesCode() async throws {
   try await withTemporaryDirectory { directory in
     // A regular file where the directory should be.
     let blocker = directory.appending(path: "not-a-directory")
@@ -109,7 +109,7 @@ private let updateUser = InteractionPayload(
     try handle.add(simpleInteraction("a ping"))
     let server = try handle.start(tls: false)
     do throws(FFIError) {
-      try server.writePact(to: blocker.path, overwrite: true)
+      try await server.writePact(to: blocker.path, overwrite: true)
       Issue.record("writing into a regular file should fail")
     } catch {
       guard case .pactFileWriteFailed(let code, let reason, let message) = error else {
@@ -126,7 +126,7 @@ private let updateUser = InteractionPayload(
   }
 }
 
-@Test(arguments: 0..<50)
+@PactCoreActor @Test(arguments: 0..<50)
 func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   let handle = try PactHandle(consumer: "web-\(index)", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(simpleInteraction("a ping"))
@@ -139,7 +139,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(!isTLS)
 }
 
-@Test func servesOverHTTPS() async throws {
+@PactCoreActor @Test func servesOverHTTPS() async throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(
     InteractionPayload(
@@ -157,8 +157,8 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   let user = try JSONDecoder().decode(UserReply.self, from: reply.body)
   let certificate = try RunningServer.tlsCACertificate()
 
-  let mismatches = try server.mismatches()
-  let matched = server.allRequestsMatched
+  let mismatches = try await server.mismatches()
+  let matched = await server.allRequestsMatched
   let isTLS = server.tls
   #expect(reply.status == 200)
   #expect(user == UserReply(id: 7, name: "Kim"))
@@ -168,7 +168,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(isTLS)
 }
 
-@Test func reportsParsedMismatches() async throws {
+@PactCoreActor @Test func reportsParsedMismatches() async throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(simpleInteraction("list users", path: "/users"))
   try handle.add(
@@ -198,8 +198,8 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
     )
   )
 
-  let mismatches = try server.mismatches()
-  let matched = server.allRequestsMatched
+  let mismatches = try await server.mismatches()
+  let matched = await server.allRequestsMatched
   #expect(notFound.status == 500)
   #expect(wrongBody.status == 500)
   #expect(!matched)
@@ -220,7 +220,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(body?.actual == "\"Bob\"")
 }
 
-@Test func startFailureCarriesCodeAndMessage() throws {
+@PactCoreActor @Test func startFailureCarriesCodeAndMessage() throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(simpleInteraction("a ping"))
   do throws(FFIError) {
@@ -238,7 +238,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   }
 }
 
-@Test func startOnABoundPortFails() throws {
+@PactCoreActor @Test func startOnABoundPortFails() throws {
   let first = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try first.add(simpleInteraction("a ping"))
   let a = try first.start(tls: false)
@@ -263,25 +263,23 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(stillBound == boundPort)
 }
 
-@Test func freesServerAndHandleOnDeinit() throws {
-  var port: UInt16 = 0
-  var pact: UInt16 = 0
-  var started: UInt16 = 0
-  do {
-    let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
-    started = handle.raw
-    #expect(FFIProbe.handleExists(started))
-    try handle.add(simpleInteraction("a ping"))
-    let server = try handle.start(tls: false)
-    port = server.port
-    pact = server.pact
-    #expect(FFIProbe.serverExists(port: port))
-    _ = try server.mismatches()
-  }
-  #expect(!FFIProbe.serverExists(port: port))
+@PactCoreActor @Test func shutdownFreesServerAndHandle() async throws {
+  let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
+  let started = handle.raw
+  #expect(FFIProbe.handleExists(started))
+  try handle.add(simpleInteraction("a ping"))
+  let server = try handle.start(tls: false)
+  let port = server.port
+  let pact = server.pact
+  #expect(RunningServer.isRegistered(port: port))
+  _ = try await server.mismatches()
+  await server.shutdown()
+  #expect(!RunningServer.isRegistered(port: port))
   #expect(!FFIProbe.handleExists(pact))
   #expect(pact == started)
+}
 
+@PactCoreActor @Test func failedStartFreesTheHandle() throws {
   var failed: UInt16 = 0
   do {
     let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
@@ -296,7 +294,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(!FFIProbe.handleExists(failed))
 }
 
-@Test func invalidProviderStateParams() throws {
+@PactCoreActor @Test func invalidProviderStateParams() throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   let interaction = InteractionPayload(
     description: "bad state",
@@ -319,13 +317,13 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
 
 // The core replaces an interaction that has the same description. The next layer must reject
 // duplicates before it calls the core.
-@Test func duplicateDescriptionReplaces() async throws {
+@PactCoreActor @Test func duplicateDescriptionReplaces() async throws {
   try await withTemporaryDirectory { directory in
     let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("a ping", path: "/first"))
     try handle.add(simpleInteraction("a ping", path: "/second"))
     let server = try handle.start(tls: false)
-    try server.writePact(to: directory.path, overwrite: true)
+    try await server.writePact(to: directory.path, overwrite: true)
     let written = try readJSON(at: directory.appending(path: "web-users.json"))
     #expect(written["interactions"]?.elementCount == 1)
     #expect(written["interactions"]?[0]?["request"]?["path"] == .string("/second"))
@@ -333,7 +331,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   }
 }
 
-@Test func startHandsTheHandleToTheServer() throws {
+@PactCoreActor @Test func startHandsTheHandleToTheServer() throws {
   // start consumes the handle without running its deinit, so the core still has the pact
   // and the server owns it. The negative half (no add after start) is Scripts/check-compile-failures.
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
@@ -355,7 +353,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   PactLogging.bootstrap()
 }
 
-@Test func writesByPort() async throws {
+@PactCoreActor @Test func writesByPort() async throws {
   try await withTemporaryDirectory { directory in
     let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("a ping"))
@@ -366,12 +364,12 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
     #expect(written["interactions"]?.elementCount == 1)
     // The server is used after the write, so it is alive during it. The ping was never sent, so the
     // server reports it as missing.
-    let mismatches = try server.mismatches()
+    let mismatches = try await server.mismatches()
     #expect(mismatches.count == 1)
   }
 }
 
-@Test func writeByUnknownPortFails() async throws {
+@PactCoreActor @Test func writeByUnknownPortFails() async throws {
   try await withTemporaryDirectory { directory in
     do throws(FFIError) {
       try RunningServer.writePact(port: 1, to: directory.path, overwrite: true)
