@@ -1,4 +1,5 @@
 import Foundation
+import PactFFI
 import PactSwift
 import Testing
 
@@ -145,12 +146,20 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
   @Test func missingDoneTimesOut() async throws {
     try await withTemporaryDirectory { directory in
       let clock = ContinuousClock()
-      let recorded = Outbox<URL>()
       var reference: Task<Void, Never>?
+      var watchTask: Task<CleanupWatch, Never>?
       let start = clock.now
       let error = await thrownPactError {
         try await makePact(directory).completionRun([getUser], timeout: 0.5) { baseURL, done in
-          recorded.send(baseURL)
+          // The watch is registered through a task on the core's queue. A task that is isolated to an actor is
+          // enqueued on its executor when it is created, and the run's own stop job is queued at least 0.5 s later,
+          // so the watch exists before the cleanup. If that order were ever broken, the report below would be missing
+          // and the test would fail loudly instead of passing by accident.
+          guard let port = baseURL.port.flatMap({ UInt16(exactly: $0) }) else {
+            Issue.record("the test function was not called with a base URL that has a port")
+            return
+          }
+          watchTask = Task { @PactCoreActor in CleanupWatch.watch(port: port) }
           // A reference at 10 times the timeout, on the same clock. If the run's timer were that slow, this `done()`
           // would win and the run would fail verification instead of timing out.
           reference = Task {
@@ -171,17 +180,20 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       #expect(elapsed >= .seconds(0.5))
       #expect(!pactFileExists(in: directory))
 
-      // The mock server was shut down on the timeout: nothing answers on its port any more.
-      let urls = await recorded.collected()
-      guard let baseURL = urls.first else {
-        Issue.record("the test function was not called")
+      // The deterministic check: the core stopped the mock server and forgot it before run threw, read in the
+      // cleanup's own job so that no other server can have taken the port or the handle yet. The core closes the port
+      // asynchronously, so this test does not claim that the port is closed.
+      guard let watch = await watchTask?.value else {
+        Issue.record("the test function was not called with a port")
         return
       }
-      let afterwards = Outbox<Int?>()
-      getInBackground(baseURL.appending(path: "users/1")) { afterwards.send($0) }
-      var statuses = afterwards.stream.makeAsyncIterator()
-      let status = await statuses.next()
-      #expect(status == .some(nil), "the mock server should not answer after the run")
+      let report = await watch.report
+      #expect(
+        report?.path == .shutdown,
+        "run did not stop its server itself before it threw: \(String(describing: report))"
+      )
+      #expect(report?.stillRegistered == false, "the core still knew the mock server after its cleanup")
+      #expect(report?.handleFreed == true, "the core still knew the pact handle after the cleanup")
     }
   }
 
