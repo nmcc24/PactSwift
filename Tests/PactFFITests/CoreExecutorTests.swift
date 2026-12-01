@@ -1,0 +1,61 @@
+import Foundation
+@testable import PactFFI
+import Testing
+
+@PactCoreActor private func queueQoS() -> UInt32 { qos_class_self().rawValue }
+
+@PactCoreActor private func startPing() throws -> RunningServer {
+  let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
+  try handle.add(simpleInteraction("a ping"))
+  return try handle.start(tls: false)
+}
+
+@Suite struct CoreExecutorTests {
+  /// A low-priority caller still reaches the core queue at user-initiated QoS. This checks the queue, not the core's
+  /// threads.
+  @Test func coreQueueQoSFloor() async {
+    let raw = await Task(priority: .background) { await queueQoS() }.value
+    #expect(raw >= QOS_CLASS_USER_INITIATED.rawValue)
+  }
+
+  /// The core's own threads are not ours to set: the spike found them at default QoS whichever thread builds the
+  /// runtime. This pins that they never fall below it, and that the probe still finds them. It does not depend on test
+  /// order: after the first core call there are always workers.
+  @Test func coreWorkersNeverRunBelowDefaultQoS() async throws {
+    let server = try await startPing()
+    await server.shutdown()
+    let classes = FFIProbe.coreWorkerQoS()
+    #expect(!classes.isEmpty, "the probe found no worker thread of the core")
+    #expect(classes.allSatisfy { $0 >= QOS_CLASS_DEFAULT.rawValue }, "worker QoS classes: \(classes)")
+  }
+
+  /// A server dropped without `shutdown()` is cleaned up on the core's executor, ahead of any later job.
+  @Test func deinitFallbackFreesServerAndHandle() async throws {
+    let server = try await startPing()
+    let port = server.port
+    let pact = server.pact
+    let before = await RunningServer.fallbackCleanupCount(port: port)
+    _ = consume server
+    let after = await RunningServer.fallbackCleanupCount(port: port)
+    let registered = await RunningServer.isRegistered(port: port)
+    let handleExists = await FFIProbe.handleExists(pact)
+    #expect(after == before + 1)
+    #expect(!registered)
+    #expect(!handleExists)
+  }
+
+  /// `shutdown()` returns only after its job ran, which was queued behind the marker.
+  @Test func shutdownWaitsForTheCore() async throws {
+    let server = try await startPing()
+    let (marks, mark) = AsyncStream<Void>.makeStream()
+    PactCoreActor.queue.async {
+      Thread.sleep(forTimeInterval: 0.3)
+      mark.yield()
+    }
+    await server.shutdown()
+    mark.finish()
+    var collected = 0
+    for await _ in marks { collected += 1 }
+    #expect(collected == 1, "shutdown() returned before the job queued ahead of it")
+  }
+}
