@@ -119,10 +119,12 @@ private func pactFileExists(in directory: URL) -> Bool {
         Issue.record("expected a body error holding a CompletionTimeout, got \(String(describing: error))")
         return
       }
-      #expect(timeout.seconds == 0.5)
-      #expect(timeout.description.contains("done() was not called within"))
-      #expect(elapsed < .seconds(5))
-      #expect(!pactFileExists(in: directory))
+      #expect(timeout.seconds == 0.5, "the timeout error did not carry the 0.5 s timeout: \(timeout.seconds)")
+      #expect(
+        timeout.description.contains("done() was not called within"),
+        "the timeout description did not say done() was not called: \(timeout.description)")
+      #expect(elapsed < .seconds(5), "the run took \(elapsed), over the 5 s bound")
+      #expect(!pactFileExists(in: directory), "a pact file was written although the run timed out")
 
       // The deterministic check: the core stopped the mock server and forgot it before run threw. The core closes
       // the port asynchronously, so the request below may still connect. It asks for a path no interaction serves:
