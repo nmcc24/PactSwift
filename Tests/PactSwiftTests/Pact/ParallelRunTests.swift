@@ -16,7 +16,7 @@ private func runOne(_ index: Int, _ pact: Pact) async throws {
 }
 
 /// `runs` runs, with at most `inFlight` of them going at once: each holds a listening socket and two
-/// connections, and every call into the core takes its global lock.
+/// connections, and every call into the core runs on its one executor.
 private func runAll(_ pact: Pact) async throws {
   try await withThrowingTaskGroup(of: Void.self) { group in
     var next = 0
@@ -50,7 +50,7 @@ struct ParallelRunTests {
   @Test(.timeLimit(.minutes(2)))
   func twoHundredParallelRunsResetOnce() async throws {
     try await withTemporaryDirectory { directory in
-      try seedPact(in: directory, consumer: "web", provider: "users", description: "stale")
+      try await seedPact(in: directory, consumer: "web", provider: "users", description: "stale")
       try await runAll(makePact(directory, mode: .resetOnFirstWrite))
       let written = try readPact(at: directory.appending(path: "web-users.json"))
       #expect(written.interactionDescriptions.count == runs)

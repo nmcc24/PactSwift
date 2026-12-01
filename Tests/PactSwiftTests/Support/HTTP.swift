@@ -88,7 +88,8 @@ extension TestJSON {
 }
 
 /// A pact file that the core wrote, with one interaction, as a stale file to merge into or to replace.
-func seedPact(in directory: URL, consumer: String, provider: String, description: String) throws {
+@PactCoreActor
+func seedPact(in directory: URL, consumer: String, provider: String, description: String) async throws {
   let handle = try PactHandle(consumer: consumer, provider: provider, pactSwiftVersion: "seed")
   try handle.add(
     InteractionPayload(
@@ -99,8 +100,7 @@ func seedPact(in directory: URL, consumer: String, provider: String, description
   )
   let server = try handle.start(tls: false)
   try RunningServer.writePact(port: server.port, to: directory.path, overwrite: true)
-  // Used after the write, so the server is alive during it.
-  _ = try server.mismatches()
+  await server.shutdown()
 }
 
 /// The `PactError` that `work` throws. Anything else is a recorded issue.
