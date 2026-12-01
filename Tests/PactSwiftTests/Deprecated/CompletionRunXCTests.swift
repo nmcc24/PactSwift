@@ -24,8 +24,22 @@ final class CompletionRunXCTests: XCTestCase {
   @available(*, deprecated, message: "Exercises the deprecated completion-handler run.")
   func testMissingDoneThrowsATimeout() async throws {
     try await withTemporaryDirectory { directory in
+      var reference: Task<Void, Never>?
+      defer { reference?.cancel() }
       do {
-        try await makePact(directory).run([getUser], timeout: 0.5, testFunction: { _, _ in })
+        try await makePact(directory).run(
+          [getUser],
+          timeout: 0.5,
+          testFunction: { _, done in
+            // A reference at 10 times the timeout, on the same clock. If the run's timer were that slow, this `done()`
+            // would win and the run would fail verification instead of timing out.
+            reference = Task {
+              _ = try? await Task.sleep(for: .seconds(5))
+              guard !Task.isCancelled else { return }
+              done()
+            }
+          }
+        )
         XCTFail("the run should have thrown")
       } catch let error as PactError {
         guard case .body(let inner, _) = error else {
