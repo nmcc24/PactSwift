@@ -1,0 +1,15 @@
+macOS: swift test (PACTSWIFT_GOLDEN_OUTPUT set), Xcode 27.2, Swift 6.4.2, commit c1b7b12
+Test Suite 'All tests' started at 2026-12-01 10:20:35.199.
+Executed 2 tests, with 0 failures (0 unexpected) in 0.026 (0.027) seconds
+Executed 2 tests, with 0 failures (0 unexpected) in 0.026 (0.027) seconds
+Test Suite 'All tests' passed at 2026-12-01 10:20:35.227.
+Executed 2 tests, with 0 failures (0 unexpected) in 0.026 (0.028) seconds
+Test Suite 'All tests' started at 2026-12-01 10:20:35.799.
+Test Suite 'All tests' passed at 2026-12-01 10:20:35.800.
+Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test run with 247 tests in 31 suites passed after 1.535 seconds.
+Test run with 37 tests in 0 suites passed after 0.092 seconds.
+Failing tests: none
+Pact files generated: 131
+Scripts/check-upcoming-features: exit 0
+Scripts/check-compile-failures: exit 0
