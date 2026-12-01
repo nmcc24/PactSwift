@@ -1,0 +1,28 @@
+􀟈  Test regexExampleNotMatchingItsPattern() started.
+􀟈  Test unparsableRegex() started.
+􀟈  Test case passing 1 argument testCase → encoding: regexExampleUnavailable to errorMapping(testCase:) started.
+ERROR ThreadId(01) pact_ffi: regex pattern '[\x00-\x1F]' can produce a NUL character, which aborts the Pact core source="pactswift"
+􀟈  Test regexExampleIsUnavailableWithoutTheCore() started.
+􁁛  Test regexExampleIsUnavailableWithoutTheCore() passed after 0.085 seconds.
+unparsableRegex: the request did not match (verificationFailed)
+regexExampleNotMatchingItsPattern: the request did not match (verificationFailed)
+􁁛  Test unparsableRegex() passed after 0.113 seconds.
+􁁛  Test regexExampleNotMatchingItsPattern() passed after 0.113 seconds.
+ERROR ThreadId(01) pact_ffi: regex pattern '\x00' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(02) pact_ffi: regex pattern 'a\x00b' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(05) pact_ffi: regex pattern '[\x00-\x1F]' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(03) pact_ffi: regex pattern '\x{0}' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(01) pact_ffi: regex pattern '\x{000}' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(05) pact_ffi: regex pattern '\u0000' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(20) pact_ffi: regex pattern '\u{0}' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(03) pact_ffi: regex pattern '\U00000000' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(05) pact_ffi: regex pattern '\0' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(20) pact_ffi: regex pattern 'a[[:cntrl:]]' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(02) pact_ffi: regex pattern '[[:ascii:]]{3}' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(02) pact_ffi: regex pattern '(?u)[^\x01-\x{10FFFF}]' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(02) pact_ffi: regex pattern '(?u)\p{Cc}{5}' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(05) pact_ffi: regex pattern '(?su).+' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(03) pact_ffi: regex pattern '(?i-s:a)(?u:.)' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(02) pact_ffi: regex pattern '(?x)\x0 0' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(17) pact_ffi: regex pattern '(?x)\x{ 0 }' can produce a NUL character, which aborts the Pact core source="pactswift"
+ERROR ThreadId(01) pact_ffi: regex pattern '(?x)[\x0 0-\x1F]' can produce a NUL character, which aborts the Pact core source="pactswift"

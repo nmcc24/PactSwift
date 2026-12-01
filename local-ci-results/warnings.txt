@@ -1,0 +1,8 @@
+Compiler warnings
+swift-build: 0
+swift-test: 0
+xcodebuild-test: 0
+device-build: 0
+build-c57437b: 0
+build-86e59fe: 0
+build-14ebfa1: 0

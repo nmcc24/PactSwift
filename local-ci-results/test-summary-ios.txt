@@ -1,0 +1,5 @@
+iOS simulator: xcodebuild test -scheme PactSwift, warnings as errors, TEST_RUNNER_PACTSWIFT_GOLDEN_OUTPUT set
+Simulator: iPhone Duo, iOS 27.1 (no iOS 27.2 runtime on this Mac; CI uses 27.2)
+Result: Passed, passed 323, failed 0, skipped 0
+Failing tests: none
+iOS device build: exit 0

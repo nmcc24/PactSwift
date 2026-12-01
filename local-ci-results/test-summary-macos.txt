@@ -1,0 +1,17 @@
+macOS: swift test, Xcode 27.2, Swift 6.4.2, commit a06e7dc, PACTSWIFT_GOLDEN_OUTPUT set
+Test run with 285 tests in 35 suites passed after 1.478 seconds.
+Test run with 37 tests in 0 suites passed after 0.091 seconds.
+XCTest: 2 tests, 0 failures
+Issues recorded: 0
+Failing tests: none
+ExactJSONTests: 13 of 13 passed; Suite "Golden regression" (including the refused-run checks) passed
+
+check-upcoming-features: exit 0
+swift-build: exit 0
+swift-test: exit 0
+check-compile-failures: exit 0
+xcodebuild-test: exit 0
+device-build: exit 0
+pact-diff-macos: exit 0
+pact-diff-ios: exit 0
+test-pact-diff exit 0

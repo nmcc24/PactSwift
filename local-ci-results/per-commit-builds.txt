@@ -1,0 +1,6 @@
+c57437b test: Add the pact-diff script and its tests | swift build --build-tests: PASS | warnings 0 
+86e59fe test: Re-express the 1.x golden interactions in the 2.0 API | swift build --build-tests: PASS | warnings 0 
+14ebfa1 test: Compare the generated pact files with the 1.x golden files | swift build --build-tests: PASS | warnings 0 
+c57437b | swift test (macOS): exit 0 | Swift Testing 304 (all passed)
+86e59fe | swift test (macOS): exit 0 | Swift Testing 322 (all passed)
+14ebfa1 | swift test (macOS): exit 0 | Swift Testing 322 (all passed)
