@@ -144,10 +144,46 @@ private func coreExchange(
   isolation: isolated (any Actor)? = #isolation
 ) async throws -> CoreServed {
   if let directory { try await server.writePact(to: directory.path, overwrite: true) }
-  let reply = try await corePost(port: server.port, body: body)
+  let clock = ContinuousClock()
+  let start = clock.now
+  let reply: CoreReply
+  do {
+    reply = try await corePost(port: server.port, body: body)
+  } catch {
+    let elapsed = clock.now - start
+    let matched = await server.allRequestsMatched
+    let kinds = (try? await server.mismatches())?.map { String(describing: $0.kind) }
+    throw CoreRequestFailed(
+      port: server.port, elapsed: elapsed, allRequestsMatched: matched, mismatchKinds: kinds, underlying: error)
+  }
   let mismatches = try await server.mismatches()
   let matched = await server.allRequestsMatched
   return CoreServed(reply: reply, mismatches: mismatches, allMatched: matched)
+}
+
+/// A round-trip request that failed, with what the core saw of it.
+private struct CoreRequestFailed: Error, CustomStringConvertible {
+  var port: UInt16
+  var elapsed: Duration
+  var allRequestsMatched: Bool
+  /// nil when the mismatches could not be read.
+  var mismatchKinds: [String]?
+  var underlying: any Error
+
+  var description: String {
+    let seen: String
+    if allRequestsMatched {
+      seen = "handled and matched the request, so the stall came after its response"
+    } else if let kinds = mismatchKinds {
+      seen =
+        kinds.allSatisfy { $0 == "missingRequest" }
+        ? "not seen the request (only missing-request), so it stalled before the core's handler: accept or scheduling"
+        : "seen the request (\(kinds)), so it stalled after the core's handler"
+    } else {
+      seen = "no readable mismatches (the mismatch read failed), so which side stalled is unknown"
+    }
+    return "POST /round-trip to 127.0.0.1:\(port) failed after \(elapsed): \(underlying). The core had \(seen)"
+  }
 }
 
 /// Starts a server for the pact, sends one body to it, and shuts the server down on every path.
