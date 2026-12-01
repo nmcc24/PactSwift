@@ -182,7 +182,7 @@ The plan's "kept, rewritten, 22" counts 10 tests at `v1-final`: `InteractionTest
 | `Model/PactTests.swift` | `testPact_SetsInteractionResponseStatusCode` | | | deleted: as above |
 | `Model/PactTests.swift` | `testPact_SetsRequestBody` | | | deleted: as above |
 
-New in PR 6, with no 1.x test: payload validation, ordering and content type (`InteractionTests`, `BodyContentTypeTests`), the error mapping (`PactErrorMappingTests`), the run, the file writer and the directory rules (`RunTests`, `PactFileWriterTests`, `ParallelRunTests`, `PactDirectoryTests`), both test runners (`XCTestRunTests`), and the integration JSON through the real core (`CoreSmokeTests` on the `roundTrip` helper in `Support/RoundTrip.swift`). In `Tests/PactFFITests`: `RegexExampleTests` and two tests in `MockServerTests`.
+New in PR 6, with no 1.x test: payload validation, ordering and content type (`InteractionTests`, `BodyContentTypeTests`), the error mapping (`PactErrorMappingTests`), the run and the file writer (`RunTests`, `PactFileWriterTests`, `ParallelRunTests`), both test runners (`XCTestRunTests`), and the integration JSON through the real core (`CoreSmokeTests` on the `roundTrip` helper in `Support/RoundTrip.swift`). In `Tests/PactFFITests`: `RegexExampleTests` and two tests in `MockServerTests`.
 
 ### Changed behaviour (PR 6)
 
@@ -193,4 +193,5 @@ New in PR 6, with no 1.x test: payload validation, ordering and content type (`I
 - Only one value of a query parameter can carry a matcher or generator.
 - Within one process, a different interaction that reuses a description (and provider-state names) already written to the same pact file throws. The core would keep the last one silently.
 - Failures are thrown as `PactError` at the test's own `try await`; the library no longer calls `XCTFail`.
-- The pact file is written on physical iOS devices too (1.x skipped the write there). The default `/tmp/pacts` is not writable on a device, so pass a writable `directory:`, such as the temporary directory.
+- The pact file is written on physical iOS devices too (1.x skipped the write there). Pass a writable `directory:` there, such as the temporary directory.
+- The pact directory is required: `Pact(consumer:provider:writer:directory:)`. `PACT_OUTPUT_DIR` is no longer read, and the 1.x defaults (`~/Documents` on macOS, `/tmp/pacts` on iOS) are gone, so the location is always the one the test names. The 1.x `MockServiceWithDirectoryPathTests` cases for the environment variable have nothing left to test (PR 8).
