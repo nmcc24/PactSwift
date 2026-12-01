@@ -11,11 +11,12 @@ import Testing
 }
 
 @Suite struct CoreExecutorTests {
-  /// A low-priority caller still reaches the core queue at user-initiated QoS. This checks the queue, not the core's
-  /// threads.
-  @Test func coreQueueQoSFloor() async {
+  /// A low-priority caller still reaches the core queue at default QoS: not below it, and not above it. The queue
+  /// waits on the core's workers, which run at default QoS, during cleanup, and a higher QoS would make that wait a
+  /// priority inversion. This checks the queue, not the core's threads.
+  @Test func coreQueueRunsAtDefaultQoS() async {
     let raw = await Task(priority: .background) { await queueQoS() }.value
-    #expect(raw >= QOS_CLASS_USER_INITIATED.rawValue)
+    #expect(raw == QOS_CLASS_DEFAULT.rawValue)
   }
 
   /// The core's own threads are not ours to set: the spike found them at default QoS whichever thread builds the
