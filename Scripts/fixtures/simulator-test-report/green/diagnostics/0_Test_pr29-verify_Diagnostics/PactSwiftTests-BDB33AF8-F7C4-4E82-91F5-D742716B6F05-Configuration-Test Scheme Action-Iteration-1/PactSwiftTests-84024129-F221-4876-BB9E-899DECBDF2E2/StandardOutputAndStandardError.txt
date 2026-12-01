@@ -1,0 +1,42 @@
+Test Suite 'All tests' started at 2026-12-01 22:21:05.659.
+Test Suite 'PactSwiftTests.xctest' started at 2026-12-01 22:21:05.661.
+Test Suite 'CompletionRunXCTests' started at 2026-12-01 22:21:05.662.
+Test Case '-[PactSwiftTests.CompletionRunXCTests testDoneFromACallbackThread]' started.
+Test Case '-[PactSwiftTests.CompletionRunXCTests testDoneFromACallbackThread]' passed (0.175 seconds).
+Test Case '-[PactSwiftTests.CompletionRunXCTests testMissingDoneThrowsATimeout]' started.
+Test Case '-[PactSwiftTests.CompletionRunXCTests testMissingDoneThrowsATimeout]' passed (0.533 seconds).
+Test Suite 'CompletionRunXCTests' passed at 2026-12-01 22:21:06.372.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.708 (0.710) seconds
+Test Suite 'XCTestRunTests' started at 2026-12-01 22:21:06.372.
+Test Case '-[PactSwiftTests.XCTestRunTests testMismatchIsThrown]' started.
+Test Case '-[PactSwiftTests.XCTestRunTests testMismatchIsThrown]' passed (0.012 seconds).
+Test Case '-[PactSwiftTests.XCTestRunTests testPassingRun]' started.
+Test Case '-[PactSwiftTests.XCTestRunTests testPassingRun]' passed (0.009 seconds).
+Test Suite 'XCTestRunTests' passed at 2026-12-01 22:21:06.394.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.021 (0.022) seconds
+Test Suite 'PactSwiftTests.xctest' passed at 2026-12-01 22:21:06.394.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.729 (0.733) seconds
+Test Suite 'All tests' passed at 2026-12-01 22:21:06.394.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.729 (0.735) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "RandomUUID" started.
+​◇ Test "testRandomUUIDDefaultFormat" started.
+​◇ Test case passing 1 argument testCase → add: invalidCString to errorMapping(testCase:) started.
+​◇ Test "testRandomUUIDSimpleFormat" started.
+​◇ Test "testRandomUUIDUpperCaseHyphenatedFormat" started.
+​◇ Test case passing 1 argument testCase → add: other to errorMapping(testCase:) started.
+​◇ Test "testRandomUUIDLowerCaseHyphenatedFormat" started.
+​◇ Test case passing 1 argument testCase → mismatches: mockServerNotFound to errorMapping(testCase:) started.
+​​◇ Test case passing 1 argument testCase → mismatches: malformedMismatches to errorMapping(testCase:) started.
+​◇ Test case passing 1 argument testCase → write: pactFileWriteFailed to errorMapping(testCase:) started.
+​◇ Test case passing 1 argument testCase → encoding: invalidArgument to errorMapping(testCase:) started.
+​◇ Test case passing 1 argument testCase → encoding: nonFiniteNumber to errorMapping(testCase:) started.
+​​◇ Test case passing 1 argument testCase → encoding: regexExampleUnavailable to errorMapping(testCase:) started.
+​◇ Test case passing 2 arguments format → "G yyyy", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+​✔ Test acceptedFormatsRoundTrip(format:kind:) with 20 test cases passed after 0.225 seconds.
+◇ Test eachLikeWritesEachRuleOnce() started.
+✔ Test eachLikeWritesEachRuleOnce() passed after 0.008 seconds.
+✔ Suite "Core round trip" passed after 16.734 seconds.
+✔ Test run with 301 tests in 36 suites passed after 16.740 seconds.

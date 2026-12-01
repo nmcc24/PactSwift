@@ -1,0 +1,17 @@
+.
+./0_Test_iPhone 18 Pro Max_Diagnostics
+./0_Test_iPhone 18 Pro Max_Diagnostics/My Mac_d8f9a47958d7ed74f84a2203a3b4ce6fb3ebc266
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactFFITests-1DE7FDE8-E722-4F15-B85C-DF02C8BB021B-Configuration-Test Scheme Action-Iteration-1
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactFFITests-1DE7FDE8-E722-4F15-B85C-DF02C8BB021B-Configuration-Test Scheme Action-Iteration-1/PactFFITests-2F086D89-64D6-4A23-AED8-A492C7A613CC
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactFFITests-1DE7FDE8-E722-4F15-B85C-DF02C8BB021B-Configuration-Test Scheme Action-Iteration-1/PactFFITests-2F086D89-64D6-4A23-AED8-A492C7A613CC/Session-PactFFITests-2026-12-01_211340-zyrKVt.log
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactFFITests-1DE7FDE8-E722-4F15-B85C-DF02C8BB021B-Configuration-Test Scheme Action-Iteration-1/PactFFITests-2F086D89-64D6-4A23-AED8-A492C7A613CC/StandardOutputAndStandardError.txt
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactFFITests-1DE7FDE8-E722-4F15-B85C-DF02C8BB021B-Configuration-Test Scheme Action-Iteration-1/scheduling.log
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactSwiftTests-F3E629EA-CF20-45AB-B50F-C7051113950D-Configuration-Test Scheme Action-Iteration-1
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactSwiftTests-F3E629EA-CF20-45AB-B50F-C7051113950D-Configuration-Test Scheme Action-Iteration-1/PactSwiftTests-2A199B3A-E70F-47D2-BAF2-F9A71A4C3811
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactSwiftTests-F3E629EA-CF20-45AB-B50F-C7051113950D-Configuration-Test Scheme Action-Iteration-1/PactSwiftTests-2A199B3A-E70F-47D2-BAF2-F9A71A4C3811/Session-PactSwiftTests-2026-12-01_210756-vV8fNR.log
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactSwiftTests-F3E629EA-CF20-45AB-B50F-C7051113950D-Configuration-Test Scheme Action-Iteration-1/PactSwiftTests-2A199B3A-E70F-47D2-BAF2-F9A71A4C3811/Session-PactSwiftTests-2026-12-01_211328-Qo75ZW.log
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactSwiftTests-F3E629EA-CF20-45AB-B50F-C7051113950D-Configuration-Test Scheme Action-Iteration-1/PactSwiftTests-2A199B3A-E70F-47D2-BAF2-F9A71A4C3811/StandardOutputAndStandardError.txt
+./0_Test_iPhone 18 Pro Max_Diagnostics/PactSwiftTests-F3E629EA-CF20-45AB-B50F-C7051113950D-Configuration-Test Scheme Action-Iteration-1/scheduling.log
+./0_Test_iPhone 18 Pro Max_Diagnostics/iPhone 18 Pro Max_2E87A852-7C24-466D-96AE-9F1A90009DE4
+./0_Test_iPhone 18 Pro Max_Diagnostics/iPhone 18 Pro Max_2E87A852-7C24-466D-96AE-9F1A90009DE4/testmanagerd.log
+./0_Test_iPhone 18 Pro Max_Diagnostics/simctl_diagnostics

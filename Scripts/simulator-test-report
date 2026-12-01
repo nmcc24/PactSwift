@@ -1,0 +1,504 @@
+#!/usr/bin/env python3
+"""Reports the iOS simulator test run and decides whether the CI step passes.
+
+Usage: python3 -I Scripts/simulator-test-report --status N --bundle PATH --summary PATH --log PATH \
+         [--diagnostics DIR] [--launched-at EPOCH]
+
+xcodebuild's result bundle can leave out results: after the time-limit kill, xcodebuild stops recording the
+launch that was killed. So the failures come from three places, and each test is listed once with every source that
+reported it:
+  1. the bundle's summary (xcresulttool get test-results summary),
+  2. the "Failing tests:" block of xcodebuild's own output (printed even with -quiet),
+  3. the "recorded an issue" lines of the test process's output (the bundle's exported diagnostics, and the log).
+
+The gate keeps its old meaning and only gains sources. The step passes only when xcodebuild exited with 0, the
+summary is readable and counts at least one passed test, and no source reports a failure. The exit code is
+xcodebuild's own status when that is not 0, and 1 otherwise.
+
+The report goes to stdout and, when GITHUB_STEP_SUMMARY is set, to the step summary too.
+"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import argparse
+import calendar
+import json
+import os
+import re
+import subprocess
+import time
+from pathlib import Path
+
+# Swift Testing prints these glyphs, or SF Symbols in their place (swift-testing's Event.Symbol).
+FAIL = "\u2718\U00100884"
+PASS = "\u2714\U0010105B"
+
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ")
+ISSUE = re.compile(
+    rf"^[{FAIL}] Test (?P<name>.+?) recorded an issue(?: with \d+ arguments? .*?)?"
+    r" at (?P<file>[^\s:]+):(?P<line>\d+):(?P<col>\d+): (?P<msg>.*)$"
+)
+RUN = re.compile(
+    rf"^[{PASS}{FAIL}] Test run with (?P<tests>\d+) tests? in (?P<suites>\d+) suites? (?P<result>passed|failed)"
+    r" after (?P<seconds>[\d.]+) seconds(?: with (?P<issues>\d+) issues?)?"
+)
+FIRST_TEST = re.compile(r"^Test Suite 'All tests' started at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)")
+NAME = re.compile(r"^(?:(?P<prefix>.*)[./])?(?P<function>[^./]+(?:\([^)]*\))?)$")
+UUID_SUFFIX = re.compile(r"-[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$")
+RESTARTING = "Restarting after unexpected exit, crash, or test timeout"
+
+BUNDLE = "result bundle"
+FAILING_TESTS = "xcodebuild's Failing tests list"
+TEST_OUTPUT = "Swift Testing output"
+
+
+def clean(line):
+    """A line as the tool printed it: no ANSI codes, no GitHub log timestamp, no zero-width space."""
+    line = ANSI.sub("", line.rstrip("\r\n"))
+    return TIMESTAMP.sub("", line, count=1).lstrip("\u200b\ufeff")
+
+
+def read_lines(path):
+    try:
+        return [clean(line) for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines()]
+    except OSError:
+        return []
+
+
+def is_display_name(raw):
+    """A Swift Testing display name, as in `@Test("Version 1.2 works")`, is printed in double quotes."""
+    raw = raw.strip()
+    return len(raw) > 1 and raw[0] == '"' and raw[-1] == '"'
+
+
+def split_name(raw):
+    """(suite, function) of a test name in any of the forms the sources use; the suite may be None.
+
+    A display name is never split: it is free text, and may hold dots and slashes.
+    """
+    raw = raw.strip()
+    if is_display_name(raw):
+        return None, raw
+    match = NAME.match(raw)
+    if match is None:
+        return None, raw
+    prefix = match["prefix"]
+    suite = re.split(r"[./]", prefix)[-1] if prefix else None
+    return suite or None, match["function"]
+
+
+def base_name(function):
+    """The function's name without its argument labels."""
+    return function.split("(", 1)[0]
+
+
+def key_name(function):
+    """The comparison form of a function: `testX()` and `testX` (how XCTest names print) are the same test."""
+    return function[:-2] if function.endswith("()") else function
+
+
+class Failure:
+    def __init__(self, suite, function, label=None, target=None, ambiguous=False):
+        self.suite = suite
+        self.function = function
+        self.label = label  # for an issue that no suite claims: the basename of its file
+        self.target = target  # the test target, when a source named it (free functions have no suite)
+        self.ambiguous = ambiguous  # an issue whose name several failures share, so none could be chosen
+        self.aliases = set()  # display names the bundle gave this test
+        self.sources = []
+        self.bundle_text = None
+        self.issue_texts = []
+        self.location = None  # (file as printed, line)
+
+    @property
+    def title(self):
+        if self.suite:
+            return f"{self.suite}.{self.function}"
+        return f"{self.function} ({self.label})" if self.label else self.function
+
+    @property
+    def text(self):
+        if self.bundle_text:
+            return self.bundle_text
+        return "\n".join(self.issue_texts) or "failed"
+
+    def add_source(self, source):
+        if source not in self.sources:
+            self.sources.append(source)
+
+    def note(self, function):
+        """Prefer the spelling with parentheses, which is the one the bundle and Swift Testing use."""
+        if function.endswith("()") and not self.function.endswith("()") and key_name(function) == key_name(self.function):
+            self.function = function
+
+
+def source_function(display, basename, files):
+    """The function declared under `@Test("display")`, found in the one tracked file called `basename`."""
+    matches = [f for f in files if os.path.basename(f) == basename]
+    if len(matches) != 1:
+        return None
+    try:
+        text = Path(matches[0]).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    at = text.find(f"@Test({display}")
+    found = re.search(r"\bfunc\s+(\w+)", text[at : at + 600]) if at >= 0 else None
+    return found[1] if found else None
+
+
+class Failures:
+    def __init__(self, targets=(), files=()):
+        self.entries = {}
+        self.targets = set(targets)  # test target names, which xcodebuild may print where a suite would be
+        self.files = files
+
+    def candidates(self, suite, function, target=None):
+        found = [e for e in self.entries.values() if e.label is None and key_name(e.function) == key_name(function)]
+        if suite:
+            return [e for e in found if e.suite == suite]
+        if target:
+            return [e for e in found if e.target in (None, target)]
+        return found
+
+    def named(self, suite, function, source, target=None):
+        """A failure from the bundle or the Failing tests list.
+
+        A free function has no suite, and the same name can exist in two targets, so a source that cannot say
+        which one is meant counts for every candidate.
+        """
+        if suite in self.targets:
+            suite, target = None, target or suite
+        if suite is None and not is_display_name(function):
+            found = self.candidates(None, function, target)
+            if found:
+                for entry in found:
+                    entry.add_source(source)
+                    entry.note(function)
+                return found[0]
+        else:
+            found = self.candidates(suite, function)
+            if found:
+                found[0].add_source(source)
+                found[0].note(function)
+                return found[0]
+        entry = Failure(suite, function, target=target)
+        self.entries[(suite, key_name(function), None, target)] = entry
+        entry.add_source(source)
+        return entry
+
+    def issue(self, name, path, line, text, target=None):
+        """Attach a Swift Testing issue, which names no suite, to the one failure with its function."""
+        _, function = split_name(name)
+        found = []
+        if is_display_name(function):
+            display = function
+            found = [e for e in self.entries.values() if e.label is None and display.strip('"') in e.aliases]
+            if not found:
+                resolved = source_function(display, os.path.basename(path), self.files)
+                if resolved:
+                    found = [e for e in self.entries.values() if e.label is None and base_name(e.function) == resolved]
+        else:
+            found = self.candidates(None, function, target)
+        if len(found) == 1:
+            entry = found[0]
+        else:
+            label = os.path.basename(path)
+            key = (None, key_name(function), label, None)
+            entry = self.entries.get(key)
+            if entry is None:
+                entry = self.entries[key] = Failure(None, function, label, ambiguous=len(found) > 1)
+        entry.add_source(TEST_OUTPUT)
+        entry.issue_texts.append(text)
+        entry.location = entry.location or (path, int(line))
+
+    def __bool__(self):
+        return bool(self.entries)
+
+
+def read_summary(path):
+    """(passed, failed, failures, problem): problem is None when the summary is usable."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return None, None, [], "the bundle's summary is missing"
+    if not text.strip():
+        return None, None, [], "the bundle's summary is empty"
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None, None, [], "the bundle's summary is not valid JSON"
+    if not isinstance(data, dict):
+        return None, None, [], "the bundle's summary is not a JSON object"
+    passed, failed = data.get("passedTests"), data.get("failedTests")
+    if type(passed) is not int or type(failed) is not int:
+        return None, None, [], "the bundle's summary has no integer passedTests and failedTests"
+    failures = data.get("testFailures")
+    return passed, failed, [f for f in failures if isinstance(f, dict)] if isinstance(failures, list) else [], None
+
+
+def failing_tests_block(lines):
+    """The indented lines after 'Failing tests:' up to the first blank or unindented line."""
+    names = []
+    for index, line in enumerate(lines):
+        if line.rstrip() == "Failing tests:":
+            for following in lines[index + 1 :]:
+                if not following.strip() or following[0] not in " \t":
+                    break
+                names.append(following.strip())
+            break
+    return names
+
+
+def issue_lines(lines):
+    """(name, file, line, text) for every Swift Testing issue, with its continuation lines."""
+    found = []
+    for index, line in enumerate(lines):
+        match = ISSUE.match(line)
+        if match is None:
+            continue
+        text = [match["msg"]]
+        for following in lines[index + 1 :]:
+            if not following.startswith("\u21b3"):
+                break
+            text.append(following)
+        found.append((match["name"], match["file"], match["line"], "\n".join(text)))
+    return found
+
+
+def run_lines(lines):
+    return [m for m in map(RUN.match, lines) if m]
+
+
+def diagnostic_files(directory):
+    root = Path(directory)
+    if not root.is_dir():
+        return []
+    return sorted(p for p in root.rglob("StandardOutputAndStandardError*.txt") if p.is_file())
+
+
+def target_label(path, root):
+    """The test target of an exported output file.
+
+    Xcode exports `<N>_Test_<device>_Diagnostics/<Target>-<UUID>-<configuration>/<Target>-<UUID>/
+    StandardOutputAndStandardError.txt`, so the target comes from the folder next to the file. Without such a
+    folder, the file name stands in.
+    """
+    parts = path.relative_to(root).parts
+    if len(parts) < 2:
+        return path.stem
+    return UUID_SUFFIX.sub("", parts[-2]) or path.stem
+
+
+def first_test_started(lines):
+    """(epoch seconds, text) of the earliest XCTest 'All tests' start. The simulator's clock is UTC on hosted runners."""
+    earliest = None
+    for line in lines:
+        match = FIRST_TEST.match(line)
+        if match:
+            stamp, _, fraction = match[1].partition(".")
+            seconds = calendar.timegm(time.strptime(stamp, "%Y-%m-%d %H:%M:%S"))
+            seconds += float("0." + fraction) if fraction else 0.0
+            if earliest is None or seconds < earliest[0]:
+                earliest = (seconds, match[1])
+    return earliest
+
+
+def clock(epoch):
+    return time.strftime("%H:%M:%S", time.gmtime(epoch)) + "Z"
+
+
+def tracked_files():
+    try:
+        out = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    return out.splitlines()
+
+
+def escape_message(value):
+    return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def escape_property(value):
+    return escape_message(value).replace(":", "%3A").replace(",", "%2C")
+
+
+def annotation(failure, files):
+    properties = []
+    if failure.location:
+        matches = [f for f in files if os.path.basename(f) == os.path.basename(failure.location[0])]
+        if len(matches) == 1:
+            properties += [f"file={escape_property(matches[0])}", f"line={failure.location[1]}"]
+    properties.append(f"title={escape_property(failure.title)}")
+    return f"::error {','.join(properties)}::{escape_message(failure.text.strip())}"
+
+
+def table_cell(value, limit=300):
+    value = " ".join(value.split())
+    return (value[: limit - 1] + "\u2026" if len(value) > limit else value).replace("|", "\\|")
+
+
+def report(args, out, files):
+    """Appends the report lines to `out`, and returns (exit code, workflow commands, step summary lines)."""
+    problems, warnings = [], []
+    status = args.status
+
+    if status != 0:
+        problems.append(f"xcodebuild exited with status {status}")
+    if not os.path.isdir(args.bundle):
+        problems.append("xcodebuild wrote no result bundle")
+
+    passed, failed, bundle_failures, summary_problem = read_summary(args.summary)
+    if summary_problem:
+        problems.append(summary_problem)
+        out.append(f"Simulator tests (bundle): unreadable, {summary_problem}")
+    else:
+        out.append(f"Simulator tests (bundle): {passed} passed, {failed} failed")
+        if passed < 1:
+            problems.append("the bundle counts no passed test")
+        if failed > 0:
+            problems.append(f"the bundle counts {failed} failed test(s)")
+        if bundle_failures and failed == 0:
+            problems.append(f"the bundle lists {len(bundle_failures)} failure(s) but counts none")
+
+    files_found = diagnostic_files(args.diagnostics) if args.diagnostics else []
+    sources = [(path, read_lines(path)) for path in files_found]
+    labels = {path: target_label(path, args.diagnostics) for path in files_found}
+    targets = {f["targetName"] for f in bundle_failures if isinstance(f.get("targetName"), str)} | set(labels.values())
+    failures = Failures(targets, files)
+
+    for failure in bundle_failures:
+        raw = failure.get("testIdentifierString") or failure.get("testName") or "?"
+        target = failure.get("targetName") if isinstance(failure.get("targetName"), str) else None
+        entry = failures.named(*split_name(raw), BUNDLE, target)
+        entry.bundle_text = str(failure.get("failureText") or "").strip() or entry.bundle_text
+        name = failure.get("testName")
+        if isinstance(name, str) and key_name(name) != key_name(entry.function):
+            entry.aliases.add(name)
+
+    log_lines = read_lines(args.log)
+    block = failing_tests_block(log_lines)
+    if block:
+        problems.append(f"xcodebuild's Failing tests list names {len(block)} test(s)")
+    for raw in block:
+        failures.named(*split_name(raw), FAILING_TESTS)
+
+    if not files_found:
+        warnings.append("No test output in the exported diagnostics (a missing export, or a changed layout).")
+
+    issues, seen = [], set()
+    for target, lines in [*((labels[path], lines) for path, lines in sources), (None, log_lines)]:
+        for issue in issue_lines(lines):
+            if issue not in seen:
+                seen.add(issue)
+                issues.append((*issue, target))
+    if issues:
+        problems.append(f"Swift Testing recorded {len(issues)} issue(s)")
+    for name, path, line, text, target in issues:
+        failures.issue(name, path, line, text, target)
+
+    # One line per launch and target. The log is the fallback when the diagnostics hold none.
+    shown, counts = [], {}
+    for path, lines in sources:
+        label = labels[path]
+        for match in run_lines(lines):
+            counts[label] = counts.get(label, 0) + 1
+            shown.append((label, counts[label], match))
+    log_runs = run_lines(log_lines)
+    if not shown:
+        if files_found:
+            warnings.append("No Swift Testing run line in the exported diagnostics.")
+        shown = [("xcodebuild log", n, m) for n, m in enumerate(log_runs, 1)]
+    if any(m["result"] == "failed" for m in [*(m for _, _, m in shown), *log_runs]):
+        problems.append("Swift Testing reports a failed test run")
+    for label, launch, match in shown:
+        issues_text = f" with {match['issues']} issues" if match["issues"] else ""
+        out.append(
+            f"Swift Testing run ({label}, launch {launch}): {match['tests']} tests in {match['suites']} suites "
+            f"{match['result']} after {match['seconds']} s{issues_text}"
+        )
+
+    started = first_test_started([line for _, lines in sources for line in lines] + log_lines)
+    if started is None:
+        out.append("Time to first test: unknown (no XCTest 'All tests' start line)")
+    elif args.launched_at is None:
+        out.append(f"XCTest 'All tests' started {started[1][11:21]}Z")
+    else:
+        out.append(
+            f"Time to first test: {started[0] - args.launched_at:.1f} s "
+            f"(launched {clock(args.launched_at)}, XCTest 'All tests' started {started[1][11:21]}Z)"
+        )
+
+    relaunches = max([len([l for l in lines if RESTARTING in l]) for _, lines in sources] + [0])
+    relaunches = max(relaunches, len([l for l in log_lines if RESTARTING in l]))
+    out.append(f"Relaunches: {relaunches}")
+    if relaunches:
+        warnings.append(
+            "Result bundle incomplete: xcodebuild relaunched the tests, so the bundle's counts leave out results of "
+            "the first launch. The failures listed also come from xcodebuild's log and the test output."
+        )
+
+    annotations = [annotation(failure, files) for failure in failures.entries.values()]
+    for failure in failures.entries.values():
+        if failure.ambiguous:
+            out.append(
+                f"Failed: {failure.title} (several failures share this name, so it is not matched to one; "
+                f"seen in {', '.join(failure.sources)})"
+            )
+        elif BUNDLE not in failure.sources:
+            out.append(f"Failed: {failure.title} (not in the result bundle; seen in {', '.join(failure.sources)})")
+        else:
+            out.append(f"Failed: {failure.title} (seen in {', '.join(failure.sources)})")
+    for problem in problems:
+        out.append(f"error: {problem}")
+    if not failures:
+        annotations += [f"::error::{escape_message(problem)}" for problem in problems]
+    annotations += [f"::warning::{escape_message(warning)}" for warning in warnings]
+
+    summary = ["### Simulator tests", "", *(f"- {line}" for line in out)]
+    if failures.entries:
+        summary += ["", "| Test | Reported by | Message |", "| --- | --- | --- |"]
+        for failure in failures.entries.values():
+            note = " (not in the result bundle)"
+            if BUNDLE in failure.sources:
+                note = ""
+            elif failure.ambiguous:
+                note = " (not matched to one failure)"
+            where = ", ".join(failure.sources) + note
+            summary.append(f"| {table_cell(failure.title)} | {table_cell(where)} | {table_cell(failure.text)} |")
+    summary += ["", *(f"> {warning}" for warning in warnings)] if warnings else []
+
+    code = status if 0 < status < 256 else 1
+    return (code if problems else 0), annotations, summary
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Report the simulator test run and gate the CI step.")
+    parser.add_argument("--status", type=int, required=True, help="xcodebuild's exit status")
+    parser.add_argument("--bundle", required=True, help="the result bundle")
+    parser.add_argument("--summary", required=True, help="xcresulttool get test-results summary output")
+    parser.add_argument("--log", required=True, help="xcodebuild's own stdout and stderr")
+    parser.add_argument("--diagnostics", help="xcresulttool export diagnostics output")
+    parser.add_argument("--launched-at", type=int, help="epoch seconds when the xcodebuild test command started")
+    args = parser.parse_args(argv)
+
+    out = []
+    code, annotations, summary = report(args, out, tracked_files())
+    print("\n".join(out))
+    if annotations:
+        print("\n".join(annotations))
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if target:
+        try:
+            with open(target, "a", encoding="utf-8") as handle:
+                handle.write("\n".join(summary) + "\n")
+        except OSError as error:
+            print(f"::warning::could not write the step summary: {error}")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
