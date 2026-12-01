@@ -18,8 +18,8 @@ private func send(_ probe: Probe, to server: MockServer) async throws -> HTTPRep
 /// pass, and once sending `notMatching`, which must throw `verificationFailed` with a detail of `expectedDetail`.
 /// Returns the pact file written by the passing run.
 ///
-/// Covers the run layer for one interaction. The golden regression in `Regression/Golden.swift` drives several
-/// interactions with probes read back from the core.
+/// This is the reusable piece: a row per matcher and generator is one call, and the golden fixtures of PR 7 can
+/// be driven through it.
 @discardableResult
 func roundTrip(
   _ interaction: Interaction,
