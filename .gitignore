@@ -101,3 +101,6 @@ Packages/
 *.a
 *.xcframework
 PactFFI.xcframework.zip
+
+### Python ###
+__pycache__/
