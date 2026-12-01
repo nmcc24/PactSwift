@@ -51,11 +51,59 @@ private func pactFileExists(in directory: URL) -> Bool {
   FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path)
 }
 
+/// The completion run's timer, driven by the test. It records each duration it is asked to sleep for, and returns
+/// only when the test calls `fire()` or its task is cancelled.
+private struct TestTimer: Sendable {
+  private let requests: AsyncStream<Duration>
+  private let requestsContinuation: AsyncStream<Duration>.Continuation
+  private let fired: AsyncStream<Void>
+  private let fireContinuation: AsyncStream<Void>.Continuation
+
+  init() {
+    (requests, requestsContinuation) = AsyncStream.makeStream()
+    (fired, fireContinuation) = AsyncStream.makeStream()
+  }
+
+  /// Pass as `timerSleep:`.
+  var sleep: @Sendable (Duration) async -> Void {
+    { [self] duration in
+      requestsContinuation.yield(duration)
+      for await _ in fired {}  // ends on fire(), or when the timer's task is cancelled
+    }
+  }
+
+  func fire() { fireContinuation.finish() }
+
+  /// The first duration asked for. Call once per timer (AsyncStream has one consumer).
+  func firstRequest() async -> Duration? {
+    var iterator = requests.makeAsyncIterator()
+    return await iterator.next()
+  }
+}
+
+/// What a raced run reported first.
+private enum RunStep: Sendable {
+  case timerStarted(Duration?)
+  case runEnded(PactError?)
+}
+
+private enum RunEvent: Sendable, Equatable { case fired, ended }
+
+/// Runs `run` and reports how it ended: the error it threw, or nil.
+private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep {
+  do throws(PactError) {
+    try await run()
+    return .runEnded(nil)
+  } catch {
+    return .runEnded(error)
+  }
+}
+
 @Suite(.timeLimit(.minutes(1))) struct CompletionRunTests {
   @Test func doneFromACallbackThreadPasses() async throws {
     try await withTemporaryDirectory { directory in
       let statuses = Outbox<Int?>()
-      try await makePact(directory).completionRun([getUser]) { baseURL, done in
+      try await makePact(directory).completionRun([getUser], timerSleep: TestTimer().sleep) { baseURL, done in
         getInBackground(baseURL.appending(path: "users/1")) { status in
           statuses.send(status)
           done()
@@ -83,7 +131,7 @@ private func pactFileExists(in directory: URL) -> Bool {
 
   @Test func doneTwiceIsHarmless() async throws {
     try await withTemporaryDirectory { directory in
-      try await makePact(directory).completionRun([getUser]) { baseURL, done in
+      try await makePact(directory).completionRun([getUser], timerSleep: TestTimer().sleep) { baseURL, done in
         getInBackground(baseURL.appending(path: "users/1")) { _ in
           done()
           done()
@@ -98,20 +146,29 @@ private func pactFileExists(in directory: URL) -> Bool {
     try await withTemporaryDirectory { directory in
       let clock = ContinuousClock()
       let recorded = Outbox<URL>()
+      var reference: Task<Void, Never>?
       let start = clock.now
       let error = await thrownPactError {
-        try await makePact(directory).completionRun([getUser], timeout: 0.5) { baseURL, _ in
+        try await makePact(directory).completionRun([getUser], timeout: 0.5) { baseURL, done in
           recorded.send(baseURL)
+          // A reference at 10 times the timeout, on the same clock. If the run's timer were that slow, this `done()`
+          // would win and the run would fail verification instead of timing out.
+          reference = Task {
+            _ = try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            done()
+          }
         }
       }
       let elapsed = clock.now - start
+      reference?.cancel()
       guard case .body(let inner, _)? = error, let timeout = inner as? CompletionTimeout else {
         Issue.record("expected a body error holding a CompletionTimeout, got \(String(describing: error))")
         return
       }
       #expect(timeout.seconds == 0.5)
       #expect(timeout.description.contains("done() was not called within"))
-      #expect(elapsed < .seconds(5))
+      #expect(elapsed >= .seconds(0.5))
       #expect(!pactFileExists(in: directory))
 
       // The mock server was shut down on the timeout: nothing answers on its port any more.
@@ -135,23 +192,147 @@ private func pactFileExists(in directory: URL) -> Bool {
 
   @Test func lateDoneIsIgnored() async throws {
     try await withTemporaryDirectory { directory in
-      let late = Outbox<Void>()
-      let error = await thrownPactError {
-        try await makePact(directory).completionRun([getUser], timeout: 0.2) { _, done in
-          DispatchQueue.global().asyncAfter(deadline: .now() + 3) {
-            done()
-            late.send(())
+      let pact = makePact(directory)
+      let timer = TestTimer()
+      let dones = Outbox<@Sendable () -> Void>()
+      await withTaskGroup(of: RunStep.self) { group in
+        group.addTask {
+          await finish {
+            try await pact.completionRun([getUser], timeout: 0.2, timerSleep: timer.sleep) { _, done in
+              dones.send(done)
+            }
           }
         }
+        group.addTask {
+          let requested = await timer.firstRequest()
+          return .timerStarted(requested)
+        }
+        guard case .timerStarted(_)? = await group.next() else {
+          Issue.record("the run ended before it started its timer")
+          group.cancelAll()
+          return
+        }
+        timer.fire()
+        guard case .runEnded(let error)? = await group.next(), case .body(let inner, _)? = error,
+          inner is CompletionTimeout
+        else {
+          Issue.record("expected the run to end with a body error holding a CompletionTimeout")
+          return
+        }
       }
-      guard case .body(let inner, _)? = error else {
-        Issue.record("expected a body error, got \(String(describing: error))")
+      // The run has returned, so `done` is late by construction, not because a delay was long enough.
+      guard let done = await dones.collected().first else {
+        Issue.record("the test function was not called")
         return
       }
-      #expect(inner is CompletionTimeout)
-      var iterator = late.stream.makeAsyncIterator()
-      _ = await iterator.next()
+      done()
+      let late = Outbox<Void>()
+      DispatchQueue.global().async {
+        done()
+        late.send(())
+      }
+      var signal = late.stream.makeAsyncIterator()
+      _ = await signal.next()
+      #expect(!pactFileExists(in: directory))
     }
+  }
+
+  @Test func timeoutFiresWhenTheTimerEnds() async throws {
+    try await withTemporaryDirectory { directory in
+      let pact = makePact(directory)
+      let timer = TestTimer()
+      let events = Outbox<RunEvent>()
+      await withTaskGroup(of: RunStep.self) { group in
+        group.addTask {
+          let step = await finish {
+            try await pact.completionRun([getUser], timeout: 0.5, timerSleep: timer.sleep) { _, _ in }
+          }
+          events.send(.ended)
+          return step
+        }
+        group.addTask {
+          let requested = await timer.firstRequest()
+          return .timerStarted(requested)
+        }
+        guard case .timerStarted(let requested)? = await group.next() else {
+          Issue.record("the run ended before it started its timer")
+          group.cancelAll()
+          return
+        }
+        #expect(requested == Duration.seconds(0.5))
+        // Not a bound: this only gives a hypothetical second timer the chance to end the run first. Load can only
+        // weaken the check, never fail it.
+        _ = try? await Task.sleep(for: .seconds(1))
+        events.send(.fired)
+        timer.fire()
+        guard case .runEnded(let error)? = await group.next(), case .body(let inner, _)? = error else {
+          Issue.record("expected the run to end with a body error")
+          return
+        }
+        #expect((inner as? CompletionTimeout)?.seconds == 0.5)
+      }
+      #expect(await events.collected() == [.fired, .ended])
+      #expect(!pactFileExists(in: directory))
+    }
+  }
+
+  @Test func defaultTimeoutIsTenSeconds() async throws {
+    try await withTemporaryDirectory { directory in
+      let pact = makePact(directory)
+      let timer = TestTimer()
+      let dones = Outbox<@Sendable () -> Void>()
+      await withTaskGroup(of: RunStep.self) { group in
+        group.addTask {
+          await finish {
+            try await pact.completionRun([getUser], timerSleep: timer.sleep) { baseURL, done in
+              getInBackground(baseURL.appending(path: "users/1")) { _ in dones.send(done) }
+            }
+          }
+        }
+        group.addTask {
+          let requested = await timer.firstRequest()
+          return .timerStarted(requested)
+        }
+        guard case .timerStarted(let requested)? = await group.next() else {
+          Issue.record("the run ended before it started its timer")
+          group.cancelAll()
+          return
+        }
+        #expect(requested == Duration.seconds(10.0))
+        // The run ends only when `done` is called, after the request has been answered. The timer never fires.
+        var calls = dones.stream.makeAsyncIterator()
+        guard let done = await calls.next() else {
+          Issue.record("the request was not answered")
+          group.cancelAll()
+          return
+        }
+        done()
+        guard case .runEnded(let error)? = await group.next() else { return }
+        if let error { Issue.record("expected the run to finish, got \(error)") }
+      }
+    }
+  }
+
+  @Test func completionSleepEndsBeforeTenTimesItsDuration() async {
+    let clock = ContinuousClock()
+    let start = clock.now
+    // Both sleeps start together on the same clock, so a stalled host delays both: only a timer of 10 times its
+    // duration or more can lose to the reference.
+    let first = await withTaskGroup(of: Bool.self, returning: Bool?.self) { group in
+      group.addTask {
+        await Pact.completionSleep(.seconds(0.5))
+        return true
+      }
+      group.addTask {
+        _ = try? await Task.sleep(for: .seconds(5))
+        return false
+      }
+      let winner = await group.next()
+      group.cancelAll()
+      return winner
+    }
+    #expect(first == true)
+    #expect(clock.now - start >= .seconds(0.5))
   }
 
   @Test func throwingTestFunctionIsABodyError() async throws {
@@ -171,7 +352,7 @@ private func pactFileExists(in directory: URL) -> Bool {
   @Test func mismatchIsVerificationFailed() async throws {
     try await withTemporaryDirectory { directory in
       let error = await thrownPactError {
-        try await makePact(directory).completionRun([getUser]) { baseURL, done in
+        try await makePact(directory).completionRun([getUser], timerSleep: TestTimer().sleep) { baseURL, done in
           getInBackground(baseURL.appending(path: "other")) { _ in done() }
         }
       }
@@ -189,7 +370,10 @@ private func pactFileExists(in directory: URL) -> Bool {
     try await withTemporaryDirectory { directory in
       let recorded = Outbox<URL>()
       _ = await thrownPactError {
-        try await makePact(directory, transport: transport).completionRun([getUser]) { baseURL, done in
+        try await makePact(directory, transport: transport).completionRun(
+          [getUser],
+          timerSleep: TestTimer().sleep
+        ) { baseURL, done in
           recorded.send(baseURL)
           done()
         }
@@ -229,7 +413,7 @@ private func pactFileExists(in directory: URL) -> Bool {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
     let calls = MainActorCalls()
-    try await makePact(directory).completionRun([getUser]) { baseURL, done in
+    try await makePact(directory).completionRun([getUser], timerSleep: TestTimer().sleep) { baseURL, done in
       MainActor.assertIsolated()
       calls.count += 1
       getInBackground(baseURL.appending(path: "users/1")) { _ in
@@ -242,7 +426,7 @@ private func pactFileExists(in directory: URL) -> Bool {
   @Test func nonSendableCapture() async throws {
     try await withTemporaryDirectory { directory in
       let counter = CallCounter()
-      try await makePact(directory).completionRun([getUser]) { baseURL, done in
+      try await makePact(directory).completionRun([getUser], timerSleep: TestTimer().sleep) { baseURL, done in
         counter.value += 1
         getInBackground(baseURL.appending(path: "users/1")) { _ in done() }
       }
@@ -253,12 +437,24 @@ private func pactFileExists(in directory: URL) -> Bool {
   @Test func cancellationEndsTheWait() async throws {
     try await withTemporaryDirectory { directory in
       let pact = makePact(directory)
-      let clock = ContinuousClock()
-      let start = clock.now
+      let timer = TestTimer()
+      let started = Outbox<Void>()
       let task = Task {
-        await thrownPactError { try await pact.completionRun([getUser], timeout: 60) { _, _ in } }
+        await thrownPactError {
+          try await pact.completionRun([getUser], timerSleep: timer.sleep) { _, _ in started.send(()) }
+        }
       }
-      try await Task.sleep(for: .milliseconds(200))
+      // Longer than the suite's limit: it only fires if cancellation did not end the run, which then fails on the
+      // error type instead of hanging.
+      let backstop = Task {
+        _ = try? await Task.sleep(for: .seconds(120))
+        guard !Task.isCancelled else { return }
+        timer.fire()
+      }
+      defer { backstop.cancel() }
+      _ = await timer.firstRequest()
+      var signals = started.stream.makeAsyncIterator()
+      _ = await signals.next()
       task.cancel()
       let error = await task.value
       guard case .body(let inner, _)? = error else {
@@ -266,7 +462,6 @@ private func pactFileExists(in directory: URL) -> Bool {
         return
       }
       #expect(inner is CancellationError)
-      #expect(clock.now - start < .seconds(10))
       #expect(!pactFileExists(in: directory))
     }
   }

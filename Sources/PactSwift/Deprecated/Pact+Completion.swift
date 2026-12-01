@@ -69,12 +69,21 @@ extension Pact {
     try await completionRun(interactions, timeout: timeout, isolation: isolation, testFunction: testFunction)
   }
 
+  /// The completion run's timer: returns after `duration`, or early when its task is cancelled.
+  package static func completionSleep(_ duration: Duration) async {
+    _ = try? await Task.sleep(for: duration)
+  }
+
   /// The work of the deprecated completion-handler `run`. It is not deprecated, so the package's tests call it
   /// without a deprecation warning. It goes away with the public overloads.
+  ///
+  /// `timerSleep` is the timer, ``completionSleep(_:)`` by default. Only the package's tests pass their own, to decide
+  /// when the timeout fires.
   package func completionRun(
     _ interactions: [Interaction],
     timeout: TimeInterval = 10,
     isolation: isolated (any Actor)? = #isolation,
+    timerSleep: @escaping @Sendable (Duration) async -> Void = { await Pact.completionSleep($0) },
     testFunction: (_ baseURL: URL, _ done: @escaping @Sendable () -> Void) throws -> Void
   ) async throws(PactError) {
     guard timeout.isFinite, timeout > 0, timeout <= 86_400 else {
@@ -83,7 +92,8 @@ extension Pact {
     try await run(interactions, isolation: isolation) { server in
       let (signals, continuation) = AsyncStream<CompletionSignal>.makeStream()
       let timer = Task {
-        do { try await Task.sleep(for: .seconds(timeout)) } catch { return }
+        await timerSleep(.seconds(timeout))
+        guard !Task.isCancelled else { return }
         continuation.yield(.timedOut)
       }
       defer {

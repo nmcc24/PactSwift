@@ -341,7 +341,7 @@ New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/Pac
 | a sync test, so the body ran on the main thread | mark the test `@MainActor` if the body uses main-actor state; the body then runs on the main actor |
 | `run(timeout:)` with any value | `timeout` must be finite and in `0 < timeout ≤ 86400`, else `PactError.invalidPact` |
 
-New tests, with no 1.x test: `Deprecated/CompletionRunTests` (13 tests, on the non-deprecated `completionRun`) and `Deprecated/CompletionRunXCTests` (2 tests, on the public deprecated overloads).
+New tests, with no 1.x test: `Deprecated/CompletionRunTests` (16 tests, on the non-deprecated `completionRun`) and `Deprecated/CompletionRunXCTests` (2 tests, on the public deprecated overloads).
 
 ### Changed behaviour (PR 10)
 
