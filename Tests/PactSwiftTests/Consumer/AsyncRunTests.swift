@@ -56,7 +56,8 @@ private struct TestError: LocalizedError {
         try await pact.run(elements) { server in
           _ = try await call(server, "/elements")
           continuation.yield()
-          try await Task.sleep(for: .seconds(30))
+          // Longer than the time limit: only cancellation ends this before the limit fails the test.
+          try await Task.sleep(for: .seconds(120))
         }
       }
       var started = false

@@ -9,6 +9,11 @@ private func mockPact(_ directory: URL, transport: Transport = .http) -> Pact {
   makePact(directory, consumer: consumerName, provider: providerName, mode: .merge, transport: transport)
 }
 
+/// `date` cut to the start of its minute.
+private func minute(_ date: Date) -> Date {
+  Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 60).rounded(.down) * 60)
+}
+
 private func fileWasWritten(in directory: URL) -> Bool {
   pactFileExists(in: directory, consumer: consumerName, provider: providerName)
 }
@@ -223,9 +228,11 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
           status: 201,
           body: ["start": .dateTimeExpression("@ next hour", format: format)]
         )
+      let before = Date()
       let reply = try await mockPact(directory).run(interaction) { server in
         try await call(server, "/user/add", method: "POST", headers: jsonHeader, body: #"{"name":"Joseph","age":24}"#)
       }
+      let after = Date()
       #expect(reply.status == 201)
       let start = try reply.json()["start"]?.string ?? ""
       #expect(matches(start, regex: #"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"#))
@@ -233,9 +240,14 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
       // minute boundary, so this is a window.
       let date = exampleFormatter(format, timeZone: .current).date(from: start)
       if let date {
-        // The minute is truncated and the core's clock is read before this one, so the error only goes one way.
-        let delta = date.timeIntervalSince(Date().addingTimeInterval(3600))
-        #expect((-180.0...1.0).contains(delta), "start \(start) is \(delta) s from now + 1 h")
+        // The core reads its clock while serving the request inside `run`, so between `before` and `after`. The format
+        // has no seconds, so the text is the clock plus one hour cut to the minute. That makes the window exact: the
+        // minute of `before` + 1 h up to the minute of `after` + 1 h, with no slack. A date a minute or more off in
+        // either direction fails. A shift of a few seconds shows only when it crosses a minute boundary, because
+        // the text carries no seconds.
+        let earliest = minute(before.addingTimeInterval(3600))
+        let latest = minute(after.addingTimeInterval(3600))
+        #expect(date >= earliest && date <= latest, "start \(start) is outside \(earliest) to \(latest)")
       } else {
         Issue.record("the date \(start) does not follow the format \(format)")
       }
