@@ -151,7 +151,7 @@ The 131 golden files (149 interactions) in `Fixtures/golden-1x` are re-expressed
 - D10, D11: the examples of `dateTimeExpression` and `randomDecimal` are masked in the comparison. 1.x wrote "now" and an integer, 2.0 writes "now" and digits around a decimal point.
 - D12: none. `.exactExample` drops the matcher's regex, and a `regex` key in a generator file would be a bug.
 - D13: `oneOf` escapes `-`, so `mid-day` becomes `mid\-day`.
-- Open, not yet explained or registered: in `pactContractTests-sanity.json` (`Request for list of users`) the rules under `$.array_of_arrays[*][3][*].3rd_level_nested` are written by 2.0 with the key in brackets, `$.array_of_arrays[*][3][*]['3rd_level_nested']`, where 1.x wrote `.3rd_level_nested`. The matchers are the same (`type` with `min: 1`, and `integer`). Four differences in `expected-diffs.json` are still missing for this.
+- D14: a key that is not a plain identifier (it starts with a digit, or contains `-`, for example `3rd_level_nested`) is written by the core in bracket form, `$.array_of_arrays[*][3][*]['3rd_level_nested']`, where 1.x wrote `.3rd_level_nested`. The location and the matchers are the same.
 - U1: `dateTime(format:example:)` has the fixed example `2020-09-13` in both versions, so it is compared and not masked.
 - N1: `oneOf([1, 2])` matches the text `"1"` too, because a regex on a number matches its text. Pinned by `oneOfIntegerMatchesItsTextAsAString`.
 
