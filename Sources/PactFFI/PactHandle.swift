@@ -1,4 +1,5 @@
 internal import CPactFFI
+internal import Dispatch
 
 /// A provider state of an interaction. `paramsJSON`, when set, is a JSON object.
 package struct ProviderStatePayload: Sendable, Hashable {
@@ -90,11 +91,16 @@ package struct InteractionPayload: Sendable, Hashable {
 
 /// A pact being built in the core. It owns its handle until ``start(tls:)`` hands it to the
 /// running server, and it is not copyable, so there is never a second owner to free it.
-package struct PactHandle: ~Copyable, Sendable {
+///
+/// All of its core calls run on ``PactCoreActor``. A handle is created only on the actor (its `init` is isolated) and
+/// is not `Sendable`, so it cannot leave it. Its `deinit` checks the queue at run time, because a struct cannot
+/// isolate a `deinit`.
+package struct PactHandle: ~Copyable {
   /// 0 is a valid handle.
   let raw: UInt16
 
   /// `pactSwiftVersion` is written into the pact file as `metadata.pactSwift.version`.
+  @PactCoreActor
   package init(consumer: String, provider: String, pactSwiftVersion: String) throws(FFIError) {
     PactLogging.bootstrap()
     let handle = try unsafe withCString(consumer, argument: "consumer", provider, argument: "provider") {
@@ -143,6 +149,7 @@ package struct PactHandle: ~Copyable, Sendable {
   /// Every string is checked for NUL characters, and header values for `nil`, before the core is
   /// called, so those errors leave no interaction behind. After any other error from this
   /// function the handle may hold a half-built interaction and should be dropped.
+  @PactCoreActor
   package func add(_ interaction: InteractionPayload) throws(FFIError) {
     let raw = self.raw
     let name = interaction.description
@@ -198,10 +205,12 @@ package struct PactHandle: ~Copyable, Sendable {
   ///
   /// This is `consuming`: adding to the handle after this call does not compile, and the running
   /// server has no `add`.
+  @PactCoreActor
   package consuming func start(tls: Bool) throws(FFIError) -> RunningServer {
     try start(address: "127.0.0.1", port: 0, transport: tls ? "https" : "http")
   }
 
+  @PactCoreActor
   consuming func start(address: String, port: UInt16, transport: String) throws(FFIError) -> RunningServer {
     let raw = self.raw
     let before = FFIError.coreMessage()
@@ -235,10 +244,18 @@ package struct PactHandle: ~Copyable, Sendable {
   }
 
   deinit {
-    Self.release(raw)
+    Self.freeOnCoreQueue(raw)
   }
 
+  /// Frees a handle that is not wrapped in a `PactHandle`.
+  @PactCoreActor
   static func release(_ raw: UInt16) {
+    freeOnCoreQueue(raw)
+  }
+
+  /// A `deinit` cannot be isolated, so the queue is checked at run time here.
+  private static func freeOnCoreQueue(_ raw: UInt16) {
+    dispatchPrecondition(condition: .onQueue(PactCoreActor.queue))
     if pactffi_free_pact_handle(raw) != 0 {
       PactLogging.error("pactffi_free_pact_handle did not find pact handle \(raw)")
     }
@@ -291,6 +308,7 @@ package struct PactHandle: ~Copyable, Sendable {
     }
   }
 
+  @PactCoreActor
   private static func addProviderState(
     _ state: ProviderStatePayload,
     to handle: UInt32,
@@ -330,6 +348,7 @@ package struct PactHandle: ~Copyable, Sendable {
     }
   }
 
+  @PactCoreActor
   private static func addHeaders(
     _ headers: [ParameterPayload],
     part: InteractionPart,
@@ -351,6 +370,7 @@ package struct PactHandle: ~Copyable, Sendable {
     }
   }
 
+  @PactCoreActor
   private static func addBody(
     _ body: BodyPayload?,
     part: InteractionPart,
@@ -367,3 +387,6 @@ package struct PactHandle: ~Copyable, Sendable {
     try require(accepted, "pactffi_with_body", interaction: interaction)
   }
 }
+
+@available(*, unavailable)
+extension PactHandle: Sendable {}

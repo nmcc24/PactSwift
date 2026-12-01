@@ -1,6 +1,7 @@
 // expect-error: has no member 'add'
 import PactFFI
 
+@PactCoreActor
 func addOnRunningServer() throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: "2.0.0-dev")
   let server = try handle.start(tls: false)
