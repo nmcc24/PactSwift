@@ -1,0 +1,81 @@
+public import Foundation
+
+extension ProviderVerifier {
+  /// What to verify and how to reach the provider.
+  ///
+  /// Options are validated before the Pact core runs: an invalid option throws
+  /// ``VerificationError/invalidOptions(reason:)`` and nothing is sent to the provider. The rejections are: a port
+  /// outside 1 to 65535; a provider URL that is not `http` or `https`, has no host, has an IPv6 host, has a query
+  /// or fragment, or names another port; a `.directories` source without ``Provider/init(name:url:port:)``'s
+  /// `name`; a broker source whose provider name differs from ``Provider``'s or is empty; an empty source or an
+  /// empty path, directory or filter value; an empty provider name, provider tag, provider branch or provider
+  /// version to publish; and a request timeout under one millisecond.
+  public struct Options: Sendable, Hashable {
+    /// Where the pacts come from.
+    public enum PactsSource: Sendable, Hashable {
+      /// A Pact Broker: `pactffi_verifier_broker_source_with_selectors`, used for every broker source. The core
+      /// asks the broker for the pacts to verify, with the selectors of the broker when given.
+      case broker(PactBroker)
+      /// Directories of pact files: `pactffi_verifier_add_directory_source`, one call per directory. The core
+      /// verifies only the pacts whose provider is ``Provider/init(name:url:port:)``'s `name`.
+      case directories([String])
+      /// Pact files: `pactffi_verifier_add_file_source`, one call per file.
+      case files([String])
+      /// Pacts served over HTTP: `pactffi_verifier_url_source`, one call per URL, without authentication.
+      case urls([URL])
+    }
+
+    /// Limits the interactions that are verified. An empty array of values means no filter. Every value must be
+    /// non-empty.
+    public enum FilterPacts: Sendable, Hashable {
+      /// Verifies only interactions without a provider state: `pactffi_verifier_set_filter_info` with
+      /// `filter_no_state`.
+      case noState
+      /// Verifies only interactions with a matching provider state: `filter_state` of
+      /// `pactffi_verifier_set_filter_info`. Each value is a regular expression that matches anywhere in the state.
+      /// Several values are joined into one alternation, so an interaction is verified when any of them matches.
+      case states([String])
+      /// Verifies only interactions with a matching description: `filter_description` of
+      /// `pactffi_verifier_set_filter_info`. Each value is a regular expression that matches anywhere in the
+      /// description. Several values are joined into one alternation, so an interaction is verified when any of
+      /// them matches.
+      case descriptions([String])
+      /// Verifies only the pacts of these consumers: `pactffi_verifier_set_consumer_filters`. A directory source
+      /// still needs the provider's name.
+      case consumers([String])
+    }
+
+    let provider: Provider
+    let pactsSource: PactsSource
+    let filter: FilterPacts?
+    let stateChangeURL: URL?
+    let requestTimeout: Duration
+
+    /// Describes one verification.
+    ///
+    /// - Parameters:
+    ///   - provider: The provider under verification.
+    ///   - pactsSource: Where the pacts come from.
+    ///   - filter: Limits the interactions that are verified.
+    ///   - stateChangeURL: The URL the core posts provider state changes to, as JSON in the body, before each
+    ///     interaction and without a teardown request: `pactffi_verifier_set_provider_state` with `url`, `teardown`
+    ///     0 and `body` 1. The core retries a request that fails with a 5xx, 408 or 429 response up to 8 times with
+    ///     back-off (`PACT_PROVIDER_STATE_CHANGE_RETRIES` changes that).
+    ///   - requestTimeout: How long each request to the provider may take, from 1 millisecond: `request_timeout` of
+    ///     `pactffi_verifier_set_verification_options`, in milliseconds. It also bounds the state change requests.
+    ///     The core has no timeout for the verification as a whole.
+    public init(
+      provider: Provider,
+      pactsSource: PactsSource,
+      filter: FilterPacts? = nil,
+      stateChangeURL: URL? = nil,
+      requestTimeout: Duration = .seconds(5)
+    ) {
+      self.provider = provider
+      self.pactsSource = pactsSource
+      self.filter = filter
+      self.stateChangeURL = stateChangeURL
+      self.requestTimeout = requestTimeout
+    }
+  }
+}

@@ -29,7 +29,10 @@ let swiftSettings: [SwiftSetting] = [
 let package = Package(
   name: "PactSwift",
   platforms: [.iOS(.v17), .macOS(.v14)],
-  products: [.library(name: "PactSwift", targets: ["PactSwift"])],
+  products: [
+    .library(name: "PactSwift", targets: ["PactSwift"]),
+    .library(name: "PactSwiftVerifier", targets: ["PactSwiftVerifier"]),
+  ],
   targets: [
     cPactFFI,
     .target(
@@ -44,8 +47,13 @@ let package = Package(
       ]
     ),
     .target(name: "PactSwift", dependencies: ["PactFFI"], swiftSettings: swiftSettings),
+    // Provider verification, a product of its own so consumer-only users never build it. It needs no framework
+    // beyond PactFFI's: the core's verifier references the same ones as its mock server.
+    .target(name: "PactSwiftVerifier", dependencies: ["PactFFI"], swiftSettings: swiftSettings),
     .testTarget(name: "PactFFITests", dependencies: ["PactFFI"], swiftSettings: swiftSettings),
     .testTarget(name: "PactSwiftTests", dependencies: ["PactSwift", "PactFFI"], swiftSettings: swiftSettings),
+    .testTarget(
+      name: "PactSwiftVerifierTests", dependencies: ["PactSwiftVerifier", "PactFFI"], swiftSettings: swiftSettings),
   ],
   swiftLanguageModes: [.v6]
 )
