@@ -29,6 +29,18 @@ extension FFIProbe {
   }
 }
 
+extension FFIProbe {
+  /// Makes the core set its last error on this thread and leaves it unread: provider-state parameters
+  /// `invalidJSON` on a throwaway interaction. Only tests use it, to check that a stale message neither hides nor
+  /// stands in for the message of a later failure.
+  @PactCoreActor static func leaveUnreadCoreError(invalidJSON: String) {
+    let raw = unsafe pactffi_new_pact("probe", "probe")
+    let interaction = unsafe pactffi_new_interaction(raw, "probe")
+    _ = unsafe pactffi_given_with_params(interaction, "probe", invalidJSON)
+    _ = pactffi_free_pact_handle(raw)
+  }
+}
+
 extension PactHandle {
   /// Wraps a raw handle the core may not know. Only tests use it, to reach the failure paths.
   init(adopting raw: UInt16) {
