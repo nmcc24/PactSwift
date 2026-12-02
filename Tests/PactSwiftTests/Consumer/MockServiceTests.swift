@@ -22,7 +22,7 @@ private let jsonHeader = ["Content-Type": "application/json"]
 
 /// The mismatches of a failed verification, or nil after recording an issue.
 private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
-  guard case .verificationFailed(let mismatches)? = error else {
+  guard case .verificationFailed(let mismatches, nil)? = error else {
     Issue.record("unexpected result \(String(describing: error))")
     return nil
   }

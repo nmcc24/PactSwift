@@ -3,7 +3,8 @@ package import PactFFI
 
 /// What can go wrong when a pact is built, run and written. Every failure is thrown to the caller of
 /// `Pact.run`: the library never records an issue by itself, so it reports the same way under XCTest and
-/// Swift Testing.
+/// Swift Testing. An error thrown by the test body is not wrapped: `run` rethrows it unchanged, or carries it in
+/// ``verificationFailed(mismatches:bodyError:)`` when the mock server had received a wrong request first.
 public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError {
   /// The consumer or provider name, or the directory, is not usable, two different pairs of names give one pact
   /// file name, or the run has no interactions.
@@ -12,12 +13,12 @@ public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError 
   /// file would get it both with and without provider states.
   case invalidInteraction(description: String, reason: String)
   case serverStartFailed(code: Int32, message: String)
-  /// The mock server did not get every expected request, or got others.
-  case verificationFailed(mismatches: [Mismatch])
+  /// The mock server did not get every expected request, or got others. `bodyError` is what the test body threw
+  /// after the mock server had received a request that no interaction expects or that did not match; it is nil when
+  /// the body returned. `mismatches` includes the expected requests that never arrived.
+  case verificationFailed(mismatches: [Mismatch], bodyError: (any Error)?)
   /// `code` is nil when the failure did not come from the Pact core.
   case pactFileWriteFailed(path: String, code: Int32?, message: String)
-  /// The test body threw `error`. `mismatches` are what the mock server had seen by then.
-  case body(any Error, mismatches: [Mismatch])
   /// The Pact core broke its own contract.
   case coreFailure(message: String)
 
@@ -31,24 +32,13 @@ public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError 
       "invalid interaction '\(description)': \(reason)"
     case .serverStartFailed(let code, let message):
       "the mock server could not be started (code \(code)): \(message); \(Self.logHint)"
-    case .verificationFailed(let mismatches):
-      if mismatches.isEmpty {
-        "the mock server reports that not all requests matched, but returned no mismatch details"
-      } else {
-        "the mock server did not receive the expected requests:\n"
-          + mismatches.map(\.description).joined(separator: "\n")
-      }
+    case .verificationFailed(let mismatches, let bodyError):
+      Self.verificationText(mismatches) + (bodyError.map { "\nThen the test body threw: \($0)" } ?? "")
     case .pactFileWriteFailed(let path, let code, let message):
       if let code {
         "the pact file \(path) could not be written (code \(code)): \(message); \(Self.logHint)"
       } else {
         "the pact file \(path) could not be written: \(message)"
-      }
-    case .body(let error, let mismatches):
-      if mismatches.isEmpty {
-        "the test body threw: \(error)"
-      } else {
-        "the test body threw: \(error)\nThe mock server had seen:\n" + mismatches.map(\.description).joined(separator: "\n")
       }
     case .coreFailure(let message):
       "the Pact core failed: \(message)"
@@ -56,6 +46,14 @@ public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError 
   }
 
   public var errorDescription: String? { description }
+
+  private static func verificationText(_ mismatches: [Mismatch]) -> String {
+    if mismatches.isEmpty {
+      "the mock server reports that not all requests matched, but returned no mismatch details"
+    } else {
+      "the mock server did not receive the expected requests:\n" + mismatches.map(\.description).joined(separator: "\n")
+    }
+  }
 }
 
 // The mappings of `FFIError` and `IntegrationJSONError`. They are package, so tests call them directly.

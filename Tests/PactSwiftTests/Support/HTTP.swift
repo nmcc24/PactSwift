@@ -107,6 +107,20 @@ func thrownPactError<R>(
   return nil
 }
 
+/// The error that `work` throws, whatever its type. Nothing thrown is a recorded issue.
+func thrownError<R>(
+  _ work: () async throws -> R,
+  sourceLocation: SourceLocation = #_sourceLocation
+) async -> (any Error)? {
+  do {
+    _ = try await work()
+    Issue.record("expected an error, but nothing was thrown", sourceLocation: sourceLocation)
+  } catch {
+    return error
+  }
+  return nil
+}
+
 func makePact(
   _ directory: URL,
   consumer: String = "web",

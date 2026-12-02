@@ -4,8 +4,9 @@ internal import PactFFI
 /// A consumer, a provider and how to write their pact. `run` serves the
 /// interactions from a mock server for the scope of a test body, verifies them, and writes the pact file.
 ///
-/// The library never records a test failure by itself: every failure is a thrown ``PactError``, reported at the
-/// test's own `try await`, whether the test runs under XCTest or Swift Testing.
+/// The library never records a test failure by itself. Every failure is thrown at the test's own `try await`: a
+/// ``PactError`` for the pact, or the test body's own error (see ``run(_:isolation:_:)-(Interaction...,_,_)``), so it
+/// reports the same way under XCTest and Swift Testing.
 public struct Pact: Sendable {
   let consumer: String
   let provider: String
@@ -46,6 +47,17 @@ public struct Pact: Sendable {
   /// start, query, write or stop mock servers run on an executor of their own, never on the caller's thread or
   /// Swift's cooperative thread pool, so many parallel runs do not hold up other tasks.
   ///
+  /// When `body` throws, `run` rethrows that error unchanged, so `XCTSkip`, `XCTUnwrap`, `#require`,
+  /// `Test.cancel()`, cancellation and `#expect(throws:)` work in the body as they do outside `run`. One exception:
+  /// when the mock server had received a request that no interaction expects, or that did not match, `run` throws
+  /// ``PactError/verificationFailed(mismatches:bodyError:)`` with the body's error and every mismatch, because that
+  /// request usually caused what the body threw. After such a request an `XCTSkip` or a `Test.cancel()` is
+  /// reported as that failure, not as a skip or a cancellation (under xcodebuild, `Test.cancel()` also records
+  /// "Test cancelled"). Expected requests that have not arrived yet do not count, so a body
+  /// that stops early, for example to skip, gets its own error back. So does a body whose request the core answers
+  /// with 500 but records no mismatch for: an unexpected `OPTIONS` request (filtered as a CORS preflight) and a
+  /// header value with non-ASCII bytes. Every other failure is a ``PactError``.
+  ///
   /// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its
   /// port asynchronously, so a request sent right afterwards can still connect briefly.
   ///
@@ -55,7 +67,7 @@ public struct Pact: Sendable {
     _ interactions: Interaction...,
     isolation: isolated (any Actor)? = #isolation,
     _ body: (MockServer) async throws -> R
-  ) async throws(PactError) -> R {
+  ) async throws -> R {
     try await run(interactions, isolation: isolation, body)
   }
 
@@ -65,7 +77,25 @@ public struct Pact: Sendable {
     _ interactions: [Interaction],
     isolation: isolated (any Actor)? = #isolation,
     _ body: (MockServer) async throws -> R
-  ) async throws(PactError) -> R {
+  ) async throws -> R {
+    // 1.–2. Everything before the body. Its failures are PactError.
+    let server = try await prepare(interactions)
+
+    // 3.–5. The body, the verdict and the write, while the server is alive.
+    let outcome: Result<R, any Error>
+    do {
+      outcome = .success(try await serve(server, interactions, isolation: isolation, body))
+    } catch {
+      outcome = .failure(error)
+    }
+
+    // 6. On every path, the core stops the server and forgets it before run returns or throws.
+    await server.shutdown()
+    return try outcome.get()
+  }
+
+  /// Steps 1 and 2 of `run`: the checks that need no server, then the pact in the core and its server.
+  private func prepare(_ interactions: [Interaction]) async throws(PactError) -> RunningServer {
     // 1. Everything that needs no Pact core call, so an invalid interaction never starts a server.
     guard !consumer.isEmpty else { throw .invalidPact(reason: "the consumer name is empty") }
     guard !provider.isEmpty else { throw .invalidPact(reason: "the provider name is empty") }
@@ -98,19 +128,13 @@ public struct Pact: Sendable {
     try await writer.check(directory: directory, consumer: consumer, provider: provider, interactions: interactions)
 
     // 2. The pact in the core, and the server, on the core's executor.
-    let server = try await Self.startServer(payloads, consumer: consumer, provider: provider, tls: transport == .https)
+    return try await Self.startServer(payloads, consumer: consumer, provider: provider, tls: transport == .https)
+  }
 
-    // 3.–5. The body, the verdict and the write, while the server is alive.
-    let outcome: Result<R, PactError>
-    do throws(PactError) {
-      outcome = .success(try await serve(server, interactions, isolation: isolation, body))
-    } catch {
-      outcome = .failure(error)
-    }
-
-    // 6. On every path, the core stops the server and forgets it before run returns or throws.
-    await server.shutdown()
-    return try outcome.get()
+  /// Whether the mock server received a request that no interaction expects or that did not match. Every kind but
+  /// `missing-request` says so, `.unknown` included.
+  package static func sawWrongRequest(_ mismatches: [Mismatch]) -> Bool {
+    mismatches.contains { $0.kind != .missingRequest }
   }
 
   /// Steps 3 to 5 of `run`. It borrows the server, so `run` alone ends it.
@@ -119,15 +143,21 @@ public struct Pact: Sendable {
     _ interactions: [Interaction],
     isolation: isolated (any Actor)?,
     _ body: (MockServer) async throws -> R
-  ) async throws(PactError) -> R {
+  ) async throws -> R {
     // 3. The body.
     let mock = try mockServer(on: server.port)
     let result: R
     do {
       result = try await body(mock)
     } catch {
-      let seenSoFar = (try? await server.mismatches()) ?? []
-      throw .body(error, mismatches: seenSoFar.map { Mismatch($0) })
+      // Owner decision D1 (a′). A request the server received but could not match usually explains what the body
+      // threw, so it wins, and the error carries every mismatch. Expected requests that have not arrived do not
+      // count: a body that stops early, for example to skip or after cancellation, always leaves some. Any other
+      // kind, including one the core adds later (`.unknown`), counts as a wrong request. If the core cannot report
+      // its mismatches, the body's error comes back unchanged and that core failure is not reported.
+      let seen = ((try? await server.mismatches()) ?? []).map { Mismatch($0) }
+      guard Self.sawWrongRequest(seen) else { throw error }
+      throw PactError.verificationFailed(mismatches: seen, bodyError: error)
     }
 
     // 4. The verdict.
@@ -139,7 +169,7 @@ public struct Pact: Sendable {
     }
     let matched = await server.allRequestsMatched  // not inside `||`: its right side cannot await
     if !seen.isEmpty || !matched {
-      throw .verificationFailed(mismatches: seen.map { Mismatch($0) })
+      throw PactError.verificationFailed(mismatches: seen.map { Mismatch($0) }, bodyError: nil)
     }
 
     // 5. The write, while the server is still alive.

@@ -27,7 +27,7 @@ private struct BodyFailure: Error {}
         _ = try await call(server, "/other")
       }
     }
-    guard case .verificationFailed(let mismatches)? = error else {
+    guard case .verificationFailed(let mismatches, nil)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
@@ -41,7 +41,7 @@ private struct BodyFailure: Error {}
     let error = await thrownPactError {
       try await makePact(directory).run(getUser) { _ in }
     }
-    guard case .verificationFailed(let mismatches)? = error else {
+    guard case .verificationFailed(let mismatches, nil)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
@@ -50,7 +50,7 @@ private struct BodyFailure: Error {}
   }
 }
 
-@Test func bodyErrorCarriesMismatchesAndWritesNothing() async throws {
+@Test(.timeLimit(.minutes(2))) func bodyErrorAfterAWrongRequestIsVerificationFailed() async throws {
   try await withTemporaryDirectory { directory in
     let error = await thrownPactError {
       try await makePact(directory).run(getUser) { server in
@@ -58,12 +58,15 @@ private struct BodyFailure: Error {}
         if reply.status == 500 { throw BodyFailure() }
       }
     }
-    guard case .body(let inner, let mismatches)? = error else {
+    guard case .verificationFailed(let mismatches, let bodyError)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
-    #expect(inner is BodyFailure)
+    #expect(bodyError is BodyFailure)
     #expect(mismatches.contains { $0.kind == .requestNotFound })
+    #expect(mismatches.contains { $0.kind == .missingRequest })  // the missing requests are carried too
+    #expect(error?.description.hasPrefix("the mock server did not receive the expected requests:\n") == true)
+    #expect(error?.description.hasSuffix("\nThen the test body threw: BodyFailure()") == true)
     #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
   }
 }
@@ -146,7 +149,7 @@ private func failingRun() async throws {
   await #expect {
     try await failingRun()
   } throws: { error in
-    guard case PactError.verificationFailed(let mismatches) = error else { return false }
+    guard case PactError.verificationFailed(let mismatches, nil) = error else { return false }
     return !mismatches.isEmpty
   }
 }

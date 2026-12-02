@@ -432,7 +432,7 @@ enum Golden {
         },
         sourceLocation: sourceLocation
       )
-      guard case .verificationFailed(let mismatches)? = error else {
+      guard case .verificationFailed(let mismatches, nil)? = error else {
         Issue.record(
           "\(golden.file): '\(exchange.interaction.description)': expected verificationFailed, got \(String(describing: error))",
           sourceLocation: sourceLocation
