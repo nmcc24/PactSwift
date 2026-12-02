@@ -400,7 +400,7 @@ The 34 1.x verifier tests reconcile to 31 kept (rewritten) and 3 deleted. 2.0 pa
 | `Services/ProviderVerifierTests.swift` | `testVerifyingProviderTriggersCompletionBlock` | | | deleted: there is no completion block; `verify` is `async` and returning is completion |
 | `Services/ProviderVerifierTests.swift` | `testVerifyingProviderFailureTriggersCompletionBlock` | `ProviderVerifierTests.swift` | `failedVerificationThrowsWithTheMismatch` | rewritten: the failure is thrown with the mismatch; the completion-block part is deleted with the block |
 
-### Option mapping (L14)
+### Option mapping
 
 "Plan test" asserts the `VerifierCall` value in `options.plan().calls`, without the core. "End-to-end" runs the core against the stub. The call order is fixed and asserted by `exactFilePlan` and `exactBrokerPlan`: `setProviderInfo`, the sources in the order given, `setFilterInfo` or `setConsumerFilters` (if any), `setProviderState` (if any), `setVerificationOptions`, `setPublishOptions` (if publishing), `setColouredOutput(false)`. `setProviderInfo` comes first because the core copies the provider name into a broker source when the source is added.
 
@@ -441,7 +441,7 @@ The 34 1.x verifier tests reconcile to 31 kept (rewritten) and 3 deleted. 2.0 pa
 - `OptionsPlanTests`: `exactFilePlan`, `exactBrokerPlan`, `providerWithoutURL`, `providerURLWithABasePath`, `filterOneStateIsPassedAsGiven`, `publishingWithBranchAndBuildURL`, `wipDayUsesTheCalendarYear`, `requestTimeoutDefaultsToFiveSeconds`, `requestTimeoutIsInMilliseconds`, one test for each validation rule (`rulePortOutOfRange`, `ruleSchemeIsHTTP`, `ruleHostQueryAndFragment`, `ruleURLPortMatchesThePort`, `ruleDirectoryNeedsAProviderName`, `ruleBrokerProviderName`, `ruleSourcesAreNotEmpty`, `ruleFilterValuesAreNotEmpty`, `ruleProviderVersionIsNotEmpty`, `ruleRequestTimeoutIsAtLeastOneMillisecond`) and `emptyValuesTheCoreWouldDropAreRejected`.
 - `VersionSelectorTests.encodingMatchesOneX`.
 - `VerificationReportTests`: decoding of five reports recorded from the Pact core (a passing run, a status mismatch, a body mismatch, a broker without pacts, a run that verified nothing), the fallbacks when the JSON is missing, malformed or undecodable, and the text of every `VerificationError`.
-- `VerificationTests`: `bodyMismatchNamesThePath`, `statusMismatchHasNoEscapeCodes`, `verifiesADirectory`, `verifiesAPactFromAURL`, `missingPactFileIsListed`, `emptyDirectoryFails`, `wrongProviderNameFails`, `filterThatSelectsNothingFails`, `invalidStateRegexIsACoreFailure`, `postsProviderStateChanges`, `filtersByState`, `filtersByStateAlternation`, `filtersByDescriptions`, `filtersByConsumer`.
+- `VerificationTests`: `bodyMismatchNamesThePath`, `statusMismatchHasNoEscapeCodes`, `verifiesADirectory`, `verifiesAPactFromAURL`, `missingPactFileIsListed`, `emptyDirectoryFails`, `wrongProviderNameFails`, `filterThatSelectsNothingFails`, `invalidStateRegexVerifiesNothing`, `postsProviderStateChanges`, `filtersByState`, `filtersByStateAlternation`, `filtersByDescriptions`, `filtersByConsumer`.
 - `BrokerRequestTests`: `brokerSendsTokenSelectorsPendingAndWIP`, `brokerSendsBasicAuth`.
 - `ThreadingTests`: `mockServersRunDuringAVerification`, `parallelVerificationsAllPass`, `cancelledBeforeStartThrowsCancelled`, `slowProviderFailsAtTheRequestTimeout`.
 - `PactFFITests/VerifierExecutorTests`: `nulInAFileSourceIsRejected`, `tooManyConsumerFiltersAreRejected`, `missingPactFileFails`, `emptyArraysAreAccepted`, `outputHasNoEscapeCodes`; and the compile-failure fixture `VerifierExecuteOffTheExecutor`.
@@ -454,7 +454,7 @@ The failure path is a thrown error, so no XCTest file is added; `Pact/XCTestRunT
 - `verify(options:)` is `async throws(VerificationError)` and returns a `VerificationReport`. The `file:`, `line:` and `completionBlock:` parameters and the `Result<Bool, VerificationError>` return are gone; the library never calls `XCTFail`.
 - `VerificationError.error(String)` is replaced by `invalidOptions`, `verificationFailed(VerificationReport)`, `coreFailure` and `cancelled`.
 - A verification that verifies no interaction fails: an empty directory, a directory with no pact for `Provider(name:)`, a filter that selects nothing, or a pact with no interactions throws `verificationFailed`. The Pact core alone would pass such a run. 1.x directory sources never passed `--provider-name`, so the 1.x command line looked only for the pacts of a provider named `provider`; 2.0 requires the name and fails a run that verified nothing.
-- A run in which the Pact core panics (for example on an invalid filter regular expression) throws `coreFailure` with the core's message, not `verificationFailed`.
+- A run in which the Pact core catches a panic throws `coreFailure` with the core's message, not `verificationFailed`. A filter that is not a valid regular expression is not such a run: core 0.5.13 accepts it, matches no interaction and returns 0, so the run fails as one that verified nothing (`verificationFailed` with an empty report).
 - The Pact core prints the verifier's text to standard output during a run, in addition to the report's `output`.
 - `Options(logLevel:)` and `Options.LogLevel` are removed: set `PACT_LOG_LEVEL` for the process.
 - `Options(requestTimeout:)` is new (default 5 s, the 1.x command-line default).
