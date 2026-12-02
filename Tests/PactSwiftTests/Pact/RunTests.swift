@@ -1,4 +1,5 @@
 import Foundation
+import PactFFI
 import PactSwift
 import Testing
 
