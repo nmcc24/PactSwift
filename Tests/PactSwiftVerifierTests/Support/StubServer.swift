@@ -100,7 +100,6 @@ final class StubServer: Sendable {
   }
 
   func stop() {
-    listener.newConnectionHandler = nil
     listener.cancel()
   }
 }

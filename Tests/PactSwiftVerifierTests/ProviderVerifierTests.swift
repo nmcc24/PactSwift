@@ -46,8 +46,8 @@ struct ProviderVerifierTests {
         #expect(report.interactions.first?.passed == false)
         #expect(report.interactions.first?.mismatches == ["expected 200 but was 500"])
         let lines = String(describing: try #require(error)).split(separator: "\n", omittingEmptySubsequences: false)
-        #expect(lines[0] == "provider verification failed: 1 of 1 interactions failed")
-        #expect(lines[1].hasPrefix("- \(Pacts.consumer): a request for user 1"))
+        #expect(lines.first == "provider verification failed: 1 of 1 interactions failed")
+        #expect(lines.dropFirst().first?.hasPrefix("- \(Pacts.consumer): a request for user 1") == true)
       }
     }
   }
