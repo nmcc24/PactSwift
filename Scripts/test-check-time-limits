@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Tests Scripts/check-time-limits. Usage: python3 -I Scripts/test-check-time-limits"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
+import re
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent
+ROOT = SCRIPTS.parent
+
+
+def load(name):
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), str(SCRIPTS / name))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+CHECK = load("check-time-limits")
+LIMIT = ".timeLimit(.minutes(2))"
+
+
+def lines(source):
+    """The offences of one snippet, as (line, message) pairs; a parse failure is reported as its message."""
+    out = CHECK.check("T.swift", source)
+    return [(int(re.match(r"T\.swift:(\d+):", o).group(1)), o.split(": error: ", 1)[1]) for o in out]
+
+
+def unlimited(name):
+    return f"test {name} has no time limit: add .timeLimit(.minutes(2)) to its @Test or its suite"
+
+
+class FreeTests(unittest.TestCase):
+    def test_free_test_needs_a_limit(self):
+        self.assertEqual(lines("@Test func a() {}"), [(1, unlimited("a"))])
+        self.assertEqual(lines(f"@Test({LIMIT}) func a() {{}}"), [])
+
+    def test_name_and_wrong_ways_to_mention_a_limit(self):
+        self.assertEqual(lines('@Test("name", .timeLimit(.minutes(1))) func a() {}'), [])
+        self.assertEqual(lines('@Test("mentions .timeLimit( here") func a() {}'), [(1, unlimited("a"))])
+
+    def test_attributes_and_arguments(self):
+        self.assertEqual(lines("@MainActor @Test func a() {}"), [(1, unlimited("a"))])
+        self.assertEqual(
+            lines(f"@PactCoreActor @Test({LIMIT}, arguments: 0..<50) func a(_ i: Int) {{}}"), []
+        )
+        self.assertEqual(lines('@Test(\n  "name",\n  .timeLimit(.minutes(1))\n) func a() {}'), [])
+
+
+class Suites(unittest.TestCase):
+    def test_suite_limit_covers_its_tests(self):
+        self.assertEqual(lines(f"@Suite({LIMIT}) struct S {{ @Test func a() {{}} }}"), [])
+        self.assertEqual(lines(f"@Suite({LIMIT})\nstruct S {{\n  @Test func a() {{}}\n}}"), [])
+        self.assertEqual(lines(f"@Suite(.serialized, {LIMIT}) struct S {{ @Test func a() {{}} }}"), [])
+
+    def test_suite_without_a_limit_does_not_cover(self):
+        self.assertEqual(lines('@Suite("S") struct S { @Test func a() {} }'), [(1, unlimited("a"))])
+        self.assertEqual(lines("struct S { @Test func a() {} }"), [(1, unlimited("a"))])
+
+    def test_nested_types_are_judged_on_their_own(self):
+        outer = f"@Suite({LIMIT}) struct A {{ struct B {{ @Test func x() {{}} }} }}"
+        self.assertEqual(lines(outer), [(1, unlimited("x"))])
+        inner = f"@Suite({LIMIT}) struct A {{ @Suite(.timeLimit(.minutes(1))) struct B {{ @Test func x() {{}} }} }}"
+        self.assertEqual(lines(inner), [])
+
+    def test_extension_needs_its_own_limit(self):
+        self.assertEqual(lines("extension S { @Test func a() {} }"), [(1, unlimited("a"))])
+        self.assertEqual(lines(f"extension S {{ @Test({LIMIT}) func a() {{}} }}"), [])
+
+
+class Scanning(unittest.TestCase):
+    def test_comments_are_ignored(self):
+        self.assertEqual(lines("// @Test func x()\n"), [])
+        self.assertEqual(lines("/* /* @Test */ func y() */\n"), [])
+
+    def test_bodies_strings_and_interpolations_do_not_lose_the_line(self):
+        source = "\n".join(
+            [
+                f"@Test({LIMIT}) func first() {{",  # 1
+                "  let f = { (x: Int) in if x > 0 { return x } else { return 0 } }",  # 2
+                '  let a = "}"',  # 3
+                '  let b = #"a"}"#',  # 4
+                '  let c = "\\(flag ? "}" : "{")"',  # 5
+                "  if flag { print(f(1)) }",  # 6
+                "}",  # 7
+                "@Test func second() {}",  # 8
+            ]
+        )
+        self.assertEqual(lines(source), [(8, unlimited("second"))])
+
+    def test_multiline_strings_and_raw_strings(self):
+        source = 'let a = """\n  @Test func hidden() {}\n  """\nlet b = ##"x"# @Test func hidden2()"##\n@Test func real() {}\n'
+        self.assertEqual(lines(source), [(5, unlimited("real"))])
+
+    def test_raw_identifiers(self):
+        name = '`fetches {a} "user"`'
+        self.assertEqual(lines(f"@Test func {name}() {{}}"), [(1, unlimited('fetches {a} "user"'))])
+        source = f"@Test({LIMIT}) func {name}() {{}}\n@Test func after() {{}}"
+        self.assertEqual(lines(source), [(2, unlimited("after"))])
+
+    def test_a_file_without_tests_has_no_offence(self):
+        self.assertEqual(lines("struct S { func a() {} }"), [])
+
+    def test_parse_guard(self):
+        message = "could not parse T.swift: the @Test at line 1 is not followed by a func"
+        self.assertEqual(lines("@Test var x = 1"), [(1, message)])
+        self.assertEqual(lines("struct S {}\n@Test"), [(2, message.replace("line 1", "line 2"))])
+
+
+    def test_unbalanced_braces_fail_loudly(self):
+        # A regex literal with a quote or a brace is not lexed; the suite must not stay open silently.
+        quote = f'@Suite({LIMIT}) struct S {{\n  func h() -> Bool {{ "a".contains(/"/) }}\n}}\n\n@Test func b() {{}}\n'
+        (line, message), = lines(quote)
+        self.assertIn("could not parse T.swift", message)
+        brace = f"@Suite({LIMIT}) struct S {{\n  let r = #/[{{]/#\n}}\n@Test func b() {{}}\n"
+        (line, message), = lines(brace)
+        self.assertIn("could not parse T.swift", message)
+        self.assertEqual(lines("struct S {}\n}\n"), [(2, "could not parse T.swift: the } at line 2 closes nothing")])
+
+    def test_module_qualified_attributes(self):
+        self.assertEqual(lines("@Testing.Test func a() {}"), [(1, unlimited("a"))])
+        self.assertEqual(lines(f"@Testing.Test({LIMIT}) func a() {{}}"), [])
+        self.assertEqual(lines(f"@Testing.Suite({LIMIT}) struct S {{ @Test func a() {{}} }}"), [])
+
+
+class XCTestClasses(unittest.TestCase):
+    ALLOWANCE = "override func setUp() { super.setUp(); executionTimeAllowance = 120 }"
+
+    def test_class_needs_an_allowance(self):
+        message = "XCTestCase subclass C sets no executionTimeAllowance"
+        self.assertEqual(lines("final class C: XCTestCase { func testA() {} }"), [(1, message)])
+        self.assertEqual(lines(f"final class C: XCTestCase {{ {self.ALLOWANCE} func testA() {{}} }}"), [])
+        self.assertEqual(lines(f"final class C:\n  XCTestCase {{\n  {self.ALLOWANCE}\n}}"), [])
+        self.assertEqual(lines("final class C:\n  XCTestCase {\n}"), [(1, message)])
+
+    def test_a_comment_is_not_an_allowance(self):
+        message = "XCTestCase subclass C sets no executionTimeAllowance"
+        self.assertEqual(lines("final class C: XCTestCase { // executionTimeAllowance\n}"), [(1, message)])
+
+    def test_class_members_are_not_types(self):
+        source = (
+            "final class C: XCTestCase {\n"
+            f"  {self.ALLOWANCE}\n"
+            "  class func helper() {}\n"
+            "  override class var defaultTestSuite: XCTestSuite { return super.defaultTestSuite }\n"
+            "}"
+        )
+        self.assertEqual(lines(source), [])
+
+
+class WholeRepository(unittest.TestCase):
+    def test_no_tests_at_all_fails(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(CHECK.main([str(SCRIPTS / "check-time-limits")]), 1)
+
+    def test_removing_one_limit_names_that_test(self):
+        path = "Tests/PactSwiftTests/Pact/RunTests.swift"
+        text = (ROOT / path).read_text(encoding="utf-8")
+        tests, _offences, _errors = CHECK.scan(text)
+        name, line, _limited = tests[0]
+        source = text.split("\n")
+        # Only the first test's own attribute: from its @Test line to the line that holds its `func`.
+        last = line - 1
+        while "func " not in source[last]:
+            last += 1
+        head = "\n".join(source[line - 1:last + 1])
+        self.assertIn(LIMIT, head)
+        stripped = head
+        for form in (f"({LIMIT})", f"{LIMIT}, ", f", {LIMIT}"):
+            if form in stripped:
+                stripped = stripped.replace(form, "", 1)
+                break
+        mutated = "\n".join(source[:line - 1] + [stripped] + source[last + 1:])
+        offences = CHECK.check(path, mutated)
+        self.assertEqual(len(offences), 1, offences)
+        self.assertIn(f"test {name} has no time limit", offences[0])
+        self.assertEqual(CHECK.check(path, text), [])
+
+    def test_the_repository_passes(self):
+        self.assertEqual(CHECK.main([]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
