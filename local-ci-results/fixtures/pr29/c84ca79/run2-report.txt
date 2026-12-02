@@ -1,0 +1,16 @@
+Simulator tests (bundle): 328 passed, 1 failed
+Swift Testing run (PactFFITests, launch 1): 41 tests in 1 suites passed after 0.949 s
+Swift Testing run (PactSwiftTests, launch 1): 299 tests in 37 suites failed after 104.469 s with 2 issues
+Swift Testing run (PactSwiftTests, launch 2): 7 tests in 9 suites passed after 1.798 s
+Time to first test: 187.9 s (launched 21:07:24Z, XCTest 'All tests' started 21:10:31.9Z)
+Relaunches: 1
+Failed: CompletionRunTests.lateDoneIsIgnored() (seen in result bundle, xcodebuild's Failing tests list, Swift Testing output)
+Failed: CompletionRunTests.missingDoneTimesOut() (not in the result bundle; seen in xcodebuild's Failing tests list, Swift Testing output)
+error: xcodebuild exited with status 65
+error: the bundle counts 1 failed test(s)
+error: xcodebuild's Failing tests list names 2 test(s)
+error: Swift Testing recorded 2 issue(s)
+error: Swift Testing reports a failed test run
+::error file=Tests/PactSwiftTests/Deprecated/CompletionRunTests.swift,line=151,title=CompletionRunTests.lateDoneIsIgnored()::Test exceeded execution time allowance of 1 minute
+::error file=Tests/PactSwiftTests/Deprecated/CompletionRunTests.swift,line=124,title=CompletionRunTests.missingDoneTimesOut()::Expectation failed: elapsed < .seconds(5)%0A↳ elapsed < .seconds(5) → false%0A↳   elapsed → 9.794629833999998 seconds%0A↳     _low → 9794629834000000000%0A↳     _high → 0%0A↳   .seconds(5) → 5.0 seconds%0A↳     _low → 5000000000000000000%0A↳     _high → 0
+::warning::Result bundle incomplete: xcodebuild relaunched the tests, so the bundle's counts leave out results of the first launch. The failures listed also come from xcodebuild's log and the test output.

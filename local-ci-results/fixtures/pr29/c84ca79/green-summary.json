@@ -1,0 +1,57 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "0B4CFD75-10A3-4A06-A2EF-20A462E4F7F3",
+        "deviceName" : "pr29b-verify",
+        "modelName" : "iPhone",
+        "osBuildNumber" : "24A94425",
+        "osVersion" : "27.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 0,
+      "passedTests" : 992,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "PactSwift · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 0,
+  "finishTime" : 1796196902.117,
+  "passedTests" : 341,
+  "result" : "Passed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1796196871.854,
+  "statistics" : [
+    {
+      "subtitle" : "680 test runs",
+      "title" : "29 tests ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+
+  ],
+  "title" : "Test - PactSwift",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "2% of duration",
+      "text" : "3 longest test runs with outlier durations exceeding 9.54s (three standard deviations)"
+    },
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "38% of duration",
+      "text" : "3 longest test runs with outlier durations exceeding 0.08s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 341
+}

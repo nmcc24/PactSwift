@@ -1,0 +1,16 @@
+2026-12-02 07:34:31.766 xcodebuild[55038:14344034] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+Writing result bundle at path:
+	/var/folders/9s/9phcmhp972x2bjt9fyf5zfv80000gn/T/pr29b/green.xcresult
+
+2026-12-02 07:34:39.587 xcodebuild[55038:14344034] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 07:35:00.007 xcodebuild[55038:14344034] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 07:35:00.009 xcodebuild[55038:14344034] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 07:35:00.016 xcodebuild[55038:14344034] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 07:35:00.292 xcodebuild[55038:14344034] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 07:35:01.768 xcodebuild[55038:14344034] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 07:35:01.768 xcodebuild[55038:14344034] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 07:35:01.769 xcodebuild[55038:14344034] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 07:35:02.112 xcodebuild[55038:14344034] [MT] IDETestOperationsObserverDebug: 30.006 elapsed -- Testing started completed.
+2026-12-02 07:35:02.112 xcodebuild[55038:14344034] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-02 07:35:02.112 xcodebuild[55038:14344034] [MT] IDETestOperationsObserverDebug: 30.006 sec, +30.006 sec -- end
+Testing started

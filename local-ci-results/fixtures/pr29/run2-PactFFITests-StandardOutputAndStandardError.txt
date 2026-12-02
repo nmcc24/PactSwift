@@ -1,0 +1,261 @@
+Test Suite 'All tests' started at 2026-12-01 21:13:44.475.
+Test Suite 'All tests' passed at 2026-12-01 21:13:44.476.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Test errorsWithoutACodeHaveNone() started.
+◇ Suite CoreExecutorTests started.
+◇ Test servesAndVerifiesIntegrationJSON() started.
+◇ Test negatedClassGivesNil() started.
+◇ Test rejectsInteriorNUL() started.
+◇ Test invalidProviderStateParams() started.
+◇ Test nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test reportsParsedMismatches() started.
+◇ Test startFailureCarriesCodeAndMessage() started.
+◇ Test patternWithoutNULIsNotFlagged(_:) started.
+◇ Test duplicateDescriptionReplaces() started.
+◇ Test linksThePinnedPactCore() started.
+◇ Test startCodeTable(_:_:) started.
+◇ Test levelFromEnvironment(_:) started.
+◇ Test writeCodeTable(_:_:) started.
+◇ Test loggingBootstrapIsIdempotent() started.
+◇ Test nilHeaderValueIsRejected() started.
+◇ Test servesOverHTTPS() started.
+◇ Test escapedBackslashReachesTheCore() started.
+◇ Test malformedMismatchJSONIsAnError() started.
+◇ Test interiorNULInAResponseHeaderLeavesNoInteraction() started.
+◇ Test generatesAnExampleForARegex() started.
+◇ Test failedStartFreesTheHandle() started.
+◇ Test dotPatternGivesNil() started.
+◇ Test bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test nonASCIINamesRoundTrip() started.
+◇ Test writeByUnknownPortFails() started.
+◇ Test writesThePactFileWithMetadata() started.
+◇ Test invalidRegexGivesNil() started.
+◇ Test writeFailureCarriesCode() started.
+◇ Test unknownPactHandleRejectsTheInteraction() started.
+◇ Test startHandsTheHandleToTheServer() started.
+◇ Test startOnABoundPortFails() started.
+◇ Test decodesMismatchJSON() started.
+◇ Test shutdownFreesServerAndHandle() started.
+◇ Test nulInPatternGivesNil() started.
+◇ Test bootstrapAttachesTheSink() started.
+◇ Test writesByPort() started.
+◇ Test case passing 1 argument pattern → "\x00" to nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test case passing 1 argument pattern → "a\x00b" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​​◇ Test case passing 1 argument pattern → "[\x00-\x1F]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test case passing 1 argument pattern → "[a-c]{3}" to patternWithoutNULIsNotFlagged(_:) started.
+​​◇ Test case passing 1 argument pattern → "\x{0}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test case passing 1 argument pattern → "\x01" to patternWithoutNULIsNotFlagged(_:) started.
+​◇ Test case passing 1 argument pattern → "\x{000}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​◇ Test case passing 1 argument pattern → "\x{10}" to patternWithoutNULIsNotFlagged(_:) started.
+​​◇ Test case passing 1 argument pattern → "\u0000" to nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test case passing 1 argument pattern → "\x0A" to patternWithoutNULIsNotFlagged(_:) started.
+​​◇ Test case passing 1 argument pattern → "\u{0}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test case passing 1 argument pattern → "\u0041" to patternWithoutNULIsNotFlagged(_:) started.
+​​◇ Test case passing 1 argument pattern → "\U00000000" to nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test case passing 1 argument pattern → "\0" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​​◇ Test case passing 1 argument pattern → "\d{3}" to patternWithoutNULIsNotFlagged(_:) started.
+​◇ Test case passing 1 argument pattern → "a[[:cntrl:]]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​◇ Test case passing 1 argument pattern → "\\x00" to patternWithoutNULIsNotFlagged(_:) started.
+​◇ Test case passing 1 argument pattern → "[[:ascii:]]{3}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test case passing 1 argument pattern → "\\\\0" to patternWithoutNULIsNotFlagged(_:) started.
+​​◇ Test case passing 1 argument pattern → "(?u)[^\x01-\x{10FFFF}]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test case passing 1 argument pattern → "(?i)abc" to patternWithoutNULIsNotFlagged(_:) started.
+​◇ Test case passing 1 argument pattern → "(?u)\p{Cc}{5}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​​◇ Test case passing 1 argument pattern → "(?-u)[a-z]" to patternWithoutNULIsNotFlagged(_:) started.
+◇ Test case passing 1 argument pattern → "(?su).+" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​◇ Test case passing 1 argument pattern → "(?i-u:x)" to patternWithoutNULIsNotFlagged(_:) started.
+​​◇ Test case passing 1 argument pattern → "(?i-s:a)(?u:.)" to nulPatternIsRejectedBeforeTheCore(_:) started.
+◇ Test case passing 1 argument pattern → "(?P<name>a)" to patternWithoutNULIsNotFlagged(_:) started.
+​◇ Test case passing 1 argument pattern → "(?x)\x0 0" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​​◇ Test case passing 1 argument pattern → "\(?u\)" to patternWithoutNULIsNotFlagged(_:) started.
+◇ Test case passing 1 argument pattern → "(?x)\x{ 0 }" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​◇ Test case passing 1 argument pattern → "(?x)[\x0 0-\x1F]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+​​◇ Test case passing 2 arguments code → -2, expected → .invalidTransportConfig to startCodeTable(_:_:) started.
+◇ Test case passing 2 arguments code → -1, expected → .invalidHandle to startCodeTable(_:_:) started.
+​​◇ Test case passing 2 arguments code → -3, expected → .couldNotStart to startCodeTable(_:_:) started.
+​◇ Test case passing 2 arguments code → -4, expected → .panicked to startCodeTable(_:_:) started.
+◇ Test case passing 2 arguments code → -5, expected → .invalidAddress to startCodeTable(_:_:) started.
+​​◇ Test case passing 1 argument row → [:] gives error to levelFromEnvironment(_:) started.
+◇ Test case passing 2 arguments code → -9, expected → .unknown to startCodeTable(_:_:) started.
+​​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "trace"] gives trace to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "debug"] gives debug to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "info"] gives info to levelFromEnvironment(_:) started.
+◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warn"] gives warn to levelFromEnvironment(_:) started.
+​​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warning"] gives warn to levelFromEnvironment(_:) started.
+◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "error"] gives error to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "off"] gives off to levelFromEnvironment(_:) started.
+​​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "DEBUG"] gives debug to levelFromEnvironment(_:) started.
+◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "verbose"] gives error to levelFromEnvironment(_:) started.
+​◇ Test case passing 1 argument row → ["PACT_ENABLE_LOGGING": "all"] gives debug to levelFromEnvironment(_:) started.
+​​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "off", "PACT_ENABLE_LOGGING": "all"] gives off to levelFromEnvironment(_:) started.
+◇ Test case passing 2 arguments code → 1, expected → .panicked to writeCodeTable(_:_:) started.
+​◇ Test case passing 2 arguments code → 2, expected → .notWritten to writeCodeTable(_:_:) started.
+​◇ Test case passing 2 arguments code → 3, expected → .serverNotFound to writeCodeTable(_:_:) started.
+​​◇ Test case passing 2 arguments code → 9, expected → .unknown to writeCodeTable(_:_:) started.
+​2026-12-01T21:13:44.501235Z ERROR ThreadId(01) pact_ffi: pactffi_generate_regex_value failed for '[^/]+': generate_regex_value: '[^/]+' is not a valid regular expression - regex parse error:
+    [^/]+
+    ^^^^
+error: pattern can match invalid UTF-8 source="pactswift"
+2026-12-01T21:13:44.508087Z ERROR ThreadId(02) pact_ffi: pactffi_generate_regex_value failed for '.+': generate_regex_value: '.+' is not a valid regular expression - regex parse error:
+    .+
+    ^
+error: pattern can match invalid UTF-8 source="pactswift"
+◇ Test case passing 1 argument index → 0 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 1 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 2 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 3 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 4 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 5 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 6 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 7 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 8 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 9 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 10 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-01T21:13:44.508545Z ERROR ThreadId(03) pact_ffi: pactffi_generate_regex_value failed for '(': generate_regex_value: '(' is not a valid regular expression - regex parse error:
+    (
+    ^
+error: unclosed group source="pactswift"
+◇ Test case passing 1 argument index → 12 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 11 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 14 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 15 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 13 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 17 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 16 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 18 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 19 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 20 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 21 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 22 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 23 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 24 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 26 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 25 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 28 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 27 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 29 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 30 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 31 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 32 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 33 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 34 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 35 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 36 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 37 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 38 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 40 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 39 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 42 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 43 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 41 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 44 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 46 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 47 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 45 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 48 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test case passing 1 argument index → 49 to bindsAnEphemeralLoopbackPort(_:) started.
+◇ Test deinitFallbackFreesServerAndHandle() started.
+◇ Test coreQueueRunsAtDefaultQoS() started.
+◇ Test coreWorkersNeverRunBelowDefaultQoS() started.
+◇ Test shutdownWaitsForTheCore() started.
+✔ Test errorsWithoutACodeHaveNone() passed after 0.032 seconds.
+✔ Test nulPatternIsRejectedBeforeTheCore(_:) with 18 test cases passed after 0.031 seconds.
+✔ Test patternWithoutNULIsNotFlagged(_:) with 13 test cases passed after 0.031 seconds.
+✔ Test linksThePinnedPactCore() passed after 0.032 seconds.
+✔ Test startCodeTable(_:_:) with 6 test cases passed after 0.032 seconds.
+✔ Test levelFromEnvironment(_:) with 12 test cases passed after 0.032 seconds.
+✔ Test writeCodeTable(_:_:) with 4 test cases passed after 0.032 seconds.
+✔ Test negatedClassGivesNil() passed after 0.032 seconds.
+✔ Test escapedBackslashReachesTheCore() passed after 0.027 seconds.
+✔ Test generatesAnExampleForARegex() passed after 0.027 seconds.
+✔ Test invalidRegexGivesNil() passed after 0.041 seconds.
+✔ Test dotPatternGivesNil() passed after 0.041 seconds.
+✔ Test malformedMismatchJSONIsAnError() passed after 0.042 seconds.
+✔ Test nulInPatternGivesNil() passed after 0.039 seconds.
+✔ Test bootstrapAttachesTheSink() passed after 0.039 seconds.
+✔ Test decodesMismatchJSON() passed after 0.040 seconds.
+✔ Test loggingBootstrapIsIdempotent() passed after 0.042 seconds.
+2026-12-01T21:13:44.570997Z ERROR ThreadId(04) pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1
+✔ Test rejectsInteriorNUL() passed after 0.086 seconds.
+✔ Test invalidProviderStateParams() passed after 0.086 seconds.
+2026-12-01T21:13:44.580524Z ERROR ThreadId(04) pact_ffi::mock_server: Failed to parse 'not-an-address', 0 as an address
+✔ Test startFailureCarriesCodeAndMessage() passed after 0.095 seconds.
+✔ Test duplicateDescriptionReplaces() passed after 0.098 seconds.
+✔ Test nilHeaderValueIsRejected() passed after 0.094 seconds.
+✔ Test interiorNULInAResponseHeaderLeavesNoInteraction() passed after 0.104 seconds.
+2026-12-01T21:13:44.597057Z ERROR ThreadId(04) pact_ffi::mock_server: Failed to parse 'not-an-address', 0 as an address
+✔ Test failedStartFreesTheHandle() passed after 0.107 seconds.
+✔ Test writeByUnknownPortFails() passed after 0.107 seconds.
+PACTSWIFT_PORT 0 55801
+​PACTSWIFT_PORT 1 55804
+✔ Test nonASCIINamesRoundTrip() passed after 0.141 seconds.
+​PACTSWIFT_PORT 2 55805
+PACTSWIFT_PORT 3 55806
+PACTSWIFT_PORT 4 55807
+​​​✔ Test writesThePactFileWithMetadata() passed after 0.146 seconds.
+PACTSWIFT_PORT 5 55810
+PACTSWIFT_PORT 6 55811
+PACTSWIFT_PORT 7 55812
+PACTSWIFT_PORT 8 55813
+PACTSWIFT_PORT 9 55814
+​PACTSWIFT_PORT 10 55815
+​​​​PACTSWIFT_PORT 12 55816
+PACTSWIFT_PORT 11 55817
+​​​PACTSWIFT_PORT 14 55818
+PACTSWIFT_PORT 15 55819
+PACTSWIFT_PORT 13 55820
+​​PACTSWIFT_PORT 17 55821​
+​PACTSWIFT_PORT 16 55822
+​PACTSWIFT_PORT 19 55823
+​PACTSWIFT_PORT 20 55824
+​PACTSWIFT_PORT 21 55825
+​PACTSWIFT_PORT 22 55826
+​PACTSWIFT_PORT 18 55827
+​PACTSWIFT_PORT 24 55828
+​PACTSWIFT_PORT 23 55829
+​PACTSWIFT_PORT 25 55830
+​PACTSWIFT_PORT 26 55831
+​PACTSWIFT_PORT 28 55832
+​PACTSWIFT_PORT 27 55833
+​PACTSWIFT_PORT 29 55834
+​PACTSWIFT_PORT 30 55835
+​PACTSWIFT_PORT 32 55836
+​PACTSWIFT_PORT 33 55837
+​PACTSWIFT_PORT 31 55838
+​PACTSWIFT_PORT 35 55839
+​PACTSWIFT_PORT 34 55840
+​PACTSWIFT_PORT 36 55841
+​PACTSWIFT_PORT 37 55842
+​PACTSWIFT_PORT 38 55843
+​PACTSWIFT_PORT 39 55844
+​PACTSWIFT_PORT 40 55845
+​PACTSWIFT_PORT 42 55846
+​PACTSWIFT_PORT 43 55847
+​PACTSWIFT_PORT 41 55848
+​PACTSWIFT_PORT 44 55849
+​PACTSWIFT_PORT 46 55850
+​PACTSWIFT_PORT 47 55851
+​PACTSWIFT_PORT 45 55852
+​PACTSWIFT_PORT 48 55853
+​PACTSWIFT_PORT 49 55854
+​✔ Test bindsAnEphemeralLoopbackPort(_:) with 50 test cases passed after 0.196 seconds.
+2026-12-01T21:13:44.687510Z ERROR ThreadId(04) pact_ffi::mock_server: Failed to write pact to file - File exists (os error 17)
+✔ Test writeFailureCarriesCode() passed after 0.197 seconds.
+✔ Test unknownPactHandleRejectsTheInteraction() passed after 0.197 seconds.
+2026-12-01T21:13:44.688133Z ERROR ThreadId(04) pact_ffi::mock_server: Failed to start mock server - Address already in use (os error 48)
+✔ Test startOnABoundPortFails() passed after 0.195 seconds.
+✔ Test startHandsTheHandleToTheServer() passed after 0.195 seconds.
+✔ Test shutdownFreesServerAndHandle() passed after 0.197 seconds.
+✔ Test writesByPort() passed after 0.198 seconds.
+✔ Test servesOverHTTPS() passed after 0.202 seconds.
+✔ Test servesAndVerifiesIntegrationJSON() passed after 0.206 seconds.
+✔ Test coreWorkersNeverRunBelowDefaultQoS() passed after 0.483 seconds.
+✔ Test shutdownWaitsForTheCore() passed after 0.483 seconds.
+✔ Test reportsParsedMismatches() passed after 0.513 seconds.
+✔ Test deinitFallbackFreesServerAndHandle() passed after 0.484 seconds.
+✔ Test coreQueueRunsAtDefaultQoS() passed after 0.914 seconds.
+✔ Suite CoreExecutorTests passed after 0.945 seconds.
+✔ Test run with 41 tests in 1 suite passed after 0.949 seconds.
