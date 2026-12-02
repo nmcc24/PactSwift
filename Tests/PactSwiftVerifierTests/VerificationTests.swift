@@ -141,8 +141,10 @@ struct VerificationTests {
     }
   }
 
+  /// Core 0.5.13 accepts a state filter that is not a valid regular expression, matches no interaction and returns 0,
+  /// so the zero-interaction rule is what fails the run.
   @Test
-  func invalidStateRegexIsACoreFailure() async throws {
+  func invalidStateRegexVerifiesNothing() async throws {
     try await withTemporaryDirectory { directory in
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       let options = ProviderVerifier.Options(
@@ -150,12 +152,9 @@ struct VerificationTests {
         pactsSource: .files([path(file)]),
         filter: .states(["("]))
       let error = await failure(of: options)
-      guard case .coreFailure(let code, let message)? = error else {
-        Issue.record("expected coreFailure, got \(String(describing: error))")
-        return
-      }
-      #expect(code == 1)
-      #expect(!message.isEmpty)
+      let report = try #require(error?.failedReport, "expected verificationFailed, got \(String(describing: error))")
+      #expect(report.interactions.isEmpty)
+      #expect(!report.passed)
     }
   }
 
