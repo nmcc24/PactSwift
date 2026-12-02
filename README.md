@@ -4,7 +4,28 @@
 
 # PactSwift
 
-> **Rewrite in progress.** `main` is PactSwift 2.0 (Swift 6, Xcode 27, iOS 17 / macOS 14, arm64 only) and has no usable API yet. For 1.x use upstream [`surpher/PactSwift`](https://github.com/surpher/PactSwift).
+> **Rewrite in progress.** `main` is PactSwift 2.0 (Swift 6, Xcode 27, iOS 17 / macOS 14, arm64 only) and has no released API yet. For 1.x use upstream [`surpher/PactSwift`](https://github.com/surpher/PactSwift).
+
+## Provider verification
+
+Provider verification is the `PactSwiftVerifier` product, separate from `PactSwift`, so an app that only writes consumer pacts never builds it. Add it to your provider test target and verify pacts from a Swift Testing (or XCTest) test:
+
+```swift
+import Foundation
+import PactSwiftVerifier
+import Testing
+
+@Test func verifiesTheUsersProvider() async throws {
+  let options = ProviderVerifier.Options(
+    provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: 8080),
+    pactsSource: .directories(["/path/to/pacts"])
+  )
+  // Throws a VerificationError, which fails the test, when the provider does not honour the pacts.
+  try await ProviderVerifier().verify(options: options)
+}
+```
+
+A run that verifies no interaction (an empty directory, a provider name that no pact has, a filter that selects nothing) fails too. `Provider(name:)` is the provider's name as written in the pacts, and a directory source requires it.
 
 ## Build
 
