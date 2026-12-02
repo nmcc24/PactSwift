@@ -60,7 +60,7 @@ struct PactFileMergeTests {
   @Test func aLargeFileWithSharedDescriptionsMergesAgain() async throws {
     try await withTemporaryDirectory { directory in
       let file = directory.appending(path: "web-users.json")
-      let names = (0..<24).map { String(format: "item-%02d", $0) }
+      let names = (0..<24).map { "item-" + ($0 < 10 ? "0" : "") + String($0) }
       try await coreWrite(names, state: nil, into: directory)
       #expect(try readPact(at: file)["interactions"]?.items?.count == 24)
       try await coreWrite(names, state: "state-a", into: directory)
