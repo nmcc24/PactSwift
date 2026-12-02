@@ -70,7 +70,7 @@ struct ThreadingTests {
         }
 
         #expect(reports.count == 4)
-        #expect(reports.allSatisfy(\.passed))
+        #expect(reports.allSatisfy { $0.passed })
         #expect(await server.requestLines() == Array(repeating: "GET /users/1", count: 4))
       }
     }
