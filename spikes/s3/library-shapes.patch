@@ -1,0 +1,167 @@
+From b5dbb142c96c57d706a33d2ada45ba141d0ee9ed Mon Sep 17 00:00:00 2001
+From: Nuno de Carvalho <4029254+nmcc24@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 22:34:16 +0000
+Subject: [PATCH] SPIKE S3: run() error shapes behind PACTSWIFT_SPIKE_SHAPE,
+ runNoIso/runConcurrent
+
+---
+ .../Deprecated/Pact+Completion.swift          |  4 +-
+ Sources/PactSwift/Pact.swift                  | 53 +++++++++++++++----
+ Sources/PactSwift/PactError.swift             |  5 ++
+ 3 files changed, 49 insertions(+), 13 deletions(-)
+
+diff --git a/Sources/PactSwift/Deprecated/Pact+Completion.swift b/Sources/PactSwift/Deprecated/Pact+Completion.swift
+index 30b5842..40faa50 100644
+--- a/Sources/PactSwift/Deprecated/Pact+Completion.swift
++++ b/Sources/PactSwift/Deprecated/Pact+Completion.swift
+@@ -92,7 +92,7 @@ extension Pact {
+     guard timeout.isFinite, timeout > 0, timeout <= 86_400 else {
+       throw .invalidPact(reason: "the timeout must be more than 0 and at most 86400 seconds, got \(timeout)")
+     }
+-    try await run(interactions, isolation: isolation) { server in
++    do { try await run(interactions, isolation: isolation) { server in
+       let (signals, continuation) = AsyncStream<CompletionSignal>.makeStream()
+       let timer = Task {
+         await timerSleep(.seconds(timeout))
+@@ -114,7 +114,7 @@ extension Pact {
+       case .timedOut?: throw CompletionTimeout(seconds: timeout)
+       case nil: throw CancellationError()  // the stream ends early only when the task is cancelled
+       }
+-    }
++    } } catch let e as PactError { throw e } catch { throw .body(error, mismatches: []) }  // SPIKE S3
+   }
+ }
+ 
+diff --git a/Sources/PactSwift/Pact.swift b/Sources/PactSwift/Pact.swift
+index a2cd5e1..ab090d6 100644
+--- a/Sources/PactSwift/Pact.swift
++++ b/Sources/PactSwift/Pact.swift
+@@ -49,7 +49,7 @@ public struct Pact: Sendable {
+     _ interactions: Interaction...,
+     isolation: isolated (any Actor)? = #isolation,
+     _ body: (MockServer) async throws -> R
+-  ) async throws(PactError) -> R {
++  ) async throws -> R {
+     try await run(interactions, isolation: isolation, body)
+   }
+ 
+@@ -59,15 +59,15 @@ public struct Pact: Sendable {
+     _ interactions: [Interaction],
+     isolation: isolated (any Actor)? = #isolation,
+     _ body: (MockServer) async throws -> R
+-  ) async throws(PactError) -> R {
++  ) async throws -> R {
+     // 1. Everything that needs no core, so an invalid interaction never starts a server.
+-    guard !consumer.isEmpty else { throw .invalidPact(reason: "the consumer name is empty") }
+-    guard !provider.isEmpty else { throw .invalidPact(reason: "the provider name is empty") }
+-    guard !interactions.isEmpty else { throw .invalidPact(reason: "run needs at least one interaction") }
++    guard !consumer.isEmpty else { throw PactError.invalidPact(reason: "the consumer name is empty") }
++    guard !provider.isEmpty else { throw PactError.invalidPact(reason: "the provider name is empty") }
++    guard !interactions.isEmpty else { throw PactError.invalidPact(reason: "run needs at least one interaction") }
+     var descriptions: Set<String> = []
+     for interaction in interactions {
+       guard descriptions.insert(interaction.description).inserted else {
+-        throw .invalidInteraction(description: interaction.description, reason: "appears twice in this run")
++        throw PactError.invalidInteraction(description: interaction.description, reason: "appears twice in this run")
+       }
+     }
+     let examples = ExampleSource(regexExample: { RegexExample.generate(matching: $0) })
+@@ -81,8 +81,8 @@ public struct Pact: Sendable {
+     let server = try await Self.startServer(payloads, consumer: consumer, provider: provider, tls: transport == .https)
+ 
+     // 3.–5. The body, the verdict and the write, while the server is alive.
+-    let outcome: Result<R, PactError>
+-    do throws(PactError) {
++    let outcome: Result<R, any Error>
++    do {
+       outcome = .success(try await serve(server, interactions, isolation: isolation, body))
+     } catch {
+       outcome = .failure(error)
+@@ -99,7 +99,7 @@ public struct Pact: Sendable {
+     _ interactions: [Interaction],
+     isolation: isolated (any Actor)?,
+     _ body: (MockServer) async throws -> R
+-  ) async throws(PactError) -> R {
++  ) async throws -> R {
+     // 3. The body.
+     let mock = try mockServer(on: server.port)
+     let result: R
+@@ -107,7 +107,16 @@ public struct Pact: Sendable {
+       result = try await body(mock)
+     } catch {
+       let seenSoFar = (try? await server.mismatches()) ?? []
+-      throw .body(error, mismatches: seenSoFar.map { Mismatch($0) })
++      // SPIKE S3: PACTSWIFT_SPIKE_SHAPE = a | a2 | b (default b, the current behaviour).
++      switch ProcessInfo.processInfo.environment["PACTSWIFT_SPIKE_SHAPE"] ?? "b" {
++      case "a":
++        throw error
++      case "a2":
++        if seenSoFar.isEmpty { throw error }
++        throw PactError.verificationFailedAfterBody(error, mismatches: seenSoFar.map { Mismatch($0) })
++      default:
++        throw PactError.body(error, mismatches: seenSoFar.map { Mismatch($0) })
++      }
+     }
+ 
+     // 4. The verdict.
+@@ -119,7 +128,7 @@ public struct Pact: Sendable {
+     }
+     let matched = await server.allRequestsMatched  // not inside `||`: its right side cannot await
+     if !seen.isEmpty || !matched {
+-      throw .verificationFailed(mismatches: seen.map { Mismatch($0) })
++      throw PactError.verificationFailed(mismatches: seen.map { Mismatch($0) })
+     }
+ 
+     // 5. The write, while the server is still alive.
+@@ -171,3 +180,25 @@ public struct Pact: Sendable {
+     return MockServer(baseURL: url, port: port, transport: transport)
+   }
+ }
++
++// SPIKE S3: `run` without the `isolation:` parameter. With NonisolatedNonsendingByDefault on in this module,
++// this async function is nonisolated(nonsending): it runs on the caller's actor.
++extension Pact {
++  @discardableResult
++  public func runNoIso<R>(
++    _ interactions: [Interaction],
++    _ body: (MockServer) async throws -> R
++  ) async throws -> R {
++    try await run(interactions, body)
++  }
++
++  /// SPIKE S3: explicitly `@concurrent`, to show what the attribute changes.
++  @discardableResult
++  @concurrent
++  public func runConcurrent<R>(
++    _ interactions: [Interaction],
++    _ body: (MockServer) async throws -> R
++  ) async throws -> R {
++    try await run(interactions, body)
++  }
++}
+diff --git a/Sources/PactSwift/PactError.swift b/Sources/PactSwift/PactError.swift
+index fd0e5ba..2bcc821 100644
+--- a/Sources/PactSwift/PactError.swift
++++ b/Sources/PactSwift/PactError.swift
+@@ -16,6 +16,8 @@ public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError
+   case pactFileWriteFailed(path: String, code: Int32?, message: String)
+   /// The test body threw `error`. `mismatches` are what the mock server had seen by then.
+   case body(any Error, mismatches: [Mismatch])
++  /// SPIKE S3 shape a′: the mock server saw mismatches and then the body threw `error`.
++  case verificationFailedAfterBody(any Error, mismatches: [Mismatch])
+   /// The Pact core broke its own contract.
+   case coreFailure(message: String)
+ 
+@@ -48,6 +50,9 @@ public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError
+       } else {
+         "the test body threw: \(error)\nThe mock server had seen:\n" + mismatches.map(\.description).joined(separator: "\n")
+       }
++    case .verificationFailedAfterBody(let error, let mismatches):
++      "the mock server did not receive the expected requests:\n"
++        + mismatches.map(\.description).joined(separator: "\n") + "\nThen the test body threw: \(error)"
+     case .coreFailure(let message):
+       "the Pact core failed: \(message)"
+     }
+-- 
+2.54.0
+
