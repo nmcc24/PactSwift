@@ -177,3 +177,213 @@ both. The server binds `127.0.0.1` only. `http://localhost:<port>` still answers
 iOS simulator, Network.framework also tried `::1` (5 `nw_endpoint_flow_failed_with_error [… ::1.<port> …
 interface: lo0]` lines in the log) before succeeding over IPv4, taking 1.2 s for that request (first
 requests on the sim were ~0.5–1.5 s in all cases, so the cost of the `::1` attempt isn't separable here).
+
+## S4: regex matchers and generator patterns
+
+Sources: `spikes/s4/` (`RegexMatchProbe.swift` added to `Sources/PactFFI` on a local branch off `0b2a8b5`, plus
+`S4RegexTests.swift` in `Tests/PactFFITests/Spike` and `S4RegexRequestTests.swift` in
+`Tests/PactSwiftTests/Spike`). Run: `swift test --filter S4` on macOS 27.2.1.
+
+**(1) Exports.** `nm -gU` on each slice of the pinned `pact-ffi-0.5.13-1` xcframework
+(`.build/artifacts/repo/CPactFFI/PactFFI.xcframework/<slice>/libpact_ffi.a`): all three are exported (`T`) in
+`macos-arm64`, `ios-arm64` and `ios-arm64-simulator`:
+`_pactffi_parse_matcher_definition`, `_pactffi_matcher_definition_error`, `_pactffi_matches_string_value`
+(e.g. macos-arm64 at `0x93bec`, `0x7867c`, `0x7ba48`).
+
+**(2) Substring or full match? Full match**, through both paths.
+
+Probe (`matching(regex, '<p>', '<example>')` → `pactffi_matcher_definition_iter` → `pactffi_matches_string_value`):
+
+| Pattern | Matches | Rejected (core message) |
+|---|---|---|
+| `\d+` | `123` | `abc123def`, `123abc`, `abc` — "Expected 'abc123def' to match '\d+'" |
+| `^\d+$` | `123` | `abc123def` |
+| `[a-z]+` | `abc` | `ABCxyzDEF`, `ABC` |
+| `/users/\d+` | `/users/42` | `/api/users/42/extra`, `/users/x` |
+| `foo\|bar` | `foo` | `xbarx`, `foobar` (so the whole alternation is anchored, not each branch) |
+
+Real mock server (`path: .regex(#"/users/\d+"#, example: "/users/1")`): `GET /users/42` → 200, run verified;
+`GET /api/users/42/extra` and `GET /users/42abc` → 500, run throws `verificationFailed`
+(`request-not-found GET /api/users/42/extra`, `missing-request GET /users/1`). Header
+`X-Thing: .regex("abc", example: "abc")`: `abc` → 200; `xxabcxx` → 500, `HeaderMismatch for 'X-Thing': expected
+abc, got xxabcxx (… Expected 'xxabcxx' to match 'abc')`.
+
+**(3) Generator patterns in a macOS exit test** (`#expect(processExitsWith: .success)`, logging bootstrapped in
+the child): **neither aborts; the core rejects both** at parse time, and `RegexExample.generate(matching:)`
+returns nil (exit code `EXIT_SUCCESS`). `mayProduceNUL` returns false for both, so they reached the core:
+```
+pactffi_generate_regex_value failed for '[^\x01-\xFF]': … is not a valid regular expression - regex parse error:
+    [^\x01-\xFF]
+           ^^^^
+error: pattern can match invalid UTF-8
+pactffi_generate_regex_value failed for '[^[:^cntrl:]]': … regex parse error:
+    [^[:^cntrl:]]
+      ^^^^^^^^^^
+error: pattern can match invalid UTF-8
+```
+The parser rejects any piece that can match a byte ≥ 0x80 (UTF-8 mode, Unicode off) *before* simplifying the
+class, even when the final class is NUL-only or ASCII. Further attempts to reach NUL without spelling it out, all
+called through `generateWithoutNULCheck` in exit tests, all rejected without abort (`mayProduceNUL` false for each):
+`[[:^graph:]]`, `(?s-u:.)`, `[^\x01-\x7F]`, `[[:^print:]&&[\t-\r]]`, `[[:^print:]&&[^[:^ascii:]]]`,
+`[\t-\r[:^print:]--[\x01-\x7F]]` → "pattern can match invalid UTF-8"; `\p{Cc}` → "Unicode not allowed here".
+So with Unicode off, NUL seems reachable only through the forms `mayProduceNUL` already flags
+(`\x00`-style escapes, `[:cntrl:]`, `[:ascii:]`, `(?u)`/`(?x)`).
+
+## S2: several processes writing one pact file
+
+Run by a sub-agent of this session; its report follows unchanged (headings demoted). The sample package and scripts are under `$TMPDIR/pactswift-spikes/s2` on the Mac, not in this branch. Disk note: the Mac's data volume briefly ran out of space during S2 (see below); it had 45 GiB free afterwards.
+
+
+Date: 2026-12-02. Machine: the maintainer's Mac, macOS 27.2 arm64, 10 cores.
+Toolchain: Xcode 27.2 (27B52), Apple Swift 6.4.2 (swiftlang-6.4.2.1.9). PactSwift `main` at `0b2a8b5`, cloned
+unmodified into `$TMPDIR/pactswift-spikes/s2/PactSwift`.
+Simulator: own device "S2 Spike iPhone Duo" (type iPhone Duo, runtime iOS 27.1 `24A94425`, the only iPhone type that
+runtime supports here), created with `xcrun simctl create` and deleted at the end. (An iOS 27.2 runtime was also listed
+by `simctl list runtimes -v` during the spike; not used.)
+
+### Sample package
+
+`$TMPDIR/pactswift-spikes/s2/Sample` (= `/var/folders/9s/9phcmhp972x2bjt9fyf5zfv80000gn/T/pactswift-spikes/s2/Sample`),
+swift-tools-version 6.4, iOS 17 / macOS 14, PactSwift by path.
+
+- `Tests/S2Tests/XC1..XC4.swift`: 4 XCTest classes x 5 tests. `ST1..ST4.swift`: 4 Swift Testing suites x 5 tests.
+- `Tests/S2Tests/Support.swift`: every test calls `exercise(suite:test:kind:)`, which does four `Pact.run`s, one per
+  configuration, each with one interaction described `"<suite> t<n> s<session>"` (unique per test and per session),
+  sending a real `URLSession` request to `server.baseURL`:
+  - consumer `merge-src`: `.merge`, directory `Tests/S2Tests/pacts` (from `#filePath`)
+  - consumer `reset-src`: `.resetOnFirstWrite`, same directory
+  - consumer `merge-tmp`: `.merge`, `FileManager.default.temporaryDirectory/s2-pacts`
+  - consumer `reset-tmp`: `.resetOnFirstWrite`, same tmp directory
+  Provider is `api`. **Expected per file per session: 40 interactions.** Because the session number is in the
+  description, a file after session 2 that kept session 1's interactions shows 80 (stale ones survived).
+- It also dumps each process's environment/pid/ppid/start time and ancestors (`shared/env/<session>/<pid>.json`), logs
+  which pid ran which test (`shared/runs.jsonl`), copies the tmp-dir pact files after each test
+  (`shared/tmpcopies/<session>/<pid>-*.json`, the per-process view, since simulator clones are deleted), and runs the
+  lock-file prototype (`shared/lock-verdicts.jsonl`).
+- Extra schemes for step 3: `S2Plan.xctestplan` / `S2PlanParallel.xctestplan` and
+  `.swiftpm/xcode/xcshareddata/xcschemes/S2Plan*.xcscheme`.
+- Driver scripts: `$TMPDIR/pactswift-spikes/s2/scripts/` (`session.sh` runs one session under
+  `/usr/bin/timeout -k 30 900`, snapshots and counts; `clean.sh` deletes the pact dirs; `count.py`). Logs in
+  `s2/logs/`, per-session snapshots in `s2/snapshots/`. No run hit the 15 min timeout (longest: 46 s).
+
+### Commands (run from `Sample/`; `clean.sh` only before session 1 of each runner)
+
+```
+# (a) SwiftPM
+swift test --parallel                       # sessions swifttest-1, swifttest-2 (default --num-workers)
+swift test --parallel --num-workers 20      # stress1..5 (5 fresh single sessions, contention check)
+swift test                                  # serial-1 (no --parallel, baseline)
+# (b) xcodebuild macOS (auto-generated package scheme S2Sample)
+xcodebuild test -scheme S2Sample -destination 'platform=macOS' -parallel-testing-enabled YES -derivedDataPath ../dd-mac   # xcmac-1, xcmac-2
+xcodebuild test -scheme S2Sample -destination 'platform=macOS' -derivedDataPath ../dd-mac                                  # xcmacdefault-1
+xcodebuild test -scheme S2Plan         -destination 'platform=macOS' ...   # xcmacplan-1 (template test plan, no parallelizable key)
+xcodebuild test -scheme S2PlanParallel -destination 'platform=macOS' ...   # xcmacplanpar-1 ("parallelizable": true)
+# (c) xcodebuild iOS simulator (device shut down before each run unless noted)
+xcodebuild test -scheme S2Sample -destination "platform=iOS Simulator,id=<S2 device>" -parallel-testing-enabled YES -parallel-testing-worker-count 4 -derivedDataPath ../dd-ios   # xcios-1, xcios-2
+xcodebuild test ... -parallel-testing-enabled YES (default worker count)   # xcios-3 (continues after xcios-2, no clean)
+xcodebuild test ... (no parallel flag)                                      # xciosdefault-1, xciosdefault-2
+xcrun simctl boot <S2 device>; xcodebuild test ... (no parallel flag)       # xciosbooted-1 (simulator kept booted)
+```
+
+### Results: interactions per pact file (expected 40 per session)
+
+`src` = directory from `#filePath`; `tmp` = `temporaryDirectory`. "s1+s2" = interactions of both sessions present.
+
+| Runner | Session | merge-src | reset-src | merge-tmp | reset-tmp | Processes (suites) |
+|---|---|---|---|---|---|---|
+| `swift test --parallel` | 1 | 40 | **20** (ST only) | 40 | **20** (ST only) | 20 xctest procs (1 per XCTest test) + 1 swiftpm-testing-helper (all ST) |
+| `swift test --parallel` | 2 | 80 (s1+s2) | **20** (s2 ST only) | 80 (s1+s2) | **20** | same shape |
+| `swift test --parallel --num-workers 20` | x5 fresh | 40 each | **20** each | 40 each | **20** each | same shape |
+| `swift test` (not parallel) | 1 | 40 | **20** (ST only) | 40 | **20** | 1 xctest (all XC) then 1 swiftpm-testing-helper (all ST) |
+| xcodebuild macOS, `-parallel-testing-enabled YES` | 1 | 40 | **36** | 40 | **36** | 4 xctest (1 per XC class) + 1 (all ST suites), concurrent |
+| same | 2 | 80 (s1+s2) | **36** (s2) | 80 (s1+s2) | **36** | same |
+| xcodebuild macOS, no flag (package scheme) | 1 | 40 | 40 | 40 | 40 | 1 process, everything |
+| xcodebuild macOS, template test plan | 1 | 40 | 40 | 40 | 40 | 1 process |
+| xcodebuild macOS, plan `"parallelizable": true` | 1 | 40 | **17** | 40 | **17** | 4 (1 per XC class) + 1 (all ST) |
+| xcodebuild iOS sim, parallel, 4 workers | 1 | 40 | **20** (ST only) | clone deleted; per-proc view: 40 / **20** | | 1 clone; 2 sequential procs (all XC, then all ST) |
+| same | 2 | 80 (s1+s2) | **20** | clone deleted; per-proc view: 40 / **20** | | 1 clone; 4 procs (XC1+XC3, XC2, XC4, all ST), 3 concurrent |
+| xcodebuild iOS sim, parallel, default workers | 3 | 120 (s1+s2+s3) | 40 | clone deleted; view 40 / 40 | | 1 clone, 1 proc |
+| xcodebuild iOS sim, no flag | 1 | 40 | 40 | 40 | 40 | original device, 1 proc |
+| same | 2 | 80 (s1+s2) | 40 | 40 (s2 only) | 40 | 1 proc; sim tmp wiped by reboot |
+| xcodebuild iOS sim kept booted, no flag | 1 | 40 | 40 | 40 | 40 | 1 proc |
+
+Session 2 of the kept-booted run failed: the Mac's data volume ran out of space (`No space left on device (os error 28)`
+from the Pact core's write, ~400 MB free, mostly not this spike's files). I stopped that run and removed my build
+directories (`dd-mac`, `dd-ios`, `Sample/.build`); its env/pid records are still valid and used below.
+
+### Where interactions are lost
+
+1. **`.merge` never lost an interaction**, in any runner, including 5 stress sessions with 20 concurrent `xctest`
+   workers and up to 4 concurrent processes under xcodebuild. The Pact core's merge write held up against
+   concurrent writers. (A plain `copyItem` of the file mid-write sometimes read an empty file, so the core truncates
+   then writes; readers that don't go through the core can see a partial file.) Its cost is the expected one: stale
+   interactions from earlier sessions survive (80 after session 2, 120 after 3) unless the directory is deleted first.
+2. **`.resetOnFirstWrite` loses interactions whenever a session uses more than one process**, because each process
+   resets once:
+   - `swift test`, **even without `--parallel`**: XCTest tests run in `xctest`, Swift Testing in a separate
+     `swiftpm-testing-helper` afterwards, which resets and wipes all 20 XCTest interactions. With `--parallel` each
+     XCTest *test* gets its own process, each resetting.
+   - xcodebuild parallel (macOS, or a plan with `parallelizable`): one process per XCTest class runs concurrently;
+     each first write resets the file and wipes whatever others wrote before it (lost 4 and 23 in the two runs; the
+     exact loss depends on timing).
+   - iOS simulator parallel: Xcode 27.2 ran 1 to 4 runner processes in **one clone**, sometimes sequentially; the
+     loss ranged from 0 (1 process) to 20.
+   - It never leaks stale interactions across sessions when the last writer resets, which is its point.
+3. **`temporaryDirectory` on the simulator loses the file entirely**: with parallel testing the runners live in a
+   clone under `~/Library/Developer/XCTestDevices/<clone>/data/tmp`, deleted after the run; without parallel the
+   device's tmp is wiped when xcodebuild reboots the device. Only `#filePath` directories survive (the simulator
+   writes the host path fine). On macOS, `temporaryDirectory` is the shared host `$TMPDIR` and behaves like `src`.
+
+### Environment / process findings (step 4)
+
+- **No environment variable is shared by all runners of one session and different across sessions.**
+  - `XCTestSessionIdentifier` (UUID) is **per runner process**, not per session: every parallel worker had its own.
+    Absent under `swift test`.
+  - `XCODE_SCHEME_NAME`, `XCODE_TEST_PLAN_NAME`: same for all runners, but the same across sessions too.
+  - `LLVM_PROFILE_FILE` / `__XPC_LLVM_PROFILE_FILE` (xcodebuild): `<UUID>-<xcodebuild pid>-<hex>/<UUID>-%p%c.profraw`;
+    the UUIDs differ per worker, but the embedded xcodebuild pid is per session (a weak, undocumented signal).
+  - Simulator: `SIMULATOR_UDID` / `RUN_DESTINATION_DEVICE_UDID` / `HOME` / `TMPDIR` identify the clone (new per
+    session when cloned, but the same device across sessions when not cloned). `SIMULATOR_BOOT_TIME` changes per boot.
+  - `swift test` sets only `SWIFT_TESTING_ENABLED=0` (xctest) and `SWIFT_TESTING_XCTEST_INTEROP_MODE`, nothing
+    session-like.
+- **The parent process is the shared identity, but only for host processes**:
+  - `swift test`: every runner's parent is `swift-package` (the `swift test` process), new pid per session.
+  - xcodebuild macOS: every `xctest` agent's parent is `xcodebuild`, new per session.
+  - iOS simulator: the parent is the device's `launchd_sim` (and the ancestor chain stops there). A fresh clone or a
+    freshly booted device gives a new one per session, but **a simulator kept booted keeps the same `launchd_sim`
+    (pid 20932, same start time) across sessions**, and separate clones would have different ones within a session.
+- **Swift Testing suites are never spread across processes**: in every runner all 4 suites ran in one process (the
+  helper under `swift test`, one runner under xcodebuild), parallel inside it. Only XCTest is distributed: per test
+  under `swift test --parallel`, per class under xcodebuild (on the simulator sometimes several classes per runner).
+- Under xcodebuild, XCTest and Swift Testing share a process when not parallel; under `swift test` they never do.
+- Details per pid: `s2/shared/env/<session>/<pid>.json` and `s2/shared/runs.jsonl`.
+
+### Default parallel testing in Xcode 27.2 (step 3)
+
+- `xcodebuild -showTestPlans -scheme S2Sample` for the SwiftPM package lists an implicit plan `S2Sample` (no file).
+  `xcodebuild test` with it and no flag ran **everything in one process (serial)** on macOS and on the simulator, on
+  the original device (no clone).
+- Xcode's "Test Plan" file template
+  (`Xcode.app/Contents/Developer/Library/Xcode/Templates/File Templates/MultiPlatform/Test/Test Plan.xctemplate`)
+  has no `parallelizable` key (only `testInteropMode: complete`, `testTimeoutsEnabled: true`); a plan made from it
+  with the test target added and no key also ran serially. Adding `"parallelizable": true` to the target made it
+  parallel without any command-line flag. No template in Xcode.app mentions `parallelizable`.
+- Not checked: what Xcode's GUI writes when a target is added to a plan or a new app project's scheme is created
+  (the "Execute in parallel" checkbox); that's not reachable from the command line here.
+
+### Lock-file prototype (step 5)
+
+`lockProbe` in `Support.swift`: once per process and pact file, under `flock`, reads `<pact>.json.lock` (one JSON line
+per writer: pid, ppid, grandparent pid, process start time, parent start time, `XCTestSessionIdentifier`),
+classifies every entry, logs the verdict with the entry's true session, then appends its own entry. Evaluated against
+the true session labels (sibling = same session):
+
+| Rule | Result |
+|---|---|
+| pid alive with the same start time (`kill(pid,0)` + `sysctl KERN_PROC_PID p_starttime`) | Never called a stale entry a sibling, but **missed many siblings**: 1073 of 1680 under `swift test --parallel` and 89-363 of 840 per stress run, because finished per-test `xctest` processes are dead while their session goes on; 14 of 28 on the simulator. |
+| same parent pid and the parent alive with the same start time | **Correct in every host run** (swift test, serial and parallel; xcodebuild macOS; fresh clone/boot on the simulator): 0 errors over ~3,500 judgements. **Wrong on a kept-booted simulator**: session 2's runner judged session 1's entry a live sibling (same `launchd_sim`, alive, same start). Would also split siblings across clones if xcodebuild used several. |
+| same `XCTestSessionIdentifier` | Useless: per process, so it called every sibling stale. |
+
+So a writer could detect "another process of this run" via the parent (pid + start time) for `swift test` and
+xcodebuild on macOS, but not reliably on the simulator, where the parent is `launchd_sim`. Liveness of the writer
+itself can't tell siblings apart from stale leftovers.
