@@ -2,7 +2,7 @@
 """Reports the iOS simulator test run and decides whether the CI step passes.
 
 Usage: python3 -I Scripts/simulator-test-report --status N --bundle PATH --summary PATH --log PATH \
-         [--diagnostics DIR] [--launched-at EPOCH]
+         [--diagnostics DIR] [--launched-at EPOCH] [--expect-target NAME]...
 
 xcodebuild's result bundle can leave out results: after the time-limit kill, xcodebuild stops recording the
 launch that was killed. So the failures come from three places, and each test is listed once with every source that
@@ -14,6 +14,11 @@ reported it:
 The gate keeps its old meaning and only gains sources. The step passes only when xcodebuild exited with 0, the
 summary is readable and counts at least one passed test, and no source reports a failure. The exit code is
 xcodebuild's own status when that is not 0, and 1 otherwise.
+
+Each --expect-target NAME adds a condition: the test output must hold a Swift Testing run line for the test target
+NAME. A scheme that leaves a test target out (a product scheme has no test action) then fails the step, instead of
+passing with fewer tests. An export of the diagnostics that is missing or unreadable fails it too, because the run
+lines are read from there.
 
 The report goes to stdout and, when GITHUB_STEP_SUMMARY is set, to the step summary too.
 """
@@ -34,6 +39,8 @@ from pathlib import Path
 # Swift Testing prints these glyphs, or SF Symbols in their place (swift-testing's Event.Symbol).
 FAIL = "\u2718\U00100884"
 PASS = "\u2714\U0010105B"
+# A run that passed with known issues (`withKnownIssue`) starts with this glyph instead.
+KNOWN = "\u2501\U00100882"
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ")
@@ -42,8 +49,8 @@ ISSUE = re.compile(
     r" at (?P<file>[^\s:]+):(?P<line>\d+):(?P<col>\d+): (?P<msg>.*)$"
 )
 RUN = re.compile(
-    rf"^[{PASS}{FAIL}] Test run with (?P<tests>\d+) tests? in (?P<suites>\d+) suites? (?P<result>passed|failed)"
-    r" after (?P<seconds>[\d.]+) seconds(?: with (?P<issues>\d+) issues?)?"
+    rf"^[{PASS}{FAIL}{KNOWN}] Test run with (?P<tests>\d+) tests? in (?P<suites>\d+) suites? (?P<result>passed|failed)"
+    r" after (?P<seconds>[\d.]+) seconds(?: with (?P<issues>\d+) issues?)?(?: with (?P<known>\d+) known issues?)?"
 )
 FIRST_TEST = re.compile(r"^Test Suite 'All tests' started at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)")
 NAME = re.compile(r"^(?:(?P<prefix>.*)[./])?(?P<function>[^./]+(?:\([^)]*\))?)$")
@@ -416,10 +423,25 @@ def report(args, out, files):
         problems.append("Swift Testing reports a failed test run")
     for label, launch, match in shown:
         issues_text = f" with {match['issues']} issues" if match["issues"] else ""
+        issues_text += f" with {match['known']} known issues" if match["known"] else ""
         out.append(
             f"Swift Testing run ({label}, launch {launch}): {match['tests']} tests in {match['suites']} suites "
             f"{match['result']} after {match['seconds']} s{issues_text}"
         )
+
+    expected = getattr(args, "expect_target", None) or []
+    if expected:
+        ran = {label for label, _, _ in shown}
+        missing = [name for name in expected if name not in ran]
+        if missing:
+            out.append(f"Expected test targets: {', '.join(expected)} (no run line for {', '.join(missing)})")
+        else:
+            out.append(f"Expected test targets: {', '.join(expected)} (all ran)")
+        for name in missing:
+            problems.append(
+                f"the test output holds no Swift Testing run line for test target {name} "
+                "(was it left out of the scheme?)"
+            )
 
     started = first_test_started([line for _, lines in sources for line in lines] + log_lines)
     if started is None:
@@ -483,6 +505,12 @@ def main(argv=None):
     parser.add_argument("--log", required=True, help="xcodebuild's own stdout and stderr")
     parser.add_argument("--diagnostics", help="xcresulttool export diagnostics output")
     parser.add_argument("--launched-at", type=int, help="epoch seconds when the xcodebuild test command started")
+    parser.add_argument(
+        "--expect-target",
+        action="append",
+        default=[],
+        help="a test target that must have a Swift Testing run line in the output (repeatable)",
+    )
     args = parser.parse_args(argv)
 
     out = []
