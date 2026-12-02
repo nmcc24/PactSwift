@@ -1,0 +1,5 @@
+Simulator tests (bundle): 341 passed, 0 failed
+Swift Testing run (0_Test_pr29-verify_Diagnostics, launch 1): 36 tests in 0 suites passed after 0.149 s
+Swift Testing run (0_Test_pr29-verify_Diagnostics, launch 2): 301 tests in 36 suites passed after 16.740 s
+Time to first test: 35.8 s (launched 22:20:49Z, XCTest 'All tests' started 22:21:24.7Z)
+Relaunches: 0

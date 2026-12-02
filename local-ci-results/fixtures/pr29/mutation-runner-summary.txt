@@ -1,0 +1,81 @@
+1: exit=1  wall=12.5s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): ['testMissingDoneThrowsATimeout']
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 5.270 seconds with 2 issues.
+2: exit=1  wall=12.4s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): ['testMissingDoneThrowsATimeout']
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 5.121 seconds with 2 issues.
+3: exit=1  wall=12.2s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): ['testMissingDoneThrowsATimeout']
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 5.027 seconds with 1 issue.
+4: exit=1  wall=8.3s diff=[ 1 file changed, 2 insertions(+), 2 deletions(-)]
+    failed(Swift Testing): []
+    failed(XCTest): ['testMissingDoneThrowsATimeout']
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􁁛  Test run with 16 tests in 1 suite passed after 1.078 seconds.
+5: exit=1  wall=66.3s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): []
+    limit: 􀢄  Test cancellationEndsTheWait() recorded an issue at CompletionRunTests.swift:437:4: Time limit was exceeded: 60.000 seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 64.006 seconds with 6 issues.
+6: exit=1  wall=12.5s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): ['testMissingDoneThrowsATimeout']
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 5.340 seconds with 2 issues.
+7: exit=1  wall=3.3s diff=[ 1 file changed, 5 insertions(+)]
+    failed(Swift Testing): []
+    failed(XCTest): []
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 1.081 seconds with 1 issue.
+8: exit=1  wall=3.3s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): []
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 1.081 seconds with 1 issue.
+9: exit=1  wall=129.5s diff=[ 1 file changed, 7 insertions(+), 4 deletions(-)]
+    failed(Swift Testing): []
+    failed(XCTest): []
+    limit: 􀢄  Test cancellationEndsTheWait() recorded an issue at CompletionRunTests.swift:437:4: Time limit was exceeded: 60.000 seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 127.259 seconds with 2 issues.
+10: exit=1  wall=3.7s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): ['testMissingDoneThrowsATimeout']
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 1.063 seconds with 3 issues.
+11: exit=1  wall=3.3s diff=[ 1 file changed, 3 insertions(+), 3 deletions(-)]
+    failed(Swift Testing): []
+    failed(XCTest): []
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+     Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+     􀢄  Test run with 16 tests in 1 suite failed after 1.079 seconds with 1 issue.
+12: exit=1  wall=127.5s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): []
+    limit: 􀢄  Test "testMockService_SimpleGetRequest_RunAsyncTimesOut" recorded an issue at AsyncRunTests.swift:47:4: Time limit was exceeded: 60.000 s
+     􀢄  Test run with 1 test in 1 suite failed after 125.996 seconds with 3 issues.
+13a: exit=1  wall=1.5s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): []
+     􀢄  Test run with 1 test in 1 suite failed after 0.027 seconds with 1 issue.
+13b: exit=0  wall=1.5s diff=[ 1 file changed, 1 insertion(+), 1 deletion(-)]
+    failed(Swift Testing): []
+    failed(XCTest): []
+     􁁛  Test run with 1 test in 1 suite passed after 0.028 seconds.

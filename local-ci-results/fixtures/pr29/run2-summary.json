@@ -1,0 +1,64 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "2E87A852-7C24-466D-96AE-9F1A90009DE4",
+        "deviceName" : "iPhone 18 Pro Max",
+        "modelName" : "iPhone 18 Pro Max",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 580,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "PactSwift · Built with macOS 27.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1796159809.295,
+  "passedTests" : 328,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1796159246.641,
+  "statistics" : [
+    {
+      "subtitle" : "280 test runs",
+      "title" : "28 tests ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Test exceeded execution time allowance of 1 minute",
+      "targetName" : "PactSwiftTests",
+      "testIdentifier" : 16,
+      "testIdentifierString" : "CompletionRunTests/lateDoneIsIgnored()",
+      "testIdentifierURL" : "test://com.apple.xcode/PactSwift/PactSwiftTests/CompletionRunTests/lateDoneIsIgnored()",
+      "testName" : "lateDoneIsIgnored()"
+    }
+  ],
+  "title" : "Test - PactSwift",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "36% of duration",
+      "text" : "10 longest test runs with outlier durations exceeding 40.45s (three standard deviations)"
+    },
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "23% of duration",
+      "text" : "5 longest test runs with outlier durations exceeding 0.44s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 329
+}

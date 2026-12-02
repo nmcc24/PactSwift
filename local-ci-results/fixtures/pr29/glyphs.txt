@@ -1,0 +1,8 @@
+Swift Testing console glyphs in the simulator test output (StandardOutputAndStandardError.txt, Xcode 27.2, iOS 27.1/27.2 simulator):
+  pass:    U+2714 HEAVY CHECK MARK "✔"   e.g. "✔ Test noBodyGivesNil() passed after 0.0.. seconds."
+  fail:    U+2718 HEAVY BALLOT X "✘"     e.g. "✘ Test missingDoneTimesOut() failed after 79.649 seconds with 1 issue."
+  started: U+25C7 WHITE DIAMOND "◇"
+  detail:  U+21B3 "↳"
+Lines can carry leading U+200B ZERO WIDTH SPACE characters before the glyph (seen in run 2, e.g. "​✔ Test ..." and
+"​​✔ Test ... with 2 test cases passed"), so a parser must not anchor the glyph at column 0.
+On macOS `swift test` in a terminal the glyphs are SF Symbols private-use code points instead (e.g. U+10105B "􁁛" for a passed run).

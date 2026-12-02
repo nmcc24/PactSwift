@@ -1,0 +1,40 @@
+# nodeIdentifier forms in `xcresulttool get test-results tests` (green run, Xcode 27.2)
+
+## free function (Swift Testing): 100
+  nodeIdentifier='mainActorBody()' name='mainActorBody()'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/mainActorBody()
+  nodeIdentifier='queryNullIsNoValue()' name='queryNullIsNoValue()'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/queryNullIsNoValue()
+  nodeIdentifier='descriptionListsMismatches()' name='descriptionListsMismatches()'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/descriptionListsMismatches()
+
+## suite member (XCTest): 4
+  nodeIdentifier='CompletionRunXCTests/testDoneFromACallbackThread()' name='testDoneFromACallbackThread()'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/CompletionRunXCTests/testDoneFromACallbackThread
+  nodeIdentifier='CompletionRunXCTests/testMissingDoneThrowsATimeout()' name='testMissingDoneThrowsATimeout()'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/CompletionRunXCTests/testMissingDoneThrowsATimeout
+  nodeIdentifier='XCTestRunTests/testMismatchIsThrown()' name='testMismatchIsThrown()'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/XCTestRunTests/testMismatchIsThrown
+
+## suite member (Swift Testing): 220
+  nodeIdentifier='RandomUUIDTests/exampleParsesAsAUUID()' name='testRandomUUIDExampleGenerator'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/RandomUUIDTests/exampleParsesAsAUUID()
+  nodeIdentifier='RandomUUIDTests/upperCaseUsesUpperCaseHexInTheRegex()' name='upperCaseUsesUpperCaseHexInTheRegex()'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/RandomUUIDTests/upperCaseUsesUpperCaseHexInTheRegex()
+  nodeIdentifier='RandomUUIDTests/urn()' name='testRandomUUIDURNFormat'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/RandomUUIDTests/urn()
+
+## parameterized (Swift Testing): 17
+  nodeIdentifier='InvalidArgumentTests/matchersWithArrayOrObjectValuesAreNotParameterValues(location:)' name='matchersWithArrayOrObjectValuesAreNotParameterValues(location:)'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/InvalidArgumentTests/matchersWithArrayOrObjectValuesAreNotParameterValues(location:)
+  nodeIdentifier='InvalidArgumentTests/matchersWithANullValueAreNotHeaderOrPathValues(location:)' name='matchersWithANullValueAreNotHeaderOrPathValues(location:)'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/InvalidArgumentTests/matchersWithANullValueAreNotHeaderOrPathValues(location:)
+  nodeIdentifier='InvalidArgumentTests/invalidArgumentsThrowAndNameTheConstructor(_:)' name='invalidArgumentsThrowAndNameTheConstructor(_:)'
+    url=test://com.apple.xcode/PactSwift/PactSwiftTests/InvalidArgumentTests/invalidArgumentsThrowAndNameTheConstructor(_:)
+
+# testIdentifierString in `get test-results summary` testFailures (run 2)
+  {"failureText": "Test exceeded execution time allowance of 1 minute", "targetName": "PactSwiftTests", "testIdentifier": 16, "testIdentifierString": "CompletionRunTests/lateDoneIsIgnored()", "testIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/CompletionRunTests/lateDoneIsIgnored()", "testName": "lateDoneIsIgnored()"}
+
+# xcodebuild 'Failing tests:' list form (run 2 log)
+  '\tCompletionRunTests.missingDoneTimesOut()'
+  '\tCompletionRunTests.lateDoneIsIgnored()'

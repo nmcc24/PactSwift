@@ -1,0 +1,14 @@
+OVERVIEW: Export Diagnostics Report from Result Bundle.
+
+USAGE: xcresulttool export diagnostics --path <path> --output-path <output-path> [--version <version>]
+
+OPTIONS:
+  --path <path>           The result bundle path.
+  --output-path <output-path>
+                          Output directory path.
+  --version <version>     For incomplete result bundles (lacking Info.plist),
+                          specify version explicitly.
+  --version               Show the version.
+  -h, --help              Show help information.
+
+xcresulttool version 25407, schema version: 0.5.0 (legacy commands format version: 3.60)
