@@ -37,29 +37,87 @@ struct ThreadingTests {
 
       try await withStubServer(handler) { server in
         let options = server.options(.files([path(file)]), requestTimeout: .seconds(30))
-        async let report = ProviderVerifier().verify(options: options)
+        // The task ends the stream when the verification ends, so a verification that fails before it reaches the
+        // provider shows its own error here instead of waiting for the time limit.
+        let verification = Task {
+          defer { arrived.finish() }
+          return try await ProviderVerifier().verify(options: options)
+        }
 
         // The verification is now blocked in the core, waiting for the provider's answer.
-        for await _ in arrivals { break }
+        var reachedTheProvider = false
+        for await _ in arrivals {
+          reachedTheProvider = true
+          break
+        }
+        guard reachedTheProvider else {
+          _ = try await verification.value
+          Issue.record("the verification ended without a request to the provider")
+          return
+        }
+
         let clock = ContinuousClock()
         let start = clock.now
-        try await mockServerRoundTrip()
+        do {
+          try await mockServerRoundTrip()
+        } catch {
+          // Let the verification end, so the real error is not held back by the 30 second request timeout.
+          await gate.open()
+          _ = try? await verification.value
+          throw error
+        }
         let elapsed = clock.now - start
 
         await gate.open()
-        let finished = try await report
+        let finished = try await verification.value
         #expect(elapsed < .seconds(5), "a mock server waited \(elapsed) for a verification in flight")
         #expect(finished.passed)
       }
     }
   }
 
+  /// Holds every caller of `arrive()` until `parties` callers have arrived, or until `release()`.
+  private actor Rendezvous {
+    private let parties: Int
+    private let gate = Gate()
+    private var arrivals = 0
+    private(set) var everyoneArrived = false
+
+    init(parties: Int) { self.parties = parties }
+
+    func arrive() async {
+      arrivals += 1
+      if arrivals == parties {
+        everyoneArrived = true
+        await gate.open()
+      }
+      await gate.wait()
+    }
+
+    func release() async { await gate.open() }
+  }
+
   @Test
   func parallelVerificationsAllPass() async throws {
     try await withTemporaryDirectory { directory in
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
-      try await withStubServer(Pacts.provider()) { server in
-        let options = server.options(.files([path(file)]))
+      // The provider answers none of the four requests until all four have arrived. Verifications that ran one
+      // after another would never meet, so the watchdog lets them through after 8 seconds and the test fails on
+      // `everyoneArrived`.
+      let rendezvous = Rendezvous(parties: 4)
+      let provider = Pacts.provider()
+      let handler: @Sendable (StubRequest) async -> StubResponse = { request in
+        if request.path.hasPrefix("/users/") { await rendezvous.arrive() }
+        return await provider(request)
+      }
+      let watchdog = Task {
+        _ = try? await Task.sleep(for: .seconds(8))
+        await rendezvous.release()
+      }
+      defer { watchdog.cancel() }
+
+      try await withStubServer(handler) { server in
+        let options = server.options(.files([path(file)]), requestTimeout: .seconds(10))
         let reports = try await withThrowingTaskGroup(of: VerificationReport.self) { group in
           for _ in 0..<4 {
             group.addTask { try await ProviderVerifier().verify(options: options) }
@@ -69,6 +127,7 @@ struct ThreadingTests {
           return reports
         }
 
+        #expect(await rendezvous.everyoneArrived, "the four verifications did not wait for one another in the provider")
         #expect(reports.count == 4)
         #expect(reports.allSatisfy { $0.passed })
         #expect(await server.requestLines() == Array(repeating: "GET /users/1", count: 4))
