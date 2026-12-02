@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+#
+# Compares the public API of the PactSwift product with the newest 2.x tag in this commit's history.
+#   - No v2.* tag yet: nothing to compare with; passes.
+#   - Only pre-release tags (v2.0.0-beta.N): compares with the newest. A reported break is a warning and passes:
+#     between betas the API may change, but only to fix a problem a beta found, and the changelog must list it.
+#   - Once a v2 release without a suffix exists: compares with the newest such release, and a reported break fails.
+#     In 2.x, breaking changes wait for 3.0 (an intentional break then needs --breakage-allowlist-path).
+#   - A baseline that cannot be built (recognised by BASELINE_FAILED below) is a warning in every mode: it is rebuilt
+#     from source with today's toolchain, and an old tag that no longer builds must not turn main red. If that
+#     happens, generate a baseline once at the tag and pass --baseline-dir <dir> to this script (release checklist).
+#   - Any other failure fails closed: in required mode a non-zero exit that is not a reported break and not a
+#     baseline that cannot be built fails; between betas it only warns.
+#
+# Usage: Scripts/check-api-breaks [extra arguments for diagnose-api-breaking-changes, e.g. --baseline-dir <dir>]
+# Needs the tags (actions/checkout with fetch-depth: 0) and the Pact core, like any build.
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+# The digester's wording lives here only (confirmed on Xcode 27.2, Swift 6.4.2).
+#   BREAK_LINE: one diagnostic per break, printed on stderr; these become the annotations. The summary line
+#     "N breaking changes detected in PactSwift:" and the "💔 API breakage:" lines repeat them and are not annotated.
+#   BREAK_SUMMARY: used only if a failed run printed a summary but no diagnostic.
+#   BASELINE_FAILED: output that shows the baseline could not be built: a checksum mismatch at the tag, or an error
+#     under the baseline checkout (.build/out/apidiff/<sha>-checkout). A changed checksum at HEAD ("has changed
+#     checksum; this is a potential security risk") is not a baseline failure.
+#   ADDED_CASE: a new enum case, which is source-compatible when the enum is @nonexhaustive (SE-0487, decision D3).
+#     The digester reports it as a break (it was run without -enable-library-evolution, which the baseline does not
+#     build under), so it is allowed only when the enum is declared @nonexhaustive at HEAD: a source search of
+#     Sources for the enum's declaration, with the attribute within the three lines above it.
+BREAK_LINE='warning: API breakage:'
+BREAK_SUMMARY='[0-9]+ breaking changes? detected'
+BASELINE_FAILED='apidiff/[0-9a-f]{40}-checkout.*(error|failed)|does not match checksum specified by the manifest'
+ADDED_CASE='API breakage: enumelement ([A-Za-z0-9_.]+)\.[A-Za-z0-9_]+ has been added as a new enum case'
+
+# Succeeds when the enum (a possibly nested name such as Outer.Inner) is declared @nonexhaustive in Sources: the
+# attribute is on the declaration line or on the attribute lines directly above it.
+is_nonexhaustive() {
+  local name="${1##*.}"
+  # shellcheck disable=SC2016  # the awk program is single-quoted on purpose
+  find Sources -name '*.swift' -print0 | xargs -0 awk -v name="$name" '
+    /^[[:space:]]*@/ { attrs = attrs " " $0 }
+    !/^[[:space:]]*@/ && !/^[[:space:]]*(\/\/|$)/ { prev = attrs; attrs = "" }
+    {
+      if (match($0, "(^|[^A-Za-z0-9_])enum[[:space:]]+" name "([^A-Za-z0-9_]|$)")) {
+        if (($0 ~ /@nonexhaustive/ || prev ~ /@nonexhaustive/) && found == 0) { found = 1 }
+      }
+    }
+    END { exit found ? 0 : 1 }' 2>/dev/null
+}
+
+# versionsort.suffix sorts v2.0.0-beta.2 below v2.0.0; newest first.
+tags="$(git -c versionsort.suffix=- tag --merged HEAD --list 'v2.*' --sort=-v:refname)"
+release="$(awk '!/-/ { print; exit }' <<<"$tags")"
+newest="$(awk 'NF { print; exit }' <<<"$tags")"
+if [[ -n "$release" ]]; then
+  baseline="$release" required=1
+elif [[ -n "$newest" ]]; then
+  baseline="$newest" required=0
+else
+  echo "No v2.* tag in this commit's history: the API check starts with the first 2.0.0 beta."
+  exit 0
+fi
+
+if ((required)); then
+  echo "Comparing the PactSwift API with $baseline (required)"
+else
+  echo "Comparing the PactSwift API with $baseline (informational)"
+fi
+
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+
+# Stream the output live; the log is kept for the decision below.
+set +e
+swift package diagnose-api-breaking-changes "$baseline" --products PactSwift "$@" 2>&1 | tee "$log"
+status="${PIPESTATUS[0]}"
+set -e
+
+diagnostics="$(grep -F "$BREAK_LINE" "$log" || true)"
+breaks=""
+allowed=""
+while IFS= read -r line; do
+  [[ -n "$line" ]] || continue
+  if [[ "$line" =~ $ADDED_CASE ]] && is_nonexhaustive "${BASH_REMATCH[1]}"; then
+    allowed+="$line"$'\n'
+  else
+    breaks+="$line"$'\n'
+  fi
+done <<<"$diagnostics"
+breaks="${breaks%$'\n'}"
+allowed="${allowed%$'\n'}"
+if [[ -z "$diagnostics" ]]; then
+  breaks="$(grep -E "$BREAK_SUMMARY" "$log" | head -n 1 || true)"
+fi
+
+if [[ "$status" -eq 0 ]]; then
+  echo "No API break against $baseline."
+  exit 0
+fi
+
+if [[ -z "$breaks" && -n "$allowed" ]]; then
+  echo "::notice::New cases of @nonexhaustive enums are not API breaks (SE-0487); the digester reported:"
+  echo "$allowed"
+  echo "No API break against $baseline."
+  exit 0
+fi
+
+if [[ -n "$breaks" ]]; then
+  if ((required)); then
+    while IFS= read -r line; do
+      echo "::error title=API break since $baseline::$line"
+    done <<<"$breaks"
+    echo "::error::The public API breaks against $baseline. Breaking changes wait for 3.0."
+    exit 1
+  fi
+  while IFS= read -r line; do
+    echo "::warning title=API change since $baseline::$line"
+  done <<<"$breaks"
+  echo "::warning::The API changed since $baseline. Between betas that is allowed only to fix a problem a beta found; list it in the changelog."
+  exit 0
+fi
+
+if grep -Eq "$BASELINE_FAILED" "$log"; then
+  message="Could not build the baseline $baseline, so the API was not compared (log above). Generate a baseline once at the tag and pass --baseline-dir <dir> to Scripts/check-api-breaks."
+  echo "::warning::$message"
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    echo "**API check skipped:** $message" >>"$GITHUB_STEP_SUMMARY"
+  fi
+  exit 0
+fi
+
+if ((required)); then
+  echo "::error::The API comparison with $baseline failed (exit status $status) without a recognised API break or baseline failure (log above)."
+  exit 1
+fi
+echo "::warning::The API comparison with $baseline failed (exit status $status) without reporting a break (log above)."
+exit 0

@@ -133,6 +133,8 @@ jobs:
     steps:
       - name: "🧑‍💻 Checkout repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: "🏭 Use Xcode 27.2"
         run: |
@@ -274,6 +276,12 @@ jobs:
           path: ${{ runner.temp }}/golden-2x-ios
           retention-days: 7
           if-no-files-found: warn
+
+      # Last, so that a failure here hides no test or build result above. Skipped until the first v2.* tag;
+      # informational between betas; required once 2.0.0 is tagged, and then only a reported API break fails.
+      - name: "🔎 Check the public API against the latest 2.x tag"
+        timeout-minutes: 15
+        run: Scripts/check-api-breaks
 
   # The single check that the default branch's ruleset requires. It depends on every other job, so
   # adding or removing jobs never leaves the ruleset requiring a stale check name.
