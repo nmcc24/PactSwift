@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+#
+# Fails when a workflow uses an action by tag or branch. Every `uses:` names a full commit SHA and, after it, the
+# release that commit is, in the form Dependabot keeps current:
+#   uses: actions/checkout@<40 hex digits> # v7.0.1
+# Local actions (./path) are exempt.
+#
+# Usage: Scripts/check-action-pins
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+pinned='^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}[[:space:]]+#[[:space:]]+v[0-9]+(\.[0-9]+)*$'
+
+status=0
+lines="$(git grep -nE '^[[:space:]]*(-[[:space:]]+)?(\{[[:space:]]*)?uses:' -- '.github/workflows/*.yml' '.github/workflows/*.yaml')" || status=$?
+case "$status" in
+  0) ;;
+  1)
+    echo "error: no 'uses:' line found in .github/workflows; the check is broken" >&2
+    exit 1
+    ;;
+  *)
+    echo "error: git grep failed with status $status" >&2
+    exit "$status"
+    ;;
+esac
+
+count=0
+offences=0
+while IFS= read -r line; do
+  file="${line%%:*}"
+  rest="${line#*:}"
+  number="${rest%%:*}"
+  text="${rest#*:}"
+  value="${text#*uses:}"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  count=$((count + 1))
+  if [[ "$value" == ./* || "$value" =~ $pinned ]]; then
+    continue
+  fi
+  offences=$((offences + 1))
+  echo "::error file=${file},line=${number}::uses: value '${value}' is not pinned by commit with a # vX.Y.Z comment"
+done <<<"$lines"
+
+if ((offences > 0)); then
+  echo "error: $offences of $count actions are not pinned by commit" >&2
+  exit 1
+fi
+echo "check-action-pins: $count actions, each pinned by commit"

@@ -1,4 +1,5 @@
-# Monthly pull requests for new action releases, each validated by CI.
+# One monthly pull request for all new action releases, validated by CI. Actions are pinned by commit with a
+# "# vX.Y.Z" comment, and Dependabot updates both.
 # The swift ecosystem is not enabled: Dependabot cannot track a binaryTarget. The Pact core,
 # the libc pin and the Rust toolchain are bumped by hand (see Scripts/build-pact-ffi).
 version: 2
@@ -8,7 +9,5 @@ updates:
     schedule:
       interval: monthly
     groups:
-      github-actions-minor-patch:
-        update-types: ["minor", "patch"]
-      github-actions-major:
-        update-types: ["major"]
+      github-actions:
+        patterns: ["*"]
