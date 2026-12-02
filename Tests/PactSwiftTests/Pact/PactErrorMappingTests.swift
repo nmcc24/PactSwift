@@ -183,14 +183,33 @@ private func decodeMismatches(_ json: String) throws -> [Mismatch] {
       == "request-mismatch POST /users:\n  BodyMismatch at $.name: expected \"Mary\", got \"Bob\" (Expected 'Mary' to equal 'Bob')"
   )
   #expect(mismatches[1].description == "missing-request GET /other")
-  let text = PactError.verificationFailed(mismatches: mismatches).description
+  let text = PactError.verificationFailed(mismatches: mismatches, bodyError: nil).description
   #expect(text.contains("request-mismatch POST /users:"))
   #expect(text.contains("missing-request GET /other"))
 }
 
 @Test func emptyVerificationFailureExplainsItself() {
-  let text = PactError.verificationFailed(mismatches: []).description
+  let text = PactError.verificationFailed(mismatches: [], bodyError: nil).description
   #expect(text.contains("the mock server reports that not all requests matched, but returned no mismatch details"))
+}
+
+@Test(.timeLimit(.minutes(2))) func unknownMismatchKindCountsAsAWrongRequest() throws {
+  let unknown = try decodeMismatches(#"[{"type":"something-new","method":"GET","path":"/x"}]"#)
+  guard case .unknown("something-new") = unknown.first?.kind else {
+    Issue.record("expected an unknown kind, got \(unknown)")
+    return
+  }
+  #expect(Pact.sawWrongRequest(unknown))
+  let missing = try decodeMismatches(#"[{"type":"missing-request","method":"GET","path":"/x"}]"#)
+  #expect(!Pact.sawWrongRequest(missing))
+  #expect(Pact.sawWrongRequest(missing + unknown))
+  #expect(!Pact.sawWrongRequest([]))
+}
+
+@Test(.timeLimit(.minutes(2))) func verificationFailureNamesTheBodyError() {
+  struct BodyFailure: Error {}
+  let text = PactError.verificationFailed(mismatches: [], bodyError: BodyFailure()).description
+  #expect(text == "the mock server reports that not all requests matched, but returned no mismatch details\nThen the test body threw: BodyFailure()")
 }
 
 @Test func startAndWriteDescriptionsPointToTheLog() {

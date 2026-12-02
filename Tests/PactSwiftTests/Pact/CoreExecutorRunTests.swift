@@ -80,8 +80,13 @@ private func runEnding(_ ending: RunEnding, pact: Pact, seen: Seen) async throws
       if ending == .passes {
         try await runEnding(ending, pact: pact, seen: seen)
       } else {
-        let error = await thrownPactError { try await runEnding(ending, pact: pact, seen: seen) }
-        #expect(error != nil)
+        let error = await thrownError { try await runEnding(ending, pact: pact, seen: seen) }
+        if ending == .bodyThrows {
+          // The body's own error comes back unchanged: no wrong request reached the server.
+          #expect((error as? URLError)?.code == .badURL, "unexpected error \(String(describing: error))")
+        } else {
+          #expect(error is PactError, "unexpected error \(String(describing: error))")
+        }
       }
       let watch = try #require(seen.watch, "the body never ran")
       let report = await watch.report

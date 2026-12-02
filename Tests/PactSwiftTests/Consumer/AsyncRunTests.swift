@@ -75,12 +75,7 @@ private struct TestError: LocalizedError {
       case .success:
         Issue.record("expected the cancelled run to throw")
       case .failure(let error):
-        guard case .body(let inner, let mismatches)? = error as? PactError else {
-          Issue.record("unexpected error \(error)")
-          return
-        }
-        #expect(inner is CancellationError)
-        #expect(mismatches.isEmpty)
+        #expect(error is CancellationError, "unexpected error \(error)")
       }
       #expect(!fileWasWritten(in: directory))
     }
@@ -88,20 +83,14 @@ private struct TestError: LocalizedError {
 
   @Test("testMockService_SimpleGetRequest_RunAsyncThrows") func bodyErrorIsThrownAndWritesNothing() async throws {
     try await withTemporaryDirectory { directory in
-      let error = await thrownPactError {
+      let error = await thrownError {
         try await asyncPact(directory).run(elements) { server in
           _ = try await call(server, "/elements")
           throw TestError()
         }
       }
-      guard case .body(let inner, let mismatches)? = error else {
-        Issue.record("unexpected result \(String(describing: error))")
-        return
-      }
-      #expect(inner is TestError)
-      #expect((inner as? TestError)?.failureReason == "Test Failure")
-      #expect(mismatches.isEmpty)
-      #expect(error?.description.hasPrefix("the test body threw") == true)
+      #expect((error as? TestError)?.failureReason == "Test Failure")
+      #expect(!(error is PactError))
       #expect(!fileWasWritten(in: directory))
     }
   }

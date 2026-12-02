@@ -85,14 +85,14 @@ private struct TestTimer: Sendable {
 /// What a raced run reported first.
 private enum RunStep: Sendable {
   case timerStarted(Duration?)
-  case runEnded(PactError?)
+  case runEnded((any Error)?)
 }
 
 private enum RunEvent: Sendable, Equatable { case fired, ended }
 
 /// Runs `run` and reports how it ended: the error it threw, or nil.
-private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep {
-  do throws(PactError) {
+private func finish(_ run: () async throws -> Void) async -> RunStep {
+  do {
     try await run()
     return .runEnded(nil)
   } catch {
@@ -121,7 +121,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       let error = await thrownPactError {
         try await makePact(directory).completionRun([getUser]) { _, done in done() }
       }
-      guard case .verificationFailed(let mismatches)? = error else {
+      guard case .verificationFailed(let mismatches, nil)? = error else {
         Issue.record("expected verificationFailed, got \(String(describing: error))")
         return
       }
@@ -149,7 +149,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       var reference: Task<Void, Never>?
       var watchTask: Task<CleanupWatch, Never>?
       let start = clock.now
-      let error = await thrownPactError {
+      let error = await thrownError {
         try await makePact(directory).completionRun([getUser], timeout: 0.5) { baseURL, done in
           // The watch is registered through a task on the core's queue. A task that is isolated to an actor is
           // enqueued on its executor when it is created, and the run's own stop job is queued at least 0.5 s later,
@@ -171,8 +171,8 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       }
       let elapsed = clock.now - start
       reference?.cancel()
-      guard case .body(let inner, _)? = error, let timeout = inner as? CompletionTimeout else {
-        Issue.record("expected a body error holding a CompletionTimeout, got \(String(describing: error))")
+      guard let timeout = error as? CompletionTimeout else {
+        Issue.record("expected a CompletionTimeout, got \(String(describing: error))")
         return
       }
       #expect(timeout.seconds == 0.5)
@@ -209,7 +209,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       let dones = Outbox<@Sendable () -> Void>()
       await withTaskGroup(of: RunStep.self) { group in
         group.addTask {
-          await finish { () async throws(PactError) in
+          await finish { () async throws in
             try await pact.completionRun([getUser], timeout: 0.2, timerSleep: timer.sleep) { _, done in
               dones.send(done)
             }
@@ -225,10 +225,8 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
           return
         }
         timer.fire()
-        guard case .runEnded(let error)? = await group.next(), case .body(let inner, _)? = error,
-          inner is CompletionTimeout
-        else {
-          Issue.record("expected the run to end with a body error holding a CompletionTimeout")
+        guard case .runEnded(let error)? = await group.next(), error is CompletionTimeout else {
+          Issue.record("expected the run to end with a CompletionTimeout")
           return
         }
       }
@@ -249,16 +247,12 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
     }
   }
 
-  @Test func throwingTestFunctionIsABodyError() async throws {
+  @Test func throwingTestFunctionErrorIsRethrown() async throws {
     try await withTemporaryDirectory { directory in
-      let error = await thrownPactError {
+      let error = await thrownError {
         try await makePact(directory).completionRun([getUser]) { _, _ in throw URLError(.badURL) }
       }
-      guard case .body(let inner, _)? = error else {
-        Issue.record("expected a body error, got \(String(describing: error))")
-        return
-      }
-      #expect((inner as? URLError)?.code == .badURL)
+      #expect((error as? URLError)?.code == .badURL)
       #expect(!pactFileExists(in: directory))
     }
   }
@@ -270,11 +264,38 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
           getInBackground(baseURL.appending(path: "other")) { _ in done() }
         }
       }
-      guard case .verificationFailed(let mismatches)? = error else {
+      guard case .verificationFailed(let mismatches, nil)? = error else {
         Issue.record("expected verificationFailed, got \(String(describing: error))")
         return
       }
       #expect(!mismatches.isEmpty)
+      #expect(!pactFileExists(in: directory))
+    }
+  }
+
+  @Test func timeoutAfterAWrongRequestIsVerificationFailed() async throws {
+    try await withTemporaryDirectory { directory in
+      let pact = makePact(directory)
+      let timer = TestTimer()
+      let answered = Outbox<Int?>()
+      let task = Task {
+        await thrownError {
+          try await pact.completionRun([getUser], timeout: 0.5, timerSleep: timer.sleep) { baseURL, _ in
+            getInBackground(baseURL.appending(path: "other")) { status in answered.send(status) }
+          }
+        }
+      }
+      // Fire the timeout only after the wrong request has been answered, so the server has seen it.
+      var replies = answered.stream.makeAsyncIterator()
+      let first = await replies.next()
+      #expect(first == 500)
+      timer.fire()
+      guard case .verificationFailed(let mismatches, let bodyError)? = await task.value as? PactError else {
+        Issue.record("expected verificationFailed")
+        return
+      }
+      #expect((bodyError as? CompletionTimeout)?.seconds == 0.5)
+      #expect(mismatches.contains { $0.kind == .requestNotFound })
       #expect(!pactFileExists(in: directory))
     }
   }
@@ -354,7 +375,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       let timer = TestTimer()
       let started = Outbox<Void>()
       let task = Task {
-        await thrownPactError {
+        await thrownError {
           try await pact.completionRun([getUser], timerSleep: timer.sleep) { _, _ in started.send(()) }
         }
       }
@@ -374,11 +395,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       }
       defer { reference.cancel() }
       let error = await task.value
-      guard case .body(let inner, _)? = error else {
-        Issue.record("expected a body error, got \(String(describing: error))")
-        return
-      }
-      #expect(inner is CancellationError)
+      #expect(error is CancellationError, "expected a CancellationError, got \(String(describing: error))")
       #expect(!pactFileExists(in: directory))
     }
   }
@@ -390,7 +407,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       let events = Outbox<RunEvent>()
       await withTaskGroup(of: RunStep.self) { group in
         group.addTask {
-          let step = await finish { () async throws(PactError) in
+          let step = await finish { () async throws in
             try await pact.completionRun([getUser], timeout: 0.5, timerSleep: timer.sleep) { _, _ in }
           }
           events.send(.ended)
@@ -411,11 +428,11 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
         _ = try? await Task.sleep(for: .seconds(1))
         events.send(.fired)
         timer.fire()
-        guard case .runEnded(let error)? = await group.next(), case .body(let inner, _)? = error else {
-          Issue.record("expected the run to end with a body error")
+        guard case .runEnded(let error)? = await group.next() else {
+          Issue.record("expected the run to end")
           return
         }
-        #expect((inner as? CompletionTimeout)?.seconds == 0.5)
+        #expect((error as? CompletionTimeout)?.seconds == 0.5)
       }
       #expect(await events.collected() == [.fired, .ended])
       #expect(!pactFileExists(in: directory))
@@ -429,7 +446,7 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       let dones = Outbox<@Sendable () -> Void>()
       await withTaskGroup(of: RunStep.self) { group in
         group.addTask {
-          await finish { () async throws(PactError) in
+          await finish { () async throws in
             try await pact.completionRun([getUser], timerSleep: timer.sleep) { baseURL, done in
               getInBackground(baseURL.appending(path: "users/1")) { _ in dones.send(done) }
             }

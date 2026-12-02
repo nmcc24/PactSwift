@@ -41,14 +41,11 @@ final class CompletionRunXCTests: XCTestCase {
           }
         )
         XCTFail("the run should have thrown")
-      } catch let error as PactError {
-        guard case .body(let inner, _) = error else {
-          XCTFail("expected a body error, got \(error)")
-          return
-        }
-        XCTAssertTrue(error.description.contains("done() was not called within 0.5 seconds"))
-        XCTAssertTrue(inner is CompletionTimeout)
-        XCTAssertTrue(String(describing: inner).contains("done() was not called within"))
+      } catch let timeout as CompletionTimeout {
+        XCTAssertEqual(timeout.seconds, 0.5)
+        XCTAssertTrue(timeout.description.contains("done() was not called within 0.5 seconds"))
+      } catch {
+        XCTFail("expected a CompletionTimeout, got \(error)")
       }
       XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
     }
@@ -57,7 +54,7 @@ final class CompletionRunXCTests: XCTestCase {
 
 /// Never called: pins the 1.x-style call shapes of the deprecated run at compile time.
 @available(*, deprecated, message: "Exercises the deprecated completion-handler run.")
-func completionRunSignaturesCompile(_ pact: Pact) async throws(PactError) {
+func completionRunSignaturesCompile(_ pact: Pact) async throws {
   try await pact.run(getUser) { _, done in done() }  // trailing closure, default timeout
   try await pact.run(getUser, timeout: 5) { baseURL, done in
     _ = baseURL.appending(path: "users")

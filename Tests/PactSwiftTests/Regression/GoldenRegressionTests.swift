@@ -66,7 +66,7 @@ struct GoldenRegressionTests {
       switch error {
       case .invalidInteraction?:
         print("\(name): the core refused the pattern (invalidInteraction)")
-      case .verificationFailed(let mismatches)?:
+      case .verificationFailed(let mismatches, nil)?:
         print("\(name): the request did not match (verificationFailed)")
         let details = mismatches.flatMap { $0.details }
         #expect(

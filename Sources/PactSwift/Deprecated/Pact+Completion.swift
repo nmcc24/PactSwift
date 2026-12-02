@@ -11,10 +11,11 @@ extension Pact {
   /// This form is deprecated and will be removed in PactSwift 3.0. It stays in every 2.x release.
   ///
   /// Every failure is thrown, never recorded, so this works under XCTest and Swift Testing:
-  /// - `done` not called within `timeout` seconds: ``PactError/body(_:mismatches:)``, whose error says that
-  ///   `done()` was not called within that many seconds;
-  /// - `testFunction` throws: ``PactError/body(_:mismatches:)`` with that error;
-  /// - the task is cancelled while waiting: ``PactError/body(_:mismatches:)`` with a `CancellationError`;
+  /// - `done` not called within `timeout` seconds: `CompletionTimeout`, whose `seconds` is `timeout`;
+  /// - `testFunction` throws: that error, unchanged;
+  /// - the task is cancelled while waiting: `CancellationError`;
+  /// - in these three cases, when the mock server had received a request that no interaction expects or that did not
+  ///   match: ``PactError/verificationFailed(mismatches:bodyError:)``, carrying the error above, as in `run`;
   /// - `timeout` is not finite, or not in `0 < timeout ≤ 86400`: ``PactError/invalidPact(reason:)``, before any
   ///   server starts (1.x accepted any value; a day is the most a test can sensibly wait);
   /// - everything else as in `run`.
@@ -22,9 +23,8 @@ extension Pact {
   /// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its
   /// port asynchronously, so a request sent right afterwards can still connect briefly.
   ///
-  /// A timeout is recognisable only by the description of the error inside ``PactError/body(_:mismatches:)``,
-  /// which says that `done()` was not called in time. The timeout belongs to this form alone: the
-  /// non-deprecated `run` has none, and a time limit for it comes from the test framework.
+  /// The timeout belongs to this form alone: the non-deprecated `run` has none, and a time limit for it comes from
+  /// the test framework.
   ///
   /// The timeout counts from when `testFunction` is called, after the mock server is running. Starting the server,
   /// verifying, writing the pact file and stopping the server are not counted.
@@ -60,7 +60,7 @@ extension Pact {
     timeout: TimeInterval = 10,
     isolation: isolated (any Actor)? = #isolation,
     testFunction: (_ baseURL: URL, _ done: @escaping @Sendable () -> Void) throws -> Void
-  ) async throws(PactError) {
+  ) async throws {
     try await completionRun(interactions, timeout: timeout, isolation: isolation, testFunction: testFunction)
   }
 
@@ -71,7 +71,7 @@ extension Pact {
     timeout: TimeInterval = 10,
     isolation: isolated (any Actor)? = #isolation,
     testFunction: (_ baseURL: URL, _ done: @escaping @Sendable () -> Void) throws -> Void
-  ) async throws(PactError) {
+  ) async throws {
     try await completionRun(interactions, timeout: timeout, isolation: isolation, testFunction: testFunction)
   }
 
@@ -91,9 +91,9 @@ extension Pact {
     isolation: isolated (any Actor)? = #isolation,
     timerSleep: @escaping @Sendable (Duration) async -> Void = { await Pact.completionSleep($0) },
     testFunction: (_ baseURL: URL, _ done: @escaping @Sendable () -> Void) throws -> Void
-  ) async throws(PactError) {
+  ) async throws {
     guard timeout.isFinite, timeout > 0, timeout <= 86_400 else {
-      throw .invalidPact(reason: "the timeout must be more than 0 and at most 86400 seconds, got \(timeout)")
+      throw PactError.invalidPact(reason: "the timeout must be more than 0 and at most 86400 seconds, got \(timeout)")
     }
     try await run(interactions, isolation: isolation) { server in
       let (signals, continuation) = AsyncStream<CompletionSignal>.makeStream()
@@ -124,7 +124,7 @@ extension Pact {
 /// What ended the wait for `done`.
 enum CompletionSignal: Sendable { case done, timedOut }
 
-/// `done` was not called in time. Thrown inside ``PactError/body(_:mismatches:)``.
+/// `done` was not called in time. Thrown unchanged, or as the `bodyError` of ``PactError/verificationFailed(mismatches:bodyError:)``.
 package struct CompletionTimeout: Error, Sendable, CustomStringConvertible {
   package let seconds: TimeInterval
 
