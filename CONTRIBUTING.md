@@ -61,6 +61,7 @@ swift test
 
 - Please write unit tests for your code changes.
 - Run the tests with `swift test` (set `PACTSWIFT_FFI_PATH` for a local Pact core) before submitting your Pull Request.
+- Once a `v2.*` tag exists, `Scripts/check-api-breaks` compares the public API with the newest 2.x tag (CI runs it last in the macOS job). It builds the tag in `.build/out/apidiff`, which takes about 20 seconds from cold. The message `unable to create symbolic link ... .build/debug` that it may print is harmless. Pass `--baseline-dir <dir>` to use a baseline you generated once at the tag, for example when the tag no longer builds. A new case in a `@nonexhaustive` enum is allowed; any other break fails once 2.0.0 is tagged.
 
 ## Submitting a Pull Request
 
