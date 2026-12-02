@@ -271,11 +271,15 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   let server = try handle.start(tls: false)
   let port = server.port
   let pact = server.pact
-  #expect(RunningServer.isRegistered(port: port))
+  #expect(FFIProbe.isRegistered(port: port))
   _ = try await server.mismatches()
+  // The report is taken in the cleanup's own job, before another server can reuse the port or the handle.
+  let watch = CleanupWatch.watch(port: port)
   await server.shutdown()
-  #expect(!RunningServer.isRegistered(port: port))
-  #expect(!FFIProbe.handleExists(pact))
+  let report = watch.report
+  #expect(report?.path == .shutdown, "shutdown() returned before its cleanup ran: \(String(describing: report))")
+  #expect(report?.stillRegistered == false, "the core still knew the mock server after its cleanup")
+  #expect(report?.handleFreed == true, "the core still knew the pact handle after its cleanup")
   #expect(pact == started)
 }
 

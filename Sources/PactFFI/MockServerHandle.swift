@@ -1,5 +1,4 @@
 internal import CPactFFI
-internal import Dispatch
 internal import Foundation
 
 /// A running mock server. It owns the server and the pact handle it was started from. Its owner ends it with
@@ -60,19 +59,10 @@ package struct RunningServer: ~Copyable, Sendable {
     }
   }
 
-  /// Whether the core still knows a mock server on `port`. `shutdown()` removes it before the port is closed. On a
-  /// registered port each call stores one more copy of the mismatches text in the server, freed at cleanup.
+  /// Test hook: each observer gets the report of every cleanup, on the core's queue. Product code never adds one,
+  /// so a cleanup then costs one `isEmpty` check.
   @PactCoreActor
-  package static func isRegistered(port: UInt16) -> Bool {
-    unsafe pactffi_mock_server_mismatches(Int32(port)) != nil
-  }
-
-  /// How many servers on `port` the fallback in `deinit` cleaned up. Only tests read it, to tell an awaited
-  /// `shutdown()` from the fallback; `Pact.run` never reaches the fallback, so this stays empty in product use.
-  @PactCoreActor
-  package static func fallbackCleanupCount(port: UInt16) -> Int { fallbackCleanups[port, default: 0] }
-
-  @PactCoreActor private static var fallbackCleanups: [UInt16: Int] = [:]
+  package static var cleanupObservers: [@PactCoreActor @Sendable (CleanupReport) -> Void] = []
 
   /// The PEM certificate that signs the https mock servers.
   package static func tlsCACertificate() throws(FFIError) -> String {
@@ -93,7 +83,7 @@ package struct RunningServer: ~Copyable, Sendable {
   }
 
   @PactCoreActor
-  private static func stop(port: UInt16, pact: UInt16) { cleanUp(port: port, pact: pact) }
+  private static func stop(port: UInt16, pact: UInt16) { cleanUp(port: port, pact: pact, path: .shutdown) }
 
   /// Reached only when the owner dropped the server without `shutdown()`. A deinit cannot wait and must not block
   /// its thread on the core, so the cleanup is queued on the core's executor.
@@ -101,18 +91,36 @@ package struct RunningServer: ~Copyable, Sendable {
     let port = port
     let pact = pact
     Task { @PactCoreActor in
-      RunningServer.fallbackCleanups[port, default: 0] += 1
-      RunningServer.cleanUp(port: port, pact: pact)
+      RunningServer.cleanUp(port: port, pact: pact, path: .fallback)
     }
   }
 
   @PactCoreActor
-  private static func cleanUp(port: UInt16, pact: UInt16) {
+  private static func cleanUp(port: UInt16, pact: UInt16, path: CleanupReport.Path) {
     if !pactffi_cleanup_mock_server(Int32(port)) {
       PactLogging.error("pactffi_cleanup_mock_server did not find a mock server on port \(port)")
     }
     PactHandle.release(pact)
+    guard !cleanupObservers.isEmpty else { return }
+    let report = CleanupReport(
+      port: port,
+      path: path,
+      stillRegistered: unsafe pactffi_mock_server_mismatches(Int32(port)) != nil,
+      handleFreed: pactffi_handle_get_pact_spec_version(pact) == PactSpecification_Unknown)
+    for observe in cleanupObservers { observe(report) }
   }
+}
+
+/// What one cleanup did, taken in the cleanup's own job on the core's queue, so the port and the pact handle
+/// cannot have been reused by another server yet. Only tests read it.
+package struct CleanupReport: Sendable, Equatable {
+  package enum Path: Sendable, Equatable { case shutdown, fallback }
+  package let port: UInt16
+  package let path: Path
+  /// Whether the core still knew a mock server on `port` right after the cleanup.
+  package let stillRegistered: Bool
+  /// Whether the core had freed the pact handle right after the cleanup.
+  package let handleFreed: Bool
 }
 
 package struct MismatchPayload: Sendable, Hashable, Decodable {

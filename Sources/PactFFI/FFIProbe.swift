@@ -1,11 +1,20 @@
+#if DEBUG
+
 internal import CPactFFI
 internal import Darwin
 
-/// Read-only checks that the core still knows a server or a handle. Only tests use them, to prove
-/// that nothing leaks and nothing is freed twice. They live here because the test target cannot
-/// import CPactFFI, and importing it would need a Package.swift change. Tests reach them with
-/// `@testable import`. `RunningServer.isRegistered(port:)` is `package` instead, so that `PactSwiftTests` can use it.
+/// Read-only checks that the core still knows a server or a handle, and the test-only helpers that need the core's
+/// C interface. Only tests use them, to prove that nothing leaks and nothing is freed twice. They live here because
+/// the test target cannot import CPactFFI, and importing it would need a Package.swift change. Tests reach them with
+/// `@testable import`, so they exist in debug builds only. `PactSwiftTests` uses the `package` ``CleanupReport``
+/// instead.
 enum FFIProbe {
+  /// Whether the core still knows a mock server on `port`. `shutdown()` removes it before the port is closed. On a
+  /// registered port each call stores one more copy of the mismatches text in the server, freed at cleanup.
+  @PactCoreActor static func isRegistered(port: UInt16) -> Bool {
+    unsafe pactffi_mock_server_mismatches(Int32(port)) != nil
+  }
+
   @PactCoreActor static func handleExists(_ raw: UInt16) -> Bool {
     pactffi_handle_get_pact_spec_version(raw) != PactSpecification_Unknown
   }
@@ -58,3 +67,5 @@ extension FFIProbe {
     return classes
   }
 }
+
+#endif
