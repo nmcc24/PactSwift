@@ -1,0 +1,1235 @@
+#!/usr/bin/env bash
+#
+# Release helper for PactSwift betas and final releases.
+#
+# Usage:
+#   Scripts/release prepare   <version> [--dry-run]
+#   Scripts/release check     <version> [--sha <sha>]
+#   Scripts/release draft     <version> --sha <sha> [--dry-run]
+#   Scripts/release tag       <version>
+#   Scripts/release verify    <version>
+#   Scripts/release start-dev <version> [--next <dev-version>] [--dry-run]
+#   Scripts/release help
+#
+# <version> looks like 2.0.0-beta.1 or 2.0.0; the tag is that version with a "v" in front.
+#
+# The six steps, in order, and who acts:
+#   1. Merge the release PR.                  `prepare` opens it; the maintainers review and merge it.
+#   2. Run the checklist on the merge commit. `check` finds the commit and prints the checklist.
+#   3. Create the draft release.              `draft` (a draft is private and can be deleted).
+#   4. The owner tags and publishes.          `tag` only prints the commands for the owner to run.
+#   5. Confirm the published tag.             `verify` (needs swift, so on the Mac).
+#   6. Merge the "-dev" follow-up.            `start-dev` opens it; the maintainers review and merge it.
+#
+# This script never creates or pushes a tag, never publishes a release and never force-pushes.
+# It reads tags with `git ls-remote` and never fetches them. All GitHub calls go through `gh api`
+# (REST only). Edits are made in temporary git worktrees, so the caller's checkout is never touched.
+#
+# With --dry-run, every write to a remote is printed instead of run. The commit is made on a local
+# branch named dry-run/<branch>, which is replaced on every dry run.
+#
+# Environment:
+#   GH                     the gh command (default: gh)
+#   SWIFT                  the swift command (default: swift)
+#   RELEASE_REMOTE         the git remote that points at the repository (default: origin)
+#   RELEASE_REPO           owner/name; by default parsed from the remote URL (https://github.com/o/r or
+#                          git@github.com:o/r), and any other URL form needs this variable
+#   RELEASE_COMMIT_TRAILER optional trailer for the commits the script makes ("Key: value")
+#   RELEASE_WORKDIR        optional parent directory for temporary worktrees
+
+set -euo pipefail
+export LC_ALL=C
+
+# The tag naming ("v" + version) is decided by the release policy; every tag name is built from this.
+readonly TAG_PREFIX="v"
+
+readonly ATTRIBUTION_LINE='<!-- claude-projects-attribution: {"github_login":"nmcc24"} -->'
+readonly FOOTER_LINE='_Generated with [Claude Code](https://claude.com/claude-code)_'
+
+readonly RELEASE_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.([1-9][0-9]*))?$'
+readonly SOURCES_SPEC=':(top)Sources'
+readonly VERSION_LINE_RE='^  package static let current = "[^"]*"$'
+
+GH="${GH:-gh}"
+SWIFT="${SWIFT:-swift}"
+REMOTE="${RELEASE_REMOTE:-origin}"
+REPO="${RELEASE_REPO:-}"
+TRAILER="${RELEASE_COMMIT_TRAILER:-}"
+DRY=0
+TMP=""
+WORKTREES=""
+
+# ---------------------------------------------------------------------------------------------
+# Output and errors
+
+die() {
+  printf 'error: %s\n' "$*" >&2
+  exit 1
+}
+
+usage_die() {
+  printf 'error: %s\n' "$*" >&2
+  printf 'Run Scripts/release help for the usage.\n' >&2
+  exit 2
+}
+
+warn() {
+  printf 'warning: %s\n' "$*" >&2
+}
+
+say() {
+  printf '%s\n' "$*"
+}
+
+usage() {
+  cat <<'EOF'
+Usage:
+  Scripts/release prepare   <version> [--dry-run]    open the release PR
+  Scripts/release check     <version> [--sha <sha>]  find the release commit and print the checklist
+  Scripts/release draft     <version> --sha <sha> [--dry-run]   create the draft release
+  Scripts/release tag       <version>                print the commands the owner runs to tag and publish
+  Scripts/release verify    <version>                confirm the published tag (needs swift)
+  Scripts/release start-dev <version> [--next <dev-version>] [--dry-run]   open the "-dev" follow-up PR
+  Scripts/release help
+
+<version> is a release such as 2.0.0-beta.1 or 2.0.0. The steps run in this order:
+  1. prepare, then review and merge   2. check   3. draft   4. tag (the owner runs what it prints)
+  5. verify   6. start-dev, then review and merge
+
+--dry-run prints every write to a remote instead of running it. The script never creates or pushes a
+tag and never publishes a release. See Documentation/RELEASING.md.
+EOF
+}
+
+# ---------------------------------------------------------------------------------------------
+# Cleanup
+
+cleanup() {
+  local status=$?
+  local dir
+  trap - EXIT
+  if [ -n "$WORKTREES" ]; then
+    while IFS= read -r dir; do
+      if [ -n "$dir" ]; then
+        git worktree remove --force "$dir" >/dev/null 2>&1 || true
+      fi
+    done <<EOF
+$WORKTREES
+EOF
+  fi
+  if [ -n "$TMP" ]; then
+    rm -rf "$TMP"
+    git worktree prune >/dev/null 2>&1 || true
+  fi
+  exit "$status"
+}
+
+trap cleanup EXIT
+
+init_tmp() {
+  if [ -z "$TMP" ]; then
+    TMP="$(mktemp -d "${RELEASE_WORKDIR:-${TMPDIR:-/tmp}}/release.XXXXXX")"
+  fi
+}
+
+# ---------------------------------------------------------------------------------------------
+# Tools and repository
+
+require_tool() {
+  local tool="$1" subcommand="$2"
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    printf 'error: %s is required for %s\n' "$tool" "$subcommand" >&2
+    return 1
+  fi
+}
+
+check_tools() {
+  local subcommand="$1" missing=0
+  require_tool git "$subcommand" || missing=1
+  require_tool jq "$subcommand" || missing=1
+  require_tool "$GH" "$subcommand" || missing=1
+  if [ "$subcommand" = verify ]; then
+    if ! command -v "$SWIFT" >/dev/null 2>&1; then
+      printf 'error: %s is required for verify; run verify on the Mac (needs swift)\n' "$SWIFT" >&2
+      missing=1
+    fi
+  fi
+  if [ "$missing" -ne 0 ]; then
+    exit 1
+  fi
+  local jq_version
+  jq_version="$(jq --version 2>/dev/null || true)"
+  if [[ "$jq_version" =~ ([0-9]+)\.([0-9]+) ]]; then
+    if [ "${BASH_REMATCH[1]}" -lt 1 ] || { [ "${BASH_REMATCH[1]}" -eq 1 ] && [ "${BASH_REMATCH[2]}" -lt 6 ]; }; then
+      die "jq 1.6 or newer is required (found: $jq_version)"
+    fi
+  fi
+  local version_text
+  version_text="$(git --version)"
+  if [[ "$version_text" =~ ([0-9]+)\.([0-9]+) ]]; then
+    if [ "${BASH_REMATCH[1]}" -lt 2 ] || { [ "${BASH_REMATCH[1]}" -eq 2 ] && [ "${BASH_REMATCH[2]}" -lt 32 ]; }; then
+      die "git 2.32 or newer is required (found: $version_text)"
+    fi
+  else
+    die "cannot read the git version from: $version_text"
+  fi
+  git rev-parse --git-dir >/dev/null 2>&1 || die "run this script inside a git checkout of the repository"
+}
+
+resolve_repo() {
+  if [ -n "$REPO" ]; then
+    return 0
+  fi
+  local url
+  url="$(git remote get-url "$REMOTE" 2>/dev/null)" || die "the git remote '$REMOTE' does not exist; set RELEASE_REMOTE or RELEASE_REPO=owner/name"
+  if [[ "$url" =~ ^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]] ||
+    [[ "$url" =~ ^git@github\.com:([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]]; then
+    REPO="${BASH_REMATCH[1]}/${BASH_REMATCH[2]%.git}"
+  else
+    die "cannot read the repository from the URL of remote '$REMOTE'; set RELEASE_REPO=owner/name"
+  fi
+}
+
+fetch_main() {
+  git fetch --quiet --no-tags "$REMOTE" main || die "cannot fetch main from $REMOTE"
+  MAIN_REF="refs/remotes/$REMOTE/main"
+  MAIN_SHA="$(git rev-parse --verify "$MAIN_REF^{commit}")" || die "no main branch on $REMOTE"
+}
+
+# Makes sure a commit is in the local object store without fetching any ref or tag.
+ensure_commit() {
+  local sha="$1"
+  if ! git cat-file -e "$sha^{commit}" 2>/dev/null; then
+    git fetch --quiet --no-tags "$REMOTE" "$sha" 2>/dev/null || die "cannot fetch $sha from $REMOTE"
+  fi
+  git cat-file -e "$sha^{commit}" 2>/dev/null || die "$sha is not a commit on $REMOTE"
+}
+
+# ---------------------------------------------------------------------------------------------
+# Versions
+
+# Sets P_MAJOR, P_MINOR, P_PATCH, P_KIND (beta, rc or empty), P_NUMBER and P_BASE.
+parse_version() {
+  local value="$1"
+  if [[ "$value" =~ $RELEASE_RE ]]; then
+    P_MAJOR="${BASH_REMATCH[1]}"
+    P_MINOR="${BASH_REMATCH[2]}"
+    P_PATCH="${BASH_REMATCH[3]}"
+    P_KIND="${BASH_REMATCH[5]}"
+    P_NUMBER="${BASH_REMATCH[6]}"
+    P_BASE="$P_MAJOR.$P_MINOR.$P_PATCH"
+    return 0
+  fi
+  return 1
+}
+
+is_release_version() {
+  parse_version "$1"
+}
+
+kind_rank() {
+  case "$1" in
+    beta) KIND_RANK=1 ;;
+    rc) KIND_RANK=2 ;;
+    *) KIND_RANK=3 ;;
+  esac
+}
+
+# Sets CMP to -1, 0 or 1 when the first number is smaller than, equal to or greater than the second.
+compare_numbers() {
+  if [ "$1" -lt "$2" ]; then
+    CMP=-1
+  elif [ "$1" -gt "$2" ]; then
+    CMP=1
+  else
+    CMP=0
+  fi
+}
+
+# Sets CMP to -1, 0 or 1 for a < b, a = b and a > b. A final release is greater than any prerelease of
+# its base, beta < rc, and numbers compare numerically.
+compare_versions() {
+  local a="$1" b="$2"
+  local a_major a_minor a_patch a_rank a_number b_major b_minor b_patch b_rank b_number
+  parse_version "$a" || die "internal error: not a release version: $a"
+  a_major="$P_MAJOR" a_minor="$P_MINOR" a_patch="$P_PATCH" a_number="${P_NUMBER:-0}"
+  kind_rank "$P_KIND"
+  a_rank="$KIND_RANK"
+  parse_version "$b" || die "internal error: not a release version: $b"
+  b_major="$P_MAJOR" b_minor="$P_MINOR" b_patch="$P_PATCH" b_number="${P_NUMBER:-0}"
+  kind_rank "$P_KIND"
+  b_rank="$KIND_RANK"
+  compare_numbers "$a_major" "$b_major"
+  if [ "$CMP" -ne 0 ]; then return 0; fi
+  compare_numbers "$a_minor" "$b_minor"
+  if [ "$CMP" -ne 0 ]; then return 0; fi
+  compare_numbers "$a_patch" "$b_patch"
+  if [ "$CMP" -ne 0 ]; then return 0; fi
+  compare_numbers "$a_rank" "$b_rank"
+  if [ "$CMP" -ne 0 ]; then return 0; fi
+  compare_numbers "$a_number" "$b_number"
+}
+
+require_valid_version() {
+  is_release_version "$1" || usage_die "'$1' is not a valid version; use X.Y.Z or X.Y.Z-beta.N, for example 2.0.0-beta.1"
+}
+
+is_final() {
+  parse_version "$1"
+  [ -z "$P_KIND" ]
+}
+
+base_of() {
+  parse_version "$1"
+  printf '%s' "$P_BASE"
+}
+
+# Prints the dev version that follows a release.
+default_next() {
+  parse_version "$1"
+  if [ -z "$P_KIND" ]; then
+    printf '%s.%s.%s-dev' "$P_MAJOR" "$P_MINOR" "$((P_PATCH + 1))"
+  else
+    printf '%s-%s.%s-dev' "$P_BASE" "$P_KIND" "$((P_NUMBER + 1))"
+  fi
+}
+
+tag_name() {
+  printf '%s%s' "$TAG_PREFIX" "$1"
+}
+
+# ---------------------------------------------------------------------------------------------
+# Remote reads
+
+# Prints "<version> <object sha>" for every release tag on the remote. Tags are read, never fetched.
+list_release_tags() {
+  local out sha ref name
+  out="$(git ls-remote --tags "$REMOTE" "refs/tags/${TAG_PREFIX}*")" || die "cannot read the tags of $REMOTE"
+  while IFS=$'\t' read -r sha ref; do
+    case "$ref" in
+      *'^{}') continue ;;
+    esac
+    name="${ref#refs/tags/}"
+    name="${name#"$TAG_PREFIX"}"
+    if is_release_version "$name"; then
+      printf '%s %s\n' "$name" "$sha"
+    fi
+  done <<EOF
+$out
+EOF
+}
+
+# Prints the greatest release version tagged on the remote, or nothing.
+latest_release_tag() {
+  local best="" name sha
+  while read -r name sha; do
+    if [ -z "$best" ]; then
+      best="$name"
+    else
+      compare_versions "$name" "$best"
+      if [ "$CMP" -gt 0 ]; then
+        best="$name"
+      fi
+    fi
+  done <<EOF
+$(list_release_tags)
+EOF
+  printf '%s' "$best"
+}
+
+# Sets TAG_EXISTS (0 or 1), TAG_OBJECT, TAG_COMMIT (peeled commit; empty for a lightweight tag).
+read_remote_tag() {
+  local tag out sha ref
+  tag="$(tag_name "$1")"
+  TAG_EXISTS=0
+  TAG_OBJECT=""
+  TAG_COMMIT=""
+  out="$(git ls-remote --tags "$REMOTE" "refs/tags/$tag" "refs/tags/$tag^{}")" || die "cannot read the tags of $REMOTE"
+  while IFS=$'\t' read -r sha ref; do
+    case "$ref" in
+      "refs/tags/$tag^{}")
+        TAG_COMMIT="$sha"
+        ;;
+      "refs/tags/$tag")
+        TAG_EXISTS=1
+        TAG_OBJECT="$sha"
+        ;;
+    esac
+  done <<EOF
+$out
+EOF
+}
+
+# Prints the release JSON (one line) for the tag, or nothing. Drafts are visible with push access.
+find_release() {
+  local tag
+  tag="$(tag_name "$1")"
+  "$GH" api --paginate "repos/$REPO/releases" --jq ".[] | select(.tag_name == \"$tag\")" |
+    jq -c . | sed -n 1p
+}
+
+# Prints the URL of an open pull request from the branch, or nothing.
+open_pr_url() {
+  local branch="$1" owner="${REPO%%/*}"
+  "$GH" api "repos/$REPO/pulls?state=open&head=$owner:$branch" --jq '.[0].html_url // empty'
+}
+
+# Warns when no active tag ruleset covers the release tags. It never stops the run.
+check_tag_ruleset() {
+  local pattern="refs/tags/${TAG_PREFIX}*" list id detail covered=0
+  if ! list="$("$GH" api "repos/$REPO/rulesets" 2>/dev/null)"; then
+    warn "the repository rulesets could not be read, so the tag ruleset for $pattern was not checked (see Documentation/RELEASING.md)"
+    return 0
+  fi
+  while read -r id; do
+    [ -n "$id" ] || continue
+    if detail="$("$GH" api "repos/$REPO/rulesets/$id" 2>/dev/null)"; then
+      if printf '%s' "$detail" | jq -e --arg pattern "$pattern" '
+        ((.conditions.ref_name.include // []) | any(. == $pattern or . == "~ALL"))
+        and ([.rules[].type] | (index("deletion") != null and index("update") != null))' >/dev/null; then
+        covered=1
+      fi
+    fi
+  done <<EOF
+$(printf '%s' "$list" | jq -r '.[] | select(.target == "tag" and .enforcement == "active") | .id')
+EOF
+  if [ "$covered" -eq 0 ]; then
+    warn "no active tag ruleset covers $pattern (deletion and update). The owner should create one before the first tag; see Documentation/RELEASING.md."
+  fi
+}
+
+# ---------------------------------------------------------------------------------------------
+# The version line and the changelog
+
+# Finds the one version line in <dir> at <rev>. Sets VL_PATH, VL_LINE and VL_VALUE. Returns 1 and sets
+# VL_ERROR when there is not exactly one, or when it is not in a file that declares PactSwiftVersion.
+find_version_line() {
+  local dir="$1" rev="$2" out count first rest
+  VL_PATH="" VL_LINE="" VL_VALUE="" VL_ERROR=""
+  local status=0
+  out="$(git -C "$dir" grep --full-name -n -E "$VERSION_LINE_RE" "$rev" -- "$SOURCES_SPEC" 2>/dev/null)" || status=$?
+  if [ "$status" -gt 1 ]; then
+    VL_ERROR="git grep failed at $rev (status $status)"
+    return 1
+  fi
+  if [ -z "$out" ]; then
+    count=0
+  else
+    count="$(printf '%s\n' "$out" | wc -l | tr -d ' ')"
+  fi
+  if [ "$count" -ne 1 ]; then
+    VL_ERROR="found $count version lines in Sources (expected exactly one 'package static let current = \"...\"')"
+    return 1
+  fi
+  first="${out#"$rev":}"
+  VL_PATH="${first%%:*}"
+  rest="${first#*:}"
+  VL_LINE="${rest%%:*}"
+  rest="${rest#*:}"
+  if ! git -C "$dir" show "$rev:$VL_PATH" | grep -q 'enum PactSwiftVersion'; then
+    VL_ERROR="the version line in $VL_PATH is not in a file that declares PactSwiftVersion"
+    return 1
+  fi
+  rest="${rest#*\"}"
+  VL_VALUE="${rest%\"}"
+}
+
+require_version_line() {
+  find_version_line "$1" "$2" || die "$VL_ERROR"
+}
+
+# Rewrites the value on the version line of the worktree <dir>.
+set_version_line() {
+  local dir="$1" value="$2" file
+  require_version_line "$dir" HEAD
+  file="$dir/$VL_PATH"
+  awk -v line="$VL_LINE" -v value="$value" 'NR == line { sub(/"[^"]*"/, "\"" value "\"") } { print }' "$file" >"$TMP/version.swift"
+  cat "$TMP/version.swift" >"$file"
+}
+
+# Prints the lines of a changelog section: those after the line "# <title>" up to the next "# " line.
+changelog_section() {
+  local file="$1" title="$2"
+  awk -v heading="# $title" '
+    $0 == heading { inside = 1; next }
+    inside && /^# / { exit }
+    inside { print }
+  ' "$file"
+}
+
+count_bullets() {
+  local count
+  count="$(grep -c '^\* ' || true)"
+  printf '%s' "$count"
+}
+
+# Prints the release notes for <version> from the changelog file: the section of that version and,
+# for a final release, every beta and rc section of the same base, newest first.
+release_notes() {
+  local file="$1" version="$2" base heading found entry swapped i
+  local headings=()
+  changelog_section "$file" "$version"
+  if is_final "$version"; then
+    base="$P_BASE"
+    while IFS= read -r heading; do
+      [ -n "$heading" ] || continue
+      found="${heading#\# }"
+      if [[ "$found" == "$base"-* ]] && is_release_version "$found"; then
+        headings[${#headings[@]}]="$found"
+      fi
+    done <<EOF
+$(grep -E '^# ' "$file" || true)
+EOF
+    if [ "${#headings[@]}" -gt 1 ]; then
+      swapped=1
+      while [ "$swapped" -eq 1 ]; do
+        swapped=0
+        i=0
+        while [ "$((i + 1))" -lt "${#headings[@]}" ]; do
+          compare_versions "${headings[$i]}" "${headings[$((i + 1))]}"
+          if [ "$CMP" -lt 0 ]; then
+            entry="${headings[$i]}"
+            headings[i]="${headings[$((i + 1))]}"
+            headings[i + 1]="$entry"
+            swapped=1
+          fi
+          i=$((i + 1))
+        done
+      done
+    fi
+    if [ "${#headings[@]}" -gt 0 ]; then
+      for entry in "${headings[@]}"; do
+        printf '\n## %s\n' "$entry"
+        changelog_section "$file" "$entry"
+      done
+    fi
+  fi
+}
+
+# ---------------------------------------------------------------------------------------------
+# Worktrees, edits and the shared "branch, push, pull request" flow
+
+# new_worktree <branch|""> <rev>: sets NEW_WT. With a branch, it is created (or reset) at the rev.
+new_worktree() {
+  local branch="$1" rev="$2" dir
+  init_tmp
+  dir="$(mktemp -d "$TMP/wt.XXXXXX")"
+  if [ -n "$branch" ]; then
+    git worktree add --quiet --no-track -B "$branch" "$dir" "$rev" >/dev/null || die "cannot create a worktree for $branch"
+  else
+    git worktree add --quiet --detach "$dir" "$rev" >/dev/null || die "cannot create a worktree at $rev"
+  fi
+  WORKTREES="$WORKTREES
+$dir"
+  NEW_WT="$dir"
+}
+
+remove_worktree() {
+  git worktree remove --force "$1" >/dev/null 2>&1 || true
+}
+
+# The edits for `prepare`: the version line and the changelog heading (E_VERSION, E_BULLET).
+edit_prepare() {
+  local dir="$1" file="$1/CHANGELOG.md"
+  set_version_line "$dir" "$E_VERSION"
+  {
+    printf '# %s\n' "$E_VERSION"
+    if [ -n "$E_BULLET" ]; then
+      printf '%s\n' "$E_BULLET"
+    fi
+    tail -n +2 "$file"
+  } >"$TMP/changelog.md"
+  cat "$TMP/changelog.md" >"$file"
+}
+
+# The edits for `start-dev`: the version line and a new unreleased heading above the released one
+# (E_VERSION is the dev version).
+edit_start_dev() {
+  local dir="$1" file="$1/CHANGELOG.md"
+  set_version_line "$dir" "$E_VERSION"
+  {
+    printf '# %s (unreleased)\n' "$E_HEADING_BASE"
+    cat "$file"
+  } >"$TMP/changelog.md"
+  cat "$TMP/changelog.md" >"$file"
+}
+
+expected_tree() {
+  local base="$1" dir tree
+  new_worktree "" "$base"
+  dir="$NEW_WT"
+  "$EDIT_FN" "$dir"
+  git -C "$dir" add -A
+  tree="$(git -C "$dir" write-tree)"
+  remove_worktree "$dir"
+  printf '%s' "$tree"
+}
+
+# True when the remote branch holds exactly the one commit this script would write.
+remote_branch_matches() {
+  local remote_sha="$1" base expected actual
+  REMOTE_BEHIND=0
+  git fetch --quiet --no-tags "$REMOTE" "$remote_sha" 2>/dev/null || return 1
+  base="$(git merge-base "$remote_sha" "$MAIN_REF")" || return 1
+  [ "$(git rev-list --count "$base..$remote_sha")" = 1 ] || return 1
+  [ "$(git rev-parse "$remote_sha^")" = "$base" ] || return 1
+  expected="$(expected_tree "$base")"
+  actual="$(git rev-parse "$remote_sha^{tree}")"
+  [ "$expected" = "$actual" ] || return 1
+  if [ "$base" != "$MAIN_SHA" ]; then
+    REMOTE_BEHIND=1
+    return 1
+  fi
+}
+
+# Commits the edits in a worktree on the local branch. Sets WT and LOCAL_BRANCH.
+make_commit() {
+  local branch="$1" title="$2" body="$3"
+  if [ "$DRY" -eq 1 ]; then
+    LOCAL_BRANCH="dry-run/$branch"
+  else
+    LOCAL_BRANCH="$branch"
+  fi
+  new_worktree "$LOCAL_BRANCH" "$MAIN_REF"
+  WT="$NEW_WT"
+  "$EDIT_FN" "$WT"
+  git -C "$WT" add -A
+  if [ -n "$TRAILER" ]; then
+    git -C "$WT" commit --quiet --trailer "$TRAILER" -m "$title" -m "$body" || die "cannot commit"
+  else
+    git -C "$WT" commit --quiet -m "$title" -m "$body" || die "cannot commit"
+  fi
+}
+
+# Pushes the branch (unless it is already there) and opens a draft pull request.
+# ship <branch> <title> <body-file>; sets PR_URL.
+ship() {
+  local branch="$1" title="$2" body_file="$3" pr_open remote_sha resume=0 payload response
+  pr_open="$(open_pr_url "$branch")" || die "cannot list the pull requests of $REPO"
+  if [ -n "$pr_open" ]; then
+    die "a pull request from $branch is already open: $pr_open"
+  fi
+  remote_sha="$(git ls-remote --heads "$REMOTE" "refs/heads/$branch" | cut -f 1)" || die "cannot read the branches of $REMOTE"
+  if [ -n "$remote_sha" ]; then
+    if remote_branch_matches "$remote_sha"; then
+      resume=1
+      say "resuming: the branch $branch is already pushed with this change; only the pull request is opened"
+    elif [ "$REMOTE_BEHIND" -eq 1 ]; then
+      die "remote branch $branch is behind $REMOTE/main; delete it and re-run"
+    else
+      die "remote branch $branch exists with different content; delete it or inspect it"
+    fi
+  fi
+
+  payload="$TMP/pull.json"
+  jq -n --arg title "$title" --arg head "$branch" --rawfile body "$body_file" \
+    '{title: $title, head: $head, base: "main", draft: true, body: $body}' >"$payload"
+
+  if [ "$resume" -eq 0 ]; then
+    if [ "$DRY" -eq 1 ]; then
+      say "[dry-run] would run: git push --no-follow-tags $REMOTE refs/heads/$branch:refs/heads/$branch"
+    else
+      git -C "$WT" push --quiet --no-follow-tags "$REMOTE" "refs/heads/$branch:refs/heads/$branch" || die "cannot push $branch to $REMOTE"
+    fi
+  fi
+
+  if [ "$DRY" -eq 1 ]; then
+    say "[dry-run] would run: $GH api -X POST repos/$REPO/pulls --input <payload>, with this payload:"
+    jq . "$payload"
+    say "[dry-run] the commit is on the local branch $LOCAL_BRANCH; see it with: git show $LOCAL_BRANCH"
+    PR_URL=""
+    return 0
+  fi
+
+  if ! response="$("$GH" api -X POST "repos/$REPO/pulls" --input "$payload")"; then
+    die "the pull request could not be opened. Branch $branch is pushed; re-run the same command to resume and open it."
+  fi
+  PR_URL="$(printf '%s' "$response" | jq -r '.html_url')"
+  say "opened $PR_URL"
+}
+
+# ---------------------------------------------------------------------------------------------
+# Text shared by several subcommands
+
+# shellcheck disable=SC2016 # the backticks are literal Markdown
+freeze_sentence() {
+  printf 'No other PR merges until `Scripts/release start-dev %s` has merged, except a fix that must be in this release (then re-run check with --sha <new commit>).' "$1"
+}
+
+# pr_body <summary lines file> ...: the PR body is built by the callers from these pieces.
+pr_footer() {
+  printf '\n---\n%s' "$FOOTER_LINE"
+}
+
+# ---------------------------------------------------------------------------------------------
+# Argument parsing
+
+ARG_SHA=""
+ARG_NEXT=""
+
+parse_options() {
+  local subcommand="$1" allowed="$2"
+  shift 2
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dry-run)
+        case " $allowed " in *" --dry-run "*) DRY=1 ;; *) usage_die "$subcommand does not take --dry-run" ;; esac
+        ;;
+      --sha)
+        case " $allowed " in *" --sha "*) ;; *) usage_die "$subcommand does not take --sha" ;; esac
+        [ $# -ge 2 ] || usage_die "--sha needs a value"
+        ARG_SHA="$2"
+        shift
+        ;;
+      --next)
+        case " $allowed " in *" --next "*) ;; *) usage_die "$subcommand does not take --next" ;; esac
+        [ $# -ge 2 ] || usage_die "--next needs a value"
+        ARG_NEXT="$2"
+        shift
+        ;;
+      *)
+        usage_die "unknown argument '$1' for $subcommand"
+        ;;
+    esac
+    shift
+  done
+}
+
+# Resolves an abbreviated or full SHA to the full commit SHA on the remote.
+resolve_sha() {
+  local sha="$1" full
+  ensure_commit "$sha"
+  full="$(git rev-parse --verify "$sha^{commit}")" || die "$sha is not a commit"
+  printf '%s' "$full"
+}
+
+# ---------------------------------------------------------------------------------------------
+# Checks on the release commit, shared by check, draft, tag and start-dev
+
+# Fails unless <sha> is on main, holds <version> on its version line and "# <version>" on line 1 of the changelog.
+validate_release_commit() {
+  local version="$1" sha="$2" first
+  git merge-base --is-ancestor "$sha" "$MAIN_REF" || die "$sha is not an ancestor of $REMOTE/main"
+  find_version_line . "$sha" || die "at $sha: $VL_ERROR"
+  if [ "$VL_VALUE" != "$version" ]; then
+    die "at $sha the version line holds \"$VL_VALUE\", not \"$version\""
+  fi
+  first="$(git show "$sha:CHANGELOG.md" | sed -n 1p)"
+  if [ "$first" != "# $version" ]; then
+    die "at $sha CHANGELOG.md line 1 is \"$first\", not \"# $version\""
+  fi
+}
+
+# Finds the release commit on main: the newest commit whose version line equals <version>. Sets RELEASE_SHA.
+find_release_commit() {
+  local version="$1" sha escaped backslash=$'\\'
+  escaped="${version//./${backslash}.}"
+  while read -r sha; do
+    [ -n "$sha" ] || continue
+    if find_version_line . "$sha" && [ "$VL_VALUE" = "$version" ]; then
+      RELEASE_SHA="$sha"
+      return 0
+    fi
+  done <<EOF
+$(git log --format=%H -G "package static let current = \"$escaped\"" "$MAIN_REF" -- "$SOURCES_SPEC")
+EOF
+  die "no commit on $REMOTE/main has the version line set to \"$version\"; merge the release PR first"
+}
+
+# The tag and release checks that need no swift: the tag exists and is annotated, the release is published, the
+# tag peels to the release's commit, the prerelease flag fits and the release is immutable when it says so.
+# Sets TAG_* and RELEASE_JSON.
+check_published_release() {
+  local version="$1" tag release_json target expected_prerelease=false
+  tag="$(tag_name "$version")"
+  read_remote_tag "$version"
+  [ "$TAG_EXISTS" -eq 1 ] || die "the tag $tag does not exist on $REMOTE; the owner tags and publishes first"
+  [ -n "$TAG_COMMIT" ] || die "the tag $tag is not annotated (it is a lightweight tag)"
+  release_json="$(find_release "$version")" || die "cannot list the releases of $REPO"
+  [ -n "$release_json" ] || die "there is no release for $tag"
+  [ "$(printf '%s' "$release_json" | jq -r '.draft')" = false ] || die "the release for $tag is not published yet"
+  target="$(printf '%s' "$release_json" | jq -r '.target_commitish')"
+  [ "$TAG_COMMIT" = "$target" ] || die "the tag $tag points at $TAG_COMMIT, but the release was made for $target"
+  parse_version "$version"
+  if [ -n "$P_KIND" ]; then
+    expected_prerelease=true
+  fi
+  [ "$(printf '%s' "$release_json" | jq -r '.prerelease')" = "$expected_prerelease" ] ||
+    die "the release's prerelease flag should be $expected_prerelease for $version"
+  if [ "$(printf '%s' "$release_json" | jq 'has("immutable")')" = true ]; then
+    [ "$(printf '%s' "$release_json" | jq -r '.immutable')" = true ] || die "the release is not immutable: immutable releases appear to be off"
+  fi
+}
+
+# Sets CI_STATE to success, pending or failure, and CI_TEXT to a description.
+read_ci() {
+  local sha="$1" response run status conclusion url
+  response="$("$GH" api "repos/$REPO/commits/$sha/check-runs?check_name=CI%20passed")" || die "cannot read the check runs of $sha"
+  run="$(printf '%s' "$response" | jq -c '.check_runs | sort_by(.id) | last // empty')"
+  if [ -z "$run" ]; then
+    CI_STATE=pending
+    CI_TEXT="no 'CI passed' run exists for $sha yet"
+    return 0
+  fi
+  status="$(printf '%s' "$run" | jq -r '.status')"
+  conclusion="$(printf '%s' "$run" | jq -r '.conclusion // "none"')"
+  url="$(printf '%s' "$run" | jq -r '.html_url // ""')"
+  CI_TEXT="'CI passed' is $status ($conclusion) $url"
+  if [ "$status" != completed ]; then
+    CI_STATE=pending
+  elif [ "$conclusion" = success ]; then
+    CI_STATE=success
+  else
+    CI_STATE=failure
+  fi
+}
+
+# ---------------------------------------------------------------------------------------------
+# prepare
+
+# shellcheck disable=SC2016 # the backticks in the PR body are literal Markdown
+cmd_prepare() {
+  local version="${1:-}"
+  [ -n "$version" ] || usage_die "prepare needs a version"
+  shift
+  require_valid_version "$version"
+  parse_options prepare "--dry-run" "$@"
+  check_tools prepare
+  init_tmp
+  resolve_repo
+  fetch_main
+
+  local tag branch release_json name sha best_tag="" dev_value dev_base first section bullets
+  tag="$(tag_name "$version")"
+  branch="release/prepare-$version"
+
+  # 2. No tag and no release for the version.
+  read_remote_tag "$version"
+  [ "$TAG_EXISTS" -eq 0 ] || die "the tag $tag already exists on $REMOTE"
+  release_json="$(find_release "$version")" || die "cannot list the releases of $REPO"
+  if [ -n "$release_json" ]; then
+    die "a release for $tag already exists ($(printf '%s' "$release_json" | jq -r '.html_url')); delete a stale draft in the GitHub UI"
+  fi
+
+  # 3. Greater than every existing release tag.
+  while read -r name sha; do
+    [ -n "$name" ] || continue
+    compare_versions "$version" "$name"
+    if [ "$CMP" -le 0 ]; then
+      die "$version is not greater than the existing tag $(tag_name "$name")"
+    fi
+  done <<EOF
+$(list_release_tags)
+EOF
+  best_tag="$(latest_release_tag)"
+
+  # 4. main holds a -dev version that fits, and the unreleased heading.
+  require_version_line . "$MAIN_REF"
+  dev_value="$VL_VALUE"
+  case "$dev_value" in
+    *-dev) ;;
+    *) die "the version line on $REMOTE/main holds \"$dev_value\", which is not a -dev version; main never keeps a released version" ;;
+  esac
+  dev_base="${dev_value%-dev}"
+  is_release_version "$dev_base" || die "the version line on $REMOTE/main holds \"$dev_value\", which is not a release version followed by -dev"
+  check_fits_dev "$version" "$dev_base" "$dev_value"
+  parse_version "$version"
+  first="$(git show "$MAIN_REF:CHANGELOG.md" | sed -n 1p)"
+  if [ "$first" != "# $P_BASE (unreleased)" ]; then
+    die "CHANGELOG.md line 1 on $REMOTE/main is \"$first\", expected \"# $P_BASE (unreleased)\""
+  fi
+  git show "$MAIN_REF:CHANGELOG.md" >"$TMP/main-changelog.md"
+  section="$(changelog_section "$TMP/main-changelog.md" "$P_BASE (unreleased)")"
+  bullets="$(printf '%s\n' "$section" | count_bullets)"
+
+  E_VERSION="$version"
+  E_BULLET=""
+  if [ "$bullets" -eq 0 ]; then
+    if is_final "$version"; then
+      [ -n "$best_tag" ] || die "nothing to release: the unreleased section is empty and there is no earlier tag"
+      E_BULLET="* No changes since $(tag_name "$best_tag"); the changes since the previous release are in the $P_BASE prerelease sections below."
+    else
+      die "nothing to release since the last tag: the unreleased section of CHANGELOG.md has no bullet"
+    fi
+  fi
+
+  EDIT_FN=edit_prepare
+  make_commit "$branch" "chore(release): Prepare $version" "Sets PactSwiftVersion.current and the changelog heading to $version."
+
+  local notes example
+  notes="$(release_notes "$WT/CHANGELOG.md" "$version")"
+  example="$notes"
+  {
+    printf '%s\n' "$ATTRIBUTION_LINE"
+    printf 'Prepares PactSwift %s.\n\n' "$version"
+    printf '# 📝 Summary of Changes\n\n'
+    printf -- '- `PactSwiftVersion.current` is `%s`, so pact files written from this commit say `%s`.\n' "$version" "$version"
+    printf -- "- The changelog's unreleased heading becomes \`# %s\`.\n\n" "$version"
+    printf '# ⚠️ Items of Note\n\n'
+    printf -- '- After this merges, `main` carries a released version until the `-dev` follow-up (`Scripts/release start-dev %s`) merges. **No other PR merges in that window**, except a fix that must be in the release (see Documentation/RELEASING.md).\n' "$version"
+    printf -- '- The tag is created by nmcc24 after the checklist passes on the merge commit (`Scripts/release check %s`).\n\n' "$version"
+    printf '# 🧐🗒 Reviewer Notes\n\n## 💁 Example\n\n'
+    printf '%s\n\n' "$example"
+    printf '## 🔨 How To Test\n\nCI on this PR; the release checklist runs on the merge commit.\n'
+    pr_footer
+  } >"$TMP/body.md"
+
+  ship "$branch" "chore(release): Prepare $version" "$TMP/body.md"
+
+  say ""
+  say "Next: review and merge the pull request, then run: Scripts/release check $version"
+  if is_final "$version"; then
+    say "Before merging a final release, update SECURITY.md (main is no longer unreleased) and the README banner by hand, and amend them into the one release commit (git commit --amend) so the pull request stays a single commit."
+  fi
+}
+
+# Refuses a version that skips past main's -dev label: it may equal the label's version, be lower (the tag
+# ordering catches repeats), be the final release of the label's base, or have a greater base.
+check_fits_dev() {
+  local version="$1" dev_base="$2" dev_value="$3"
+  local version_base version_rank version_number dev_base_number dev_rank
+  parse_version "$version"
+  version_base="$P_BASE"
+  version_number="${P_NUMBER:-0}"
+  kind_rank "$P_KIND"
+  version_rank="$KIND_RANK"
+  parse_version "$dev_base"
+  dev_base_number="$P_BASE"
+  kind_rank "$P_KIND"
+  dev_rank="$KIND_RANK"
+  compare_versions "$version" "$dev_base"
+  if [ "$CMP" -le 0 ]; then
+    return 0
+  fi
+  if [ "$version_base" != "$dev_base_number" ]; then
+    return 0
+  fi
+  if [ "$version_rank" -eq 3 ]; then
+    return 0
+  fi
+  if [ "$version_rank" -gt "$dev_rank" ] && [ "$version_number" -eq 1 ]; then
+    return 0
+  fi
+  die "$version skips past the development label \"$dev_value\" on $REMOTE/main"
+}
+
+# ---------------------------------------------------------------------------------------------
+# check
+
+print_checklist() {
+  local version="$1" sha="$2"
+  say ""
+  say "Checklist for $version at $sha"
+  say "  [ ] Hosted CI is green on the merge commit."
+  say "  [ ] On the Mac: the full suite on macOS and on the iOS simulator, with no compiler warnings, and with"
+  say "      Thread Performance Checker on and no report except the three known priority inversions in"
+  say "      mock-server cleanup (documented in Sources/PactFFI/CoreExecutor.swift)."
+  say "  [ ] The golden pact-diff (Scripts/pact-diff), with every difference explained."
+  say "  [ ] The multi-process test harness, if the repository has one."
+  say "  [ ] The sample app: add this dependency line, then build and run one Pact.run on macOS and on the"
+  say "      simulator, and build for a device:"
+  say "        .package(url: \"https://github.com/$REPO.git\", revision: \"$sha\")"
+  if is_final "$version"; then
+    say ""
+    say "Additionally before a final release:"
+    say "  [ ] Thread Sanitizer on swift test."
+    say "  [ ] The 8-process x 2,000-run stress run."
+    say "  [ ] One run on an iOS 17 simulator."
+    say "  [ ] Date-format evidence at an instant on 29-31 December."
+    say "  [ ] The latest Pact core advisory check."
+    say "  [ ] MIGRATION.md and the changelog checked against the API listing."
+    say "  [ ] The soak agreed in the release policy has passed, with evidence."
+  fi
+  say ""
+  say "$(freeze_sentence "$version")"
+}
+
+cmd_check() {
+  local version="${1:-}"
+  [ -n "$version" ] || usage_die "check needs a version"
+  shift
+  require_valid_version "$version"
+  parse_options check "--sha" "$@"
+  check_tools check
+  init_tmp
+  resolve_repo
+  fetch_main
+
+  local sha
+  if [ -n "$ARG_SHA" ]; then
+    sha="$(resolve_sha "$ARG_SHA")"
+  else
+    find_release_commit "$version"
+    sha="$RELEASE_SHA"
+  fi
+  validate_release_commit "$version" "$sha"
+  say "release commit for $version: $sha"
+  if [ "$sha" != "$MAIN_SHA" ]; then
+    say "$REMOTE/main has moved past it; the commits after $sha are:"
+    git log --oneline "$sha..$MAIN_REF"
+    say "The checklist and the tag apply to $sha. Name a later commit with --sha only if a fix must be included."
+    if [ -z "$ARG_SHA" ] && git diff --name-only "$sha" "$MAIN_REF" | grep -q -E '^(SECURITY|README)\.md$'; then
+      warn "SECURITY.md or README.md changed after $sha. If those edits belong to the release, they should have been amended into the release commit; the tag must be on a commit that has them, so check the commits above and name that commit with --sha."
+    fi
+  fi
+
+  read_ci "$sha"
+  say "CI: $CI_TEXT"
+  case "$CI_STATE" in
+    success) ;;
+    pending) say "The checklist waits for green CI; re-run check when it has finished." ;;
+    *) die "CI did not succeed on $sha" ;;
+  esac
+
+  print_checklist "$version" "$sha"
+  say ""
+  say "Next: Scripts/release draft $version --sha $sha"
+}
+
+# ---------------------------------------------------------------------------------------------
+# draft and tag
+
+# Prints what the owner runs. Used by `tag` and at the end of `draft`.
+print_owner_commands() {
+  local version="$1" sha="$2" tag
+  tag="$(tag_name "$version")"
+  say ""
+  say "$(freeze_sentence "$version")"
+  say ""
+  say "# Run these on your Mac, in a clone of $REPO, after the checklist has passed on $sha."
+  say "git fetch origin"
+  say "git tag -a $tag $sha -m \"PactSwift $version\"     # or -s to sign"
+  say "git push origin $tag"
+  if is_final "$version"; then
+    say "gh release edit $tag --repo $REPO --verify-tag --draft=false --prerelease=false --latest   # a final release"
+  else
+    say "gh release edit $tag --repo $REPO --verify-tag --draft=false --prerelease --latest=false   # a beta or rc"
+  fi
+  say ""
+  say "Push the annotated tag before publishing the draft. If the tag is missing when the draft is published,"
+  say "GitHub creates a lightweight tag at publish time, and with immutable releases a published release and"
+  say "its tag cannot be changed afterwards. --verify-tag makes gh refuse to publish without the tag."
+  say ""
+  say "Next: Scripts/release verify $version"
+}
+
+cmd_draft() {
+  local version="${1:-}"
+  [ -n "$version" ] || usage_die "draft needs a version"
+  shift
+  require_valid_version "$version"
+  parse_options draft "--sha --dry-run" "$@"
+  [ -n "$ARG_SHA" ] || usage_die "draft needs --sha <sha>, the commit the checklist ran on"
+  check_tools draft
+  init_tmp
+  resolve_repo
+  fetch_main
+
+  local sha tag release_json notes body payload response
+  sha="$(resolve_sha "$ARG_SHA")"
+  tag="$(tag_name "$version")"
+  validate_release_commit "$version" "$sha"
+  read_ci "$sha"
+  say "CI: $CI_TEXT"
+  [ "$CI_STATE" = success ] || die "CI must be green on $sha before the draft is created"
+
+  read_remote_tag "$version"
+  [ "$TAG_EXISTS" -eq 0 ] || die "the tag $tag already exists on $REMOTE"
+  release_json="$(find_release "$version")" || die "cannot list the releases of $REPO"
+  if [ -n "$release_json" ]; then
+    die "a release for $tag already exists ($(printf '%s' "$release_json" | jq -r '.html_url')); if it is a stale draft, delete it in the GitHub UI and re-run draft"
+  fi
+  check_tag_ruleset
+
+  git show "$sha:CHANGELOG.md" >"$TMP/changelog.md"
+  notes="$(release_notes "$TMP/changelog.md" "$version")"
+  body="$(printf '%s\n\nBuilt from %s.' "$notes" "$sha")"
+  parse_version "$version"
+  local prerelease=false
+  if [ -n "$P_KIND" ]; then
+    prerelease=true
+  fi
+  payload="$TMP/release.json"
+  jq -n --arg tag "$tag" --arg sha "$sha" --arg name "PactSwift $version" --arg body "$body" \
+    --argjson prerelease "$prerelease" \
+    '{tag_name: $tag, target_commitish: $sha, name: $name, body: $body, draft: true, prerelease: $prerelease}' >"$payload"
+
+  if [ "$DRY" -eq 1 ]; then
+    say "[dry-run] would run: $GH api -X POST repos/$REPO/releases --input <payload>, with this payload:"
+    jq . "$payload"
+  else
+    response="$("$GH" api -X POST "repos/$REPO/releases" --input "$payload")" || die "the draft release could not be created"
+    say "draft release: $(printf '%s' "$response" | jq -r '.html_url')"
+  fi
+  print_owner_commands "$version" "$sha"
+}
+
+cmd_tag() {
+  local version="${1:-}"
+  [ -n "$version" ] || usage_die "tag needs a version"
+  shift
+  require_valid_version "$version"
+  parse_options tag "" "$@"
+  check_tools tag
+  init_tmp
+  resolve_repo
+  fetch_main
+
+  local tag release_json sha
+  tag="$(tag_name "$version")"
+  release_json="$(find_release "$version")" || die "cannot list the releases of $REPO"
+  [ -n "$release_json" ] || die "there is no draft release for $tag; run: Scripts/release draft $version --sha <sha>"
+  if [ "$(printf '%s' "$release_json" | jq -r '.draft')" != true ]; then
+    die "the release for $tag is already published"
+  fi
+  sha="$(printf '%s' "$release_json" | jq -r '.target_commitish')"
+  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || die "the draft's target is \"$sha\", not a commit SHA"
+  ensure_commit "$sha"
+  validate_release_commit "$version" "$sha"
+  check_tag_ruleset
+  print_owner_commands "$version" "$sha"
+}
+
+# ---------------------------------------------------------------------------------------------
+# verify
+
+cmd_verify() {
+  local version="${1:-}"
+  [ -n "$version" ] || usage_die "verify needs a version"
+  shift
+  require_valid_version "$version"
+  parse_options verify "" "$@"
+  check_tools verify
+  init_tmp
+  resolve_repo
+
+  local tag identity pins revision
+  tag="$(tag_name "$version")"
+  check_published_release "$version"
+
+  local dir="$TMP/resolve"
+  mkdir -p "$dir"
+  printf '%s\n' \
+    '// swift-tools-version:5.9' \
+    'import PackageDescription' \
+    'let package = Package(' \
+    '  name: "VerifyRelease",' \
+    "  dependencies: [.package(url: \"https://github.com/$REPO.git\", exact: \"$version\")]" \
+    ')' >"$dir/Package.swift"
+  (cd "$dir" && "$SWIFT" package resolve --cache-path "$TMP/cache" --scratch-path "$TMP/build") ||
+    die "swift package resolve failed for $version"
+  [ -f "$dir/Package.resolved" ] || die "swift package resolve wrote no Package.resolved"
+  identity="$(printf '%s' "${REPO#*/}" | tr '[:upper:]' '[:lower:]')"
+  pins="$(jq -r --arg identity "$identity" '.pins[] | select(.identity == $identity) | .state.revision' "$dir/Package.resolved")"
+  revision="$(printf '%s\n' "$pins" | sed -n 1p)"
+  [ -n "$revision" ] || die "Package.resolved has no pin for $identity"
+  [ "$revision" = "$TAG_COMMIT" ] || die "SwiftPM resolved $version to $revision, but the tag points at $TAG_COMMIT"
+
+  say "verified: $tag is an annotated tag at $TAG_COMMIT, the release is published, and SwiftPM resolves it from a clean cache"
+  say ""
+  say "Next: Scripts/release start-dev $version"
+}
+
+# ---------------------------------------------------------------------------------------------
+# start-dev
+
+# shellcheck disable=SC2016 # the backticks in the PR body are literal Markdown
+cmd_start_dev() {
+  local version="${1:-}"
+  [ -n "$version" ] || usage_die "start-dev needs a version"
+  shift
+  require_valid_version "$version"
+  parse_options start-dev "--next --dry-run" "$@"
+  check_tools start-dev
+  init_tmp
+  resolve_repo
+  fetch_main
+
+  local tag dev dev_release first tagged_sha branch
+  tag="$(tag_name "$version")"
+  if [ -n "$ARG_NEXT" ]; then
+    dev="$ARG_NEXT"
+    case "$dev" in
+      *-dev) ;;
+      *) usage_die "--next must end in -dev, got '$dev'" ;;
+    esac
+    dev_release="${dev%-dev}"
+    is_release_version "$dev_release" || usage_die "--next must be a release version followed by -dev, got '$dev'"
+    compare_versions "$dev_release" "$version"
+    [ "$CMP" -gt 0 ] || usage_die "--next must be greater than $version, got '$dev'"
+  else
+    dev="$(default_next "$version")"
+  fi
+
+  check_published_release "$version"
+
+  require_version_line . "$MAIN_REF"
+  if [ "$VL_VALUE" != "$version" ]; then
+    die "the version line on $REMOTE/main holds \"$VL_VALUE\", expected \"$version\""
+  fi
+  first="$(git show "$MAIN_REF:CHANGELOG.md" | sed -n 1p)"
+  if [ "$first" != "# $version" ]; then
+    die "CHANGELOG.md line 1 on $REMOTE/main is \"$first\", expected \"# $version\""
+  fi
+
+  tagged_sha="${TAG_COMMIT:-$TAG_OBJECT}"
+  if [ -n "$tagged_sha" ] && git cat-file -e "$tagged_sha^{commit}" 2>/dev/null && [ "$tagged_sha" != "$MAIN_SHA" ]; then
+    say "main has moved past the tagged commit $tagged_sha; the commits after it are:"
+    git log --oneline "$tagged_sha..$MAIN_REF"
+  fi
+
+  parse_version "${dev%-dev}"
+  E_VERSION="$dev"
+  E_HEADING_BASE="$P_BASE"
+  branch="release/start-$dev"
+  EDIT_FN=edit_start_dev
+  make_commit "$branch" "chore(release): Start $dev" "main labels pact files with a development version again after $version."
+
+  {
+    printf '%s\n' "$ATTRIBUTION_LINE"
+    printf 'Starts development of PactSwift %s after %s.\n\n' "$dev" "$version"
+    printf '# 📝 Summary of Changes\n\n'
+    printf -- '- `PactSwiftVersion.current` goes to `%s`.\n' "$dev"
+    printf -- '- A new `# %s (unreleased)` heading starts the next changelog section.\n\n' "$E_HEADING_BASE"
+    printf '# ⚠️ Items of Note\n\n'
+    printf -- '- `%s` is tagged and published at `%s`; this restores the development label on `main`.\n\n' "$tag" "${tagged_sha:-the tagged commit}"
+    printf '# 🧐🗒 Reviewer Notes\n\n## 💁 Example\n\n'
+    printf 'Pact files written from `main` say `%s` again.\n\n' "$dev"
+    printf '## 🔨 How To Test\n\nCI on this PR.\n'
+    pr_footer
+  } >"$TMP/body.md"
+
+  ship "$branch" "chore(release): Start $dev" "$TMP/body.md"
+  say ""
+  say "Next: review and merge the pull request. The merge freeze ends when it has merged."
+}
+
+# ---------------------------------------------------------------------------------------------
+# main
+
+main() {
+  local subcommand="${1:-}"
+  if [ $# -gt 0 ]; then
+    shift
+  fi
+  case "$subcommand" in
+    help | -h | --help)
+      usage
+      ;;
+    prepare) cmd_prepare "$@" ;;
+    check) cmd_check "$@" ;;
+    draft) cmd_draft "$@" ;;
+    tag) cmd_tag "$@" ;;
+    verify) cmd_verify "$@" ;;
+    start-dev) cmd_start_dev "$@" ;;
+    "")
+      usage >&2
+      exit 2
+      ;;
+    *)
+      usage_die "unknown subcommand '$subcommand'"
+      ;;
+  esac
+}
+
+main "$@"
