@@ -178,7 +178,7 @@ jobs:
         env:
           UDID: ${{ steps.simulator.outputs.udid }}
         run: |
-          xcodebuild build-for-testing -scheme PactSwift -destination "id=$UDID" \
+          xcodebuild build-for-testing -scheme PactSwift-Package -destination "id=$UDID" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
 
       # A cold-booted simulator keeps the CPUs busy with first-boot work. Tests that start meanwhile run far slower.
@@ -207,7 +207,7 @@ jobs:
           top -l 0 -s 10 -n 8 -o cpu >"$RUNNER_TEMP/top-during-tests.log" 2>&1 &
           top_pid=$!
           status=0
-          xcodebuild test-without-building -scheme PactSwift -destination "id=$UDID" -resultBundlePath "$bundle" \
+          xcodebuild test-without-building -scheme PactSwift-Package -destination "id=$UDID" -resultBundlePath "$bundle" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet 2>&1 \
             | tee "$RUNNER_TEMP/xcodebuild-test.log" || status=$?
           kill "$top_pid" 2>/dev/null || true
@@ -234,10 +234,20 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: "📲 Build for an iOS device"
+      # `build` alone never links the Pact core into a test bundle, so build for testing and look at what the
+      # verifier's bundle links: the core's IOKit references exist only in its macOS slice.
+      - name: "📲 Build for testing on an iOS device"
         run: |
-          xcodebuild build -scheme PactSwift -destination generic/platform=iOS \
+          xcodebuild build-for-testing -scheme PactSwift-Package -destination generic/platform=iOS \
+            -derivedDataPath "$RUNNER_TEMP/device" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
+          bundle="$(find "$RUNNER_TEMP/device/Build/Products" -path '*-iphoneos/*' -name PactSwiftVerifierTests.xctest | head -n 1)"
+          test -n "$bundle"
+          libraries="$(otool -L "$bundle/PactSwiftVerifierTests")"
+          if grep -q IOKit <<<"$libraries"; then
+            echo "error: the verifier tests link IOKit on iOS" >&2
+            exit 1
+          fi
 
       # These two steps come last, so a difference never hides the results of the steps above.
       - name: "🔎 Compare the pact files with the 1.x golden files"
