@@ -1,0 +1,1493 @@
+Test Suite 'All tests' started at 2026-12-03 02:54:08.226.
+Test Suite 'PactSwiftTests.xctest' started at 2026-12-03 02:54:08.229.
+Test Suite 'CompletionRunXCTests' started at 2026-12-03 02:54:08.229.
+Test Case '-[PactSwiftTests.CompletionRunXCTests testDoneFromACallbackThread]' started.
+Test Case '-[PactSwiftTests.CompletionRunXCTests testDoneFromACallbackThread]' passed (0.028 seconds).
+Test Case '-[PactSwiftTests.CompletionRunXCTests testMissingDoneThrowsATimeout]' started.
+Test Case '-[PactSwiftTests.CompletionRunXCTests testMissingDoneThrowsATimeout]' passed (0.540 seconds).
+Test Suite 'CompletionRunXCTests' passed at 2026-12-03 02:54:08.797.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.568 (0.568) seconds
+Test Suite 'XCTestRunTests' started at 2026-12-03 02:54:08.797.
+Test Case '-[PactSwiftTests.XCTestRunTests testMismatchIsThrown]' started.
+Test Case '-[PactSwiftTests.XCTestRunTests testMismatchIsThrown]' passed (0.008 seconds).
+Test Case '-[PactSwiftTests.XCTestRunTests testPassingRun]' started.
+Test Case '-[PactSwiftTests.XCTestRunTests testPassingRun]' passed (0.005 seconds).
+Test Suite 'XCTestRunTests' passed at 2026-12-03 02:54:08.810.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.013 (0.013) seconds
+Test Suite 'PactSwiftTests.xctest' passed at 2026-12-03 02:54:08.810.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.580 (0.582) seconds
+Test Suite 'All tests' passed at 2026-12-03 02:54:08.810.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.580 (0.584) seconds
+Test Suite 'All tests' started at 2026-12-03 02:54:08.931.
+Test Suite 'All tests' passed at 2026-12-03 02:54:08.932.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+􀟈  Test run started.
+􀟈  Suite "IntegrationJSON invalid arguments" started.
+􀟈  Suite "RandomDate" started.
+􀟈  Suite ParallelRunTests started.
+􀟈  Suite "MockServiceWithDirectoryPath" started.
+􀟈  Suite "RandomHexadecimal" started.
+􀟈  Suite "FromProviderState" started.
+􀟈  Suite "RandomDecimal" started.
+􀟈  Suite "MockService" started.
+􀟈  Suite CoreExecutorRunTests started.
+􀟈  Suite "RandomInt" started.
+􀟈  Suite "RandomBool" started.
+􀟈  Suite "Golden regression" started.
+􀟈  Suite "PactValue" started.
+􀟈  Test createsAMissingDirectory() started.
+􀟈  Suite CompletionRunTests started.
+􀟈  Suite "RandomDateTime" started.
+􀟈  Suite "RandomUUID" started.
+􀟈  Suite "Composition" started.
+􀟈  Suite "GeneratorVerification" started.
+􀟈  Suite "DecimalLike" started.
+􀟈  Suite "RegexLike" started.
+􀟈  Suite "Date format evidence" started.
+􀟈  Suite "IntegerLike" started.
+􀟈  Suite "AsyncMockService" started.
+􀟈  Suite "IntegrationJSON" started.
+􀟈  Suite "EqualTo" started.
+􀟈  Suite "SomethingLike" started.
+􀟈  Suite "ExactJSON" started.
+􀟈  Suite "WallClock" started.
+􀟈  Suite "PactContract" started.
+􀟈  Suite "Core round trip" started.
+􀟈  Suite "DateTime" started.
+􀟈  Suite "RandomString" started.
+􀟈  Suite "IncludesLike" started.
+􀟈  Suite "EachKeyLike" started.
+􀟈  Suite "OneOf" started.
+􀟈  Suite "RandomTime" started.
+􀟈  Suite "EachLike" started.
+􀟈  Test noHeaderGivesJSON() started.
+􀟈  Suite "MatchNull" started.
+􀟈  Test mergeKeepsExistingInteractions() started.
+􀟈  Test nulInOtherPlacesNamesThePlace() started.
+􀟈  Test emptyDescriptionRejected() started.
+􀟈  Test errorMapping(testCase:) started.
+􀟈  Test descriptionListsMismatches() started.
+􀟈  Test queryValuesKeepOrder() started.
+􀟈  Test nonSendableCapture() started.
+􀟈  Test failedFirstResetStillResets() started.
+􀟈  Test givenWithArray() started.
+􀟈  Test duplicateDescriptionsRejected() started.
+􀟈  Test givenWithParamsEncodesJSON() started.
+􀟈  Test mainActorBody() started.
+􀟈  Test statusOutOfRangeRejected(status:) started.
+􀟈  Test methodRawValuesAreUpperCase() started.
+􀟈  Test plainPathMustStartWithSlash(path:) started.
+􀟈  Test textPlainWithAStringIsRawText() started.
+􀟈  Test returnsTheBodyResult() started.
+􀟈  Test queryNullIsNoValue() started.
+􀟈  Test emptyHeaderOrQueryNameRejected() started.
+􀟈  Test queryMatcherWithSeveralValuesRejected() started.
+􀟈  Test servesOverHTTPS() started.
+􀟈  Test responseBodiesFollowTheSameRules() started.
+􀟈  Test plainMultiValueQuery() started.
+􀟈  Test resetOnFirstWriteIntoAMissingDirectory() started.
+􀟈  Test nulRegexIsRejectedBeforeTheCore() started.
+􀟈  Test missingRequestOrResponseRejected() started.
+􀟈  Test emptyRunRejected() started.
+􀟈  Test headersAndQuerySortedByName() started.
+􀟈  Test nulInConsumerIsInvalidPact() started.
+􀟈  Test bodyErrorCarriesMismatchesAndWritesNothing() started.
+􀟈  Test givenWithMatcherParamsIsRejected(params:) started.
+􀟈  Test initsWithDescription() started.
+􀟈  Test textJSONWithAnObjectIsRejected() started.
+􀟈  Test nulInHeaderValueNamesTheHeader() started.
+􀟈  Test nullHeaderRejected() started.
+􀟈  Test jsonContentTypesGiveJSON(contentType:) started.
+􀟈  Test plainTextBody() started.
+􀟈  Test missingRequestThrows() started.
+􀟈  Test queryWithoutValue() started.
+􀟈  Test textPlainWithAnObjectIsRejected() started.
+􀟈  Test invalidInteractionRunsNoBodyAndWritesNothing() started.
+􀟈  Test arrayPathRejected() started.
+􀟈  Test noBodyGivesNil() started.
+􀟈  Test contentTypeIsEmittedCanonically() started.
+􀟈  Test directoryIsARegularFile() started.
+􀟈  Test failedRunDoesNotLeakIntoTheNextRun() started.
+􀟈  Test emptyVerificationFailureExplainsItself() started.
+􀟈  Test mismatchThrowsAndWritesNothing() started.
+􀟈  Test pactPathIsADirectory() started.
+􀟈  Test stringValuesInHeaderQueryAndPath() started.
+􀟈  Test failureIsThrownToTheTest() started.
+􀟈  Test headerNamesDifferingInCaseRejected() started.
+􀟈  Test matcherValuedHeaderGivesJSON() started.
+􀟈  Test mergingTheSameInteractionTwice() started.
+􀟈  Test pactKeyRejectedInBodyAndParams(testCase:) started.
+􀟈  Test differentInteractionReusingADescriptionThrows() started.
+􀟈  Test emptyQueryValuesRejected() started.
+􀟈  Test fromProviderStateAtThePath() started.
+􀟈  Test passingRunWritesTheFile() started.
+􀟈  Test givenVariadic() started.
+􀟈  Test case passing 1 argument testCase → handle: invalidCString to errorMapping(testCase:) started.
+􀟈  Test "testRunAPactTest" started.
+􀟈  Test resetOnFirstWriteReplacesThenMerges() started.
+􀟈  Test "testRandomHexadecimal" started.
+􀟈  Test "testRandomDate_WithFormat" started.
+􀟈  Test matchersWithArrayOrObjectValuesAreNotParameterValues(location:) started.
+􀟈  Test parameterReportsInvalidArguments() started.
+􀟈  Test nullIsNoValueForAQuery() started.
+􀟈  Test case passing 1 argument testCase → handle: other to errorMapping(testCase:) started.
+􀟈  Test "testRandomDate_SetsRules" started.
+􀟈  Test "testRandomHexadecimal_SetsRules" started.
+􀟈  Test startAndWriteDescriptionsPointToTheLog() started.
+􀟈  Test nullIsNotAHeaderOrPathValue(location:) started.
+􀟈  Test parameterEncodesMatchersAndGenerators() started.
+􀟈  Test case passing 1 argument testCase → add: invalidCString to errorMapping(testCase:) started.
+􀟈  Test "testRandomHexadecimal_WithDigits" started.
+􀟈  Test case passing 1 argument testCase → add: interactionRejected to errorMapping(testCase:) started.
+􀟈  Test randomStringClampsAnOutOfRangeIndex() started.
+􀟈  Test case passing 1 argument testCase → handle: pactRejected to errorMapping(testCase:) started.
+􀟈  Test "testMockService_SuccessfulGETRequest_OverSSL" started.
+􀟈  Test case passing 1 argument testCase → start: serverStartFailed to errorMapping(testCase:) started.
+􀟈  Test case passing 1 argument testCase → start: other to errorMapping(testCase:) started.
+􀟈  Test case passing 1 argument testCase → mismatches: mockServerNotFound to errorMapping(testCase:) started.
+􀟈  Test case passing 1 argument testCase → mismatches: malformedMismatches to errorMapping(testCase:) started.
+􀟈  Test objectMembersGetExamplesInKeyOrder() started.
+􀟈  Test case passing 1 argument testCase → write: pactFileWriteFailed to errorMapping(testCase:) started.
+􀟈  Test case passing 1 argument testCase → add: invalidProviderStateParameters to errorMapping(testCase:) started.
+􀟈  Test case passing 1 argument testCase → write: invalidCString to errorMapping(testCase:) started.
+􀟈  Test case passing 1 argument testCase → write: other to errorMapping(testCase:) started.
+􀟈  Test case passing 1 argument testCase → encoding: invalidArgument to errorMapping(testCase:) started.
+􀟈  Test case passing 1 argument testCase → encoding: nonFiniteNumber to errorMapping(testCase:) started.
+􀟈  Test matchersWithANullValueAreNotHeaderOrPathValues(location:) started.
+􀟈  Test "testMockService_Succeeds_WithMatchers" started.
+􀟈  Test invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument testCase → add: other to errorMapping(testCase:) started.
+􀟈  Test "testMockService_Succeeds_WithGenerators" started.
+􀟈  Test case passing 1 argument testCase → encoding: notAParameterValue to errorMapping(testCase:) started.
+􀟈  Test aMatcherWithANullValueIsAllowedForAQuery() started.
+􀟈  Test "testMockService_Succeeds_WithMatcherFromProviderState" started.
+􀟈  Test "testMockService_Succeeds_WithMatcherInHeaders" started.
+􀟈  Test "testMockService_SuccessfulGETRequest" started.
+􀟈  Test case passing 1 argument testCase → encoding: regexExampleUnavailable to errorMapping(testCase:) started.
+􀟈  Test "testMockService_Succeeds_WithMatchersInRequestQuery" started.
+􀟈  Test "testMockService_Fails_WhenRequestBodyMissing" started.
+􀟈  Test "testMockService_Fails_WhenUnexpectedQuery" started.
+􀟈  Test "testMockService_Fails_WhenRequestMissing" started.
+􀟈  Test "testMockService_Fails_WhenBodyIsEmptyObject" started.
+􀟈  Test "testMockService_Succeeds_WithMatchersInEachLike" started.
+􀟈  Test twoHundredParallelRunsMerge() started.
+􀟈  Test "testMockService_Writes_PactContract" started.
+􀟈  Test "testRandomDate" started.
+􀟈  Test "testRandomDecimal_WithDigits" started.
+􀟈  Test smallDigitCountsKeepThePointInsideTheDigits(digits:) started.
+􀟈  Test everyRunEndingRemovesTheServer(_:) started.
+􀟈  Test "testMockService_Succeeds_WithMatchersInRequestBody" started.
+􀟈  Test "testMockService_SimpleGetRequest" started.
+􀟈  Test "testMockService_Fails_WhenRequestPathInvalid" started.
+􀟈  Test "testMockService_Succeeds_ForPOSTRequestWithMatchersInRequestBody" started.
+􀟈  Test "testRandomDecimal" started.
+􀟈  Test "testMockService_Succeeds_ForGetWithMatcherInRequestPath" started.
+􀟈  Test "testMockService_Fails_WithHeaderMismatch" started.
+􀟈  Test defaultsSpanTheInt32Range() started.
+􀟈  Test randomIntTakesInt32() started.
+􀟈  Test "testMockService_Fails_WhenBodyMismatch" started.
+􀟈  Test oneOfIntegerMatchesItsTextAsAString() started.
+􀟈  Test "testBooleanExampleGenerator" started.
+􀟈  Test case passing 1 argument status → -1 to statusOutOfRangeRejected(status:) started.
+􀟈  Test runsWaitForTheCoreWithoutHoldingThreads() started.
+􀟈  Test case passing 1 argument path → "" to plainPathMustStartWithSlash(path:) started.
+􀟈  Test atPathTheMatcherIsEquality() started.
+􀟈  Test "testRandomInt_SetsRules" started.
+􀟈  Test case passing 1 argument path → "users" to plainPathMustStartWithSlash(path:) started.
+􀟈  Test unparsableRegex() started.
+􀟈  Test "testRandomIntExampleGenerator" started.
+􀟈  Test "testMatcher_FromProviderState_InitsWithparameter" started.
+􀟈  Test case passing 1 argument status → 99 to statusOutOfRangeRejected(status:) started.
+􀟈  Test regexExampleNotMatchingItsPattern() started.
+􀟈  Test matchesTheGoldenInteraction(_:) started.
+􀟈  Test everyGoldenFileHasACase() started.
+􀟈  Test case passing 1 argument status → 600 to statusOutOfRangeRejected(status:) started.
+􀟈  Test repeatedDictionaryKeyKeepsTheLastValue() started.
+􀟈  Test "testProviderGenerator_SetsRules" started.
+􀟈  Test "testMatcher_FromProviderState_SetsRules" started.
+􀟈  Test case passing 1 argument status → 0 to statusOutOfRangeRejected(status:) started.
+􀟈  Test booleanLiteral() started.
+􀟈  Test "testRandomDecimal_SetsRules" started.
+􀟈  Test nestedObjectAndArray() started.
+􀟈  Test arrayLiteral() started.
+􀟈  Test "testProviderGenerator_WithExpression" started.
+􀟈  Test isSendable() started.
+􀟈  Test stringLiteral() started.
+􀟈  Test differentCasesAreNotEqual() started.
+􀟈  Test dictionaryLiteral() started.
+􀟈  Test case passing 1 argument status → 1000 to statusOutOfRangeRejected(status:) started.
+􀟈  Test integerLiteral() started.
+􀟈  Test mismatchIsVerificationFailed() started.
+􀟈  Test floatLiteralBecomesDouble() started.
+􀟈  Test lateDoneIsIgnored() started.
+􀟈  Test mainActorTestFunctionIsNotBlocked() started.
+􀟈  Test doneFromACallbackThreadPasses() started.
+􀟈  Test isHashable() started.
+􀟈  Test copiesRepeatTheFirstElementsExample() started.
+􀟈  Test defaultTimeoutIsTenSeconds() started.
+􀟈  Test exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test exactExampleKeepsTheRegexOfTheRegexGenerator() started.
+􀟈  Test "testProviderGenerator_WithType" started.
+􀟈  Test "testRandomDateTime_SetsRules" started.
+􀟈  Test coversAllTwelveGenerators() started.
+􀟈  Test nestedEachKeyLike() started.
+􀟈  Test "testProviderGenerator" started.
+􀟈  Test timeoutFiresWhenTheTimerEnds() started.
+􀟈  Test byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test exactExampleDropsTheMatcherRegexOfAUUID() started.
+􀟈  Test "testMatcher_FromProviderState_InitsWithValue" started.
+􀟈  Test atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test eachLikeOfAnObjectWithGenerators() started.
+􀟈  Test cancellationEndsTheWait() started.
+􀟈  Test "testRandomUUIDUpperCaseHyphenatedFormat" started.
+􀟈  Test inHeadersAndQueriesTheDefaultKeepsItsMatcher(location:) started.
+􀟈  Test throwingTestFunctionIsABodyError() started.
+􀟈  Test includesInsideEachLike() started.
+􀟈  Test doneBeforeReturningWithoutTheRequestFailsVerification() started.
+􀟈  Test "testRandomUUIDSimpleFormat" started.
+􀟈  Test "testRandomDateTime" started.
+􀟈  Test integerLiteralIsUnambiguous() started.
+􀟈  Test case passing 1 argument params → ["id": matcher] to givenWithMatcherParamsIsRejected(params:) started.
+􀟈  Test missingDoneTimesOut() started.
+􀟈  Test matchersInsideArraysAndObjects() started.
+􀟈  Test case passing 1 argument params → ["ids": array(1 elements)] to givenWithMatcherParamsIsRejected(params:) started.
+􀟈  Test upperCaseUsesUpperCaseHexInTheRegex() started.
+􀟈  Test likeOfEachLikeOfIntegerLike() started.
+􀟈  Test equalToWrapsAMatcher() started.
+􀟈  Test doubleExponentFormsStayNumbers() started.
+􀟈  Test "testMatcher_DecimalLike_InitsWithValue" started.
+􀟈  Test "testRandomUUIDDefaultFormat" started.
+􀟈  Test "testMatcher_DecimalLike_SetsRules" started.
+􀟈  Test doneTwiceIsHarmless() started.
+􀟈  Test "testMatcher_RegexLike_SetsRules" started.
+􀟈  Test smallAndLargeFiniteDoublesEncode() started.
+􀟈  Test "testRandomUUIDExampleGenerator" started.
+􀟈  Test "testMatcher_RegexLike_InitsWithValue" started.
+􀟈  Test invalidTimeoutIsRejected(argument:) started.
+􀟈  Test completionSleepEndsBeforeTenTimesItsDuration() started.
+􀟈  Test "testRandomDateTime_WithFormat" started.
+􀟈  Test case passing 1 argument contentType → "application/json" to jsonContentTypesGiveJSON(contentType:) started.
+􀟈  Test nonFiniteDoubleFailsWhenEncoded() started.
+􀟈  Test "testRandomUUIDLowerCaseHyphenatedFormat" started.
+􀟈  Test nonSendableCapture() started.
+􀟈  Test baseURLIsSchemeHostAndPort(transport:) started.
+􀟈  Test timeoutMessageNamesTheSeconds() started.
+􀟈  Test simpleAndUrnExamplesFromTheFixedSource() started.
+􀟈  Test case passing 1 argument contentType → "application/hal+json; charset=utf-8" to jsonContentTypesGiveJSON(contentType:) started.
+􀟈  Test case passing 1 argument contentType → "application/graphql" to jsonContentTypesGiveJSON(contentType:) started.
+􀟈  Test wholeNumbersAlwaysHaveAFractionalPart() started.
+􀟈  Test case passing 1 argument contentType → " Application/JSON ; charset=utf-8" to jsonContentTypesGiveJSON(contentType:) started.
+􀟈  Test defaultsToByType() started.
+􀟈  Test "testMockService_SimpleGetRequest_RunAsyncThrows" started.
+􀟈  Test "testMockService_SimpleGetRequest_InsideTask" started.
+􀟈  Test "testMatcher_IntegerLike_InitsWithValue" started.
+􀟈  Test rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument contentType → "application/json-patch+json" to jsonContentTypesGiveJSON(contentType:) started.
+􀟈  Test "testMatcher_EqualTo_InitsWithDouble" started.
+􀟈  Test "testMatcher_IntegerLike_SetsRules" started.
+􀟈  Test singleElementArrayIsAllowed() started.
+􀟈  Test "testMockService_SimpleGetRequest_RunAsyncTimesOut" started.
+􀟈  Test replacingAtAMissingIndexThrows() started.
+􀟈  Test encodingTwiceIsByteIdentical() started.
+􀟈  Test "testMatcher_EqualTo_InitsWithDecimal" started.
+􀟈  Test "testRandomUUIDURNFormat" started.
+􀟈  Test "testMatcher_Equal_InitsWithToInt" started.
+􀟈  Test "testMatcher_SomethingLike_SetsRules" started.
+􀟈  Test "testMatcher_EqualTo_SetsRules" started.
+􀟈  Test unparsableTextIsNil() started.
+􀟈  Test escapeRegexWorksOnScalarsNotCharacters() started.
+􀟈  Test aSurrogatePairBecomesOneCharacter() started.
+􀟈  Test matchersInArraysNestedDeeperAreAllowed() started.
+􀟈  Test "testMatcher_EqualTo_InitsWithArrayOfStrings" started.
+􀟈  Test repeatedHourMatchesBothInstants() started.
+􀟈  Test anUnclosedStringThrows() started.
+􀟈  Test "testMatcher_SomethingLike_InitsWithValue" started.
+􀟈  Test "testMatcher_Equal_InitsWithToString" started.
+􀟈  Test writesArraysInOrderWithoutWhitespace() started.
+􀟈  Test replacingFollowsKeysAndIndexes() started.
+􀟈  Test leadingZerosThrow() started.
+􀟈  Test millisecondsAreCut() started.
+􀟈  Test nonFiniteDoubleThrows() started.
+􀟈  Test textsReadOneValueOrAList() started.
+􀟈  Test parameterRejectsArraysAndObjects(location:) started.
+􀟈  Test eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test replacingAtAMissingKeyThrows() started.
+􀟈  Test skippedHourIsNeverShown() started.
+􀟈  Test controlCharactersAreEscaped() started.
+􀟈  Test "testExample_AnimalsWithChildrenMultipleInteractionsInOneTest" started.
+􀟈  Test "testPactContract_WithMatcherInRequestBody" started.
+􀟈  Test "testMockService_SimpleGetRequest_RunAsync" started.
+􀟈  Test theAccessorsReadWhatWasParsed() started.
+􀟈  Test escapesObjectKeys() started.
+􀟈  Test "testDateTimeExpressionExampleGenerator" started.
+􀟈  Test "testDateTimeExampleGenerator" started.
+􀟈  Test replacingNothingReplacesTheWholeValue() started.
+􀟈  Test trailingTextThrows() started.
+􀟈  Test dateExamplesUseUTCByDefault() started.
+􀟈  Test "testPactContract_WritesMatchersAndGenerators" started.
+􀟈  Test numbersAndMembersKeepTheirText() started.
+􀟈  Test "testExample_AnimalsWithChildren" started.
+􀟈  Test systemExampleSourceShapes() started.
+􀟈  Test "testBugExample" started.
+􀟈  Test parameterRejectsNonFiniteNumbers() started.
+􀟈  Test "testPactContract_ArrayAsRoot" started.
+􀟈  Test escapesStrings() started.
+􀟈  Test "testPactContract_WithTwoMatchersOfSameType" started.
+􀟈  Test escapeRegexEscapesExactlyTheRustSet() started.
+􀟈  Test exampleStripsMatchers() started.
+􀟈  Test writesScalars() started.
+􀟈  Test "testMatcher_EachKeyLike_InitsWithStringValue" started.
+􀟈  Test aLoneSurrogateThrows() started.
+􀟈  Test "testPactContract_WithEachKeyLikeMatcher" started.
+􀟈  Test shiftAcrossTheChangeAcceptsBothArithmetics() started.
+􀟈  Test "testMatcher_OneOf_InitsWithIntValue" started.
+􀟈  Test "testExample_ArrayOnRoot" started.
+􀟈  Test case passing 1 argument testCase → top-level body to pactKeyRejectedInBodyAndParams(testCase:) started.
+􀟈  Test orEscapesTheValues() started.
+􀟈  Test booleansUseTheirJSONSpelling() started.
+􀟈  Test "testMatcher_EachKeyLike_InitsWithIntValue" started.
+􀟈  Test "testRandomString" started.
+􀟈  Test case passing 1 argument testCase → nested object to pactKeyRejectedInBodyAndParams(testCase:) started.
+􀟈  Test "testMatcher_OneOf_UsingOutOfBoundsIndex" started.
+􀟈  Test "testPactContract_WithSimplerEachKeyLikeMatcher" started.
+􀟈  Test "testInitsWith_VariadicArgument" started.
+􀟈  Test parameterPlainScalars() started.
+􀟈  Test "testRandomRegex" started.
+􀟈  Test case passing 1 argument testCase → inside like to pactKeyRejectedInBodyAndParams(testCase:) started.
+􀟈  Test "testMatcher_OneOf_InitsWithDecimal" started.
+􀟈  Test "testMatcher_OneOf_InitsWithFloat" started.
+􀟈  Test "testRandomString_SetsSizeRules" started.
+􀟈  Test sortsNestedObjects() started.
+􀟈  Test case passing 1 argument testCase → inside eachLike to pactKeyRejectedInBodyAndParams(testCase:) started.
+􀟈  Test "testMatcher_IncludesLike_SetsRules" started.
+􀟈  Test sortsKeysByUnicodeScalar() started.
+􀟈  Test case passing 1 argument testCase → provider state params to pactKeyRejectedInBodyAndParams(testCase:) started.
+􀟈  Test "testInitsWith_ArrayArgument_AndGeneratedValue" started.
+􀟈  Test "testRandomString_SetsRegexRules" started.
+􀟈  Test valuesWithTheSameTextAreOneAlternative() started.
+􀟈  Test "testMatcher_OneOf_InitsWithArray" started.
+􀟈  Test "testMatcher_OneOf_InitsWithStringValue" started.
+􀟈  Test "PactContractTests tearDown" started.
+􀟈  Test "testRandomString_WithSize" started.
+􀟈  Test dropsDuplicatesInOrder() started.
+􀟈  Test childMatchersAreEncodedInsideTheMap() started.
+􀟈  Test oneValueStillUsesTheArrayForm() started.
+􀟈  Test "testInitsWith_VariadicArgument_AndGeneratedValue" started.
+􀟈  Test regexExampleIsUnavailableWithoutTheCore() started.
+􀟈  Test "testMatcher_OneOf_SetsRules" started.
+􀟈  Test escapesMetacharacters() started.
+􀟈  Test bodyAndExampleShareOneEncode() started.
+􀟈  Test theBoundAppliesToTheClampedCopies() started.
+􀟈  Test "testRandomTime_WithFormat" started.
+􀟈  Test "testMatcher_EachLike_InitsWithout_MaxValue" started.
+􀟈  Test "testMatcher_EachLike_OmitsDefaultMinParametersRules" started.
+􀟈  Test "testMatcher_EachLike_SetsMinMaxRules" started.
+􀟈  Test "testMatcher_EachLike_InitsWithProvided_MaxValue" started.
+􀟈  Test "testMatcher_MatchNull" started.
+􀟈  Test "testInitsWith_ArrayArgument" started.
+􀟈  Test countIsClampedIntoTheBounds() started.
+􀟈  Test "testMatcher_EachLike_InitsWithMinAndMaxValue" started.
+􀟈  Test "testMatcher_EachLike_HandlesBogusMinMax" started.
+􀟈  Test copiesAfterTheFirstArePlain() started.
+􀟈  Test "testMatcher_EachLike_SetsDefaultMinParametersRules" started.
+􀟈  Test "testMatcher_EachLike_OmitsMaxParametersRules" started.
+􀟈  Test "testMatcher_EachLike_InitsWithCount" started.
+􀟈  Test "testRandomTime_SetsRules" started.
+􀟈  Test "testMatcher_EachLike_InitsWithValue" started.
+􀟈  Test "testMatcher_MatchNull_SetsRules" started.
+􀟈  Test "testMatcher_EachLike_InitsWithProvided_MinValue" started.
+􀟈  Test "testMatcher_EachLike_InitsWithDefault_MinValue" started.
+􀟈  Test "testRandomTime" started.
+􀟈  Test case passing 1 argument location → .header to matchersWithArrayOrObjectValuesAreNotParameterValues(location:) started.
+􀟈  Test case passing 1 argument location → .query to matchersWithArrayOrObjectValuesAreNotParameterValues(location:) started.
+􀟈  Test case passing 1 argument location → .path to matchersWithArrayOrObjectValuesAreNotParameterValues(location:) started.
+􀟈  Test case passing 1 argument location → .path to nullIsNotAHeaderOrPathValue(location:) started.
+􀟈  Test case passing 1 argument location → .header to nullIsNotAHeaderOrPathValue(location:) started.
+􀟈  Test case passing 1 argument location → .path to matchersWithANullValueAreNotHeaderOrPathValues(location:) started.
+􀟈  Test case passing 1 argument invalid → randomInt to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument location → .header to matchersWithANullValueAreNotHeaderOrPathValues(location:) started.
+􀟈  Test case passing 1 argument invalid → randomString to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDecimal to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → oneOf to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomHexadecimal to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → oneOf to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → like to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → oneOf to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → equalTo to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomHexadecimal to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → includes to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomString to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDateTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDateTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomInt to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → eachKeyLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → fromProviderState to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → dateTimeExpression to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → eachKeyLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument invalid → dateTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument ending → .passes to everyRunEndingRemovesTheServer(_:) started.
+􀟈  Test case passing 1 argument digits → 1 to smallDigitCountsKeepThePointInsideTheDigits(digits:) started.
+􀟈  Test case passing 1 argument ending → .bodyThrows to everyRunEndingRemovesTheServer(_:) started.
+􀟈  Test case passing 1 argument digits → 2 to smallDigitCountsKeepThePointInsideTheDigits(digits:) started.
+􀟈  Test case passing 1 argument digits → 3 to smallDigitCountsKeepThePointInsideTheDigits(digits:) started.
+􀟈  Test case passing 1 argument ending → .writeFails to everyRunEndingRemovesTheServer(_:) started.
+􀟈  Test case passing 1 argument ending → .verificationFails to everyRunEndingRemovesTheServer(_:) started.
+􀟈  Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument golden → plainString-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → plainQueryMultiple-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → plainArrayBody-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → plainString-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → somethingLike-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → somethingLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → somethingLike-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → equalTo-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → plainString-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → plainString-path.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+􀟈  Test case passing 1 argument golden → equalTo-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → matchNull-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → integerLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → equalTo-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → decimalLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → regexLike-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → regexLike-path.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → regexLike-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → includesOr-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → includesOr-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → regexLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → oneOf-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → includesAnd-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → oneOf-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachKeyLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → oneOf-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → fromProviderState-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → includesAnd-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → fromProviderState-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → fromProviderState-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → fromProviderStateInt-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → fromProviderState-path.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → somethingLikeBool-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → somethingLikeInt-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → fromProviderStateDecimal-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomInt-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomIntDefault-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → fromProviderStateBool-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDecimal-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → oneOfInt-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → fromProviderStateDouble-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → equalToInt-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomHexadecimal-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomStringSize-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomStringSize-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomHexadecimal-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomStringSize-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomStringRegex-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidLower-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomStringRegex-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidSimple-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomStringRegex-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidSimple-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidLower-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomHexadecimal-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidSimple-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidUpper-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidUpper-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidLower-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidUrn-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidUrn-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDate-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDate-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDateFormat-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDateFormat-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomTime-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomTime-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidUpper-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomTimeFormat-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomBool-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomTimeFormat-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomUuidUrn-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomTime-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDateTime-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDateTime-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDateTimeFormat-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDateTimeFormat-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDateTimeFormat-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomTimeFormat-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDateTime-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → dateTime-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDateFormat-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → dateTimeExpression-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → dateTime-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → dateTimeExpression-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → dateTimeExpression-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeMinMax-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeMax-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeObjectsGenerators-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → randomDate-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeObjects-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeNested-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → dateTime-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → rootSomethingLikeScalar-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → rootIntegerLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomInt to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → rootSomethingLikeObject-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomHexadecimal to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → objectMixed-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → rootEachLikeScalar-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomString(size:) to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument generator → randomString(regex:) to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → rootEachLikeInteger-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeMin-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomBool to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → rootArrayOfObjects-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → rootEachLikeObjects-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → rootArrayWithMatchers-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomTime to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument generator → randomUUID to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → arrayWithMatchers-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → rootEachKeyLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomDateTime to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeIncludes-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeArrayOfArrays-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → dateTime to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeArrayElement-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeMatcherElement-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → somethingLikeObject-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomDate to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeIntegerElement-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomInt to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument generator → dateTimeExpression to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → eachKeyLikeNested-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachKeyLikeInEachLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachLikeEachLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomDecimal to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+􀟈  Test case passing 1 argument golden → somethingLikeArray-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachKeyLikeOfEachLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomString(regex:) to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument golden → arrayNestedArrays-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → eachKeyLikeSiblings-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomString(size:) to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument golden → headerQueryIntegerLike-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → headerQueryDecimalLike-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomUUID to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument generator → randomDate to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument golden → somethingLikeEachLike-body.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomTime to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument golden → headerQuerySomethingLikeInt-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → headerQueryEqualToInt-headers.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomInt to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument generator → randomDateTime to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument golden → headerQuerySomethingLikeInt-query.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → dateTimeExpression to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument golden → providerStates-scenario.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomDecimal to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument generator → randomBool to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument generator → randomHexadecimal to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument generator → randomString(size:) to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument generator → randomHexadecimal to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument generator → randomDecimal to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument generator → randomUUID to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument golden → responseOnlyMatchers-scenario.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument golden → pactContractTests-sanity.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → dateTime to byTypeNeverEmitsTheTypeMatcher(_:) started.
+􀟈  Test case passing 1 argument generator → randomDate to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument generator → randomString(regex:) to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument golden → methodsAndStatuses-scenario.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument generator → randomBool to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument location → .header to inHeadersAndQueriesTheDefaultKeepsItsMatcher(location:) started.
+􀟈  Test case passing 1 argument generator → randomDateTime to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument generator → dateTimeExpression to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument location → .query to inHeadersAndQueriesTheDefaultKeepsItsMatcher(location:) started.
+􀟈  Test case passing 1 argument generator → dateTime to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument generator → randomTime to atPathTheDefaultAlsoEmitsEquality(_:) started.
+􀟈  Test case passing 1 argument golden → requestOnlyMatchers-scenario.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument argument → .zero to invalidTimeoutIsRejected(argument:) started.
+􀟈  Test case passing 1 argument argument → .negative to invalidTimeoutIsRejected(argument:) started.
+􀟈  Test case passing 1 argument argument → .nan to invalidTimeoutIsRejected(argument:) started.
+􀟈  Test case passing 1 argument argument → .overADay to invalidTimeoutIsRejected(argument:) started.
+􀟈  Test case passing 1 argument argument → .infinity to invalidTimeoutIsRejected(argument:) started.
+􀟈  Test case passing 1 argument transport → .http to baseURLIsSchemeHostAndPort(transport:) started.
+􀟈  Test case passing 1 argument transport → .https to baseURLIsSchemeHostAndPort(transport:) started.
+􀟈  Test case passing 1 argument golden → generators-scenario.json to matchesTheGoldenInteraction(_:) started.
+􀟈  Test case passing 1 argument row → date G to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument location → .header to parameterRejectsArraysAndObjects(location:) started.
+􀟈  Test case passing 1 argument location → .path to parameterRejectsArraysAndObjects(location:) started.
+􀟈  Test case passing 1 argument location → .query to parameterRejectsArraysAndObjects(location:) started.
+􀟈  Test case passing 2 arguments row → like string, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􁁛  Test noHeaderGivesJSON() passed after 0.046 seconds.
+􁁛  Test queryValuesKeepOrder() passed after 0.046 seconds.
+􁁛  Test errorMapping(testCase:) with 18 test cases passed after 0.046 seconds.
+􁁛  Test nulInOtherPlacesNamesThePlace() passed after 0.047 seconds.
+􁁛  Test emptyDescriptionRejected() passed after 0.047 seconds.
+􁁛  Test givenWithArray() passed after 0.047 seconds.
+􁁛  Test methodRawValuesAreUpperCase() passed after 0.049 seconds.
+􁁛  Test descriptionListsMismatches() passed after 0.049 seconds.
+􁁛  Test statusOutOfRangeRejected(status:) with 5 test cases passed after 0.049 seconds.
+􁁛  Test plainPathMustStartWithSlash(path:) with 2 test cases passed after 0.049 seconds.
+􁁛  Test givenWithParamsEncodesJSON() passed after 0.049 seconds.
+􁁛  Test textPlainWithAStringIsRawText() passed after 0.049 seconds.
+􁁛  Test emptyHeaderOrQueryNameRejected() passed after 0.049 seconds.
+􁁛  Test queryNullIsNoValue() passed after 0.049 seconds.
+􁁛  Test queryMatcherWithSeveralValuesRejected() passed after 0.050 seconds.
+􁁛  Test duplicateDescriptionsRejected() passed after 0.050 seconds.
+􁁛  Test responseBodiesFollowTheSameRules() passed after 0.050 seconds.
+􁁛  Test missingRequestOrResponseRejected() passed after 0.050 seconds.
+􁁛  Test nulRegexIsRejectedBeforeTheCore() passed after 0.050 seconds.
+􁁛  Test emptyRunRejected() passed after 0.051 seconds.
+􁁛  Test headersAndQuerySortedByName() passed after 0.051 seconds.
+􁁛  Test initsWithDescription() passed after 0.052 seconds.
+􁁛  Test givenWithMatcherParamsIsRejected(params:) with 2 test cases passed after 0.052 seconds.
+􁁛  Test textJSONWithAnObjectIsRejected() passed after 0.052 seconds.
+􁁛  Test nullHeaderRejected() passed after 0.053 seconds.
+􁁛  Test jsonContentTypesGiveJSON(contentType:) with 5 test cases passed after 0.053 seconds.
+􁁛  Test arrayPathRejected() passed after 0.053 seconds.
+􁁛  Test nulInHeaderValueNamesTheHeader() passed after 0.053 seconds.
+􁁛  Test noBodyGivesNil() passed after 0.053 seconds.
+􁁛  Test emptyVerificationFailureExplainsItself() passed after 0.053 seconds.
+􁁛  Test contentTypeIsEmittedCanonically() passed after 0.053 seconds.
+􁁛  Test headerNamesDifferingInCaseRejected() passed after 0.054 seconds.
+􁁛  Test textPlainWithAnObjectIsRejected() passed after 0.055 seconds.
+􁁛  Test matcherValuedHeaderGivesJSON() passed after 0.055 seconds.
+􁁛  Test pactKeyRejectedInBodyAndParams(testCase:) with 5 test cases passed after 0.055 seconds.
+􁁛  Test emptyQueryValuesRejected() passed after 0.055 seconds.
+􁁛  Test givenVariadic() passed after 0.055 seconds.
+􁁛  Test startAndWriteDescriptionsPointToTheLog() passed after 0.055 seconds.
+􁁛  Test nullIsNoValueForAQuery() passed after 0.055 seconds.
+􁁛  Test "testRandomHexadecimal_SetsRules" passed after 0.055 seconds.
+􁁛  Test parameterReportsInvalidArguments() passed after 0.055 seconds.
+􁁛  Test "testRandomHexadecimal_WithDigits" passed after 0.055 seconds.
+􁁛  Test randomStringClampsAnOutOfRangeIndex() passed after 0.055 seconds.
+􁁛  Test matchersWithANullValueAreNotHeaderOrPathValues(location:) with 2 test cases passed after 0.055 seconds.
+􁁛  Test nullIsNotAHeaderOrPathValue(location:) with 2 test cases passed after 0.055 seconds.
+􁁛  Test parameterEncodesMatchersAndGenerators() passed after 0.055 seconds.
+􁁛  Test aMatcherWithANullValueIsAllowedForAQuery() passed after 0.055 seconds.
+􁁛  Test invalidInteractionRunsNoBodyAndWritesNothing() passed after 0.056 seconds.
+􁁛  Test "testRandomHexadecimal" passed after 0.055 seconds.
+􁁛  Test matchersWithArrayOrObjectValuesAreNotParameterValues(location:) with 3 test cases passed after 0.055 seconds.
+􁁛  Test "testRandomDecimal_WithDigits" passed after 0.055 seconds.
+􁁛  Test "testRandomDate_SetsRules" passed after 0.055 seconds.
+􁁛  Test "testRandomDecimal" passed after 0.055 seconds.
+􁁛  Test "testRandomInt_SetsRules" passed after 0.055 seconds.
+􁁛  Test smallDigitCountsKeepThePointInsideTheDigits(digits:) with 3 test cases passed after 0.055 seconds.
+􁁛  Test defaultsSpanTheInt32Range() passed after 0.055 seconds.
+􁁛  Test "testRandomIntExampleGenerator" passed after 0.055 seconds.
+􁁛  Test randomIntTakesInt32() passed after 0.055 seconds.
+􁁛  Test "testBooleanExampleGenerator" passed after 0.055 seconds.
+􁁛  Test atPathTheMatcherIsEquality() passed after 0.055 seconds.
+􁁛  Test invalidArgumentsThrowAndNameTheConstructor(_:) with 43 test cases passed after 0.055 seconds.
+􁁛  Test "testRandomDate_WithFormat" passed after 0.055 seconds.
+􁁛  Test objectMembersGetExamplesInKeyOrder() passed after 0.055 seconds.
+􁁛  Test arrayLiteral() passed after 0.054 seconds.
+􁁛  Test "testRandomDate" passed after 0.056 seconds.
+􁁛  Test "testProviderGenerator_SetsRules" passed after 0.055 seconds.
+􁁛  Test everyGoldenFileHasACase() passed after 0.054 seconds.
+􁁛  Test "testMatcher_FromProviderState_SetsRules" passed after 0.054 seconds.
+􁁛  Test booleanLiteral() passed after 0.054 seconds.
+􁁛  Test stringLiteral() passed after 0.054 seconds.
+􁁛  Test floatLiteralBecomesDouble() passed after 0.054 seconds.
+􁁛  Test "testRandomDecimal_SetsRules" passed after 0.055 seconds.
+􁁛  Test nestedObjectAndArray() passed after 0.054 seconds.
+􁁛  Test isHashable() passed after 0.054 seconds.
+􁁛  Test "testMatcher_FromProviderState_InitsWithparameter" passed after 0.055 seconds.
+􁁛  Test dictionaryLiteral() passed after 0.054 seconds.
+􁁛  Test "testProviderGenerator_WithType" passed after 0.054 seconds.
+􁁛  Test integerLiteral() passed after 0.054 seconds.
+􁁛  Test coversAllTwelveGenerators() passed after 0.054 seconds.
+􁁛  Test exactExampleEmitsEqualityAndKeepsTheAttributes(_:) with 12 test cases passed after 0.054 seconds.
+􁁛  Test repeatedDictionaryKeyKeepsTheLastValue() passed after 0.055 seconds.
+􁁛  Test exactExampleKeepsTheRegexOfTheRegexGenerator() passed after 0.054 seconds.
+􁁛  Test "testProviderGenerator" passed after 0.054 seconds.
+􁁛  Test nestedEachKeyLike() passed after 0.054 seconds.
+􁁛  Test differentCasesAreNotEqual() passed after 0.054 seconds.
+􁁛  Test byTypeNeverEmitsTheTypeMatcher(_:) with 12 test cases passed after 0.054 seconds.
+􁁛  Test copiesRepeatTheFirstElementsExample() passed after 0.054 seconds.
+􁁛  Test isSendable() passed after 0.054 seconds.
+􁁛  Test "testMatcher_FromProviderState_InitsWithValue" passed after 0.054 seconds.
+􁁛  Test atPathTheDefaultAlsoEmitsEquality(_:) with 12 test cases passed after 0.054 seconds.
+􁁛  Test eachLikeOfAnObjectWithGenerators() passed after 0.054 seconds.
+􁁛  Test "testRandomUUIDUpperCaseHyphenatedFormat" passed after 0.054 seconds.
+􁁛  Test inHeadersAndQueriesTheDefaultKeepsItsMatcher(location:) with 2 test cases passed after 0.054 seconds.
+􁁛  Test "testRandomUUIDSimpleFormat" passed after 0.054 seconds.
+􁁛  Test "testMatcher_RegexLike_SetsRules" passed after 0.054 seconds.
+􁁛  Test "testRandomDateTime_SetsRules" passed after 0.054 seconds.
+􁁛  Test integerLiteralIsUnambiguous() passed after 0.054 seconds.
+􁁛  Test likeOfEachLikeOfIntegerLike() passed after 0.054 seconds.
+􁁛  Test includesInsideEachLike() passed after 0.054 seconds.
+􁁛  Test matchersInsideArraysAndObjects() passed after 0.054 seconds.
+􁁛  Test "testRandomDateTime" passed after 0.054 seconds.
+􁁛  Test invalidTimeoutIsRejected(argument:) with 5 test cases passed after 0.054 seconds.
+􁁛  Test "testMatcher_RegexLike_InitsWithValue" passed after 0.054 seconds.
+􁁛  Test timeoutMessageNamesTheSeconds() passed after 0.054 seconds.
+􁁛  Test nonFiniteDoubleFailsWhenEncoded() passed after 0.054 seconds.
+􁁛  Test smallAndLargeFiniteDoublesEncode() passed after 0.054 seconds.
+􁁛  Test doubleExponentFormsStayNumbers() passed after 0.054 seconds.
+􁁛  Test "testMatcher_DecimalLike_SetsRules" passed after 0.054 seconds.
+􁁛  Test exactExampleDropsTheMatcherRegexOfAUUID() passed after 0.054 seconds.
+􁁛  Test upperCaseUsesUpperCaseHexInTheRegex() passed after 0.054 seconds.
+􁁛  Test "testRandomUUIDDefaultFormat" passed after 0.054 seconds.
+􁁛  Test "testRandomUUIDExampleGenerator" passed after 0.054 seconds.
+􁁛  Test wholeNumbersAlwaysHaveAFractionalPart() passed after 0.054 seconds.
+􁁛  Test "testMatcher_DecimalLike_InitsWithValue" passed after 0.054 seconds.
+􁁛  Test "testProviderGenerator_WithExpression" passed after 0.055 seconds.
+􁁛  Test equalToWrapsAMatcher() passed after 0.054 seconds.
+􁁛  Test defaultsToByType() passed after 0.054 seconds.
+􁁛  Test "testMatcher_EqualTo_InitsWithDouble" passed after 0.054 seconds.
+􁁛  Test matchersInArraysNestedDeeperAreAllowed() passed after 0.053 seconds.
+􁁛  Test "testRandomUUIDLowerCaseHyphenatedFormat" passed after 0.054 seconds.
+􁁛  Test escapeRegexWorksOnScalarsNotCharacters() passed after 0.053 seconds.
+􁁛  Test singleElementArrayIsAllowed() passed after 0.054 seconds.
+􁁛  Test "testMatcher_Equal_InitsWithToInt" passed after 0.054 seconds.
+􁁛  Test "testMatcher_Equal_InitsWithToString" passed after 0.054 seconds.
+􁁛  Test "testMatcher_SomethingLike_InitsWithValue" passed after 0.053 seconds.
+􁁛  Test "testMatcher_EqualTo_SetsRules" passed after 0.054 seconds.
+􁁛  Test encodingTwiceIsByteIdentical() passed after 0.054 seconds.
+􁁛  Test aSurrogatePairBecomesOneCharacter() passed after 0.053 seconds.
+􁁛  Test nonFiniteDoubleThrows() passed after 0.054 seconds.
+􁁛  Test controlCharactersAreEscaped() passed after 0.053 seconds.
+􁁛  Test simpleAndUrnExamplesFromTheFixedSource() passed after 0.054 seconds.
+􁁛  Test replacingAtAMissingKeyThrows() passed after 0.053 seconds.
+􁁛  Test parameterRejectsArraysAndObjects(location:) with 3 test cases passed after 0.053 seconds.
+􁁛  Test leadingZerosThrow() passed after 0.053 seconds.
+􁁛  Test replacingFollowsKeysAndIndexes() passed after 0.053 seconds.
+􁁛  Test "testRandomUUIDURNFormat" passed after 0.054 seconds.
+􁁛  Test numbersAndMembersKeepTheirText() passed after 0.053 seconds.
+􁁛  Test theAccessorsReadWhatWasParsed() passed after 0.053 seconds.
+􁁛  Test trailingTextThrows() passed after 0.053 seconds.
+􁁛  Test replacingAtAMissingIndexThrows() passed after 0.054 seconds.
+􁁛  Test textsReadOneValueOrAList() passed after 0.053 seconds.
+􁁛  Test escapesObjectKeys() passed after 0.053 seconds.
+􁁛  Test writesArraysInOrderWithoutWhitespace() passed after 0.053 seconds.
+􁁛  Test replacingNothingReplacesTheWholeValue() passed after 0.053 seconds.
+􁁛  Test systemExampleSourceShapes() passed after 0.053 seconds.
+􁁛  Test parameterRejectsNonFiniteNumbers() passed after 0.053 seconds.
+􁁛  Test dateExamplesUseUTCByDefault() passed after 0.053 seconds.
+􁁛  Test unparsableTextIsNil() passed after 0.054 seconds.
+􁁛  Test "testMatcher_EachKeyLike_InitsWithStringValue" passed after 0.053 seconds.
+􁁛  Test aLoneSurrogateThrows() passed after 0.054 seconds.
+􁁛  Test anUnclosedStringThrows() passed after 0.054 seconds.
+􁁛  Test "testMatcher_OneOf_InitsWithIntValue" passed after 0.053 seconds.
+􁁛  Test exampleStripsMatchers() passed after 0.053 seconds.
+􁁛  Test millisecondsAreCut() passed after 0.054 seconds.
+􁁛  Test escapeRegexEscapesExactlyTheRustSet() passed after 0.053 seconds.
+􁁛  Test "testMatcher_IntegerLike_InitsWithValue" passed after 0.054 seconds.
+􁁛  Test "testMatcher_OneOf_UsingOutOfBoundsIndex" passed after 0.053 seconds.
+􁁛  Test "testMatcher_IntegerLike_SetsRules" passed after 0.054 seconds.
+􁁛  Test "testMatcher_EqualTo_InitsWithArrayOfStrings" passed after 0.054 seconds.
+􁁛  Test "testMatcher_EqualTo_InitsWithDecimal" passed after 0.054 seconds.
+􁁛  Test "testRandomDateTime_WithFormat" passed after 0.055 seconds.
+􁁛  Test "testMatcher_EachKeyLike_InitsWithIntValue" passed after 0.053 seconds.
+􁁛  Test "testMatcher_OneOf_InitsWithDecimal" passed after 0.053 seconds.
+􁁛  Test "testMatcher_OneOf_InitsWithFloat" passed after 0.053 seconds.
+􁁛  Test skippedHourIsNeverShown() passed after 0.054 seconds.
+􁁛  Test sortsKeysByUnicodeScalar() passed after 0.053 seconds.
+􁁛  Test writesScalars() passed after 0.053 seconds.
+􁁛  Test "testRandomString_SetsSizeRules" passed after 0.053 seconds.
+􁁛  Test "testMatcher_SomethingLike_SetsRules" passed after 0.054 seconds.
+􁁛  Test parameterPlainScalars() passed after 0.053 seconds.
+􁁛  Test "testMatcher_OneOf_InitsWithStringValue" passed after 0.053 seconds.
+􁁛  Test sortsNestedObjects() passed after 0.053 seconds.
+􁁛  Test booleansUseTheirJSONSpelling() passed after 0.053 seconds.
+􁁛  Test "testMatcher_IncludesLike_SetsRules" passed after 0.053 seconds.
+􁁛  Test oneValueStillUsesTheArrayForm() passed after 0.053 seconds.
+􁁛  Test "testMatcher_OneOf_InitsWithArray" passed after 0.053 seconds.
+􁁛  Test bodyAndExampleShareOneEncode() passed after 0.053 seconds.
+􁁛  Test regexExampleIsUnavailableWithoutTheCore() passed after 0.053 seconds.
+􁁛  Test "testRandomString" passed after 0.053 seconds.
+􁁛  Test dropsDuplicatesInOrder() passed after 0.053 seconds.
+􁁛  Test "testInitsWith_VariadicArgument_AndGeneratedValue" passed after 0.053 seconds.
+􁁛  Test valuesWithTheSameTextAreOneAlternative() passed after 0.053 seconds.
+􁁛  Test escapesStrings() passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_OmitsMaxParametersRules" passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_InitsWithout_MaxValue" passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_InitsWithMinAndMaxValue" passed after 0.053 seconds.
+􁁛  Test escapesMetacharacters() passed after 0.053 seconds.
+􁁛  Test "testInitsWith_ArrayArgument_AndGeneratedValue" passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_OmitsDefaultMinParametersRules" passed after 0.053 seconds.
+􁁛  Test "testInitsWith_VariadicArgument" passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_InitsWithProvided_MaxValue" passed after 0.053 seconds.
+􁁛  Test "testRandomRegex" passed after 0.053 seconds.
+􁁛  Test countIsClampedIntoTheBounds() passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_SetsMinMaxRules" passed after 0.053 seconds.
+􁁛  Test "testRandomTime_SetsRules" passed after 0.053 seconds.
+􁁛  Test "testRandomString_WithSize" passed after 0.053 seconds.
+􁁛  Test "testInitsWith_ArrayArgument" passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_HandlesBogusMinMax" passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_InitsWithCount" passed after 0.053 seconds.
+􁁛  Test "testMatcher_MatchNull" passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_InitsWithValue" passed after 0.053 seconds.
+􁁛  Test orEscapesTheValues() passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_InitsWithDefault_MinValue" passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_SetsDefaultMinParametersRules" passed after 0.053 seconds.
+􁁛  Test "testRandomString_SetsRegexRules" passed after 0.053 seconds.
+􁁛  Test "testMatcher_MatchNull_SetsRules" passed after 0.053 seconds.
+􁁛  Test childMatchersAreEncodedInsideTheMap() passed after 0.053 seconds.
+􁁛  Test "testMatcher_OneOf_SetsRules" passed after 0.053 seconds.
+􁁛  Test copiesAfterTheFirstArePlain() passed after 0.053 seconds.
+􁁛  Test "testMatcher_EachLike_InitsWithProvided_MinValue" passed after 0.053 seconds.
+􁁛  Test shiftAcrossTheChangeAcceptsBothArithmetics() passed after 0.054 seconds.
+􁁛  Test "testDateTimeExampleGenerator" passed after 0.054 seconds.
+􁁛  Test repeatedHourMatchesBothInstants() passed after 0.054 seconds.
+􁁛  Test "testDateTimeExpressionExampleGenerator" passed after 0.054 seconds.
+􁁛  Test "testRandomTime_WithFormat" passed after 0.053 seconds.
+􁁛  Test "testRandomTime" passed after 0.053 seconds.
+􁁛  Test nulInConsumerIsInvalidPact() passed after 0.057 seconds.
+􁁛  Suite "RandomHexadecimal" passed after 0.058 seconds.
+􁁛  Suite "RandomDate" passed after 0.058 seconds.
+􁁛  Suite "RandomBool" passed after 0.058 seconds.
+􁁛  Suite "RandomDecimal" passed after 0.058 seconds.
+􁁛  Suite "RandomInt" passed after 0.058 seconds.
+􁁛  Suite "FromProviderState" passed after 0.058 seconds.
+􁁛  Suite "PactValue" passed after 0.058 seconds.
+􁁛  Suite "IntegrationJSON invalid arguments" passed after 0.058 seconds.
+􀟈  Test case passing 1 argument row → timestamp G to rowMatchesTheProbe(_:) started.
+􁁛  Suite "GeneratorVerification" passed after 0.058 seconds.
+􁁛  Suite "RandomUUID" passed after 0.058 seconds.
+􁁛  Suite "DecimalLike" passed after 0.058 seconds.
+􁁛  Suite "Composition" passed after 0.058 seconds.
+􁁛  Suite "RegexLike" passed after 0.058 seconds.
+􁁛  Suite "SomethingLike" passed after 0.058 seconds.
+􁁛  Suite "EqualTo" passed after 0.058 seconds.
+􁁛  Suite "RandomDateTime" passed after 0.058 seconds.
+􁁛  Suite "WallClock" passed after 0.058 seconds.
+􁁛  Suite "OneOf" passed after 0.058 seconds.
+􁁛  Suite "ExactJSON" passed after 0.058 seconds.
+􁁛  Suite "RandomString" passed after 0.058 seconds.
+􁁛  Suite "IncludesLike" passed after 0.058 seconds.
+􁁛  Suite "RandomTime" passed after 0.058 seconds.
+􁁛  Suite "DateTime" passed after 0.058 seconds.
+􁁛  Suite "MatchNull" passed after 0.058 seconds.
+􁁛  Suite "IntegerLike" passed after 0.058 seconds.
+􁁛  Suite "IntegrationJSON" passed after 0.058 seconds.
+􁁛  Suite "EachKeyLike" passed after 0.058 seconds.
+􁁛  Test theBoundAppliesToTheClampedCopies() passed after 0.053 seconds.
+􁁛  Suite "EachLike" passed after 0.058 seconds.
+􀟈  Test case passing 1 argument row → date GG to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp GG to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date GGG to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp GGG to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date yy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date yyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date yyyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date YY to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp YY to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date YYYY to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp YYYY to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date YYYYY to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp YYYYY to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date uuuu to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp uuuu to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date uuuuu to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp uuuuu to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date M to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp M to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date MM to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp MM to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date MMM to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp MMM to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date MMMM to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp MMMM to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date L to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp L to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date LL to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp LL to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date d to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp d to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date dd to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp dd to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date E to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp E to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date EE to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp EE to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date EEE to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp EEE to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date EEEE to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp EEEE to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date e to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp e to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date c to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp c to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time a to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp a to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time h to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp h to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time hh to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp hh to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time H to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp H to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time HH to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp HH to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time m to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp m to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time mm to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp mm to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time s to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp s to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time ss to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp ss to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time SSS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp SSS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time Z to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp Z to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time ZZ to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp ZZ to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time ZZZ to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp ZZZ to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time XXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp XXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time XXXXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp XXXXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time xxx to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp xxx to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time xxxxx to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp xxxxx to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date yyyy-MM-dd to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyy-MM-dd to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date dd/MM/yyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp dd/MM/yyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date MM/dd/yyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp MM/dd/yyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date d MMMM yyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp d MMMM yyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date yyyyMMdd to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyyMMdd to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time HH:mm:ss to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp HH:mm:ss to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time HH:mm to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp HH:mm to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time h:mm a to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp h:mm a to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time HH:mm:ssXXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp HH:mm:ssXXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ssXXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ss.SSSXXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ssZ to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ss.SSS'Z' to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp EEE, dd MMM yyyy HH:mm:ss Z to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date y to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date yyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date Y to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date YYY to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date u to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date uu to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date uuu to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date MMMMM to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date LLL to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date EEEEE to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date ee to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date cc to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date ddd to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date DDDD to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date www to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time aa to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time hhh to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time HHH to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time kkk to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time KKK to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time mmm to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time sss to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time S to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp S to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time SS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp SS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time z to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time zzzz to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time v to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time V to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time VVVV to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time O to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time OOOO to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time ZZZZ to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time ZZZZZ to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time X to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time XX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time XXXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time x to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time xx to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time xxxx to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp Q to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp q to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp W to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp F to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp g to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp A to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp U to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp r to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp l to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp j to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp b to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp B to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ss.SSZ to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date D to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp D to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date DD to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp DD to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date DDD to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp DDD to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date yyyy-DDD to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyy-DDD to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date w to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp w to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date ww to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp ww to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date YYYY-'W'ww-e to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp YYYY-'W'ww-e to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time SSSS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp SSSS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time SSSSS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp SSSSS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ss.SSSSXXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date a to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date h to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date HH to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date k to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date K to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date mm to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date ss to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date SSS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date yyyy-MM-dd HH:mm to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time yyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time dd to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time G to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time MM to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date Z to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date XXX to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → date yyyyyy to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time SSSSSS to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time k to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp k to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time kk to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp kk to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time K to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp K to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time KK to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp KK to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → time K:mm a to rowMatchesTheProbe(_:) started.
+􀟈  Test case passing 1 argument row → timestamp K:mm a to rowMatchesTheProbe(_:) started.
+􁁛  Test rowMatchesTheProbe(_:) with 207 test cases passed after 0.153 seconds.
+􀟈  Test tableRejectsEverythingElse(kind:) started.
+􀟈  Test case passing 1 argument kind → .date to tableRejectsEverythingElse(kind:) started.
+􀟈  Test case passing 1 argument kind → .time to tableRejectsEverythingElse(kind:) started.
+􀟈  Test case passing 1 argument kind → .timestamp to tableRejectsEverythingElse(kind:) started.
+􁁛  Test tableRejectsEverythingElse(kind:) with 3 test cases passed after 0.002 seconds.
+􀟈  Test quotedTextReachesTheCore() started.
+􁁛  Test quotedTextReachesTheCore() passed after 0.001 seconds.
+􁁛  Suite "Date format evidence" passed after 0.159 seconds.
+􁁛  Test completionSleepEndsBeforeTenTimesItsDuration() passed after 0.575 seconds.
+􁁛  Test bodyErrorCarriesMismatchesAndWritesNothing() passed after 0.654 seconds.
+􁁛  Test throwingTestFunctionIsABodyError() passed after 0.652 seconds.
+􁁛  Test missingRequestThrows() passed after 0.654 seconds.
+􁁛  Test "testMockService_SimpleGetRequest_RunAsyncThrows" passed after 0.652 seconds.
+􁁛  Test "testMockService_Fails_WhenRequestMissing" passed after 0.653 seconds.
+􁁛  Test cancellationEndsTheWait() passed after 0.653 seconds.
+􁁛  Test lateDoneIsIgnored() passed after 0.653 seconds.
+􁁛  Test mismatchThrowsAndWritesNothing() passed after 0.655 seconds.
+􁁛  Test "testMockService_Fails_WhenUnexpectedQuery" passed after 0.654 seconds.
+􁁛  Test "testMockService_Fails_WhenRequestBodyMissing" passed after 0.654 seconds.
+􁁛  Test "testMockService_Fails_WhenRequestPathInvalid" passed after 0.654 seconds.
+􁁛  Test "testMockService_Fails_WithHeaderMismatch" passed after 0.654 seconds.
+􁁛  Test "testMockService_Fails_WhenBodyIsEmptyObject" passed after 0.654 seconds.
+􁁛  Test unparsableRegex() passed after 0.654 seconds.
+􁁛  Test "testMockService_Fails_WhenBodyMismatch" passed after 0.654 seconds.
+􁁛  Test regexExampleNotMatchingItsPattern() passed after 0.654 seconds.
+􁁛  Test mismatchIsVerificationFailed() passed after 0.654 seconds.
+􁁛  Test failureIsThrownToTheTest() passed after 0.655 seconds.
+􁁛  Test doneBeforeReturningWithoutTheRequestFailsVerification() passed after 0.653 seconds.
+􁁛  Test baseURLIsSchemeHostAndPort(transport:) with 2 test cases passed after 0.653 seconds.
+􁁛  Test nonSendableCapture() passed after 0.671 seconds.
+􁁛  Test createsAMissingDirectory() passed after 0.671 seconds.
+􁁛  Test returnsTheBodyResult() passed after 0.670 seconds.
+􁁛  Test "testMockService_Succeeds_WithMatchers" passed after 0.670 seconds.
+􁁛  Test directoryIsARegularFile() passed after 0.670 seconds.
+􁁛  Test "testMockService_Succeeds_WithMatchersInEachLike" passed after 0.669 seconds.
+􁁛  Test "testMockService_SimpleGetRequest" passed after 0.670 seconds.
+􁁛  Test pactPathIsADirectory() passed after 0.671 seconds.
+􁁛  Test "testMockService_Succeeds_ForGetWithMatcherInRequestPath" passed after 0.670 seconds.
+􁁛  Test "testMockService_SuccessfulGETRequest" passed after 0.670 seconds.
+􁁛  Test "testRunAPactTest" passed after 0.671 seconds.
+􁁛  Suite "MockServiceWithDirectoryPath" passed after 0.672 seconds.
+􁁛  Test mainActorBody() passed after 0.672 seconds.
+􁁛  Test queryWithoutValue() passed after 0.671 seconds.
+􁁛  Test "testMockService_Succeeds_WithMatchersInRequestQuery" passed after 0.671 seconds.
+􁁛  Test "testMockService_Succeeds_WithMatcherInHeaders" passed after 0.671 seconds.
+􁁛  Test oneOfIntegerMatchesItsTextAsAString() passed after 0.671 seconds.
+􁁛  Test "testMockService_Succeeds_WithGenerators" passed after 0.671 seconds.
+􁁛  Test "testMockService_Succeeds_WithMatchersInRequestBody" passed after 0.671 seconds.
+􁁛  Test fromProviderStateAtThePath() passed after 0.672 seconds.
+􁁛  Test servesOverHTTPS() passed after 0.673 seconds.
+􁁛  Test passingRunWritesTheFile() passed after 0.673 seconds.
+􁁛  Test "testMockService_SuccessfulGETRequest_OverSSL" passed after 0.672 seconds.
+􁁛  Test "testMockService_Succeeds_ForPOSTRequestWithMatchersInRequestBody" passed after 0.672 seconds.
+􁁛  Test "testMockService_Succeeds_WithMatcherFromProviderState" passed after 0.673 seconds.
+􁁛  Test "testMockService_Writes_PactContract" passed after 0.674 seconds.
+􁁛  Suite "MockService" passed after 0.676 seconds.
+􁁛  Test doneFromACallbackThreadPasses() passed after 0.673 seconds.
+􁁛  Test mainActorTestFunctionIsNotBlocked() passed after 0.674 seconds.
+􁁛  Test doneTwiceIsHarmless() passed after 0.674 seconds.
+􁁛  Test nonSendableCapture() passed after 0.674 seconds.
+􁁛  Test "testMockService_SimpleGetRequest_InsideTask" passed after 0.674 seconds.
+􁁛  Test "testMockService_SimpleGetRequest_RunAsync" passed after 0.674 seconds.
+􁁛  Test "testPactContract_ArrayAsRoot" passed after 0.674 seconds.
+􁁛  Test "testExample_AnimalsWithChildren" passed after 0.675 seconds.
+􁁛  Test "testExample_AnimalsWithChildrenMultipleInteractionsInOneTest" passed after 0.675 seconds.
+􁁛  Test mergeKeepsExistingInteractions() passed after 0.680 seconds.
+􁁛  Test "testPactContract_WithTwoMatchersOfSameType" passed after 0.676 seconds.
+􁁛  Test "testExample_ArrayOnRoot" passed after 0.676 seconds.
+􁁛  Test "testPactContract_WithMatcherInRequestBody" passed after 0.677 seconds.
+􁁛  Test "testPactContract_WritesMatchersAndGenerators" passed after 0.677 seconds.
+􁁛  Test "testPactContract_WithSimplerEachKeyLikeMatcher" passed after 0.677 seconds.
+􁁛  Test "testPactContract_WithEachKeyLikeMatcher" passed after 0.677 seconds.
+􁁛  Test "testBugExample" passed after 0.678 seconds.
+􁁛  Test "testMockService_SimpleGetRequest_RunAsyncTimesOut" passed after 0.695 seconds.
+􁁛  Suite "AsyncMockService" passed after 0.699 seconds.
+􁁛  Test everyRunEndingRemovesTheServer(_:) with 4 test cases passed after 0.698 seconds.
+􁁛  Test defaultTimeoutIsTenSeconds() passed after 0.705 seconds.
+􁁛  Test runsWaitForTheCoreWithoutHoldingThreads() passed after 0.707 seconds.
+􁁛  Suite CoreExecutorRunTests passed after 0.709 seconds.
+􁁛  Test plainTextBody() passed after 0.760 seconds.
+􁁛  Test plainMultiValueQuery() passed after 0.760 seconds.
+􁁛  Test failedRunDoesNotLeakIntoTheNextRun() passed after 0.810 seconds.
+􁁛  Test resetOnFirstWriteReplacesThenMerges() passed after 0.823 seconds.
+􁁛  Test mergingTheSameInteractionTwice() passed after 0.823 seconds.
+􁁛  Test differentInteractionReusingADescriptionThrows() passed after 0.823 seconds.
+􁁛  Test resetOnFirstWriteIntoAMissingDirectory() passed after 0.824 seconds.
+􁁛  Test failedFirstResetStillResets() passed after 0.824 seconds.
+􁁛  Test stringValuesInHeaderQueryAndPath() passed after 0.934 seconds.
+􀟈  Test case passing 2 arguments row → like string, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􁁛  Test missingDoneTimesOut() passed after 1.166 seconds.
+􀟈  Test case passing 2 arguments row → like object, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → like object, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􁁛  Test twoHundredParallelRunsMerge() passed after 1.253 seconds.
+􀟈  Test twoHundredParallelRunsResetOnce() started.
+􁁛  Test "PactContractTests tearDown" passed after 1.257 seconds.
+􁁛  Suite "PactContract" passed after 1.261 seconds.
+􀟈  Test case passing 2 arguments row → like plain array, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → like plain array, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􁁛  Test timeoutFiresWhenTheTimerEnds() passed after 1.652 seconds.
+􁁛  Suite CompletionRunTests passed after 1.655 seconds.
+􀟈  Test case passing 2 arguments row → plain array with per-index matchers, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􁁛  Test twoHundredParallelRunsResetOnce() passed after 0.414 seconds.
+􁁛  Suite ParallelRunTests passed after 1.670 seconds.
+􀟈  Test case passing 2 arguments row → plain array with per-index matchers, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → eachLike object, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → eachLike object, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􁁛  Test matchesTheGoldenInteraction(_:) with 131 test cases passed after 1.707 seconds.
+􁁛  Suite "Golden regression" passed after 1.710 seconds.
+􀟈  Test case passing 2 arguments row → like single-element array of a matcher, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → like single-element array of a matcher, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → eachKeyLikePlainValuesMatchByType, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → eachKeyLikePlainValuesMatchByType, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → integerLike, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → integerLike, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → decimalLike, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → decimalLike, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → decimalLike small double, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → decimalLike small double, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → equalTo, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → equalTo, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → matchNull, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → matchNull, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → regex, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → regex, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → includes and, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → includes and, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → includes or, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → includes or, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → oneOf, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → oneOf, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → eachKeyLike, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → eachKeyLike, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomInt, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomInt, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDecimal, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDecimal, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDecimal 1 digit, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDecimal 1 digit, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDecimal 2 digits, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDecimal 2 digits, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomHexadecimal, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomHexadecimal, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomString size, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomString size, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomString regex, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomString regex, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID simple, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID simple, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID lowercase, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID lowercase, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID uppercase, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID uppercase, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID urn, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID urn, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomBool, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomBool, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDate, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDate, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDate with a format, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDate with a format, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomTime, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomTime, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomTime with a format, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomTime with a format, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDateTime, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDateTime, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → dateTime, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → dateTime, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → dateTimeExpression, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → dateTimeExpression, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDate with a weekday and month, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomDate with a weekday and month, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomInt exactExample, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomInt exactExample, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID exactExample, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􀟈  Test case passing 2 arguments row → randomUUID exactExample, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+􁁛  Test eachRowRoundTripsThroughTheCore(row:kind:) with 78 test cases passed after 2.194 seconds.
+􀟈  Test providerStateGeneratorSurvivesInBody() started.
+􁁛  Test providerStateGeneratorSurvivesInBody() passed after 0.006 seconds.
+􀟈  Test generatorRangesAreStoredExactly() started.
+􁁛  Test generatorRangesAreStoredExactly() passed after 0.025 seconds.
+􀟈  Test acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "yyyy-MM-dd", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "yyyy-MM-dd", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "dd/MM/yyyy", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "dd/MM/yyyy", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "yyyy-MM-dd HH:mm:ss", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "yyyy-MM-dd HH:mm:ss", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "HH:mm", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "HH:mm", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "HH:mm:ssXXX", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "HH:mm:ssXXX", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "yyyy-MM-dd'T'HH:mm:ssXXX", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "yyyy-MM-dd'T'HH:mm:ssXXX", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "yyyy-MM-dd'T'HH:mm:ss.SSSxxx", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "yyyy-MM-dd'T'HH:mm:ss.SSSxxx", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "EEE, d MMM yyyy HH:mm:ss Z", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "EEE, d MMM yyyy HH:mm:ss Z", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "EEEE, MMMM d, yy h:mm a", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "EEEE, MMMM d, yy h:mm a", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "G yyyy", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+􀟈  Test case passing 2 arguments format → "G yyyy", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+􁁛  Test acceptedFormatsRoundTrip(format:kind:) with 20 test cases passed after 0.099 seconds.
+􀟈  Test eachLikeWritesEachRuleOnce() started.
+􁁛  Test eachLikeWritesEachRuleOnce() passed after 0.004 seconds.
+􁁛  Suite "Core round trip" passed after 2.334 seconds.
+􁁛  Test run with 308 tests in 38 suites passed after 2.335 seconds.
+􀟈  Test run started.
+􀟈  Suite CoreExecutorTests started.
+􀟈  Test writeByUnknownPortFails() started.
+􀟈  Test startCodeTable(_:_:) started.
+􀟈  Test nilHeaderValueIsRejected() started.
+􀟈  Test bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test decodesMismatchJSON() started.
+􀟈  Test failedStartFreesTheHandle() started.
+􀟈  Test nulInPatternGivesNil() started.
+􀟈  Test nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test levelFromEnvironment(_:) started.
+􀟈  Test dotPatternGivesNil() started.
+􀟈  Test patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test nonASCIINamesRoundTrip() started.
+􀟈  Test shutdownFreesServerAndHandle() started.
+􀟈  Test escapedBackslashReachesTheCore() started.
+􀟈  Test invalidProviderStateParams() started.
+􀟈  Test loggingBootstrapIsIdempotent() started.
+􀟈  Test reportsParsedMismatches() started.
+􀟈  Test generatesAnExampleForARegex() started.
+􀟈  Test startOnABoundPortFails() started.
+􀟈  Test staleCoreMessageIsNotReported() started.
+􀟈  Test rejectsInteriorNUL() started.
+􀟈  Test duplicateDescriptionReplaces() started.
+􀟈  Test servesOverHTTPS() started.
+􀟈  Test linksThePinnedPactCore() started.
+􀟈  Test servesAndVerifiesIntegrationJSON() started.
+􀟈  Test bootstrapAttachesTheSink() started.
+􀟈  Test interiorNULInAResponseHeaderLeavesNoInteraction() started.
+􀟈  Test writeFailureCarriesCode() started.
+􀟈  Test errorsWithoutACodeHaveNone() started.
+􀟈  Test startFailureCarriesCodeAndMessage() started.
+􀟈  Test unknownPactHandleRejectsTheInteraction() started.
+􀟈  Test invalidRegexGivesNil() started.
+􀟈  Test coreMessageIsReadOnce() started.
+􀟈  Test negatedClassGivesNil() started.
+􀟈  Test writeCodeTable(_:_:) started.
+􀟈  Test startHandsTheHandleToTheServer() started.
+􀟈  Test coreAbortsOnANULPatternWithoutTheCheck() started.
+􀟈  Test writesThePactFileWithMetadata() started.
+􀟈  Test writesByPort() started.
+􀟈  Test malformedMismatchJSONIsAnError() started.
+􀟈  Test case passing 1 argument index → 0 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 3 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 1 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 2 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → -2, expected → .invalidTransportConfig to startCodeTable(_:_:) started.
+􀟈  Test case passing 2 arguments code → -1, expected → .invalidHandle to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 5 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → -3, expected → .couldNotStart to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 4 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "a\x00b" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 2 arguments code → -4, expected → .panicked to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument pattern → "[\x00-\x1F]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x{0}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument index → 6 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → -5, expected → .invalidAddress to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument pattern → "\x00" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument index → 7 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument row → [:] gives error to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument index → 8 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 9 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "\u0000" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument index → 10 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x{000}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "debug"] gives debug to levelFromEnvironment(_:) started.
+􀟈  Test case passing 2 arguments code → -9, expected → .unknown to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument pattern → "\U00000000" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warn"] gives warn to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument pattern → "\0" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "\u{0}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "[[:ascii:]]{3}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "trace"] gives trace to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument index → 12 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warning"] gives warn to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "error"] gives error to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument pattern → "[a-c]{3}" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument index → 14 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 13 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 11 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?u)\p{Cc}{5}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "off"] gives off to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?su).+" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "verbose"] gives error to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "info"] gives info to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument index → 16 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "a[[:cntrl:]]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?i-s:a)(?u:.)" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument index → 15 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "DEBUG"] gives debug to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x01" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?x)\x0 0" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_ENABLE_LOGGING": "all"] gives debug to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?u)[^\x01-\x{10FFFF}]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?x)[\x0 0-\x1F]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument index → 17 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 20 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 18 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 21 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 22 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 24 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 19 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?x)\x{ 0 }" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument index → 26 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 23 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x{10}" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument index → 27 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 25 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "\d{3}" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument index → 28 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "\u0041" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "\\x00" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument index → 29 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "\\\\0" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_ENABLE_LOGGING": "all", "PACT_LOG_LEVEL": "off"] gives off to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument index → 31 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?i)abc" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument index → 32 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?-u)[a-z]" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x0A" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test coreWorkersNeverRunBelowDefaultQoS() started.
+􀟈  Test shutdownWaitsForTheCore() started.
+􀟈  Test case passing 1 argument index → 34 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?P<name>a)" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument index → 30 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test deinitFallbackFreesServerAndHandle() started.
+􀟈  Test case passing 1 argument index → 35 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?i-u:x)" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument index → 33 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 36 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "\(?u\)" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument index → 38 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 39 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → 1, expected → .panicked to writeCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 40 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 41 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 42 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 43 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test coreQueueIsConfiguredAtDefaultQoS() started.
+􀟈  Test case passing 1 argument index → 37 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 44 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → 2, expected → .notWritten to writeCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 45 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 47 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 49 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 46 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 48 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → 3, expected → .serverNotFound to writeCodeTable(_:_:) started.
+􀟈  Test case passing 2 arguments code → 9, expected → .unknown to writeCodeTable(_:_:) started.
+􁁛  Test startCodeTable(_:_:) with 6 test cases passed after 0.004 seconds.
+􁁛  Test nulInPatternGivesNil() passed after 0.004 seconds.
+􁁛  Test errorsWithoutACodeHaveNone() passed after 0.004 seconds.
+􁁛  Test decodesMismatchJSON() passed after 0.004 seconds.
+􁁛  Test linksThePinnedPactCore() passed after 0.004 seconds.
+􁁛  Test levelFromEnvironment(_:) with 12 test cases passed after 0.004 seconds.
+􁁛  Test malformedMismatchJSONIsAnError() passed after 0.004 seconds.
+􁁛  Test escapedBackslashReachesTheCore() passed after 0.004 seconds.
+􁁛  Test generatesAnExampleForARegex() passed after 0.004 seconds.
+􁁛  Test writeCodeTable(_:_:) with 4 test cases passed after 0.004 seconds.
+􁁛  Test invalidRegexGivesNil() passed after 0.004 seconds.
+􁁛  Test loggingBootstrapIsIdempotent() passed after 0.004 seconds.
+􁁛  Test nulPatternIsRejectedBeforeTheCore(_:) with 18 test cases passed after 0.004 seconds.
+􁁛  Test bootstrapAttachesTheSink() passed after 0.004 seconds.
+􁁛  Test nilHeaderValueIsRejected() passed after 0.004 seconds.
+􁁛  Test negatedClassGivesNil() passed after 0.004 seconds.
+􁁛  Test dotPatternGivesNil() passed after 0.004 seconds.
+􁁛  Test patternWithoutNULIsNotFlagged(_:) with 13 test cases passed after 0.004 seconds.
+􁁛  Test writeByUnknownPortFails() passed after 0.007 seconds.
+􁁛  Test failedStartFreesTheHandle() passed after 0.019 seconds.
+􁁛  Test nonASCIINamesRoundTrip() passed after 0.022 seconds.
+􁁛  Test shutdownFreesServerAndHandle() passed after 0.022 seconds.
+􁁛  Test startOnABoundPortFails() passed after 0.032 seconds.
+􁁛  Test staleCoreMessageIsNotReported() passed after 0.032 seconds.
+􁁛  Test invalidProviderStateParams() passed after 0.033 seconds.
+􁁛  Test interiorNULInAResponseHeaderLeavesNoInteraction() passed after 0.038 seconds.
+􁁛  Test writeFailureCarriesCode() passed after 0.039 seconds.
+􁁛  Test startFailureCarriesCodeAndMessage() passed after 0.046 seconds.
+􁁛  Test duplicateDescriptionReplaces() passed after 0.047 seconds.
+􁁛  Test unknownPactHandleRejectsTheInteraction() passed after 0.047 seconds.
+􁁛  Test coreMessageIsReadOnce() passed after 0.047 seconds.
+􁁛  Test rejectsInteriorNUL() passed after 0.048 seconds.
+􁁛  Test startHandsTheHandleToTheServer() passed after 0.048 seconds.
+􁁛  Test writesThePactFileWithMetadata() passed after 0.053 seconds.
+􁁛  Test writesByPort() passed after 0.056 seconds.
+􁁛  Test bindsAnEphemeralLoopbackPort(_:) with 50 test cases passed after 0.057 seconds.
+􁁛  Test shutdownWaitsForTheCore() passed after 0.056 seconds.
+􁁛  Test coreQueueIsConfiguredAtDefaultQoS() passed after 0.057 seconds.
+􁁛  Test servesOverHTTPS() passed after 0.058 seconds.
+􁁛  Test servesAndVerifiesIntegrationJSON() passed after 0.058 seconds.
+􁁛  Test coreWorkersNeverRunBelowDefaultQoS() passed after 0.058 seconds.
+􁁛  Test deinitFallbackFreesServerAndHandle() passed after 0.058 seconds.
+􁁛  Suite CoreExecutorTests passed after 0.059 seconds.
+􁁛  Test reportsParsedMismatches() passed after 0.060 seconds.
+􁁛  Test coreAbortsOnANULPatternWithoutTheCheck() passed after 0.086 seconds.
+􁁛  Test run with 44 tests in 1 suite passed after 0.087 seconds.

@@ -1,0 +1,183 @@
+{
+ "devices": [
+  {
+   "architecture": "arm64",
+   "deviceId": "UDID",
+   "deviceName": "G Spike iPhone 18 Pro",
+   "modelName": "iPhone 18 Pro",
+   "osBuildNumber": "24B114",
+   "osVersion": "27.2",
+   "platform": "iOS Simulator"
+  }
+ ],
+ "testNodes": [
+  {
+   "children": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "duration": "0.075s",
+         "durationInSeconds": 0.07468891143798828,
+         "name": "\" Application/JSON ; charset=utf-8\"",
+         "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/jsonContentTypesGiveJSON(contentType:)?args=71d2038f2bea651e0d8280d14a288db973876d816d43c83defc57bb7c1161bcd",
+         "nodeType": "Arguments",
+         "result": "Passed"
+        },
+        {
+         "duration": "0.074s",
+         "durationInSeconds": 0.07449007034301758,
+         "name": "\"application/graphql\"",
+         "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/jsonContentTypesGiveJSON(contentType:)?args=fceb156bc6c1a124e167b81466454c8161ae09d28e4e3dd3048f673a18d5c2e0",
+         "nodeType": "Arguments",
+         "result": "Passed"
+        }
+       ],
+       "duration": "0.075s",
+       "durationInSeconds": 0.07469558715820312,
+       "name": "jsonContentTypesGiveJSON(contentType:)",
+       "nodeIdentifier": "jsonContentTypesGiveJSON(contentType:)",
+       "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/jsonContentTypesGiveJSON(contentType:)",
+       "nodeType": "Test Case",
+       "result": "Passed"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "duration": "1s",
+           "durationInSeconds": 1.270543098449707,
+           "name": "arrayNestedArrays-body.json",
+           "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/GoldenRegressionTests/matchesTheGoldenInteraction(_:)?args=61727261794e65737465644172726179732d626f64792e6a736f6e",
+           "nodeType": "Arguments",
+           "result": "Passed"
+          },
+          {
+           "duration": "1s",
+           "durationInSeconds": 1.2487719058990479,
+           "name": "arrayWithMatchers-body.json",
+           "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/GoldenRegressionTests/matchesTheGoldenInteraction(_:)?args=6172726179576974684d617463686572732d626f64792e6a736f6e",
+           "nodeType": "Arguments",
+           "result": "Passed"
+          },
+          {
+           "duration": "1s",
+           "durationInSeconds": 1.2645890712738037,
+           "name": "dateTime-body.json",
+           "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/GoldenRegressionTests/matchesTheGoldenInteraction(_:)?args=6461746554696d652d626f64792e6a736f6e",
+           "nodeType": "Arguments",
+           "result": "Passed"
+          },
+          {
+           "duration": "1s",
+           "durationInSeconds": 1.1726477146148682,
+           "name": "dateTime-headers.json",
+           "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/GoldenRegressionTests/matchesTheGoldenInteraction(_:)?args=6461746554696d652d686561646572732e6a736f6e",
+           "nodeType": "Arguments",
+           "result": "Passed"
+          }
+         ],
+         "duration": "1s",
+         "durationInSeconds": 1.2289227147138755,
+         "name": "matchesTheGoldenInteraction(_:)",
+         "nodeIdentifier": "GoldenRegressionTests/matchesTheGoldenInteraction(_:)",
+         "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/GoldenRegressionTests/matchesTheGoldenInteraction(_:)",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        }
+       ],
+       "name": "Golden regression",
+       "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/GoldenRegressionTests",
+       "nodeType": "Test Suite",
+       "result": "Passed"
+      },
+      {
+       "children": [
+        {
+         "duration": "1s",
+         "durationInSeconds": 1.6502349376678467,
+         "name": "twoHundredParallelRunsMerge()",
+         "nodeIdentifier": "ParallelRunTests/twoHundredParallelRunsMerge()",
+         "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/ParallelRunTests/twoHundredParallelRunsMerge()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "children": []
+        }
+       ],
+       "name": "ParallelRunTests",
+       "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/ParallelRunTests",
+       "nodeType": "Test Suite",
+       "result": "Passed"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "duration": "0.64s",
+           "durationInSeconds": 0.6412489414215088,
+           "name": ".bodyThrows",
+           "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/CoreExecutorRunTests/everyRunEndingRemovesTheServer(_:)?args=2e626f64795468726f7773",
+           "nodeType": "Arguments",
+           "result": "Passed"
+          },
+          {
+           "duration": "0.94s",
+           "durationInSeconds": 0.935680627822876,
+           "name": ".passes",
+           "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/CoreExecutorRunTests/everyRunEndingRemovesTheServer(_:)?args=2e706173736573",
+           "nodeType": "Arguments",
+           "result": "Passed"
+          },
+          {
+           "duration": "0.64s",
+           "durationInSeconds": 0.6412591934204102,
+           "name": ".verificationFails",
+           "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/CoreExecutorRunTests/everyRunEndingRemovesTheServer(_:)?args=2e766572696669636174696f6e4661696c73",
+           "nodeType": "Arguments",
+           "result": "Passed"
+          },
+          {
+           "duration": "0.94s",
+           "durationInSeconds": 0.9356379508972168,
+           "name": ".writeFails",
+           "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/CoreExecutorRunTests/everyRunEndingRemovesTheServer(_:)?args=2e77726974654661696c73",
+           "nodeType": "Arguments",
+           "result": "Passed"
+          }
+         ],
+         "duration": "0.79s",
+         "durationInSeconds": 0.7884566783905029,
+         "name": "everyRunEndingRemovesTheServer(_:)",
+         "nodeIdentifier": "CoreExecutorRunTests/everyRunEndingRemovesTheServer(_:)",
+         "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/CoreExecutorRunTests/everyRunEndingRemovesTheServer(_:)",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        }
+       ],
+       "name": "CoreExecutorRunTests",
+       "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests/CoreExecutorRunTests",
+       "nodeType": "Test Suite",
+       "result": "Passed"
+      }
+     ],
+     "name": "PactSwiftTests",
+     "nodeIdentifierURL": "test://com.apple.xcode/PactSwift/PactSwiftTests",
+     "nodeType": "Unit test bundle",
+     "result": "Passed"
+    }
+   ],
+   "name": "PactSwift",
+   "nodeType": "Test Plan",
+   "result": "Passed"
+  }
+ ],
+ "testPlanConfigurations": [
+  {
+   "configurationId": "1",
+   "configurationName": "Test Scheme Action"
+  }
+ ]
+}

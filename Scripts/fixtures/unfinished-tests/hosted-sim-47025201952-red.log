@@ -1,0 +1,1585 @@
+2026-12-03T03:25:52.0074730Z Command line invocation:
+2026-12-03T03:25:52.0139120Z     /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild test-without-building -scheme PactSwift -destination id=00000000-0000-0000-0000-000000000000 -resultBundlePath /Users/runner/work/_temp/simulator-tests.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300 SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES
+2026-12-03T03:25:52.0150660Z 
+2026-12-03T03:25:52.0155840Z Build settings from command line:
+2026-12-03T03:25:52.0173920Z     GCC_TREAT_WARNINGS_AS_ERRORS = YES
+2026-12-03T03:25:52.0196560Z     SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+2026-12-03T03:25:52.0209410Z 
+2026-12-03T03:25:54.2419960Z Resolve Package Graph
+2026-12-03T03:25:58.7619100Z 2026-12-03 03:25:58.751 xcodebuild[18560:59422] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-03T03:25:58.8732920Z 
+2026-12-03T03:25:58.8826840Z 
+2026-12-03T03:25:58.8828460Z Resolved source packages:
+2026-12-03T03:25:58.8829560Z   PactSwift: /Users/runner/work/PactSwift/PactSwift
+2026-12-03T03:25:58.8830060Z 
+2026-12-03T03:25:58.8939770Z Writing result bundle at path:
+2026-12-03T03:25:58.8946910Z 	/Users/runner/work/_temp/simulator-tests.xcresult
+2026-12-03T03:25:58.8950240Z 
+2026-12-03T03:26:11.5269980Z Test Suite 'All tests' started at 2026-12-03 03:26:11.124.
+2026-12-03T03:26:11.6394080Z Test Suite 'PactSwiftTests.xctest' started at 2026-12-03 03:26:11.129.
+2026-12-03T03:26:11.6395060Z Test Suite 'CompletionRunXCTests' started at 2026-12-03 03:26:11.129.
+2026-12-03T03:26:11.6550610Z Test Case '-[PactSwiftTests.CompletionRunXCTests testDoneFromACallbackThread]' started.
+2026-12-03T03:26:11.6614290Z Test Case '-[PactSwiftTests.CompletionRunXCTests testDoneFromACallbackThread]' passed (0.318 seconds).
+2026-12-03T03:26:11.6836340Z Test Case '-[PactSwiftTests.CompletionRunXCTests testMissingDoneThrowsATimeout]' started.
+2026-12-03T03:26:11.9966540Z Test Case '-[PactSwiftTests.CompletionRunXCTests testMissingDoneThrowsATimeout]' passed (0.535 seconds).
+2026-12-03T03:26:12.0578510Z Test Suite 'CompletionRunXCTests' passed at 2026-12-03 03:26:11.985.
+2026-12-03T03:26:12.0723110Z 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.853 (0.856) seconds
+2026-12-03T03:26:12.0933180Z Test Suite 'XCTestRunTests' started at 2026-12-03 03:26:11.986.
+2026-12-03T03:26:12.1170020Z Test Case '-[PactSwiftTests.XCTestRunTests testMismatchIsThrown]' started.
+2026-12-03T03:26:12.1273160Z Test Case '-[PactSwiftTests.XCTestRunTests testMismatchIsThrown]' passed (0.028 seconds).
+2026-12-03T03:26:12.1378680Z Test Case '-[PactSwiftTests.XCTestRunTests testPassingRun]' started.
+2026-12-03T03:26:12.1508070Z Test Case '-[PactSwiftTests.XCTestRunTests testPassingRun]' passed (0.014 seconds).
+2026-12-03T03:26:12.1679890Z Test Suite 'XCTestRunTests' passed at 2026-12-03 03:26:12.030.
+2026-12-03T03:26:12.1841280Z 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.042 (0.045) seconds
+2026-12-03T03:26:12.1950620Z Test Suite 'PactSwiftTests.xctest' passed at 2026-12-03 03:26:12.031.
+2026-12-03T03:26:12.2117700Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.894 (0.902) seconds
+2026-12-03T03:26:12.2510540Z Test Suite 'All tests' passed at 2026-12-03 03:26:12.031.
+2026-12-03T03:26:12.2657430Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.894 (0.907) seconds
+2026-12-03T03:26:12.3251490Z ◇ Test run started.
+2026-12-03T03:26:12.3271700Z ↳ Testing Library Version: 2403
+2026-12-03T03:26:12.3936270Z ↳ Target Platform: arm64-apple-ios17.0-simulator
+2026-12-03T03:26:12.3937770Z ◇ Suite "EachKeyLike" started.
+2026-12-03T03:26:12.4059310Z ◇ Suite "GeneratorVerification" started.
+2026-12-03T03:26:12.4468970Z ◇ Suite "SomethingLike" started.
+2026-12-03T03:26:12.4573210Z ◇ Suite "EachLike" started.
+2026-12-03T03:26:12.4739030Z ◇ Suite "DecimalLike" started.
+2026-12-03T03:26:12.5099060Z ◇ Suite "MockService" started.
+2026-12-03T03:26:12.5210520Z ◇ Suite "RandomString" started.
+2026-12-03T03:26:12.5548100Z ◇ Suite "Golden regression" started.
+2026-12-03T03:26:12.5657650Z ◇ Suite "IntegrationJSON" started.
+2026-12-03T03:26:12.5814230Z ◇ Suite "PactValue" started.
+2026-12-03T03:26:12.6021680Z ◇ Suite "RandomTime" started.
+2026-12-03T03:26:12.6132070Z ◇ Suite "DateTime" started.
+2026-12-03T03:26:12.6509080Z ◇ Suite "RandomUUID" started.
+2026-12-03T03:26:12.6643430Z ◇ Suite CompletionRunTests started.
+2026-12-03T03:26:12.6745930Z ◇ Suite "RandomBool" started.
+2026-12-03T03:26:12.6933260Z ◇ Suite "RandomDecimal" started.
+2026-12-03T03:26:12.7206450Z ◇ Suite "Composition" started.
+2026-12-03T03:26:12.7321020Z ◇ Suite "EqualTo" started.
+2026-12-03T03:26:12.7465560Z ◇ Suite ParallelRunTests started.
+2026-12-03T03:26:12.7622740Z ◇ Suite "WallClock" started.
+2026-12-03T03:26:12.7686410Z ◇ Suite "OneOf" started.
+2026-12-03T03:26:12.7790400Z ◇ Suite "FromProviderState" started.
+2026-12-03T03:26:12.8059480Z ◇ Suite "RandomHexadecimal" started.
+2026-12-03T03:26:12.8161200Z ◇ Suite "AsyncMockService" started.
+2026-12-03T03:26:12.8289500Z ◇ Suite "Core round trip" started.
+2026-12-03T03:26:12.8708280Z ◇ Suite "Date format evidence" started.
+2026-12-03T03:26:12.8809930Z ◇ Suite "RandomInt" started.
+2026-12-03T03:26:12.8912280Z ◇ Suite "MockServiceWithDirectoryPath" started.
+2026-12-03T03:26:12.9013740Z ◇ Suite "ExactJSON" started.
+2026-12-03T03:26:12.9115420Z ◇ Suite CoreExecutorRunTests started.
+2026-12-03T03:26:12.9215860Z ◇ Suite "RegexLike" started.
+2026-12-03T03:26:12.9317150Z ◇ Suite "IntegrationJSON invalid arguments" started.
+2026-12-03T03:26:12.9425410Z ◇ Suite "RandomDate" started.
+2026-12-03T03:26:12.9530550Z ◇ Suite "RandomDateTime" started.
+2026-12-03T03:26:12.9757370Z ◇ Suite "IncludesLike" started.
+2026-12-03T03:26:12.9859170Z ◇ Suite "PactContract" started.
+2026-12-03T03:26:12.9961100Z ◇ Suite "MatchNull" started.
+2026-12-03T03:26:13.0093320Z ◇ Suite "IntegerLike" started.
+2026-12-03T03:26:13.0249310Z ◇ Test pactPathIsADirectory() started.
+2026-12-03T03:26:13.0359900Z ◇ Test fromProviderStateAtThePath() started.
+2026-12-03T03:26:13.0360300Z ◇ Test emptyHeaderOrQueryNameRejected() started.
+2026-12-03T03:26:13.0569300Z ◇ Test queryNullIsNoValue() started.
+2026-12-03T03:26:13.0671000Z ◇ Test emptyDescriptionRejected() started.
+2026-12-03T03:26:13.0671500Z ◇ Test nulInHeaderValueNamesTheHeader() started.
+2026-12-03T03:26:13.0776850Z ◇ Test invalidInteractionRunsNoBodyAndWritesNothing() started.
+2026-12-03T03:26:13.0882340Z ◇ Test nonSendableCapture() started.
+2026-12-03T03:26:13.1077190Z ◇ Test startAndWriteDescriptionsPointToTheLog() started.
+2026-12-03T03:26:13.1193950Z ◇ Test contentTypeIsEmittedCanonically() started.
+2026-12-03T03:26:13.1303900Z ◇ Test emptyRunRejected() started.
+2026-12-03T03:26:13.2139660Z ◇ Test stringValuesInHeaderQueryAndPath() started.
+2026-12-03T03:26:13.3421120Z ◇ Test duplicateDescriptionsRejected() started.
+2026-12-03T03:26:13.4113440Z ◇ Test methodRawValuesAreUpperCase() started.
+2026-12-03T03:26:13.4542100Z ◇ Test queryWithoutValue() started.
+2026-12-03T03:26:13.6981710Z ◇ Test pactKeyRejectedInBodyAndParams(testCase:) started.
+2026-12-03T03:26:13.7131260Z ◇ Test givenVariadic() started.
+2026-12-03T03:26:13.7359190Z ◇ Test failedFirstResetStillResets() started.
+2026-12-03T03:26:13.7460690Z ◇ Test failedRunDoesNotLeakIntoTheNextRun() started.
+2026-12-03T03:26:13.7656150Z ◇ Test noBodyGivesNil() started.
+2026-12-03T03:26:13.7790920Z ◇ Test resetOnFirstWriteIntoAMissingDirectory() started.
+2026-12-03T03:26:13.7907540Z ◇ Test noHeaderGivesJSON() started.
+2026-12-03T03:26:13.8200690Z ◇ Test differentInteractionReusingADescriptionThrows() started.
+2026-12-03T03:26:13.8307330Z ◇ Test directoryIsARegularFile() started.
+2026-12-03T03:26:13.8450300Z ◇ Test mainActorBody() started.
+2026-12-03T03:26:13.8605120Z ◇ Test mismatchThrowsAndWritesNothing() started.
+2026-12-03T03:26:13.8707700Z ◇ Test nulRegexIsRejectedBeforeTheCore() started.
+2026-12-03T03:26:13.9057900Z ◇ Test failureIsThrownToTheTest() started.
+2026-12-03T03:26:13.9196560Z ◇ Test mergeKeepsExistingInteractions() started.
+2026-12-03T03:26:13.9593370Z ◇ Test servesOverHTTPS() started.
+2026-12-03T03:26:13.9594350Z ◇ Test textPlainWithAStringIsRawText() started.
+2026-12-03T03:26:13.9697030Z ◇ Test nulInConsumerIsInvalidPact() started.
+2026-12-03T03:26:13.9798790Z ◇ Test jsonContentTypesGiveJSON(contentType:) started.
+2026-12-03T03:26:14.0199980Z ◇ Test missingRequestThrows() started.
+2026-12-03T03:26:14.0303760Z ◇ Test textJSONWithAnObjectIsRejected() started.
+2026-12-03T03:26:14.0416350Z ◇ Test emptyVerificationFailureExplainsItself() started.
+2026-12-03T03:26:14.0770870Z ◇ Test emptyQueryValuesRejected() started.
+2026-12-03T03:26:14.0897680Z ◇ Test statusOutOfRangeRejected(status:) started.
+2026-12-03T03:26:14.1015240Z ◇ Test plainMultiValueQuery() started.
+2026-12-03T03:26:14.1209650Z ◇ Test mergingTheSameInteractionTwice() started.
+2026-12-03T03:26:14.1210720Z ◇ Test headersAndQuerySortedByName() started.
+2026-12-03T03:26:14.1417620Z ◇ Test givenWithParamsEncodesJSON() started.
+2026-12-03T03:26:14.1521790Z ◇ Test givenWithArray() started.
+2026-12-03T03:26:14.1642820Z ◇ Test responseBodiesFollowTheSameRules() started.
+2026-12-03T03:26:14.1814670Z ◇ Test plainPathMustStartWithSlash(path:) started.
+2026-12-03T03:26:14.1857530Z ◇ Test arrayPathRejected() started.
+2026-12-03T03:26:14.1999650Z ◇ Test initsWithDescription() started.
+2026-12-03T03:26:14.2142330Z ◇ Test missingRequestOrResponseRejected() started.
+2026-12-03T03:26:14.2257510Z ◇ Test nullHeaderRejected() started.
+2026-12-03T03:26:14.2358750Z ◇ Test queryValuesKeepOrder() started.
+2026-12-03T03:26:14.2460170Z ◇ Test bodyErrorCarriesMismatchesAndWritesNothing() started.
+2026-12-03T03:26:14.2574740Z ◇ Test queryMatcherWithSeveralValuesRejected() started.
+2026-12-03T03:26:14.2701240Z ◇ Test headerNamesDifferingInCaseRejected() started.
+2026-12-03T03:26:14.2878810Z ◇ Test plainTextBody() started.
+2026-12-03T03:26:14.2981590Z ◇ Test resetOnFirstWriteReplacesThenMerges() started.
+2026-12-03T03:26:14.3083300Z ◇ Test descriptionListsMismatches() started.
+2026-12-03T03:26:14.3263740Z ◇ Test givenWithMatcherParamsIsRejected(params:) started.
+2026-12-03T03:26:14.3379560Z ◇ Test createsAMissingDirectory() started.
+2026-12-03T03:26:14.3517760Z ◇ Test errorMapping(testCase:) started.
+2026-12-03T03:26:14.3623750Z ◇ Test nulInOtherPlacesNamesThePlace() started.
+2026-12-03T03:26:14.3726970Z ◇ Test matcherValuedHeaderGivesJSON() started.
+2026-12-03T03:26:14.3828420Z ◇ Test textPlainWithAnObjectIsRejected() started.
+2026-12-03T03:26:14.3931260Z ◇ Test passingRunWritesTheFile() started.
+2026-12-03T03:26:14.4136140Z ◇ Test returnsTheBodyResult() started.
+2026-12-03T03:26:14.4259480Z ◇ Test childMatchersAreEncodedInsideTheMap() started.
+2026-12-03T03:26:14.4377140Z ◇ Test "testMatcher_EachKeyLike_InitsWithStringValue" started.
+2026-12-03T03:26:14.4487050Z ◇ Test "testMatcher_EachKeyLike_InitsWithIntValue" started.
+2026-12-03T03:26:14.4694740Z ◇ Test byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:14.4809350Z ◇ Test coversAllTwelveGenerators() started.
+2026-12-03T03:26:14.4910920Z ◇ Test exactExampleKeepsTheRegexOfTheRegexGenerator() started.
+2026-12-03T03:26:14.4911840Z ◇ Test inHeadersAndQueriesTheDefaultKeepsItsMatcher(location:) started.
+2026-12-03T03:26:14.5379880Z ◇ Test exactExampleDropsTheMatcherRegexOfAUUID() started.
+2026-12-03T03:26:14.5380530Z ◇ Test exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:14.5726810Z ◇ Test matchersInArraysNestedDeeperAreAllowed() started.
+2026-12-03T03:26:14.5847750Z ◇ Test atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:14.5953480Z ◇ Test "testMatcher_SomethingLike_InitsWithValue" started.
+2026-12-03T03:26:14.6056310Z ◇ Test "testMatcher_SomethingLike_SetsRules" started.
+2026-12-03T03:26:14.6158450Z ◇ Test singleElementArrayIsAllowed() started.
+2026-12-03T03:26:14.6260310Z ◇ Test defaultsToByType() started.
+2026-12-03T03:26:14.6363220Z ◇ Test "testMatcher_EachLike_InitsWithout_MaxValue" started.
+2026-12-03T03:26:14.6466040Z ◇ Test "testMatcher_EachLike_InitsWithProvided_MinValue" started.
+2026-12-03T03:26:14.6571520Z ◇ Test "testMatcher_EachLike_InitsWithProvided_MaxValue" started.
+2026-12-03T03:26:14.6685100Z ◇ Test "testMatcher_EachLike_InitsWithValue" started.
+2026-12-03T03:26:14.6786510Z ◇ Test "testMatcher_EachLike_InitsWithMinAndMaxValue" started.
+2026-12-03T03:26:14.6896090Z ◇ Test "testMatcher_EachLike_InitsWithCount" started.
+2026-12-03T03:26:14.7003040Z ◇ Test "testMatcher_EachLike_InitsWithDefault_MinValue" started.
+2026-12-03T03:26:14.7246810Z ◇ Test "testMatcher_EachLike_HandlesBogusMinMax" started.
+2026-12-03T03:26:14.7250060Z ◇ Test theBoundAppliesToTheClampedCopies() started.
+2026-12-03T03:26:14.7353320Z ◇ Test "testMatcher_EachLike_SetsDefaultMinParametersRules" started.
+2026-12-03T03:26:14.7456800Z ◇ Test "testMatcher_EachLike_SetsMinMaxRules" started.
+2026-12-03T03:26:14.7595990Z ◇ Test smallAndLargeFiniteDoublesEncode() started.
+2026-12-03T03:26:14.7711400Z ◇ Test "testMatcher_EachLike_OmitsMaxParametersRules" started.
+2026-12-03T03:26:14.7819270Z ◇ Test "testMatcher_DecimalLike_InitsWithValue" started.
+2026-12-03T03:26:14.7923330Z ◇ Test "testMatcher_EachLike_OmitsDefaultMinParametersRules" started.
+2026-12-03T03:26:14.8035070Z ◇ Test wholeNumbersAlwaysHaveAFractionalPart() started.
+2026-12-03T03:26:14.8179440Z ◇ Test countIsClampedIntoTheBounds() started.
+2026-12-03T03:26:14.8317800Z ◇ Test copiesAfterTheFirstArePlain() started.
+2026-12-03T03:26:14.8423450Z ◇ Test integerLiteralIsUnambiguous() started.
+2026-12-03T03:26:14.8538240Z ◇ Test "testMatcher_DecimalLike_SetsRules" started.
+2026-12-03T03:26:14.8818450Z ◇ Test nonFiniteDoubleFailsWhenEncoded() started.
+2026-12-03T03:26:14.8818950Z ◇ Test doubleExponentFormsStayNumbers() started.
+2026-12-03T03:26:14.8944450Z ◇ Test "testMockService_Fails_WhenUnexpectedQuery" started.
+2026-12-03T03:26:14.9138650Z ◇ Test "testMockService_Succeeds_WithMatcherInHeaders" started.
+2026-12-03T03:26:14.9258040Z ◇ Test "testMockService_Succeeds_ForPOSTRequestWithMatchersInRequestBody" started.
+2026-12-03T03:26:14.9370150Z ◇ Test "testMockService_Succeeds_WithMatchers" started.
+2026-12-03T03:26:14.9574090Z ◇ Test "testMockService_Fails_WhenRequestPathInvalid" started.
+2026-12-03T03:26:14.9676550Z ◇ Test "testMockService_Fails_WhenBodyIsEmptyObject" started.
+2026-12-03T03:26:14.9799090Z ◇ Test "testMockService_Succeeds_WithMatchersInEachLike" started.
+2026-12-03T03:26:14.9941560Z ◇ Test "testMockService_Succeeds_WithMatchersInRequestQuery" started.
+2026-12-03T03:26:15.0052200Z ◇ Test "testMockService_Fails_WhenRequestMissing" started.
+2026-12-03T03:26:15.0167850Z ◇ Test "testMockService_SuccessfulGETRequest_OverSSL" started.
+2026-12-03T03:26:15.0345910Z ◇ Test "testMockService_SimpleGetRequest" started.
+2026-12-03T03:26:15.0346490Z ◇ Test "testMockService_Fails_WhenBodyMismatch" started.
+2026-12-03T03:26:15.0346910Z ◇ Test "testMockService_Fails_WithHeaderMismatch" started.
+2026-12-03T03:26:15.0347330Z ◇ Test "testMockService_Succeeds_WithGenerators" started.
+2026-12-03T03:26:15.0347710Z ◇ Test "testMockService_Succeeds_ForGetWithMatcherInRequestPath" started.
+2026-12-03T03:26:15.0348310Z ◇ Test "testMockService_Fails_WhenRequestBodyMissing" started.
+2026-12-03T03:26:15.0348840Z ◇ Test "testMockService_Succeeds_WithMatcherFromProviderState" started.
+2026-12-03T03:26:15.0349250Z ◇ Test "testMockService_Writes_PactContract" started.
+2026-12-03T03:26:15.0349600Z ◇ Test "testMockService_Succeeds_WithMatchersInRequestBody" started.
+2026-12-03T03:26:15.0350050Z ◇ Test "testMockService_SuccessfulGETRequest" started.
+2026-12-03T03:26:15.0350390Z ◇ Test unparsableRegex() started.
+2026-12-03T03:26:15.0350680Z ◇ Test oneOfIntegerMatchesItsTextAsAString() started.
+2026-12-03T03:26:15.0351200Z ◇ Test regexExampleNotMatchingItsPattern() started.
+2026-12-03T03:26:15.0352620Z ◇ Test matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:15.0354100Z ◇ Test regexExampleIsUnavailableWithoutTheCore() started.
+2026-12-03T03:26:15.0355240Z ◇ Test "testRandomRegex" started.
+2026-12-03T03:26:15.0355930Z ◇ Test "testRandomString_WithSize" started.
+2026-12-03T03:26:15.0356950Z ◇ Test "testRandomString_SetsRegexRules" started.
+2026-12-03T03:26:15.0357850Z ◇ Test "testRandomString_SetsSizeRules" started.
+2026-12-03T03:26:15.0358790Z ◇ Test "testRandomString" started.
+2026-12-03T03:26:15.0359400Z ◇ Test booleanLiteral() started.
+2026-12-03T03:26:15.0360320Z ◇ Test everyGoldenFileHasACase() started.
+2026-12-03T03:26:15.0361110Z ◇ Test isSendable() started.
+2026-12-03T03:26:15.0362080Z ◇ Test repeatedDictionaryKeyKeepsTheLastValue() started.
+2026-12-03T03:26:15.0364350Z ◇ Test floatLiteralBecomesDouble() started.
+2026-12-03T03:26:15.0366050Z ◇ Test nestedObjectAndArray() started.
+2026-12-03T03:26:15.0367960Z ◇ Test arrayLiteral() started.
+2026-12-03T03:26:15.0368390Z ◇ Test integerLiteral() started.
+2026-12-03T03:26:15.0368750Z ◇ Test stringLiteral() started.
+2026-12-03T03:26:15.0369070Z ◇ Test differentCasesAreNotEqual() started.
+2026-12-03T03:26:15.0369970Z ◇ Test isHashable() started.
+2026-12-03T03:26:15.0370730Z ◇ Test dictionaryLiteral() started.
+2026-12-03T03:26:15.0451430Z ◇ Test case passing 1 argument testCase → top-level body to pactKeyRejectedInBodyAndParams(testCase:) started.
+2026-12-03T03:26:15.0577250Z ◇ Test case passing 1 argument testCase → nested object to pactKeyRejectedInBodyAndParams(testCase:) started.
+2026-12-03T03:26:15.0722040Z ◇ Test case passing 1 argument testCase → inside like to pactKeyRejectedInBodyAndParams(testCase:) started.
+2026-12-03T03:26:15.0859140Z ◇ Test case passing 1 argument testCase → inside eachLike to pactKeyRejectedInBodyAndParams(testCase:) started.
+2026-12-03T03:26:15.1050180Z ◇ Test case passing 1 argument testCase → provider state params to pactKeyRejectedInBodyAndParams(testCase:) started.
+2026-12-03T03:26:15.1258460Z ◇ Test "testRandomTime" started.
+2026-12-03T03:26:15.1392770Z ◇ Test "testRandomTime_SetsRules" started.
+2026-12-03T03:26:15.1540460Z ◇ Test "testRandomTime_WithFormat" started.
+2026-12-03T03:26:15.1713950Z ◇ Test "testDateTimeExpressionExampleGenerator" started.
+2026-12-03T03:26:15.3198600Z ◇ Test "testDateTimeExampleGenerator" started.
+2026-12-03T03:26:15.4582290Z ◇ Test "testRandomUUIDURNFormat" started.
+2026-12-03T03:26:15.4689750Z ◇ Test upperCaseUsesUpperCaseHexInTheRegex() started.
+2026-12-03T03:26:15.4801390Z ◇ Test "testRandomUUIDSimpleFormat" started.
+2026-12-03T03:26:15.4909910Z ◇ Test "testRandomUUIDDefaultFormat" started.
+2026-12-03T03:26:15.5017740Z ◇ Test "testRandomUUIDLowerCaseHyphenatedFormat" started.
+2026-12-03T03:26:15.5188380Z ◇ Test simpleAndUrnExamplesFromTheFixedSource() started.
+2026-12-03T03:26:15.5332240Z ◇ Test "testRandomUUIDUpperCaseHyphenatedFormat" started.
+2026-12-03T03:26:15.5436420Z ◇ Test "testRandomUUIDExampleGenerator" started.
+2026-12-03T03:26:15.5567700Z ◇ Test throwingTestFunctionIsABodyError() started.
+2026-12-03T03:26:15.5755150Z ◇ Test cancellationEndsTheWait() started.
+2026-12-03T03:26:15.6536760Z ◇ Test lateDoneIsIgnored() started.
+2026-12-03T03:26:15.8400800Z ◇ Test doneTwiceIsHarmless() started.
+2026-12-03T03:26:15.8591940Z ◇ Test invalidTimeoutIsRejected(argument:) started.
+2026-12-03T03:26:15.8827600Z ◇ Test defaultTimeoutIsTenSeconds() started.
+2026-12-03T03:26:15.9508140Z ◇ Test baseURLIsSchemeHostAndPort(transport:) started.
+2026-12-03T03:26:15.9924420Z ◇ Test timeoutMessageNamesTheSeconds() started.
+2026-12-03T03:26:16.0246310Z ◇ Test timeoutFiresWhenTheTimerEnds() started.
+2026-12-03T03:26:16.0689540Z ◇ Test missingDoneTimesOut() started.
+2026-12-03T03:26:16.0973310Z ◇ Test doneFromACallbackThreadPasses() started.
+2026-12-03T03:26:16.2848300Z ◇ Test completionSleepEndsBeforeTenTimesItsDuration() started.
+2026-12-03T03:26:16.3539640Z ◇ Test nonSendableCapture() started.
+2026-12-03T03:26:16.3749770Z ◇ Test mainActorTestFunctionIsNotBlocked() started.
+2026-12-03T03:26:16.4284590Z ◇ Test mismatchIsVerificationFailed() started.
+2026-12-03T03:26:16.4296440Z ◇ Test doneBeforeReturningWithoutTheRequestFailsVerification() started.
+2026-12-03T03:26:16.4479700Z ◇ Test "testBooleanExampleGenerator" started.
+2026-12-03T03:26:16.4816360Z ◇ Test likeOfEachLikeOfIntegerLike() started.
+2026-12-03T03:26:16.5210070Z ◇ Test eachLikeOfAnObjectWithGenerators() started.
+2026-12-03T03:26:16.5802450Z ◇ Test equalToWrapsAMatcher() started.
+2026-12-03T03:26:16.6300120Z ◇ Test matchersInsideArraysAndObjects() started.
+2026-12-03T03:26:16.6432330Z ◇ Test copiesRepeatTheFirstElementsExample() started.
+2026-12-03T03:26:16.6704400Z ◇ Test nestedEachKeyLike() started.
+2026-12-03T03:26:16.6931920Z ◇ Test "testMatcher_EqualTo_SetsRules" started.
+2026-12-03T03:26:16.6935190Z ◇ Test includesInsideEachLike() started.
+2026-12-03T03:26:16.7053630Z ◇ Test "testMatcher_EqualTo_InitsWithDecimal" started.
+2026-12-03T03:26:16.7171970Z ◇ Test "testMatcher_EqualTo_InitsWithDouble" started.
+2026-12-03T03:26:16.7354480Z ◇ Test "testMatcher_Equal_InitsWithToInt" started.
+2026-12-03T03:26:16.7462620Z ◇ Test "testMatcher_EqualTo_InitsWithArrayOfStrings" started.
+2026-12-03T03:26:16.7602640Z ◇ Test "testMatcher_Equal_InitsWithToString" started.
+2026-12-03T03:26:16.7716910Z ◇ Test twoHundredParallelRunsMerge() started.
+2026-12-03T03:26:16.8021730Z ◇ Test millisecondsAreCut() started.
+2026-12-03T03:26:16.8135440Z ◇ Test unparsableTextIsNil() started.
+2026-12-03T03:26:16.8582550Z ◇ Test skippedHourIsNeverShown() started.
+2026-12-03T03:26:16.8683780Z ◇ Test shiftAcrossTheChangeAcceptsBothArithmetics() started.
+2026-12-03T03:26:16.8798550Z ◇ Test repeatedHourMatchesBothInstants() started.
+2026-12-03T03:26:16.9011860Z ◇ Test "testMatcher_OneOf_InitsWithIntValue" started.
+2026-12-03T03:26:16.9147070Z ◇ Test escapesMetacharacters() started.
+2026-12-03T03:26:16.9285590Z ◇ Test "testMatcher_OneOf_InitsWithDecimal" started.
+2026-12-03T03:26:16.9421160Z ◇ Test valuesWithTheSameTextAreOneAlternative() started.
+2026-12-03T03:26:17.0324910Z ◇ Test case passing 1 argument contentType → "application/json" to jsonContentTypesGiveJSON(contentType:) started.
+2026-12-03T03:26:17.0429420Z ◇ Test "testMatcher_OneOf_UsingOutOfBoundsIndex" started.
+2026-12-03T03:26:17.0534440Z ◇ Test "testMatcher_OneOf_InitsWithFloat" started.
+2026-12-03T03:26:17.0640560Z ◇ Test dropsDuplicatesInOrder() started.
+2026-12-03T03:26:17.1689230Z ◇ Test "testMatcher_OneOf_InitsWithArray" started.
+2026-12-03T03:26:17.1792480Z ◇ Test case passing 1 argument contentType → "application/hal+json; charset=utf-8" to jsonContentTypesGiveJSON(contentType:) started.
+2026-12-03T03:26:17.2547460Z ◇ Test booleansUseTheirJSONSpelling() started.
+2026-12-03T03:26:17.2692450Z ◇ Test "testMatcher_OneOf_InitsWithStringValue" started.
+2026-12-03T03:26:17.2800880Z ◇ Test case passing 1 argument contentType → "application/json-patch+json" to jsonContentTypesGiveJSON(contentType:) started.
+2026-12-03T03:26:17.2997140Z ◇ Test "testMatcher_OneOf_SetsRules" started.
+2026-12-03T03:26:17.3216200Z ◇ Test case passing 1 argument contentType → " Application/JSON ; charset=utf-8" to jsonContentTypesGiveJSON(contentType:) started.
+2026-12-03T03:26:17.3322670Z ◇ Test case passing 1 argument contentType → "application/graphql" to jsonContentTypesGiveJSON(contentType:) started.
+2026-12-03T03:26:17.3426380Z ◇ Test "testProviderGenerator" started.
+2026-12-03T03:26:17.3528750Z ◇ Test "testProviderGenerator_WithType" started.
+2026-12-03T03:26:17.3529270Z ◇ Test "testProviderGenerator_WithExpression" started.
+2026-12-03T03:26:17.3635190Z ◇ Test "testMatcher_FromProviderState_SetsRules" started.
+2026-12-03T03:26:17.3754610Z ◇ Test atPathTheMatcherIsEquality() started.
+2026-12-03T03:26:17.3859930Z ◇ Test "testMatcher_FromProviderState_InitsWithparameter" started.
+2026-12-03T03:26:17.3963590Z ◇ Test "testMatcher_FromProviderState_InitsWithValue" started.
+2026-12-03T03:26:17.4093180Z ◇ Test case passing 1 argument status → -1 to statusOutOfRangeRejected(status:) started.
+2026-12-03T03:26:17.4199890Z ◇ Test case passing 1 argument status → 0 to statusOutOfRangeRejected(status:) started.
+2026-12-03T03:26:17.4287660Z ◇ Test case passing 1 argument status → 99 to statusOutOfRangeRejected(status:) started.
+2026-12-03T03:26:17.4397930Z ◇ Test "testProviderGenerator_SetsRules" started.
+2026-12-03T03:26:17.4541410Z ◇ Test case passing 1 argument status → 600 to statusOutOfRangeRejected(status:) started.
+2026-12-03T03:26:17.4648400Z ◇ Test "testRandomHexadecimal_SetsRules" started.
+2026-12-03T03:26:17.4782450Z ◇ Test "testRandomHexadecimal" started.
+2026-12-03T03:26:17.4885890Z ◇ Test "testRandomHexadecimal_WithDigits" started.
+2026-12-03T03:26:17.5010320Z ◇ Test case passing 1 argument status → 1000 to statusOutOfRangeRejected(status:) started.
+2026-12-03T03:26:17.5143510Z ◇ Test escapesStrings() started.
+2026-12-03T03:26:17.5254650Z ◇ Test nonFiniteDoubleThrows() started.
+2026-12-03T03:26:17.5358920Z ◇ Test parameterRejectsArraysAndObjects(location:) started.
+2026-12-03T03:26:17.5464160Z ◇ Test sortsNestedObjects() started.
+2026-12-03T03:26:17.5575570Z ◇ Test parameterRejectsNonFiniteNumbers() started.
+2026-12-03T03:26:17.5772210Z ◇ Test bodyAndExampleShareOneEncode() started.
+2026-12-03T03:26:17.5899610Z ◇ Test dateExamplesUseUTCByDefault() started.
+2026-12-03T03:26:17.6015920Z ◇ Test writesArraysInOrderWithoutWhitespace() started.
+2026-12-03T03:26:17.6477080Z ◇ Test exampleStripsMatchers() started.
+2026-12-03T03:26:17.6611950Z ◇ Test "testMockService_SimpleGetRequest_RunAsyncTimesOut" started.
+2026-12-03T03:26:17.6974670Z ◇ Test "testMockService_SimpleGetRequest_InsideTask" started.
+2026-12-03T03:26:17.7102980Z ◇ Test systemExampleSourceShapes() started.
+2026-12-03T03:26:17.7257920Z ◇ Test "testMockService_SimpleGetRequest_RunAsync" started.
+2026-12-03T03:26:17.7428070Z ◇ Test "testMockService_SimpleGetRequest_RunAsyncThrows" started.
+2026-12-03T03:26:17.7540080Z ◇ Test sortsKeysByUnicodeScalar() started.
+2026-12-03T03:26:17.7676460Z ◇ Test encodingTwiceIsByteIdentical() started.
+2026-12-03T03:26:17.7958410Z ◇ Test parameterPlainScalars() started.
+2026-12-03T03:26:17.8078050Z ◇ Test escapeRegexWorksOnScalarsNotCharacters() started.
+2026-12-03T03:26:17.8220290Z ◇ Test escapesObjectKeys() started.
+2026-12-03T03:26:17.8375000Z ◇ Test writesScalars() started.
+2026-12-03T03:26:17.8492590Z ◇ Test escapeRegexEscapesExactlyTheRustSet() started.
+2026-12-03T03:26:17.8627350Z ◇ Test case passing 1 argument path → "" to plainPathMustStartWithSlash(path:) started.
+2026-12-03T03:26:17.8767220Z ◇ Test case passing 1 argument path → "users" to plainPathMustStartWithSlash(path:) started.
+2026-12-03T03:26:17.8930520Z ◇ Test eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:17.9041060Z ◇ Test rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:17.9318800Z ◇ Test "testRandomIntExampleGenerator" started.
+2026-12-03T03:26:17.9422610Z ◇ Test defaultsSpanTheInt32Range() started.
+2026-12-03T03:26:17.9525320Z ◇ Test randomIntTakesInt32() started.
+2026-12-03T03:26:18.1101230Z ◇ Test "testRandomInt_SetsRules" started.
+2026-12-03T03:26:18.1205630Z ◇ Test theAccessorsReadWhatWasParsed() started.
+2026-12-03T03:26:18.1768960Z ◇ Test "testRunAPactTest" started.
+2026-12-03T03:26:18.1890190Z ◇ Test trailingTextThrows() started.
+2026-12-03T03:26:18.2737510Z ◇ Test controlCharactersAreEscaped() started.
+2026-12-03T03:26:18.2840160Z ◇ Test replacingNothingReplacesTheWholeValue() started.
+2026-12-03T03:26:18.2955570Z ◇ Test replacingAtAMissingKeyThrows() started.
+2026-12-03T03:26:18.3165170Z ◇ Test replacingAtAMissingIndexThrows() started.
+2026-12-03T03:26:18.4739410Z ◇ Test replacingFollowsKeysAndIndexes() started.
+2026-12-03T03:26:18.5236700Z ◇ Test textsReadOneValueOrAList() started.
+2026-12-03T03:26:18.5237860Z ◇ Test leadingZerosThrow() started.
+2026-12-03T03:26:18.5388580Z ◇ Test aLoneSurrogateThrows() started.
+2026-12-03T03:26:18.5492260Z ◇ Test anUnclosedStringThrows() started.
+2026-12-03T03:26:18.5681750Z ◇ Test aSurrogatePairBecomesOneCharacter() started.
+2026-12-03T03:26:18.5860520Z ◇ Test numbersAndMembersKeepTheirText() started.
+2026-12-03T03:26:18.5999580Z ◇ Test runsWaitForTheCoreWithoutHoldingThreads() started.
+2026-12-03T03:26:18.6187430Z ◇ Test everyRunEndingRemovesTheServer(_:) started.
+2026-12-03T03:26:18.6187940Z ◇ Test "testMatcher_RegexLike_SetsRules" started.
+2026-12-03T03:26:18.6188290Z ◇ Test "testRandomDecimal_SetsRules" started.
+2026-12-03T03:26:18.6188610Z ◇ Test "testRandomDecimal" started.
+2026-12-03T03:26:18.6189010Z ◇ Test "testMatcher_RegexLike_InitsWithValue" started.
+2026-12-03T03:26:18.6189480Z ◇ Test smallDigitCountsKeepThePointInsideTheDigits(digits:) started.
+2026-12-03T03:26:18.6237640Z ◇ Test "testRandomDecimal_WithDigits" started.
+2026-12-03T03:26:18.6247620Z ◇ Test nullIsNotAHeaderOrPathValue(location:) started.
+2026-12-03T03:26:18.6248160Z ◇ Test matchersWithANullValueAreNotHeaderOrPathValues(location:) started.
+2026-12-03T03:26:18.6254860Z ◇ Test aMatcherWithANullValueIsAllowedForAQuery() started.
+2026-12-03T03:26:18.6255730Z ◇ Test randomStringClampsAnOutOfRangeIndex() started.
+2026-12-03T03:26:18.6256220Z ◇ Test parameterEncodesMatchersAndGenerators() started.
+2026-12-03T03:26:18.6256710Z ◇ Test matchersWithArrayOrObjectValuesAreNotParameterValues(location:) started.
+2026-12-03T03:26:18.6257510Z ◇ Test invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:18.6257960Z ◇ Test parameterReportsInvalidArguments() started.
+2026-12-03T03:26:18.6258360Z ◇ Test nullIsNoValueForAQuery() started.
+2026-12-03T03:26:18.6258710Z ◇ Test objectMembersGetExamplesInKeyOrder() started.
+2026-12-03T03:26:18.6259120Z ◇ Test "testRandomDate_WithFormat" started.
+2026-12-03T03:26:18.6259480Z ◇ Test "testRandomDate_SetsRules" started.
+2026-12-03T03:26:18.6260080Z ◇ Test "testRandomDate" started.
+2026-12-03T03:26:18.6260430Z ◇ Test "testRandomDateTime_SetsRules" started.
+2026-12-03T03:26:18.6260780Z ◇ Test "testRandomDateTime_WithFormat" started.
+2026-12-03T03:26:18.6262900Z ◇ Test "testRandomDateTime" started.
+2026-12-03T03:26:18.6263350Z ◇ Test "testInitsWith_ArrayArgument" started.
+2026-12-03T03:26:18.6263900Z ◇ Test case passing 1 argument params → ["id": matcher] to givenWithMatcherParamsIsRejected(params:) started.
+2026-12-03T03:26:18.6264390Z ◇ Test orEscapesTheValues() started.
+2026-12-03T03:26:18.6264750Z ◇ Test "testInitsWith_ArrayArgument_AndGeneratedValue" started.
+2026-12-03T03:26:18.6266050Z ◇ Test "testInitsWith_VariadicArgument" started.
+2026-12-03T03:26:18.6266450Z ◇ Test "testMatcher_IncludesLike_SetsRules" started.
+2026-12-03T03:26:18.6266850Z ◇ Test "testInitsWith_VariadicArgument_AndGeneratedValue" started.
+2026-12-03T03:26:18.6267500Z ◇ Test case passing 1 argument params → ["ids": array(1 elements)] to givenWithMatcherParamsIsRejected(params:) started.
+2026-12-03T03:26:18.6268330Z ◇ Test case passing 1 argument testCase → handle: invalidCString to errorMapping(testCase:) started.
+2026-12-03T03:26:18.6274470Z ◇ Test case passing 1 argument testCase → handle: pactRejected to errorMapping(testCase:) started.
+2026-12-03T03:26:18.7044550Z ◇ Test case passing 1 argument testCase → handle: other to errorMapping(testCase:) started.
+2026-12-03T03:26:18.7981360Z ◇ Test case passing 1 argument testCase → add: invalidCString to errorMapping(testCase:) started.
+2026-12-03T03:26:19.0492540Z ◇ Test case passing 1 argument testCase → add: interactionRejected to errorMapping(testCase:) started.
+2026-12-03T03:26:19.1016250Z ◇ Test case passing 1 argument testCase → add: invalidProviderStateParameters to errorMapping(testCase:) started.
+2026-12-03T03:26:19.1017160Z ◇ Test case passing 1 argument testCase → add: other to errorMapping(testCase:) started.
+2026-12-03T03:26:19.1167750Z ◇ Test oneValueStillUsesTheArrayForm() started.
+2026-12-03T03:26:19.1279880Z ◇ Test case passing 1 argument testCase → start: serverStartFailed to errorMapping(testCase:) started.
+2026-12-03T03:26:19.1384650Z ◇ Test case passing 1 argument testCase → mismatches: mockServerNotFound to errorMapping(testCase:) started.
+2026-12-03T03:26:19.1489650Z ◇ Test case passing 1 argument testCase → start: other to errorMapping(testCase:) started.
+2026-12-03T03:26:19.2608560Z ◇ Test case passing 1 argument testCase → mismatches: malformedMismatches to errorMapping(testCase:) started.
+2026-12-03T03:26:19.2711460Z ◇ Test case passing 1 argument testCase → write: pactFileWriteFailed to errorMapping(testCase:) started.
+2026-12-03T03:26:19.3063200Z ◇ Test case passing 1 argument testCase → write: other to errorMapping(testCase:) started.
+2026-12-03T03:26:19.3164950Z ◇ Test case passing 1 argument testCase → write: invalidCString to errorMapping(testCase:) started.
+2026-12-03T03:26:19.3264870Z ◇ Test case passing 1 argument testCase → encoding: invalidArgument to errorMapping(testCase:) started.
+2026-12-03T03:26:19.3267280Z ◇ Test case passing 1 argument testCase → encoding: nonFiniteNumber to errorMapping(testCase:) started.
+2026-12-03T03:26:19.3270730Z ◇ Test case passing 1 argument testCase → encoding: notAParameterValue to errorMapping(testCase:) started.
+2026-12-03T03:26:19.3274630Z ◇ Test case passing 1 argument testCase → encoding: regexExampleUnavailable to errorMapping(testCase:) started.
+2026-12-03T03:26:19.3276270Z ◇ Test "testPactContract_WithEachKeyLikeMatcher" started.
+2026-12-03T03:26:19.3277380Z ◇ Test "testPactContract_WritesMatchersAndGenerators" started.
+2026-12-03T03:26:19.3278400Z ◇ Test "testMatcher_MatchNull_SetsRules" started.
+2026-12-03T03:26:19.3279230Z ◇ Test "testMatcher_MatchNull" started.
+2026-12-03T03:26:19.3280020Z ◇ Test "PactContractTests tearDown" started.
+2026-12-03T03:26:19.3281210Z ◇ Test "testPactContract_WithMatcherInRequestBody" started.
+2026-12-03T03:26:19.3282270Z ◇ Test "testExample_ArrayOnRoot" started.
+2026-12-03T03:26:19.3285590Z ◇ Test "testBugExample" started.
+2026-12-03T03:26:19.3287220Z ◇ Test "testPactContract_WithSimplerEachKeyLikeMatcher" started.
+2026-12-03T03:26:19.3289240Z ◇ Test "testExample_AnimalsWithChildrenMultipleInteractionsInOneTest" started.
+2026-12-03T03:26:19.3290580Z ◇ Test "testExample_AnimalsWithChildren" started.
+2026-12-03T03:26:19.3291560Z ◇ Test "testMatcher_IntegerLike_SetsRules" started.
+2026-12-03T03:26:19.3291960Z ◇ Test "testPactContract_ArrayAsRoot" started.
+2026-12-03T03:26:19.3294520Z ◇ Test "testMatcher_IntegerLike_InitsWithValue" started.
+2026-12-03T03:26:19.3295140Z ◇ Test "testPactContract_WithTwoMatchersOfSameType" started.
+2026-12-03T03:26:19.3296370Z ◇ Test case passing 1 argument generator → randomInt to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.3368570Z ◇ Test case passing 1 argument generator → randomDecimal to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.3583950Z ◇ Test case passing 1 argument generator → randomHexadecimal to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.3687850Z ◇ Test case passing 1 argument generator → randomString(size:) to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.3789700Z ◇ Test case passing 1 argument generator → randomUUID to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.3905450Z ◇ Test case passing 1 argument generator → randomString(regex:) to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.4062230Z ◇ Test case passing 1 argument generator → randomBool to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.4164110Z ◇ Test case passing 1 argument generator → randomDate to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.5057220Z ◇ Test case passing 1 argument generator → randomTime to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.7241340Z ◇ Test case passing 1 argument generator → randomDateTime to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.8035600Z ◇ Test case passing 1 argument generator → dateTime to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.8039090Z ◇ Test case passing 1 argument generator → dateTimeExpression to byTypeNeverEmitsTheTypeMatcher(_:) started.
+2026-12-03T03:26:19.8832660Z ◇ Test case passing 1 argument location → .header to inHeadersAndQueriesTheDefaultKeepsItsMatcher(location:) started.
+2026-12-03T03:26:20.0463510Z ◇ Test case passing 1 argument generator → randomInt to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.2876400Z ◇ Test case passing 1 argument location → .query to inHeadersAndQueriesTheDefaultKeepsItsMatcher(location:) started.
+2026-12-03T03:26:20.3088860Z ◇ Test case passing 1 argument generator → randomDecimal to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.3279530Z ◇ Test case passing 1 argument generator → randomHexadecimal to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.3740550Z ◇ Test case passing 1 argument generator → randomString(size:) to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.4345510Z ◇ Test case passing 1 argument generator → randomString(regex:) to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.4784760Z ◇ Test case passing 1 argument generator → randomUUID to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.5572100Z ◇ Test case passing 1 argument generator → randomBool to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.5865640Z ◇ Test case passing 1 argument generator → randomTime to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.7128320Z ◇ Test case passing 1 argument generator → randomDateTime to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.7239330Z ◇ Test case passing 1 argument generator → dateTime to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.7356060Z ◇ Test case passing 1 argument generator → dateTimeExpression to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.7458730Z ◇ Test case passing 1 argument generator → randomInt to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.7579460Z ◇ Test case passing 1 argument generator → randomDecimal to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.7684840Z ◇ Test case passing 1 argument generator → randomDate to exactExampleEmitsEqualityAndKeepsTheAttributes(_:) started.
+2026-12-03T03:26:20.7789200Z ◇ Test case passing 1 argument generator → randomString(size:) to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.7892420Z ◇ Test case passing 1 argument generator → randomHexadecimal to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.9025320Z ◇ Test case passing 1 argument generator → randomString(regex:) to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.9178640Z ◇ Test case passing 1 argument generator → randomUUID to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.9317160Z ◇ Test case passing 1 argument generator → randomBool to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.9447240Z ◇ Test case passing 1 argument generator → randomDate to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.9562680Z ◇ Test case passing 1 argument generator → randomTime to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.9698330Z ◇ Test case passing 1 argument generator → randomDateTime to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.9815040Z ◇ Test case passing 1 argument generator → dateTimeExpression to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:20.9963430Z ◇ Test case passing 1 argument generator → dateTime to atPathTheDefaultAlsoEmitsEquality(_:) started.
+2026-12-03T03:26:21.0074240Z ◇ Test case passing 1 argument golden → plainString-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:21.1869900Z ◇ Test case passing 1 argument golden → plainString-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:21.1871070Z ◇ Test case passing 1 argument golden → plainString-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:21.5515950Z ◇ Test case passing 1 argument golden → plainString-path.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.0291530Z ◇ Test case passing 1 argument golden → plainQueryMultiple-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.0506890Z ◇ Test case passing 1 argument golden → plainArrayBody-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.0609910Z ◇ Test case passing 1 argument golden → somethingLike-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.0715030Z ◇ Test case passing 1 argument golden → somethingLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.0817900Z ◇ Test case passing 1 argument golden → somethingLike-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.0922510Z ◇ Test case passing 1 argument golden → integerLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.1033670Z ◇ Test case passing 1 argument golden → decimalLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.2069200Z ◇ Test case passing 1 argument golden → equalTo-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.2222480Z ◇ Test case passing 1 argument golden → equalTo-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.2398800Z ◇ Test case passing 1 argument golden → equalTo-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.2501710Z ◇ Test case passing 1 argument golden → matchNull-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.2609430Z ◇ Test case passing 1 argument golden → regexLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.3204150Z ◇ Test case passing 1 argument golden → regexLike-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.3331620Z ◇ Test case passing 1 argument golden → regexLike-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.5777580Z ◇ Test case passing 1 argument golden → regexLike-path.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.6815890Z ◇ Test case passing 1 argument golden → eachLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.8062190Z ◇ Test case passing 1 argument golden → includesAnd-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:22.9270490Z ◇ Test case passing 1 argument golden → includesAnd-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.1578730Z ◇ Test case passing 1 argument golden → includesOr-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.1748830Z ◇ Test case passing 1 argument golden → includesOr-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.1923820Z ◇ Test case passing 1 argument golden → oneOf-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.2045950Z ◇ Test case passing 1 argument golden → oneOf-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.2053610Z ◇ Test case passing 1 argument golden → eachKeyLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.2291790Z ◇ Test case passing 1 argument golden → fromProviderState-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.2990700Z ◇ Test case passing 1 argument golden → oneOf-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.3355000Z ◇ Test case passing 1 argument golden → fromProviderState-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.4652690Z ◇ Test case passing 1 argument golden → fromProviderState-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.5167440Z ◇ Test case passing 1 argument golden → fromProviderState-path.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.5469660Z ◇ Test case passing 1 argument golden → fromProviderStateInt-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.5862320Z ◇ Test case passing 1 argument golden → fromProviderStateDecimal-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:23.7787950Z ◇ Test case passing 1 argument golden → fromProviderStateBool-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.0062530Z ◇ Test case passing 1 argument golden → fromProviderStateDouble-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.0931630Z ◇ Test case passing 1 argument golden → somethingLikeInt-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.1366090Z ◇ Test case passing 1 argument golden → equalToInt-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.1627250Z ◇ Test case passing 1 argument golden → somethingLikeBool-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.1730950Z ◇ Test case passing 1 argument golden → oneOfInt-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.1853160Z ◇ Test case passing 1 argument golden → randomInt-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.1959240Z ◇ Test case passing 1 argument golden → randomIntDefault-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.2627790Z ◇ Test case passing 1 argument golden → randomDecimal-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.2787060Z ◇ Test case passing 1 argument golden → randomBool-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.3091540Z ◇ Test case passing 1 argument golden → randomHexadecimal-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.3218620Z ◇ Test case passing 1 argument golden → randomHexadecimal-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.3616590Z ◇ Test case passing 1 argument golden → randomHexadecimal-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.4282620Z ◇ Test case passing 1 argument golden → randomStringSize-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.4397030Z ◇ Test case passing 1 argument golden → randomStringSize-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.4645680Z ◇ Test case passing 1 argument golden → randomStringRegex-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.4748470Z ◇ Test case passing 1 argument golden → randomStringSize-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.4938640Z ◇ Test case passing 1 argument golden → randomStringRegex-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.5753680Z ◇ Test case passing 1 argument golden → randomUuidSimple-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.5861060Z ◇ Test case passing 1 argument golden → randomStringRegex-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.6646070Z ◇ Test case passing 1 argument golden → randomUuidSimple-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.6753730Z ◇ Test case passing 1 argument golden → randomUuidSimple-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.6856000Z ◇ Test case passing 1 argument golden → randomUuidLower-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.7413180Z ◇ Test case passing 1 argument golden → randomUuidLower-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.7969510Z ◇ Test case passing 1 argument golden → randomUuidLower-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.8464900Z ◇ Test case passing 1 argument golden → randomUuidUpper-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.8466260Z ◇ Test case passing 1 argument golden → randomUuidUpper-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.8577600Z ◇ Test case passing 1 argument golden → randomUuidUpper-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.9013070Z ◇ Test case passing 1 argument golden → randomUuidUrn-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:24.9125580Z ◇ Test case passing 1 argument golden → randomUuidUrn-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.0124070Z ◇ Test case passing 1 argument golden → randomUuidUrn-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.0627780Z ◇ Test case passing 1 argument golden → randomDate-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.0767980Z ◇ Test case passing 1 argument golden → randomDate-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.1613440Z ◇ Test case passing 1 argument golden → randomDate-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.1749790Z ◇ Test case passing 1 argument golden → randomDateFormat-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.1874570Z ◇ Test case passing 1 argument golden → randomDateFormat-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.2063110Z ◇ Test case passing 1 argument golden → randomTime-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.2607940Z ◇ Test case passing 1 argument golden → randomTime-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.3714350Z ◇ Test case passing 1 argument golden → randomDateFormat-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.3864550Z ◇ Test case passing 1 argument golden → randomTimeFormat-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.4099600Z ◇ Test case passing 1 argument golden → randomTime-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.4203100Z ◇ Test case passing 1 argument golden → randomTimeFormat-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.4338420Z ◇ Test case passing 1 argument golden → randomDateTime-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.4442080Z ◇ Test case passing 1 argument golden → randomDateTime-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.4545850Z ◇ Test case passing 1 argument golden → randomTimeFormat-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.5810280Z ◇ Test case passing 1 argument golden → randomDateTime-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.7424500Z ◇ Test case passing 1 argument golden → randomDateTimeFormat-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.7550950Z ◇ Test case passing 1 argument golden → randomDateTimeFormat-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.9135230Z ◇ Test case passing 1 argument golden → randomDateTimeFormat-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:25.9894350Z ◇ Test case passing 1 argument golden → dateTime-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.0529170Z ◇ Test case passing 1 argument golden → dateTime-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.1118800Z ◇ Test case passing 1 argument golden → dateTime-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.1579960Z ◇ Test case passing 1 argument golden → dateTimeExpression-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.1695460Z ◇ Test case passing 1 argument golden → dateTimeExpression-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.1937830Z ◇ Test case passing 1 argument golden → dateTimeExpression-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.1939000Z ◇ Test case passing 1 argument golden → eachLikeMin-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.2058080Z ◇ Test case passing 1 argument golden → eachLikeMinMax-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.2570990Z ◇ Test case passing 1 argument golden → eachLikeObjects-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.3067990Z ◇ Test case passing 1 argument golden → eachLikeNested-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.3372210Z ◇ Test case passing 1 argument golden → eachLikeObjectsGenerators-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.3740490Z ◇ Test case passing 1 argument golden → eachLikeIncludes-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.4027220Z ◇ Test case passing 1 argument golden → objectMixed-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.4162650Z ◇ Test case passing 1 argument golden → rootSomethingLikeObject-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.4343180Z ◇ Test case passing 1 argument golden → eachLikeMax-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.4460780Z ◇ Test case passing 1 argument golden → rootIntegerLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.4601560Z ◇ Test case passing 1 argument golden → rootEachLikeObjects-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.4906000Z ◇ Test case passing 1 argument golden → rootEachLikeScalar-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.7133640Z ◇ Test case passing 1 argument golden → rootEachLikeInteger-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.7241200Z ◇ Test case passing 1 argument golden → rootSomethingLikeScalar-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.7348340Z ◇ Test case passing 1 argument golden → rootEachKeyLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.7510120Z ◇ Test case passing 1 argument golden → rootArrayWithMatchers-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.7638760Z ◇ Test case passing 1 argument golden → rootArrayOfObjects-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.7645190Z ◇ Test case passing 1 argument golden → arrayNestedArrays-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.7774390Z ◇ Test case passing 1 argument golden → arrayWithMatchers-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.7886870Z ◇ Test case passing 1 argument golden → eachLikeArrayElement-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.8028590Z ◇ Test case passing 1 argument golden → eachLikeArrayOfArrays-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:26.8686970Z ◇ Test case passing 1 argument golden → eachLikeMatcherElement-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.0438150Z ◇ Test case passing 1 argument golden → eachLikeIntegerElement-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.0552050Z ◇ Test case passing 1 argument golden → somethingLikeObject-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.0682570Z ◇ Test case passing 1 argument golden → eachLikeEachLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.0828210Z ◇ Test case passing 1 argument golden → somethingLikeArray-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.0938200Z ◇ Test case passing 1 argument golden → somethingLikeEachLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.1235610Z ◇ Test case passing 1 argument golden → eachKeyLikeNested-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.1419270Z ◇ Test case passing 1 argument golden → eachKeyLikeInEachLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.1575230Z ◇ Test case passing 1 argument golden → eachKeyLikeSiblings-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.1699870Z ◇ Test case passing 1 argument golden → eachKeyLikeOfEachLike-body.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.2176680Z ◇ Test case passing 1 argument golden → headerQueryIntegerLike-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.2340080Z ◇ Test case passing 1 argument golden → headerQueryDecimalLike-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.2446160Z ◇ Test case passing 1 argument golden → headerQuerySomethingLikeInt-query.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.2679310Z ◇ Test case passing 1 argument golden → headerQuerySomethingLikeInt-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.2789170Z ◇ Test case passing 1 argument golden → headerQueryEqualToInt-headers.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.3248920Z ◇ Test case passing 1 argument golden → methodsAndStatuses-scenario.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.3594550Z ◇ Test case passing 1 argument golden → providerStates-scenario.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.4038300Z ◇ Test case passing 1 argument golden → requestOnlyMatchers-scenario.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.4224500Z ◇ Test case passing 1 argument golden → generators-scenario.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.4226420Z ◇ Test case passing 1 argument golden → responseOnlyMatchers-scenario.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.4515180Z ◇ Test case passing 1 argument golden → pactContractTests-sanity.json to matchesTheGoldenInteraction(_:) started.
+2026-12-03T03:26:27.5168490Z ◇ Test case passing 1 argument argument → .zero to invalidTimeoutIsRejected(argument:) started.
+2026-12-03T03:26:27.5665260Z ◇ Test case passing 1 argument argument → .negative to invalidTimeoutIsRejected(argument:) started.
+2026-12-03T03:26:27.6119790Z ◇ Test case passing 1 argument argument → .nan to invalidTimeoutIsRejected(argument:) started.
+2026-12-03T03:26:27.6247050Z ◇ Test case passing 1 argument argument → .infinity to invalidTimeoutIsRejected(argument:) started.
+2026-12-03T03:26:27.6709530Z ◇ Test case passing 1 argument argument → .overADay to invalidTimeoutIsRejected(argument:) started.
+2026-12-03T03:26:27.6947750Z 2026-12-03T03:26:13.115030Z ERROR ThreadId(10) pact_ffi: regex pattern '[\x00-\x1F]' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:27.7289700Z ◇ Test case passing 1 argument transport → .http to baseURLIsSchemeHostAndPort(transport:) started.
+2026-12-03T03:26:27.7451910Z ◇ Test case passing 1 argument transport → .https to baseURLIsSchemeHostAndPort(transport:) started.
+2026-12-03T03:26:27.7847890Z ◇ Test case passing 1 argument location → .query to parameterRejectsArraysAndObjects(location:) started.
+2026-12-03T03:26:27.8146960Z ◇ Test case passing 1 argument location → .header to parameterRejectsArraysAndObjects(location:) started.
+2026-12-03T03:26:27.8320670Z ◇ Test case passing 1 argument location → .path to parameterRejectsArraysAndObjects(location:) started.
+2026-12-03T03:26:27.8564000Z ◇ Test case passing 1 argument row → date G to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:27.8900820Z ◇ Test case passing 1 argument ending → .passes to everyRunEndingRemovesTheServer(_:) started.
+2026-12-03T03:26:27.9011730Z ◇ Test case passing 1 argument ending → .verificationFails to everyRunEndingRemovesTheServer(_:) started.
+2026-12-03T03:26:27.9298540Z ◇ Test case passing 1 argument ending → .bodyThrows to everyRunEndingRemovesTheServer(_:) started.
+2026-12-03T03:26:27.9401190Z ◇ Test case passing 1 argument ending → .writeFails to everyRunEndingRemovesTheServer(_:) started.
+2026-12-03T03:26:27.9402510Z ◇ Test case passing 2 arguments row → like string, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:27.9540310Z ◇ Test case passing 1 argument digits → 1 to smallDigitCountsKeepThePointInsideTheDigits(digits:) started.
+2026-12-03T03:26:27.9669820Z ◇ Test case passing 1 argument digits → 2 to smallDigitCountsKeepThePointInsideTheDigits(digits:) started.
+2026-12-03T03:26:27.9772020Z ◇ Test case passing 1 argument digits → 3 to smallDigitCountsKeepThePointInsideTheDigits(digits:) started.
+2026-12-03T03:26:28.0012690Z ◇ Test case passing 1 argument location → .header to nullIsNotAHeaderOrPathValue(location:) started.
+2026-12-03T03:26:28.0129240Z ◇ Test case passing 1 argument location → .path to nullIsNotAHeaderOrPathValue(location:) started.
+2026-12-03T03:26:28.0415480Z ◇ Test case passing 1 argument location → .header to matchersWithANullValueAreNotHeaderOrPathValues(location:) started.
+2026-12-03T03:26:28.0528230Z ◇ Test case passing 1 argument location → .path to matchersWithANullValueAreNotHeaderOrPathValues(location:) started.
+2026-12-03T03:26:28.0853700Z ◇ Test case passing 1 argument location → .header to matchersWithArrayOrObjectValuesAreNotParameterValues(location:) started.
+2026-12-03T03:26:28.0991090Z ◇ Test case passing 1 argument location → .query to matchersWithArrayOrObjectValuesAreNotParameterValues(location:) started.
+2026-12-03T03:26:28.1892740Z ◇ Test case passing 1 argument location → .path to matchersWithArrayOrObjectValuesAreNotParameterValues(location:) started.
+2026-12-03T03:26:28.2330390Z ◇ Test case passing 1 argument invalid → randomInt to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.2436870Z ◇ Test case passing 1 argument invalid → randomDecimal to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.2549910Z ◇ Test case passing 1 argument invalid → randomString to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.2659970Z ◇ Test case passing 1 argument invalid → randomHexadecimal to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.2801140Z ◇ Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3033820Z ◇ Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3165810Z ◇ Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3285650Z ◇ Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3598650Z ◇ Test case passing 1 argument invalid → eachLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3700450Z ◇ Test case passing 1 argument invalid → includes to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3922180Z ◇ Test case passing 1 argument invalid → oneOf to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3923100Z ◇ Test case passing 1 argument invalid → oneOf to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3923850Z ◇ Test case passing 1 argument invalid → oneOf to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3924690Z ◇ Test case passing 1 argument invalid → like to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3925540Z ◇ Test case passing 1 argument invalid → randomString to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3926440Z ◇ Test case passing 1 argument invalid → randomHexadecimal to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3927310Z ◇ Test case passing 1 argument invalid → equalTo to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3928210Z ◇ Test case passing 1 argument invalid → randomInt to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3929130Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.3930080Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.4041440Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.4166150Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.4268830Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.4374760Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.4607250Z ◇ Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.4713280Z ◇ Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.4884300Z ◇ Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.4987080Z ◇ Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5092200Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5145510Z ◇ Test case passing 1 argument invalid → randomDateTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5183150Z ◇ Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5197720Z ◇ Test case passing 1 argument invalid → randomTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5204810Z ◇ Test case passing 1 argument invalid → randomDateTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5210570Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5231630Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5234420Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5237540Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5240820Z ◇ Test case passing 1 argument invalid → randomDate to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5247720Z ◇ Test case passing 1 argument invalid → dateTime to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5266840Z ◇ Test case passing 1 argument invalid → dateTimeExpression to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5272800Z ◇ Test case passing 1 argument invalid → eachKeyLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5276970Z ◇ Test case passing 1 argument invalid → eachKeyLike to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5280400Z ◇ Test case passing 1 argument invalid → fromProviderState to invalidArgumentsThrowAndNameTheConstructor(_:) started.
+2026-12-03T03:26:28.5283850Z ​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​✔ Test emptyHeaderOrQueryNameRejected() passed after 1.370 seconds.
+2026-12-03T03:26:28.5285740Z ✔ Test queryNullIsNoValue() passed after 1.370 seconds.
+2026-12-03T03:26:28.5287600Z ✔ Test emptyDescriptionRejected() passed after 1.370 seconds.
+2026-12-03T03:26:28.5290250Z ✔ Test nulInHeaderValueNamesTheHeader() passed after 1.370 seconds.
+2026-12-03T03:26:28.5292100Z ✔ Test invalidInteractionRunsNoBodyAndWritesNothing() passed after 1.420 seconds.
+2026-12-03T03:26:28.5294610Z ​​​​​​​​​​​✔ Test startAndWriteDescriptionsPointToTheLog() passed after 1.423 seconds.
+2026-12-03T03:26:28.5297610Z ​​​​​​​​​​​​​​​​​​​​​​​​​✔ Test contentTypeIsEmittedCanonically() passed after 1.612 seconds.
+2026-12-03T03:26:28.5301400Z ​✔ Test emptyRunRejected() passed after 1.612 seconds.
+2026-12-03T03:26:28.5302590Z ​✔ Test duplicateDescriptionsRejected() passed after 1.613 seconds.
+2026-12-03T03:26:28.5305330Z ✔ Test pactKeyRejectedInBodyAndParams(testCase:) with 5 test cases passed after 1.593 seconds.
+2026-12-03T03:26:28.5563280Z ✔ Test givenVariadic() passed after 1.593 seconds.
+2026-12-03T03:26:28.5851560Z ✔ Test noBodyGivesNil() passed after 1.593 seconds.
+2026-12-03T03:26:28.6099310Z ✔ Test noHeaderGivesJSON() passed after 1.593 seconds.
+2026-12-03T03:26:28.6269530Z ​​​​✔ Test methodRawValuesAreUpperCase() passed after 1.615 seconds.
+2026-12-03T03:26:28.6505840Z ✔ Test nulRegexIsRejectedBeforeTheCore() passed after 1.594 seconds.
+2026-12-03T03:26:28.6611680Z ​✔ Test textPlainWithAStringIsRawText() passed after 1.592 seconds.
+2026-12-03T03:26:28.6612410Z ✔ Test textJSONWithAnObjectIsRejected() passed after 1.750 seconds.
+2026-12-03T03:26:28.6784500Z ✔ Test emptyVerificationFailureExplainsItself() passed after 1.750 seconds.
+2026-12-03T03:26:28.6975040Z ✔ Test jsonContentTypesGiveJSON(contentType:) with 5 test cases passed after 1.750 seconds.
+2026-12-03T03:26:28.7101050Z ✔ Test emptyQueryValuesRejected() passed after 1.751 seconds.
+2026-12-03T03:26:28.7477860Z ✔ Test statusOutOfRangeRejected(status:) with 5 test cases passed after 1.751 seconds.
+2026-12-03T03:26:28.7619540Z ​​​​✔ Test givenWithParamsEncodesJSON() passed after 1.752 seconds.
+2026-12-03T03:26:28.7922850Z ✔ Test headersAndQuerySortedByName() passed after 1.752 seconds.
+2026-12-03T03:26:28.8039490Z ✔ Test givenWithArray() passed after 1.752 seconds.
+2026-12-03T03:26:28.8489570Z ✔ Test arrayPathRejected() passed after 1.752 seconds.
+2026-12-03T03:26:28.8594160Z ✔ Test plainPathMustStartWithSlash(path:) with 2 test cases passed after 1.752 seconds.
+2026-12-03T03:26:28.8702590Z ✔ Test initsWithDescription() passed after 1.788 seconds.
+2026-12-03T03:26:28.8816520Z ✔ Test responseBodiesFollowTheSameRules() passed after 1.788 seconds.
+2026-12-03T03:26:28.8946920Z ✔ Test nullHeaderRejected() passed after 1.788 seconds.
+2026-12-03T03:26:28.9134140Z ✔ Test missingRequestOrResponseRejected() passed after 1.788 seconds.
+2026-12-03T03:26:28.9137900Z ✔ Test queryValuesKeepOrder() passed after 1.789 seconds.
+2026-12-03T03:26:28.9362590Z ​​✔ Test queryMatcherWithSeveralValuesRejected() passed after 1.790 seconds.
+2026-12-03T03:26:28.9483520Z ​✔ Test headerNamesDifferingInCaseRejected() passed after 1.790 seconds.
+2026-12-03T03:26:28.9732430Z ​​​​​​​​​✔ Test descriptionListsMismatches() passed after 1.791 seconds.
+2026-12-03T03:26:28.9847850Z ​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​✔ Test givenWithMatcherParamsIsRejected(params:) with 2 test cases passed after 1.796 seconds.
+2026-12-03T03:26:29.0089400Z ✔ Test errorMapping(testCase:) with 18 test cases passed after 1.796 seconds.
+2026-12-03T03:26:29.0208520Z ​✔ Test nulInOtherPlacesNamesThePlace() passed after 1.834 seconds.
+2026-12-03T03:26:29.0356150Z ✔ Test textPlainWithAnObjectIsRejected() passed after 1.827 seconds.
+2026-12-03T03:26:29.0480680Z ✔ Test matcherValuedHeaderGivesJSON() passed after 1.828 seconds.
+2026-12-03T03:26:29.0586410Z ​✔ Test "testMatcher_EachKeyLike_InitsWithStringValue" passed after 1.827 seconds.
+2026-12-03T03:26:29.0739450Z ✔ Test childMatchersAreEncodedInsideTheMap() passed after 1.828 seconds.
+2026-12-03T03:26:29.0856550Z ✔ Test "testMatcher_EachKeyLike_InitsWithIntValue" passed after 1.828 seconds.
+2026-12-03T03:26:29.1612060Z ✔ Test coversAllTwelveGenerators() passed after 1.828 seconds.
+2026-12-03T03:26:29.1718020Z ✔ Test inHeadersAndQueriesTheDefaultKeepsItsMatcher(location:) with 2 test cases passed after 1.828 seconds.
+2026-12-03T03:26:29.2049720Z ✔ Test exactExampleDropsTheMatcherRegexOfAUUID() passed after 1.828 seconds.
+2026-12-03T03:26:29.2193720Z ✔ Test byTypeNeverEmitsTheTypeMatcher(_:) with 12 test cases passed after 1.828 seconds.
+2026-12-03T03:26:29.2402360Z ✔ Test exactExampleEmitsEqualityAndKeepsTheAttributes(_:) with 12 test cases passed after 1.828 seconds.
+2026-12-03T03:26:29.2404900Z ✔ Test matchersInArraysNestedDeeperAreAllowed() passed after 2.367 seconds.
+2026-12-03T03:26:29.2509950Z ✔ Test exactExampleKeepsTheRegexOfTheRegexGenerator() passed after 2.368 seconds.
+2026-12-03T03:26:29.2726640Z ✔ Test "testMatcher_SomethingLike_InitsWithValue" passed after 2.367 seconds.
+2026-12-03T03:26:29.2872190Z ✔ Test atPathTheDefaultAlsoEmitsEquality(_:) with 12 test cases passed after 2.368 seconds.
+2026-12-03T03:26:29.3119310Z ✔ Test singleElementArrayIsAllowed() passed after 2.367 seconds.
+2026-12-03T03:26:29.3225120Z ✔ Test "testMatcher_SomethingLike_SetsRules" passed after 2.367 seconds.
+2026-12-03T03:26:29.3590420Z ✔ Test defaultsToByType() passed after 2.367 seconds.
+2026-12-03T03:26:29.3697680Z ✔ Test "testMatcher_EachLike_InitsWithout_MaxValue" passed after 2.367 seconds.
+2026-12-03T03:26:29.4000860Z ✔ Test "testMatcher_EachLike_InitsWithProvided_MinValue" passed after 2.367 seconds.
+2026-12-03T03:26:29.4107230Z ✔ Test "testMatcher_EachLike_InitsWithProvided_MaxValue" passed after 2.368 seconds.
+2026-12-03T03:26:29.4386260Z ✔ Test "testMatcher_EachLike_InitsWithMinAndMaxValue" passed after 2.458 seconds.
+2026-12-03T03:26:29.4507680Z ✔ Test "testMatcher_EachLike_InitsWithValue" passed after 2.458 seconds.
+2026-12-03T03:26:29.4854660Z ✔ Test "testMatcher_EachLike_InitsWithCount" passed after 2.458 seconds.
+2026-12-03T03:26:29.4960970Z ✔ Test "testMatcher_EachLike_InitsWithDefault_MinValue" passed after 2.458 seconds.
+2026-12-03T03:26:29.5245950Z ✔ Test "testMatcher_EachLike_HandlesBogusMinMax" passed after 2.458 seconds.
+2026-12-03T03:26:29.5391290Z ✔ Test "testMatcher_EachLike_SetsDefaultMinParametersRules" passed after 2.457 seconds.
+2026-12-03T03:26:29.5526910Z ✔ Test "testMatcher_EachLike_SetsMinMaxRules" passed after 2.457 seconds.
+2026-12-03T03:26:29.5697840Z ✔ Test smallAndLargeFiniteDoublesEncode() passed after 2.457 seconds.
+2026-12-03T03:26:29.6057740Z ✔ Test "testMatcher_EachLike_OmitsMaxParametersRules" passed after 2.457 seconds.
+2026-12-03T03:26:29.6178920Z ✔ Test "testMatcher_DecimalLike_InitsWithValue" passed after 2.457 seconds.
+2026-12-03T03:26:29.6435310Z ✔ Test countIsClampedIntoTheBounds() passed after 2.458 seconds.
+2026-12-03T03:26:29.6556180Z ✔ Test integerLiteralIsUnambiguous() passed after 2.458 seconds.
+2026-12-03T03:26:29.6832950Z ✔ Test "testMatcher_EachLike_OmitsDefaultMinParametersRules" passed after 2.458 seconds.
+2026-12-03T03:26:29.6968300Z ✔ Test copiesAfterTheFirstArePlain() passed after 2.458 seconds.
+2026-12-03T03:26:29.7374180Z ✔ Test "testMatcher_DecimalLike_SetsRules" passed after 2.458 seconds.
+2026-12-03T03:26:29.7493810Z ✔ Test theBoundAppliesToTheClampedCopies() passed after 2.458 seconds.
+2026-12-03T03:26:29.8094240Z ✔ Test wholeNumbersAlwaysHaveAFractionalPart() passed after 2.457 seconds.
+2026-12-03T03:26:29.8304990Z ✔ Test nonFiniteDoubleFailsWhenEncoded() passed after 2.458 seconds.
+2026-12-03T03:26:29.8420840Z ✔ Test "testRandomRegex" passed after 2.456 seconds.
+2026-12-03T03:26:29.8849810Z ✔ Test "testRandomString_SetsSizeRules" passed after 2.456 seconds.
+2026-12-03T03:26:29.8951470Z ✔ Test "testRandomString" passed after 2.456 seconds.
+2026-12-03T03:26:29.9240980Z ✔ Test "testRandomString_SetsRegexRules" passed after 2.457 seconds.
+2026-12-03T03:26:29.9404270Z ✔ Test "testRandomString_WithSize" passed after 2.456 seconds.
+2026-12-03T03:26:29.9665950Z ✔ Test isSendable() passed after 2.457 seconds.
+2026-12-03T03:26:30.0296770Z ✔ Test repeatedDictionaryKeyKeepsTheLastValue() passed after 2.457 seconds.
+2026-12-03T03:26:30.0745230Z ✔ Test arrayLiteral() passed after 2.457 seconds.
+2026-12-03T03:26:30.0856170Z ✔ Test nestedObjectAndArray() passed after 2.457 seconds.
+2026-12-03T03:26:30.1114160Z ✔ Test floatLiteralBecomesDouble() passed after 2.457 seconds.
+2026-12-03T03:26:30.1463040Z ✔ Test doubleExponentFormsStayNumbers() passed after 2.460 seconds.
+2026-12-03T03:26:30.1589500Z ✔ Test stringLiteral() passed after 2.457 seconds.
+2026-12-03T03:26:30.2176670Z ✔ Test differentCasesAreNotEqual() passed after 2.457 seconds.
+2026-12-03T03:26:30.2287760Z ✔ Test dictionaryLiteral() passed after 2.457 seconds.
+2026-12-03T03:26:30.2288410Z ✔ Test booleanLiteral() passed after 2.457 seconds.
+2026-12-03T03:26:30.5354620Z ✔ Test everyGoldenFileHasACase() passed after 2.458 seconds.
+2026-12-03T03:26:30.7557910Z ✔ Test "testRandomTime_SetsRules" passed after 2.448 seconds.
+2026-12-03T03:26:30.7707300Z ✔ Test "testRandomTime" passed after 2.847 seconds.
+2026-12-03T03:26:30.7834580Z ✔ Test "testRandomTime_WithFormat" passed after 2.846 seconds.
+2026-12-03T03:26:30.7942150Z ✔ Test "testDateTimeExpressionExampleGenerator" passed after 2.846 seconds.
+2026-12-03T03:26:30.8050300Z ✔ Test "testDateTimeExampleGenerator" passed after 2.846 seconds.
+2026-12-03T03:26:30.8167010Z ✔ Test isHashable() passed after 2.857 seconds.
+2026-12-03T03:26:30.8330100Z ✔ Test "testRandomUUIDURNFormat" passed after 2.845 seconds.
+2026-12-03T03:26:30.8661000Z ✔ Test "testRandomUUIDSimpleFormat" passed after 2.844 seconds.
+2026-12-03T03:26:30.8815530Z ✔ Test upperCaseUsesUpperCaseHexInTheRegex() passed after 2.845 seconds.
+2026-12-03T03:26:30.9297940Z ✔ Test "testRandomUUIDDefaultFormat" passed after 2.844 seconds.
+2026-12-03T03:26:30.9445220Z ✔ Test "testRandomUUIDUpperCaseHyphenatedFormat" passed after 2.844 seconds.
+2026-12-03T03:26:31.0078790Z ✔ Test "testRandomUUIDLowerCaseHyphenatedFormat" passed after 2.844 seconds.
+2026-12-03T03:26:31.0199770Z ✔ Test simpleAndUrnExamplesFromTheFixedSource() passed after 2.845 seconds.
+2026-12-03T03:26:31.0782800Z ✔ Test "testRandomUUIDExampleGenerator" passed after 2.886 seconds.
+2026-12-03T03:26:31.0916480Z ✔ Test timeoutMessageNamesTheSeconds() passed after 2.869 seconds.
+2026-12-03T03:26:31.0917540Z ✔ Test invalidTimeoutIsRejected(argument:) with 5 test cases passed after 2.886 seconds.
+2026-12-03T03:26:31.1179800Z ✔ Test "testBooleanExampleGenerator" passed after 2.868 seconds.
+2026-12-03T03:26:31.1287130Z ✔ Test eachLikeOfAnObjectWithGenerators() passed after 2.868 seconds.
+2026-12-03T03:26:31.1467550Z ✔ Test equalToWrapsAMatcher() passed after 2.868 seconds.
+2026-12-03T03:26:31.1582650Z ✔ Test likeOfEachLikeOfIntegerLike() passed after 2.868 seconds.
+2026-12-03T03:26:31.1684490Z ✔ Test matchersInsideArraysAndObjects() passed after 2.868 seconds.
+2026-12-03T03:26:31.1981440Z ✔ Test nestedEachKeyLike() passed after 2.849 seconds.
+2026-12-03T03:26:31.2160280Z ✔ Test copiesRepeatTheFirstElementsExample() passed after 2.868 seconds.
+2026-12-03T03:26:31.2544990Z ✔ Test "testMatcher_EqualTo_SetsRules" passed after 2.855 seconds.
+2026-12-03T03:26:31.2663330Z ✔ Test includesInsideEachLike() passed after 2.855 seconds.
+2026-12-03T03:26:31.2966710Z ✔ Test "testMatcher_EqualTo_InitsWithDecimal" passed after 2.855 seconds.
+2026-12-03T03:26:31.3072370Z ✔ Test "testMatcher_EqualTo_InitsWithDouble" passed after 2.855 seconds.
+2026-12-03T03:26:31.3503070Z ✔ Test "testMatcher_EqualTo_InitsWithArrayOfStrings" passed after 2.855 seconds.
+2026-12-03T03:26:31.3604670Z ✔ Test "testMatcher_Equal_InitsWithToInt" passed after 2.855 seconds.
+2026-12-03T03:26:31.3853910Z ✔ Test "testMatcher_Equal_InitsWithToString" passed after 2.855 seconds.
+2026-12-03T03:26:31.3960230Z ✔ Test integerLiteral() passed after 2.905 seconds.
+2026-12-03T03:26:31.4176480Z ✔ Test millisecondsAreCut() passed after 2.855 seconds.
+2026-12-03T03:26:31.4340850Z ✔ Test unparsableTextIsNil() passed after 2.855 seconds.
+2026-12-03T03:26:31.4443290Z ✔ Test regexExampleIsUnavailableWithoutTheCore() passed after 2.906 seconds.
+2026-12-03T03:26:31.5007800Z ✔ Test skippedHourIsNeverShown() passed after 2.855 seconds.
+2026-12-03T03:26:31.5119740Z ✔ Test repeatedHourMatchesBothInstants() passed after 2.855 seconds.
+2026-12-03T03:26:31.5627780Z ✔ Test "testMatcher_OneOf_InitsWithDecimal" passed after 2.895 seconds.
+2026-12-03T03:26:31.5743870Z ✔ Test escapesMetacharacters() passed after 2.895 seconds.
+2026-12-03T03:26:31.6233980Z ✔ Test "testMatcher_OneOf_UsingOutOfBoundsIndex" passed after 2.895 seconds.
+2026-12-03T03:26:31.6381030Z ✔ Test "testMatcher_OneOf_InitsWithIntValue" passed after 2.897 seconds.
+2026-12-03T03:26:31.6728260Z ✔ Test "testMatcher_OneOf_InitsWithFloat" passed after 2.895 seconds.
+2026-12-03T03:26:31.6836370Z ✔ Test dropsDuplicatesInOrder() passed after 2.895 seconds.
+2026-12-03T03:26:31.6944410Z ✔ Test "testMatcher_OneOf_InitsWithStringValue" passed after 2.895 seconds.
+2026-12-03T03:26:31.7068460Z ✔ Test "testMatcher_OneOf_InitsWithArray" passed after 2.895 seconds.
+2026-12-03T03:26:31.7173860Z ✔ Test booleansUseTheirJSONSpelling() passed after 2.895 seconds.
+2026-12-03T03:26:31.7314190Z ✔ Test "testMatcher_OneOf_SetsRules" passed after 2.895 seconds.
+2026-12-03T03:26:31.7559990Z ✔ Test "testProviderGenerator" passed after 2.894 seconds.
+2026-12-03T03:26:31.7663240Z ✔ Test "testProviderGenerator_WithType" passed after 2.894 seconds.
+2026-12-03T03:26:31.7879460Z ✔ Test atPathTheMatcherIsEquality() passed after 2.898 seconds.
+2026-12-03T03:26:31.7982400Z ✔ Test "testProviderGenerator_WithExpression" passed after 2.898 seconds.
+2026-12-03T03:26:31.8966600Z ✔ Test "testMatcher_FromProviderState_InitsWithparameter" passed after 2.898 seconds.
+2026-12-03T03:26:31.9071010Z ✔ Test "testMatcher_FromProviderState_InitsWithValue" passed after 2.898 seconds.
+2026-12-03T03:26:31.9198010Z ✔ Test "testMatcher_FromProviderState_SetsRules" passed after 2.898 seconds.
+2026-12-03T03:26:31.9459320Z ✔ Test nulInConsumerIsInvalidPact() passed after 2.964 seconds.
+2026-12-03T03:26:31.9467580Z ✔ Test "testRandomHexadecimal_SetsRules" passed after 2.896 seconds.
+2026-12-03T03:26:31.9608020Z ✔ Test "testProviderGenerator_SetsRules" passed after 2.896 seconds.
+2026-12-03T03:26:31.9934500Z ✔ Test valuesWithTheSameTextAreOneAlternative() passed after 2.900 seconds.
+2026-12-03T03:26:32.0085340Z ✔ Test "testRandomHexadecimal" passed after 2.896 seconds.
+2026-12-03T03:26:32.0188770Z ✔ Test escapesStrings() passed after 2.900 seconds.
+2026-12-03T03:26:32.0295960Z ✔ Test "testRandomHexadecimal_WithDigits" passed after 2.900 seconds.
+2026-12-03T03:26:32.0296510Z ✔ Test nonFiniteDoubleThrows() passed after 2.900 seconds.
+2026-12-03T03:26:32.0296940Z ✔ Test parameterRejectsNonFiniteNumbers() passed after 2.899 seconds.
+2026-12-03T03:26:32.0297500Z ✔ Test bodyAndExampleShareOneEncode() passed after 2.899 seconds.
+2026-12-03T03:26:32.0297980Z ✔ Test exampleStripsMatchers() passed after 2.899 seconds.
+2026-12-03T03:26:32.0298520Z ✔ Test dateExamplesUseUTCByDefault() passed after 2.899 seconds.
+2026-12-03T03:26:32.0299050Z ✔ Test writesArraysInOrderWithoutWhitespace() passed after 2.899 seconds.
+2026-12-03T03:26:32.0299630Z ✔ Test encodingTwiceIsByteIdentical() passed after 2.898 seconds.
+2026-12-03T03:26:32.0300080Z ✔ Test systemExampleSourceShapes() passed after 2.899 seconds.
+2026-12-03T03:26:32.0300630Z ✔ Test sortsKeysByUnicodeScalar() passed after 2.899 seconds.
+2026-12-03T03:26:32.0301090Z ✔ Test parameterPlainScalars() passed after 2.910 seconds.
+2026-12-03T03:26:32.0301530Z ✔ Test escapeRegexWorksOnScalarsNotCharacters() passed after 2.910 seconds.
+2026-12-03T03:26:32.0302210Z ✔ Test escapesObjectKeys() passed after 2.909 seconds.
+2026-12-03T03:26:32.0302680Z ✔ Test escapeRegexEscapesExactlyTheRustSet() passed after 2.909 seconds.
+2026-12-03T03:26:32.0303240Z ✔ Test sortsNestedObjects() passed after 2.912 seconds.
+2026-12-03T03:26:32.0303610Z ✔ Test randomIntTakesInt32() passed after 2.909 seconds.
+2026-12-03T03:26:32.0304720Z ✔ Test parameterRejectsArraysAndObjects(location:) with 3 test cases passed after 2.900 seconds.
+2026-12-03T03:26:32.0305470Z ✔ Test defaultsSpanTheInt32Range() passed after 2.909 seconds.
+2026-12-03T03:26:32.0305950Z ✔ Test "testRandomInt_SetsRules" passed after 2.909 seconds.
+2026-12-03T03:26:32.0306460Z ✔ Test theAccessorsReadWhatWasParsed() passed after 2.909 seconds.
+2026-12-03T03:26:32.0307050Z ✔ Test shiftAcrossTheChangeAcceptsBothArithmetics() passed after 2.918 seconds.
+2026-12-03T03:26:32.0307600Z ✔ Test trailingTextThrows() passed after 2.909 seconds.
+2026-12-03T03:26:32.0308000Z ✔ Test "testRandomIntExampleGenerator" passed after 2.909 seconds.
+2026-12-03T03:26:32.0308530Z ✔ Test replacingNothingReplacesTheWholeValue() passed after 2.925 seconds.
+2026-12-03T03:26:32.0309030Z ✔ Test replacingAtAMissingIndexThrows() passed after 2.925 seconds.
+2026-12-03T03:26:32.0309540Z ✔ Test textsReadOneValueOrAList() passed after 2.925 seconds.
+2026-12-03T03:26:32.0309990Z ✔ Test replacingFollowsKeysAndIndexes() passed after 2.926 seconds.
+2026-12-03T03:26:32.0310470Z ✔ Test leadingZerosThrow() passed after 2.925 seconds.
+2026-12-03T03:26:32.0311000Z ✔ Test controlCharactersAreEscaped() passed after 2.926 seconds.
+2026-12-03T03:26:32.0311490Z ✔ Test replacingAtAMissingKeyThrows() passed after 2.926 seconds.
+2026-12-03T03:26:32.0312100Z ✔ Test aSurrogatePairBecomesOneCharacter() passed after 2.925 seconds.
+2026-12-03T03:26:32.0312640Z ✔ Test numbersAndMembersKeepTheirText() passed after 2.925 seconds.
+2026-12-03T03:26:32.0313150Z ✔ Test anUnclosedStringThrows() passed after 2.925 seconds.
+2026-12-03T03:26:32.0313530Z ✔ Test aLoneSurrogateThrows() passed after 2.926 seconds.
+2026-12-03T03:26:32.0313960Z ✔ Test "testRandomDecimal_SetsRules" passed after 2.925 seconds.
+2026-12-03T03:26:32.0314380Z ✔ Test "testMatcher_RegexLike_SetsRules" passed after 2.925 seconds.
+2026-12-03T03:26:32.0318640Z ✔ Test "testMatcher_RegexLike_InitsWithValue" passed after 2.927 seconds.
+2026-12-03T03:26:32.0319200Z ✔ Test "testRandomDecimal" passed after 2.927 seconds.
+2026-12-03T03:26:32.0319780Z ✔ Test smallDigitCountsKeepThePointInsideTheDigits(digits:) with 3 test cases passed after 2.927 seconds.
+2026-12-03T03:26:32.0320460Z ✔ Test nullIsNotAHeaderOrPathValue(location:) with 2 test cases passed after 2.927 seconds.
+2026-12-03T03:26:32.0320970Z ✔ Test "testRandomDecimal_WithDigits" passed after 2.927 seconds.
+2026-12-03T03:26:32.0321470Z ✔ Test aMatcherWithANullValueIsAllowedForAQuery() passed after 2.927 seconds.
+2026-12-03T03:26:32.0321980Z ✔ Test randomStringClampsAnOutOfRangeIndex() passed after 2.927 seconds.
+2026-12-03T03:26:32.0322510Z ✔ Test parameterEncodesMatchersAndGenerators() passed after 2.927 seconds.
+2026-12-03T03:26:32.0323040Z ✔ Test writesScalars() passed after 2.932 seconds.
+2026-12-03T03:26:32.0323630Z ✔ Test matchersWithANullValueAreNotHeaderOrPathValues(location:) with 2 test cases passed after 2.927 seconds.
+2026-12-03T03:26:32.0324460Z ✔ Test matchersWithArrayOrObjectValuesAreNotParameterValues(location:) with 3 test cases passed after 2.928 seconds.
+2026-12-03T03:26:32.0325210Z ✔ Test parameterReportsInvalidArguments() passed after 2.928 seconds.
+2026-12-03T03:26:32.0325910Z ✔ Test invalidArgumentsThrowAndNameTheConstructor(_:) with 43 test cases passed after 2.929 seconds.
+2026-12-03T03:26:32.0326450Z ✔ Test "testRandomDate_SetsRules" passed after 2.923 seconds.
+2026-12-03T03:26:32.0326900Z ✔ Test nullIsNoValueForAQuery() passed after 2.929 seconds.
+2026-12-03T03:26:32.0327320Z ✔ Test "testRandomDate" passed after 2.923 seconds.
+2026-12-03T03:26:32.0327740Z ✔ Test "testRandomDateTime_SetsRules" passed after 2.923 seconds.
+2026-12-03T03:26:32.0328210Z ✔ Test "testRandomDate_WithFormat" passed after 2.924 seconds.
+2026-12-03T03:26:32.0328640Z ✔ Test "testRandomDateTime_WithFormat" passed after 2.923 seconds.
+2026-12-03T03:26:32.0329150Z ✔ Test "testInitsWith_ArrayArgument" passed after 2.922 seconds.
+2026-12-03T03:26:32.0329600Z ✔ Test orEscapesTheValues() passed after 2.925 seconds.
+2026-12-03T03:26:32.0330370Z ✔ Test "testInitsWith_VariadicArgument" passed after 2.925 seconds.
+2026-12-03T03:26:32.0330970Z ✔ Test "testRandomDateTime" passed after 2.927 seconds.
+2026-12-03T03:26:32.0331430Z ✔ Test "testMatcher_IncludesLike_SetsRules" passed after 2.925 seconds.
+2026-12-03T03:26:32.0331980Z ✔ Test "testInitsWith_ArrayArgument_AndGeneratedValue" passed after 2.925 seconds.
+2026-12-03T03:26:32.0332560Z ✔ Test oneValueStillUsesTheArrayForm() passed after 2.915 seconds.
+2026-12-03T03:26:32.0334130Z ✔ Test "testInitsWith_VariadicArgument_AndGeneratedValue" passed after 2.925 seconds.
+2026-12-03T03:26:32.0334600Z ✔ Test "testMatcher_MatchNull" passed after 2.881 seconds.
+2026-12-03T03:26:32.0335040Z ✔ Test "testMatcher_MatchNull_SetsRules" passed after 2.881 seconds.
+2026-12-03T03:26:32.0337090Z ✔ Test "testMatcher_IntegerLike_SetsRules" passed after 2.880 seconds.
+2026-12-03T03:26:32.0344530Z ✔ Test "testMatcher_IntegerLike_InitsWithValue" passed after 2.880 seconds.
+2026-12-03T03:26:32.0346010Z ✔ Test objectMembersGetExamplesInKeyOrder() passed after 2.930 seconds.
+2026-12-03T03:26:32.0347720Z ◇ Test case passing 1 argument row → timestamp G to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.0348860Z ✔ Suite "EachKeyLike" passed after 3.070 seconds.
+2026-12-03T03:26:32.0349820Z ✔ Suite "GeneratorVerification" passed after 3.069 seconds.
+2026-12-03T03:26:32.0350720Z ✔ Suite "SomethingLike" passed after 3.069 seconds.
+2026-12-03T03:26:32.0351580Z ✔ Suite "EachLike" passed after 3.069 seconds.
+2026-12-03T03:26:32.0352370Z ✔ Suite "DecimalLike" passed after 3.069 seconds.
+2026-12-03T03:26:32.0353240Z ✔ Suite "RandomString" passed after 3.069 seconds.
+2026-12-03T03:26:32.0354050Z ✔ Suite "PactValue" passed after 3.069 seconds.
+2026-12-03T03:26:32.0354890Z ✔ Suite "RandomTime" passed after 3.069 seconds.
+2026-12-03T03:26:32.0355700Z ✔ Suite "RandomUUID" passed after 3.069 seconds.
+2026-12-03T03:26:32.0356590Z ✔ Suite "RandomBool" passed after 3.069 seconds.
+2026-12-03T03:26:32.0357470Z ✔ Suite "Composition" passed after 3.069 seconds.
+2026-12-03T03:26:32.0358260Z ✔ Suite "DateTime" passed after 3.069 seconds.
+2026-12-03T03:26:32.0359110Z ✔ Suite "WallClock" passed after 3.085 seconds.
+2026-12-03T03:26:32.0374390Z ✔ Suite "OneOf" passed after 3.085 seconds.
+2026-12-03T03:26:32.0374760Z ✔ Suite "EqualTo" passed after 3.072 seconds.
+2026-12-03T03:26:32.0375100Z ✔ Suite "FromProviderState" passed after 3.085 seconds.
+2026-12-03T03:26:32.0375510Z ✔ Suite "RandomHexadecimal" passed after 3.085 seconds.
+2026-12-03T03:26:32.0375870Z ✔ Suite "IntegrationJSON" passed after 3.086 seconds.
+2026-12-03T03:26:32.0376240Z ✔ Suite "RandomInt" passed after 3.085 seconds.
+2026-12-03T03:26:32.0376600Z ✔ Suite "RandomDecimal" passed after 3.086 seconds.
+2026-12-03T03:26:32.0376930Z ✔ Suite "RegexLike" passed after 3.085 seconds.
+2026-12-03T03:26:32.0377440Z ✔ Suite "IntegrationJSON invalid arguments" passed after 3.085 seconds.
+2026-12-03T03:26:32.0377860Z ✔ Suite "RandomDateTime" passed after 3.085 seconds.
+2026-12-03T03:26:32.0378920Z ✔ Suite "IncludesLike" passed after 3.085 seconds.
+2026-12-03T03:26:32.0380200Z ✔ Suite "MatchNull" passed after 3.085 seconds.
+2026-12-03T03:26:32.0383000Z ✔ Suite "ExactJSON" passed after 3.085 seconds.
+2026-12-03T03:26:32.0383860Z ✔ Suite "RandomDate" passed after 3.085 seconds.
+2026-12-03T03:26:32.0384790Z ✔ Suite "IntegerLike" passed after 3.098 seconds.
+2026-12-03T03:26:32.0386050Z ✔ Test completionSleepEndsBeforeTenTimesItsDuration() passed after 3.003 seconds.
+2026-12-03T03:26:32.0534720Z ​◇ Test case passing 1 argument row → date GG to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.0825270Z ​◇ Test case passing 1 argument row → timestamp GG to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.0955600Z ​◇ Test case passing 1 argument row → date GGG to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.1214900Z ​◇ Test case passing 1 argument row → timestamp GGG to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.1346410Z ​◇ Test case passing 1 argument row → date yy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.1612720Z ​◇ Test case passing 1 argument row → timestamp yy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.1723070Z regexExampleNotMatchingItsPattern: the request did not match (verificationFailed)
+2026-12-03T03:26:32.1842380Z unparsableRegex: the request did not match (verificationFailed)
+2026-12-03T03:26:32.2048590Z ✔ Test failureIsThrownToTheTest() passed after 4.170 seconds.
+2026-12-03T03:26:32.2150100Z ✔ Test bodyErrorCarriesMismatchesAndWritesNothing() passed after 4.166 seconds.
+2026-12-03T03:26:32.2299790Z ✔ Test throwingTestFunctionIsABodyError() passed after 4.141 seconds.
+2026-12-03T03:26:32.2411570Z ​✔ Test "testMockService_SimpleGetRequest_RunAsyncThrows" passed after 4.097 seconds.
+2026-12-03T03:26:32.2522150Z ✔ Test missingRequestThrows() passed after 4.167 seconds.
+2026-12-03T03:26:32.2713000Z ✔ Test "testMockService_Fails_WhenRequestMissing" passed after 4.157 seconds.
+2026-12-03T03:26:32.2871190Z ​✔ Test baseURLIsSchemeHostAndPort(transport:) with 2 test cases passed after 4.144 seconds.
+2026-12-03T03:26:32.2976630Z ✔ Test "testMockService_Fails_WhenRequestPathInvalid" passed after 4.161 seconds.
+2026-12-03T03:26:32.3371990Z 2026-12-03T03:26:16.304043Z ERROR ThreadId(14) pact_ffi::mock_server: Failed to write pact to file - Is a directory (os error 21)
+2026-12-03T03:26:32.3524450Z ✔ Test "testMockService_Fails_WhenUnexpectedQuery" passed after 4.456 seconds.
+2026-12-03T03:26:32.3876740Z ✔ Test doneBeforeReturningWithoutTheRequestFailsVerification() passed after 4.423 seconds.
+2026-12-03T03:26:32.4009700Z ✔ Test "testMockService_Fails_WithHeaderMismatch" passed after 4.455 seconds.
+2026-12-03T03:26:32.4162960Z ✔ Test "testMockService_Fails_WhenBodyIsEmptyObject" passed after 4.456 seconds.
+2026-12-03T03:26:32.4514330Z ​✔ Test "testMockService_Fails_WhenBodyMismatch" passed after 4.455 seconds.
+2026-12-03T03:26:32.4978010Z ✔ Test mismatchIsVerificationFailed() passed after 4.424 seconds.
+2026-12-03T03:26:32.5096500Z ✔ Test unparsableRegex() passed after 4.455 seconds.
+2026-12-03T03:26:32.5392320Z 2026-12-03T03:26:16.593833Z ERROR ThreadId(14) pact_ffi::mock_server: Failed to write pact to file - Is a directory (os error 21)
+2026-12-03T03:26:32.5576270Z ✔ Test missingDoneTimesOut() passed after 4.425 seconds.
+2026-12-03T03:26:32.5684750Z ✔ Test mainActorTestFunctionIsNotBlocked() passed after 4.424 seconds.
+2026-12-03T03:26:32.6030030Z ✔ Test mismatchThrowsAndWritesNothing() passed after 4.174 seconds.
+2026-12-03T03:26:32.6150250Z ✔ Test regexExampleNotMatchingItsPattern() passed after 4.633 seconds.
+2026-12-03T03:26:32.6253090Z ✔ Test "testMockService_Fails_WhenRequestBodyMissing" passed after 4.634 seconds.
+2026-12-03T03:26:32.6609590Z ✔ Test cancellationEndsTheWait() passed after 4.621 seconds.
+2026-12-03T03:26:32.6716540Z ◇ Test case passing 1 argument row → date yyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.6875970Z ​✔ Test mainActorBody() passed after 4.649 seconds.
+2026-12-03T03:26:32.7194260Z ​​◇ Test case passing 1 argument row → timestamp yyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.7295970Z ✔ Test nonSendableCapture() passed after 4.675 seconds.
+2026-12-03T03:26:32.7397570Z ​◇ Test case passing 1 argument row → date yyyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:32.7773470Z ✔ Test fromProviderStateAtThePath() passed after 4.724 seconds.
+2026-12-03T03:26:32.7875970Z ✔ Test pactPathIsADirectory() passed after 4.724 seconds.
+2026-12-03T03:26:32.7978210Z ✔ Test directoryIsARegularFile() passed after 4.704 seconds.
+2026-12-03T03:26:32.8277670Z ✔ Test createsAMissingDirectory() passed after 4.700 seconds.
+2026-12-03T03:26:32.8385040Z ✔ Test "testMockService_Succeeds_WithMatchers" passed after 4.690 seconds.
+2026-12-03T03:26:32.8614450Z ✔ Test queryWithoutValue() passed after 4.705 seconds.
+2026-12-03T03:26:32.8731720Z ✔ Test passingRunWritesTheFile() passed after 4.694 seconds.
+2026-12-03T03:26:32.8840460Z ✔ Test "testMockService_SimpleGetRequest" passed after 4.690 seconds.
+2026-12-03T03:26:32.8950470Z ✔ Test "testMockService_Succeeds_WithMatchersInEachLike" passed after 4.690 seconds.
+2026-12-03T03:26:32.9215550Z ✔ Test "testMockService_Succeeds_ForPOSTRequestWithMatchersInRequestBody" passed after 4.690 seconds.
+2026-12-03T03:26:32.9319340Z ✔ Test "testMockService_Succeeds_WithMatchersInRequestQuery" passed after 4.690 seconds.
+2026-12-03T03:26:32.9422310Z ✔ Test nonSendableCapture() passed after 4.661 seconds.
+2026-12-03T03:26:32.9711550Z ✔ Test "testMockService_Succeeds_WithMatcherInHeaders" passed after 4.723 seconds.
+2026-12-03T03:26:32.9854610Z ✔ Test returnsTheBodyResult() passed after 4.727 seconds.
+2026-12-03T03:26:32.9855250Z ✔ Test doneTwiceIsHarmless() passed after 4.708 seconds.
+2026-12-03T03:26:32.9979650Z ✔ Test mergeKeepsExistingInteractions() passed after 4.737 seconds.
+2026-12-03T03:26:33.0196960Z ✔ Test "testMockService_SimpleGetRequest_RunAsync" passed after 4.664 seconds.
+2026-12-03T03:26:33.0367870Z ✔ Test "testMockService_Succeeds_WithMatcherFromProviderState" passed after 4.722 seconds.
+2026-12-03T03:26:33.0580620Z ​✔ Test "testMockService_Writes_PactContract" passed after 4.722 seconds.
+2026-12-03T03:26:33.0725400Z ✔ Test doneFromACallbackThreadPasses() passed after 4.691 seconds.
+2026-12-03T03:26:33.0830850Z ✔ Test "testMockService_Succeeds_WithMatchersInRequestBody" passed after 4.722 seconds.
+2026-12-03T03:26:33.0984100Z ✔ Test "testMockService_SimpleGetRequest_InsideTask" passed after 4.664 seconds.
+2026-12-03T03:26:33.1202310Z ✔ Test "testMockService_SuccessfulGETRequest_OverSSL" passed after 4.723 seconds.
+2026-12-03T03:26:33.1390800Z ✔ Test oneOfIntegerMatchesItsTextAsAString() passed after 4.813 seconds.
+2026-12-03T03:26:33.1392950Z ✔ Test "testMockService_SuccessfulGETRequest" passed after 4.813 seconds.
+2026-12-03T03:26:33.1538590Z ✔ Test servesOverHTTPS() passed after 4.828 seconds.
+2026-12-03T03:26:33.1725990Z ✔ Test "testMockService_Succeeds_WithGenerators" passed after 4.813 seconds.
+2026-12-03T03:26:33.2190140Z ✔ Test "testMockService_Succeeds_ForGetWithMatcherInRequestPath" passed after 4.813 seconds.
+2026-12-03T03:26:33.2401650Z ✔ Test "testRunAPactTest" passed after 4.753 seconds.
+2026-12-03T03:26:33.2779410Z ✔ Test "testMockService_SimpleGetRequest_RunAsyncTimesOut" passed after 4.757 seconds.
+2026-12-03T03:26:33.3198570Z ✔ Suite "MockService" passed after 4.882 seconds.
+2026-12-03T03:26:33.3301040Z ◇ Test case passing 1 argument row → timestamp yyyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.3407030Z ✔ Test timeoutFiresWhenTheTimerEnds() passed after 4.787 seconds.
+2026-12-03T03:26:33.3534330Z ✔ Suite "MockServiceWithDirectoryPath" passed after 4.882 seconds.
+2026-12-03T03:26:33.3755510Z ✔ Suite "AsyncMockService" passed after 4.885 seconds.
+2026-12-03T03:26:33.3860360Z ​◇ Test case passing 1 argument row → date YY to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.4176290Z ​◇ Test case passing 1 argument row → timestamp YY to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.4307490Z ✔ Test lateDoneIsIgnored() passed after 4.922 seconds.
+2026-12-03T03:26:33.4610920Z ​◇ Test case passing 1 argument row → date YYYY to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.4733940Z ​◇ Test case passing 1 argument row → timestamp YYYY to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.5042370Z ​◇ Test case passing 1 argument row → date YYYYY to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.5212820Z ​◇ Test case passing 1 argument row → timestamp YYYYY to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.5532320Z ✔ Test "testPactContract_WritesMatchersAndGenerators" passed after 4.931 seconds.
+2026-12-03T03:26:33.5788720Z ✔ Test "testPactContract_WithTwoMatchersOfSameType" passed after 4.934 seconds.
+2026-12-03T03:26:33.5949430Z ✔ Test "testPactContract_ArrayAsRoot" passed after 4.934 seconds.
+2026-12-03T03:26:33.6096270Z ✔ Test "testPactContract_WithSimplerEachKeyLikeMatcher" passed after 4.935 seconds.
+2026-12-03T03:26:33.6388460Z ✔ Test "testExample_AnimalsWithChildren" passed after 4.934 seconds.
+2026-12-03T03:26:33.6499390Z ​◇ Test case passing 1 argument row → date uuuu to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.6607870Z ​◇ Test case passing 1 argument row → timestamp uuuu to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.6789920Z ​◇ Test case passing 1 argument row → date uuuuu to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.6902220Z ​◇ Test case passing 1 argument row → timestamp uuuuu to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.7009870Z ✔ Test "testBugExample" passed after 4.955 seconds.
+2026-12-03T03:26:33.7197060Z ​◇ Test case passing 1 argument row → date M to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.7311040Z ​◇ Test case passing 1 argument row → timestamp M to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.7472210Z ​◇ Test case passing 1 argument row → date MM to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.7631730Z ​◇ Test case passing 1 argument row → timestamp MM to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.7737170Z ​◇ Test case passing 1 argument row → date MMM to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.8054990Z ​◇ Test case passing 1 argument row → timestamp MMM to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.8156030Z ​◇ Test case passing 1 argument row → date MMMM to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.8427740Z ​◇ Test case passing 1 argument row → timestamp MMMM to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.8550350Z ​◇ Test case passing 1 argument row → date L to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.8700420Z ​◇ Test case passing 1 argument row → timestamp L to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.8952350Z ​◇ Test case passing 1 argument row → date LL to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.9148870Z ​◇ Test case passing 1 argument row → timestamp LL to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.9294520Z ​◇ Test case passing 1 argument row → date d to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.9407480Z ​◇ Test case passing 1 argument row → timestamp d to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.9749840Z ​◇ Test case passing 1 argument row → date dd to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:33.9862430Z ​◇ Test case passing 1 argument row → timestamp dd to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.0098320Z ​◇ Test case passing 1 argument row → date E to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.0229060Z ​◇ Test case passing 1 argument row → timestamp E to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.0492800Z ​◇ Test case passing 1 argument row → date EE to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.0608820Z ​◇ Test case passing 1 argument row → timestamp EE to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.0753270Z ​◇ Test case passing 1 argument row → date EEE to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.0870450Z ​◇ Test case passing 1 argument row → timestamp EEE to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.0979640Z ​◇ Test case passing 1 argument row → date EEEE to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.1083160Z ​◇ Test case passing 1 argument row → timestamp EEEE to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.1184730Z ​◇ Test case passing 1 argument row → date e to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.1286340Z ​◇ Test case passing 1 argument row → timestamp e to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.1286900Z ​◇ Test case passing 1 argument row → date c to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.1423250Z ​◇ Test case passing 1 argument row → timestamp c to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.1644620Z ​◇ Test case passing 1 argument row → time a to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.1756830Z ​◇ Test case passing 1 argument row → timestamp a to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.1914100Z ​◇ Test case passing 1 argument row → time h to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.2078740Z ​◇ Test case passing 1 argument row → timestamp h to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.2189730Z ​◇ Test case passing 1 argument row → time hh to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.2307300Z ​◇ Test case passing 1 argument row → timestamp hh to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.2425200Z ​◇ Test case passing 1 argument row → time H to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.2527220Z ​◇ Test case passing 1 argument row → timestamp H to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.2704990Z ​◇ Test case passing 1 argument row → time HH to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.2884840Z ​◇ Test case passing 1 argument row → timestamp HH to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.2991120Z ​◇ Test case passing 1 argument row → time m to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.3320990Z ​◇ Test case passing 1 argument row → timestamp m to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.3444970Z ​◇ Test case passing 1 argument row → time mm to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.3610830Z ​◇ Test case passing 1 argument row → timestamp mm to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.3720660Z ​◇ Test case passing 1 argument row → time s to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4014680Z ​◇ Test case passing 1 argument row → timestamp s to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4015510Z ​◇ Test case passing 1 argument row → time ss to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4123670Z ​◇ Test case passing 1 argument row → timestamp ss to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4227360Z ​◇ Test case passing 1 argument row → time SSS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4427230Z ​◇ Test case passing 1 argument row → timestamp SSS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4531790Z ​◇ Test case passing 1 argument row → time Z to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4634910Z ​◇ Test case passing 1 argument row → timestamp Z to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4754340Z ​◇ Test case passing 1 argument row → time ZZ to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4875410Z ​◇ Test case passing 1 argument row → timestamp ZZ to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.4979350Z ​◇ Test case passing 1 argument row → time ZZZ to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.5080930Z ​◇ Test case passing 1 argument row → timestamp ZZZ to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.5210520Z ​◇ Test case passing 1 argument row → time XXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.5313140Z ​◇ Test case passing 1 argument row → timestamp XXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.5419370Z ​◇ Test case passing 1 argument row → time XXXXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.5529410Z ​◇ Test case passing 1 argument row → timestamp XXXXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.5641940Z ​◇ Test case passing 1 argument row → time xxx to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.5747390Z ​◇ Test case passing 1 argument row → timestamp xxx to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.5849610Z ​◇ Test case passing 1 argument row → time xxxxx to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.5984050Z ​◇ Test case passing 1 argument row → timestamp xxxxx to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.6174580Z ​◇ Test case passing 1 argument row → date yyyy-MM-dd to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.6439580Z ​◇ Test case passing 1 argument row → timestamp yyyy-MM-dd to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.6577370Z ​◇ Test case passing 1 argument row → date dd/MM/yyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.6722560Z ​◇ Test case passing 1 argument row → timestamp dd/MM/yyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.6845190Z ​◇ Test case passing 1 argument row → date MM/dd/yyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.6987580Z ​◇ Test case passing 1 argument row → timestamp MM/dd/yyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.7092790Z ​◇ Test case passing 1 argument row → date d MMMM yyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.7219780Z ​◇ Test case passing 1 argument row → timestamp d MMMM yyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.7326910Z ​◇ Test case passing 1 argument row → date yyyyMMdd to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.7435400Z ​◇ Test case passing 1 argument row → timestamp yyyyMMdd to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.7572850Z ​◇ Test case passing 1 argument row → time HH:mm:ss to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.7674470Z ​◇ Test case passing 1 argument row → timestamp HH:mm:ss to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.7778070Z ​◇ Test case passing 1 argument row → time HH:mm to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.7879860Z ✔ Test "testPactContract_WithEachKeyLikeMatcher" passed after 6.140 seconds.
+2026-12-03T03:26:34.7986640Z ✔ Test "testExample_ArrayOnRoot" passed after 6.148 seconds.
+2026-12-03T03:26:34.8199830Z ✔ Test failedRunDoesNotLeakIntoTheNextRun() passed after 6.282 seconds.
+2026-12-03T03:26:34.8301580Z ​✔ Test "testPactContract_WithMatcherInRequestBody" passed after 6.150 seconds.
+2026-12-03T03:26:34.8403260Z ​✔ Test "testExample_AnimalsWithChildrenMultipleInteractionsInOneTest" passed after 6.148 seconds.
+2026-12-03T03:26:34.8438320Z ✔ Test everyRunEndingRemovesTheServer(_:) with 4 test cases passed after 6.204 seconds.
+2026-12-03T03:26:34.8441560Z ✔ Test plainMultiValueQuery() passed after 6.279 seconds.
+2026-12-03T03:26:34.8442650Z ✔ Test plainTextBody() passed after 6.278 seconds.
+2026-12-03T03:26:34.8443700Z ✔ Test defaultTimeoutIsTenSeconds() passed after 6.253 seconds.
+2026-12-03T03:26:34.8444990Z ✔ Test runsWaitForTheCoreWithoutHoldingThreads() passed after 6.205 seconds.
+2026-12-03T03:26:34.8446240Z ​✔ Suite CompletionRunTests passed after 6.348 seconds.
+2026-12-03T03:26:34.8447590Z ◇ Test case passing 1 argument row → timestamp HH:mm to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8448930Z ✔ Suite CoreExecutorRunTests passed after 6.843 seconds.
+2026-12-03T03:26:34.8451310Z ✔ Test differentInteractionReusingADescriptionThrows() passed after 6.795 seconds.
+2026-12-03T03:26:34.8455160Z ✔ Test resetOnFirstWriteIntoAMissingDirectory() passed after 6.795 seconds.
+2026-12-03T03:26:34.8455810Z ✔ Test mergingTheSameInteractionTwice() passed after 6.792 seconds.
+2026-12-03T03:26:34.8456360Z ✔ Test failedFirstResetStillResets() passed after 6.795 seconds.
+2026-12-03T03:26:34.8456940Z ​◇ Test case passing 1 argument row → time h:mm a to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8465550Z ​◇ Test case passing 1 argument row → timestamp h:mm a to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8468110Z ​◇ Test case passing 1 argument row → time HH:mm:ssXXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8472740Z ​​​​​​​​​​​​​​✔ Test resetOnFirstWriteReplacesThenMerges() passed after 7.075 seconds.
+2026-12-03T03:26:34.8476640Z ​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​◇ Test case passing 1 argument row → timestamp HH:mm:ssXXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8483010Z ​​​​​​​​​​​◇ Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ssXXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8483810Z ​​​​​​​​​◇ Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ss.SSSXXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8484650Z ​◇ Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ssZ to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8485450Z ​◇ Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ss.SSS'Z' to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8486270Z ​◇ Test case passing 1 argument row → timestamp EEE, dd MMM yyyy HH:mm:ss Z to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8487000Z ​◇ Test case passing 1 argument row → date y to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8487990Z ​◇ Test case passing 1 argument row → date yyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8488800Z ​◇ Test case passing 2 arguments row → like string, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8489610Z ​◇ Test case passing 1 argument row → date Y to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8490300Z ​◇ Test case passing 1 argument row → date YYY to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8490930Z ​◇ Test case passing 1 argument row → date u to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8491540Z ✔ Test stringValuesInHeaderQueryAndPath() passed after 7.417 seconds.
+2026-12-03T03:26:34.8492180Z ​◇ Test case passing 1 argument row → date uu to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8494400Z ​◇ Test case passing 1 argument row → date uuu to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8496130Z ​◇ Test case passing 1 argument row → date MMMMM to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8497570Z ​◇ Test case passing 1 argument row → date LLL to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8498470Z ​◇ Test case passing 1 argument row → date EEEEE to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8499040Z ​◇ Test case passing 1 argument row → date ee to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8499550Z ​◇ Test case passing 1 argument row → date cc to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8500630Z 2026-12-03T03:26:19.811477Z ERROR ThreadId(23) pact_ffi::models::generators: Failed to generate value - Date format cc is not valid - Parsing datetime pattern 'cc' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Day of Week ('c'): 2", 2)
+2026-12-03T03:26:34.8503510Z ​◇ Test case passing 1 argument row → date ddd to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8504660Z 2026-12-03T03:26:19.812858Z ERROR ThreadId(05) pact_ffi::models::generators: Failed to generate value - Date format ddd is not valid - Parsing datetime pattern 'ddd' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Day in Month ('d'): 3", 3)
+2026-12-03T03:26:34.8505880Z ​◇ Test case passing 1 argument row → date DDDD to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8506550Z ​◇ Test case passing 1 argument row → date www to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8507610Z 2026-12-03T03:26:19.885916Z ERROR ThreadId(05) pact_ffi::models::generators: Failed to generate value - Date format www is not valid - Parsing datetime pattern 'www' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Week in Month ('W' or 'F'): 3", 3)
+2026-12-03T03:26:34.8508740Z ​◇ Test case passing 1 argument row → time aa to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8509900Z 2026-12-03T03:26:19.886289Z ERROR ThreadId(05) pact_ffi::models::generators: Failed to generate value - Time format aa is not valid - Parsing datetime pattern 'aa' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for AM/PM ('a'): 2", 2)
+2026-12-03T03:26:34.8512990Z ​​​◇ Test case passing 1 argument row → time hhh to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8513760Z ◇ Test case passing 2 arguments row → like object, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8515080Z 2026-12-03T03:26:20.792935Z ERROR ThreadId(05) pact_ffi::models::generators: Failed to generate value - Time format hhh is not valid - Parsing datetime pattern 'hhh' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Hour ('h', 'H', 'k' or 'K'): 3", 3)
+2026-12-03T03:26:34.8516300Z ​◇ Test case passing 1 argument row → time HHH to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8518870Z 2026-12-03T03:26:20.794327Z ERROR ThreadId(05) pact_ffi::models::generators: Failed to generate value - Time format HHH is not valid - Parsing datetime pattern 'HHH' failed ​with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Hour ('h', 'H', 'k' or 'K'): 3", 3)
+2026-12-03T03:26:34.8520860Z ​◇ Test case passing 1 argument row → time kkk to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8525490Z ✔ Test twoHundredParallelRunsMerge() passed after 8.823 seconds.
+2026-12-03T03:26:34.8533660Z ◇ Test twoHundredParallelRunsResetOnce() started.
+2026-12-03T03:26:34.8534780Z 2026-12-03T03:26:21.025185Z ERROR ThreadId(22) pact_ffi::models::generators: Failed to generate value - Time format kkk is not valid - Parsing datetime pattern 'kkk' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Hour ('h', 'H', 'k' or 'K'): 3", 3)
+2026-12-03T03:26:34.8535930Z ​◇ Test case passing 1 argument row → time KKK to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8537610Z 2026-12-03T03:26:21.027721Z ERROR ThreadId(24) pact_ffi::models::generators: Failed to generate value - Time format KKK is not valid - Parsing datetime pattern 'KKK' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Hour ('h', 'H', 'k' or 'K'): 3", 3)
+2026-12-03T03:26:34.8539550Z ​◇ Test case passing 1 argument row → time mmm to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8540750Z 2026-12-03T03:26:21.192300Z ERROR ThreadId(26) pact_ffi::models::generators: Failed to generate value - Time format mmm is not valid - Parsing datetime pattern 'mmm' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Minute ('m'): 3", 3)
+2026-12-03T03:26:34.8541880Z ​◇ Test case passing 1 argument row → time sss to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8542990Z 2026-12-03T03:26:21.193114Z ERROR ThreadId(24) pact_ffi::models::generators: Failed to generate value - Time format sss is not valid - Parsing datetime pattern 'sss' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Minute ('m'): 3", 3)
+2026-12-03T03:26:34.8544210Z ​◇ Test case passing 1 argument row → time S to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8544720Z ​◇ Test case passing 1 argument row → timestamp S to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8545260Z ​◇ Test case passing 1 argument row → time SS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8547240Z ​◇ Test case passing 1 argument row → timestamp SS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8548330Z ​◇ Test case passing 1 argument row → time z to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8548780Z ​◇ Test case passing 1 argument row → time zzzz to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8549260Z ​◇ Test case passing 1 argument row → time v to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8550090Z 2026-12-03T03:26:21.374099Z ERROR ThreadId(26) pact_ffi::models::generators: Failed to generate value - Time format v is not valid - Parsing datetime pattern 'v' failed with error - Parsing Error: Nom("v", IsNot)
+2026-12-03T03:26:34.8550880Z ​◇ Test case passing 1 argument row → time V to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8551920Z ​✔ Test "PactContractTests tearDown" passed after 9.851 seconds.
+2026-12-03T03:26:34.8552320Z ✔ Suite "PactContract" passed after 10.034 seconds.
+2026-12-03T03:26:34.8553120Z ◇ Test case passing 2 arguments row → like object, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8553720Z ​◇ Test case passing 1 argument row → time VVVV to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8554760Z 2026-12-03T03:26:22.110555Z ERROR ThreadId(26) pact_ffi::models::generators: Failed to generate value - Time format VVVV is not valid - Parsing datetime pattern 'VVVV' failed with error - Parsing Failure: TooManyPatternLetters("Too many pattern letters for Timezone ID ('V'): 4", 4)
+2026-12-03T03:26:34.8555800Z ​◇ Test case passing 1 argument row → time O to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8556340Z ​◇ Test case passing 1 argument row → time OOOO to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8556790Z ​◇ Test case passing 1 argument row → time ZZZZ to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8557250Z ​◇ Test case passing 1 argument row → time ZZZZZ to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8557700Z ​◇ Test case passing 1 argument row → time X to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8558160Z ​◇ Test case passing 1 argument row → time XX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8558620Z ​◇ Test case passing 1 argument row → time XXXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8559150Z ​◇ Test case passing 1 argument row → time x to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8559660Z ​◇ Test case passing 1 argument row → time xx to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8560120Z ​◇ Test case passing 1 argument row → time xxxx to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8560590Z ​​◇ Test case passing 1 argument row → timestamp Q to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8561070Z ​◇ Test case passing 1 argument row → timestamp q to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8561640Z ​◇ Test case passing 1 argument row → timestamp W to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8562110Z ​◇ Test case passing 1 argument row → timestamp F to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8571320Z ​◇ Test case passing 1 argument row → timestamp g to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8572340Z 2026-12-03T03:26:23.146331Z ERROR ThreadId(19) pact_ffi::models::generators: Failed to generate value - DateTime format g is not valid - Parsing datetime pattern 'g' failed with error - Parsing Error: Nom("g", IsNot)
+2026-12-03T03:26:34.8573400Z ​◇ Test case passing 1 argument row → timestamp A to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8574230Z ​◇ Test case passing 2 arguments row → like plain array, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8574900Z ​◇ Test case passing 1 argument row → timestamp U to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8577620Z 2026-12-03T03:26:23.164579Z ERROR ThreadId(27) pact_ffi::models::generators: Failed to generate value - DateTime format U is not valid - Parsing datetime pattern 'U' failed with error - Parsing Error: Nom("U", IsNot)
+2026-12-03T03:26:34.8580960Z ​◇ Test case passing 1 argument row → timestamp r to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8581950Z 2026-12-03T03:26:23.166039Z ERROR ThreadId(27) pact_ffi::models::generators: Failed to generate value - DateTime format r is not valid - Parsing datetime pattern 'r' failed with error - Parsing Error: Nom("r", IsNot)
+2026-12-03T03:26:34.8584480Z ​◇ Test case passing 1 argument row → timestamp l to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8586090Z 2026-12-03T03:26:23.167192Z ERROR ThreadId(27) pact_ffi::models::generators: Failed to generate value - DateTime format l is not valid - Parsing datetime pattern 'l' failed with error - Parsing Error: Nom("l", IsNot)
+2026-12-03T03:26:34.8587910Z ​◇ Test case passing 1 argument row → timestamp j to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8591400Z 2026-12-03T03:26:23.188273Z ERROR ThreadId(29) pact_ffi::models::generators: Failed to generate value - DateTime format j is not valid - Parsing datetime pattern 'j' failed with error - Parsing Error: Nom("j", IsNot)
+2026-12-03T03:26:34.8594870Z ​◇ Test case passing 1 argument row → timestamp b to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8600330Z 2026-12-03T03:26:23.189457Z ERROR ThreadId(28) pact_ffi::models::generators: Failed to generate value - DateTime format b is not valid - Parsing datetime pattern 'b' failed with error - Parsing Error: Nom("b", IsNot)
+2026-12-03T03:26:34.8601410Z ​◇ Test case passing 1 argument row → timestamp B to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8602270Z 2026-12-03T03:26:23.219611Z ERROR ThreadId(29) pact_ffi::models::generators: Failed to generate value - DateTime format B is not valid - Parsing datetime pattern 'B' failed with error - Parsing Error: Nom("B", IsNot)
+2026-12-03T03:26:34.8603180Z ​◇ Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ss.SSZ to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8603780Z ​◇ Test case passing 1 argument row → date D to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8604240Z ​◇ Test case passing 1 argument row → timestamp D to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8604710Z ​◇ Test case passing 1 argument row → date DD to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8605170Z ​◇ Test case passing 1 argument row → timestamp DD to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8605680Z ​◇ Test case passing 1 argument row → date DDD to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8606200Z ​✔ Test twoHundredParallelRunsResetOnce() passed after 2.258 seconds.
+2026-12-03T03:26:34.8606710Z ◇ Test case passing 1 argument row → timestamp DDD to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8607150Z ✔ Suite ParallelRunTests passed after 11.234 seconds.
+2026-12-03T03:26:34.8607770Z ​◇ Test case passing 2 arguments row → like plain array, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8608550Z ​◇ Test case passing 1 argument row → date yyyy-DDD to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8609180Z ​◇ Test case passing 1 argument row → timestamp yyyy-DDD to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8609800Z ​◇ Test case passing 1 argument row → date w to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8610350Z ​◇ Test case passing 1 argument row → timestamp w to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8610970Z ​◇ Test case passing 1 argument row → date ww to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8612900Z ​​◇ Test case passing 1 argument row → timestamp ww to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8613570Z ​◇ Test case passing 1 argument row → date YYYY-'W'ww-e to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8614680Z ◇ Test case passing 2 arguments row → plain array with per-index matchers, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8615520Z ​◇ Test case passing 1 argument row → timestamp YYYY-'W'ww-e to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8616040Z ​◇ Test case passing 1 argument row → time SSSS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8616660Z ​◇ Test case passing 1 argument row → timestamp SSSS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8617360Z ​◇ Test case passing 1 argument row → time SSSSS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8618190Z ​◇ Test case passing 2 arguments row → plain array with per-index matchers, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8619290Z ​◇ Test case passing 1 argument row → timestamp SSSSS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8621580Z ​◇ Test case passing 1 argument row → timestamp yyyy-MM-dd'T'HH:mm:ss.SSSSXXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8622620Z ​◇ Test case passing 1 argument row → date a to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8623690Z ​◇ Test case passing 1 argument row → date h to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8624920Z ​◇ Test case passing 1 argument row → date HH to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8625480Z ​◇ Test case passing 1 argument row → date k to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8626070Z ​​✔ Test matchesTheGoldenInteraction(_:) with 131 test cases passed after 12.063 seconds.
+2026-12-03T03:26:34.8627230Z ◇ Test case passing 2 arguments row → eachLike object, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8627870Z ​✔ Suite "Golden regression" passed after 12.130 seconds.
+2026-12-03T03:26:34.8628340Z ◇ Test case passing 1 argument row → date K to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8628800Z ​◇ Test case passing 1 argument row → date mm to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8629290Z ​◇ Test case passing 1 argument row → date ss to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8629830Z ​◇ Test case passing 1 argument row → date SSS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8630620Z ​◇ Test case passing 1 argument row → date yyyy-MM-dd HH:mm to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8632340Z ​◇ Test case passing 2 arguments row → eachLike object, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8633190Z ​◇ Test case passing 1 argument row → time yyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8633720Z ​◇ Test case passing 1 argument row → time dd to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8634700Z ​◇ Test case passing 1 argument row → time G to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8635290Z ​◇ Test case passing 1 argument row → time MM to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8635810Z ​◇ Test case passing 1 argument row → date Z to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8636390Z ​◇ Test case passing 1 argument row → date XXX to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8636960Z ​◇ Test case passing 1 argument row → date yyyyyy to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8637780Z ​◇ Test case passing 2 arguments row → like single-element array of a matcher, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8638580Z ​◇ Test case passing 1 argument row → time SSSSSS to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8639070Z ​◇ Test case passing 1 argument row → time k to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8639650Z ​◇ Test case passing 1 argument row → timestamp k to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8640150Z ​◇ Test case passing 1 argument row → time kk to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8640680Z ​◇ Test case passing 1 argument row → timestamp kk to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8641230Z ​◇ Test case passing 1 argument row → time K to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8642140Z ​​◇ Test case passing 1 argument row → timestamp K to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8643090Z ◇ Test case passing 2 arguments row → like single-element array of a matcher, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8651000Z ​◇ Test case passing 1 argument row → time KK to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8655300Z ​◇ Test case passing 1 argument row → timestamp KK to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8655870Z ​◇ Test case passing 1 argument row → time K:mm a to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8656410Z ​◇ Test case passing 1 argument row → timestamp K:mm a to rowMatchesTheProbe(_:) started.
+2026-12-03T03:26:34.8656900Z ​✔ Test rowMatchesTheProbe(_:) with 207 test cases passed after 12.884 seconds.
+2026-12-03T03:26:34.8657290Z ◇ Test tableRejectsEverythingElse(kind:) started.
+2026-12-03T03:26:34.8658060Z ​◇ Test case passing 2 arguments row → eachKeyLikePlainValuesMatchByType, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8658920Z ◇ Test case passing 1 argument kind → .date to tableRejectsEverythingElse(kind:) started.
+2026-12-03T03:26:34.8659440Z ​◇ Test case passing 1 argument kind → .time to tableRejectsEverythingElse(kind:) started.
+2026-12-03T03:26:34.8660100Z ​◇ Test case passing 1 argument kind → .timestamp to tableRejectsEverythingElse(kind:) started.
+2026-12-03T03:26:34.8660630Z ​✔ Test tableRejectsEverythingElse(kind:) with 3 test cases passed after 0.184 seconds.
+2026-12-03T03:26:34.8661060Z ◇ Test quotedTextReachesTheCore() started.
+2026-12-03T03:26:34.8661560Z ✔ Test quotedTextReachesTheCore() passed after 0.001 seconds.
+2026-12-03T03:26:34.8661950Z ✔ Suite "Date format evidence" passed after 13.195 seconds.
+2026-12-03T03:26:34.8662650Z ​◇ Test case passing 2 arguments row → eachKeyLikePlainValuesMatchByType, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8663590Z ​◇ Test case passing 2 arguments row → integerLike, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8664440Z ​◇ Test case passing 2 arguments row → integerLike, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8665280Z ​◇ Test case passing 2 arguments row → decimalLike, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8666070Z ​◇ Test case passing 2 arguments row → decimalLike, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8666880Z ​◇ Test case passing 2 arguments row → decimalLike small double, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8667780Z ​◇ Test case passing 2 arguments row → decimalLike small double, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8668550Z ​◇ Test case passing 2 arguments row → equalTo, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8669370Z ​◇ Test case passing 2 arguments row → equalTo, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8670110Z ​◇ Test case passing 2 arguments row → matchNull, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8670840Z ​◇ Test case passing 2 arguments row → matchNull, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8671640Z ​◇ Test case passing 2 arguments row → regex, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8672590Z ​◇ Test case passing 2 arguments row → regex, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8673370Z ​◇ Test case passing 2 arguments row → includes and, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8674690Z ​◇ Test case passing 2 arguments row → includes and, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8675700Z ​◇ Test case passing 2 arguments row → includes or, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8676980Z ​◇ Test case passing 2 arguments row → includes or, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8677780Z ​◇ Test case passing 2 arguments row → oneOf, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8678500Z ​◇ Test case passing 2 arguments row → oneOf, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8680910Z ​◇ Test case passing 2 arguments row → eachKeyLike, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8683360Z ​◇ Test case passing 2 arguments row → eachKeyLike, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8685630Z ​◇ Test case passing 2 arguments row → randomInt, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8687590Z ​◇ Test case passing 2 arguments row → randomInt, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8689940Z ​◇ Test case passing 2 arguments row → randomDecimal, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8690940Z ​◇ Test case passing 2 arguments row → randomDecimal, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8691860Z ​◇ Test case passing 2 arguments row → randomDecimal 1 digit, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8692880Z ​◇ Test case passing 2 arguments row → randomDecimal 1 digit, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8693820Z ​◇ Test case passing 2 arguments row → randomDecimal 2 digits, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8694740Z ​◇ Test case passing 2 arguments row → randomDecimal 2 digits, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8695670Z ​◇ Test case passing 2 arguments row → randomHexadecimal, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8697790Z ​◇ Test case passing 2 arguments row → randomHexadecimal, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8699520Z ​◇ Test case passing 2 arguments row → randomString size, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8700420Z ​◇ Test case passing 2 arguments row → randomString size, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8702830Z ​◇ Test case passing 2 arguments row → randomString regex, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8705670Z ​◇ Test case passing 2 arguments row → randomString regex, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8708290Z ​◇ Test case passing 2 arguments row → randomUUID simple, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8711540Z ​◇ Test case passing 2 arguments row → randomUUID simple, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8716910Z ​◇ Test case passing 2 arguments row → randomUUID lowercase, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8721230Z ​◇ Test case passing 2 arguments row → randomUUID lowercase, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8724730Z ​◇ Test case passing 2 arguments row → randomUUID uppercase, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8730030Z ​◇ Test case passing 2 arguments row → randomUUID uppercase, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8732560Z ​◇ Test case passing 2 arguments row → randomUUID urn, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8736010Z ​◇ Test case passing 2 arguments row → randomUUID urn, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8739440Z ​◇ Test case passing 2 arguments row → randomBool, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8741720Z ​◇ Test case passing 2 arguments row → randomBool, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8743890Z ​◇ Test case passing 2 arguments row → randomDate, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8746110Z ​◇ Test case passing 2 arguments row → randomDate, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8749020Z ​◇ Test case passing 2 arguments row → randomDate with a format, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8751480Z ​◇ Test case passing 2 arguments row → randomDate with a format, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8752540Z ​◇ Test case passing 2 arguments row → randomTime, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8753550Z ​◇ Test case passing 2 arguments row → randomTime, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8754490Z ​◇ Test case passing 2 arguments row → randomTime with a format, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8755470Z ​◇ Test case passing 2 arguments row → randomTime with a format, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8756490Z ​◇ Test case passing 2 arguments row → randomDateTime, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8757420Z ​◇ Test case passing 2 arguments row → randomDateTime, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8758370Z ​◇ Test case passing 2 arguments row → dateTime, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8759240Z ​◇ Test case passing 2 arguments row → dateTime, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8760090Z ​◇ Test case passing 2 arguments row → dateTimeExpression, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8761080Z ​◇ Test case passing 2 arguments row → dateTimeExpression, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8762130Z ​◇ Test case passing 2 arguments row → randomDate with a weekday and month, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8763170Z ​◇ Test case passing 2 arguments row → randomDate with a weekday and month, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8764150Z ​◇ Test case passing 2 arguments row → randomInt exactExample, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8765110Z ​◇ Test case passing 2 arguments row → randomInt exactExample, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8766060Z ​◇ Test case passing 2 arguments row → randomUUID exactExample, kind → fixed source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8767050Z ​◇ Test case passing 2 arguments row → randomUUID exactExample, kind → system source to eachRowRoundTripsThroughTheCore(row:kind:) started.
+2026-12-03T03:26:34.8768580Z ​✔ Test eachRowRoundTripsThroughTheCore(row:kind:) with 78 test cases passed after 15.489 seconds.
+2026-12-03T03:26:34.8769200Z ◇ Test providerStateGeneratorSurvivesInBody() started.
+2026-12-03T03:26:34.8769710Z ✔ Test providerStateGeneratorSurvivesInBody() passed after 0.015 seconds.
+2026-12-03T03:26:34.8770130Z ◇ Test generatorRangesAreStoredExactly() started.
+2026-12-03T03:26:34.8770580Z ✔ Test generatorRangesAreStoredExactly() passed after 0.043 seconds.
+2026-12-03T03:26:34.8771040Z ◇ Test acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8772700Z ◇ Test case passing 2 arguments format → "yyyy-MM-dd", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8773710Z ​◇ Test case passing 2 arguments format → "yyyy-MM-dd", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8774450Z ​◇ Test case passing 2 arguments format → "dd/MM/yyyy", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8775350Z ​◇ Test case passing 2 arguments format → "dd/MM/yyyy", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8776090Z ​◇ Test case passing 2 arguments format → "yyyy-MM-dd HH:mm:ss", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8776880Z ​◇ Test case passing 2 arguments format → "yyyy-MM-dd HH:mm:ss", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8777600Z ​◇ Test case passing 2 arguments format → "HH:mm", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8778280Z ​◇ Test case passing 2 arguments format → "HH:mm", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8778980Z ​◇ Test case passing 2 arguments format → "HH:mm:ssXXX", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8779840Z ​◇ Test case passing 2 arguments format → "HH:mm:ssXXX", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8781040Z ​◇ Test case passing 2 arguments format → "yyyy-MM-dd'T'HH:mm:ssXXX", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8781930Z ​◇ Test case passing 2 arguments format → "yyyy-MM-dd'T'HH:mm:ssXXX", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8782930Z ​◇ Test case passing 2 arguments format → "yyyy-MM-dd'T'HH:mm:ss.SSSxxx", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8783740Z ​◇ Test case passing 2 arguments format → "yyyy-MM-dd'T'HH:mm:ss.SSSxxx", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8784630Z ​◇ Test case passing 2 arguments format → "EEE, d MMM yyyy HH:mm:ss Z", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8785430Z ​◇ Test case passing 2 arguments format → "EEE, d MMM yyyy HH:mm:ss Z", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8786330Z ​◇ Test case passing 2 arguments format → "EEEE, MMMM d, yy h:mm a", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8787200Z ​◇ Test case passing 2 arguments format → "EEEE, MMMM d, yy h:mm a", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8787920Z ​◇ Test case passing 2 arguments format → "G yyyy", kind → fixed source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8788640Z ​◇ Test case passing 2 arguments format → "G yyyy", kind → system source to acceptedFormatsRoundTrip(format:kind:) started.
+2026-12-03T03:26:34.8789250Z ​✔ Test acceptedFormatsRoundTrip(format:kind:) with 20 test cases passed after 0.569 seconds.
+2026-12-03T03:26:34.8789660Z ◇ Test eachLikeWritesEachRuleOnce() started.
+2026-12-03T03:26:34.8790450Z ✔ Test eachLikeWritesEachRuleOnce() passed after 0.012 seconds.
+2026-12-03T03:26:34.8790950Z ✔ Suite "Core round trip" passed after 16.264 seconds.
+2026-12-03T03:26:34.8800300Z ✔ Test run with 308 tests in 38 suites passed after 16.272 seconds.
+2026-12-03T03:26:34.8800700Z Test Suite 'All tests' started at 2026-12-03 03:26:31.607.
+2026-12-03T03:26:34.8801000Z Test Suite 'All tests' passed at 2026-12-03 03:26:31.609.
+2026-12-03T03:26:34.8801330Z 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+2026-12-03T03:26:34.8801640Z ◇ Test run started.
+2026-12-03T03:26:34.8801830Z ↳ Testing Library Version: 2403
+2026-12-03T03:26:34.8802090Z ↳ Target Platform: arm64-apple-ios17.0-simulator
+2026-12-03T03:26:34.8802350Z ◇ Test decodesMismatchJSON() started.
+2026-12-03T03:26:34.8802580Z ◇ Suite CoreExecutorTests started.
+2026-12-03T03:26:34.8802820Z ◇ Test bootstrapAttachesTheSink() started.
+2026-12-03T03:26:34.8803120Z ◇ Test unknownPactHandleRejectsTheInteraction() started.
+2026-12-03T03:26:34.8803460Z ◇ Test duplicateDescriptionReplaces() started.
+2026-12-03T03:26:34.8803720Z ◇ Test nonASCIINamesRoundTrip() started.
+2026-12-03T03:26:34.8803990Z ◇ Test bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8804260Z ◇ Test startOnABoundPortFails() started.
+2026-12-03T03:26:34.8804500Z ◇ Test coreMessageIsReadOnce() started.
+2026-12-03T03:26:34.8804750Z ◇ Test loggingBootstrapIsIdempotent() started.
+2026-12-03T03:26:34.8805020Z ◇ Test nilHeaderValueIsRejected() started.
+2026-12-03T03:26:34.8805250Z ◇ Test writeCodeTable(_:_:) started.
+2026-12-03T03:26:34.8805480Z ◇ Test servesOverHTTPS() started.
+2026-12-03T03:26:34.8805700Z ◇ Test writeFailureCarriesCode() started.
+2026-12-03T03:26:34.8805950Z ◇ Test shutdownFreesServerAndHandle() started.
+2026-12-03T03:26:34.8806250Z ◇ Test nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8806550Z ◇ Test writesThePactFileWithMetadata() started.
+2026-12-03T03:26:34.8806820Z ◇ Test generatesAnExampleForARegex() started.
+2026-12-03T03:26:34.8807090Z ◇ Test linksThePinnedPactCore() started.
+2026-12-03T03:26:34.8807320Z ◇ Test writesByPort() started.
+2026-12-03T03:26:34.8807560Z ◇ Test invalidProviderStateParams() started.
+2026-12-03T03:26:34.8807810Z ◇ Test writeByUnknownPortFails() started.
+2026-12-03T03:26:34.8808050Z ◇ Test levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8808300Z ◇ Test nulInPatternGivesNil() started.
+2026-12-03T03:26:34.8808530Z ◇ Test dotPatternGivesNil() started.
+2026-12-03T03:26:34.8808760Z ◇ Test startCodeTable(_:_:) started.
+2026-12-03T03:26:34.8809010Z ◇ Test escapedBackslashReachesTheCore() started.
+2026-12-03T03:26:34.8809290Z ◇ Test startHandsTheHandleToTheServer() started.
+2026-12-03T03:26:34.8809560Z ◇ Test reportsParsedMismatches() started.
+2026-12-03T03:26:34.8809810Z ◇ Test failedStartFreesTheHandle() started.
+2026-12-03T03:26:34.8810080Z ◇ Test staleCoreMessageIsNotReported() started.
+2026-12-03T03:26:34.8810340Z ◇ Test negatedClassGivesNil() started.
+2026-12-03T03:26:34.8810620Z ◇ Test servesAndVerifiesIntegrationJSON() started.
+2026-12-03T03:26:34.8810930Z ◇ Test errorsWithoutACodeHaveNone() started.
+2026-12-03T03:26:34.8811480Z ◇ Test malformedMismatchJSONIsAnError() started.
+2026-12-03T03:26:34.8811760Z ◇ Test invalidRegexGivesNil() started.
+2026-12-03T03:26:34.8812020Z ◇ Test rejectsInteriorNUL() started.
+2026-12-03T03:26:34.8812280Z ◇ Test startFailureCarriesCodeAndMessage() started.
+2026-12-03T03:26:34.8812770Z ◇ Test interiorNULInAResponseHeaderLeavesNoInteraction() started.
+2026-12-03T03:26:34.8813120Z ◇ Test patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8813520Z ◇ Test case passing 1 argument index → 0 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8814020Z ◇ Test case passing 1 argument index → 2 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8814520Z ◇ Test case passing 1 argument index → 1 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8815010Z ◇ Test case passing 1 argument index → 3 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8815700Z ◇ Test case passing 1 argument index → 4 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8816200Z ◇ Test case passing 1 argument index → 5 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8816680Z ◇ Test case passing 1 argument index → 6 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8817150Z ◇ Test case passing 1 argument index → 7 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8817710Z ◇ Test case passing 1 argument index → 8 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8818200Z ◇ Test case passing 1 argument index → 9 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8818700Z ◇ Test case passing 1 argument index → 10 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8819330Z ◇ Test case passing 1 argument index → 11 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8820130Z ◇ Test case passing 1 argument index → 12 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8820940Z ◇ Test case passing 1 argument index → 15 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8821600Z ◇ Test case passing 1 argument index → 13 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8822190Z ◇ Test case passing 1 argument index → 14 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8822840Z ◇ Test case passing 1 argument index → 16 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8823400Z ◇ Test case passing 1 argument index → 18 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8832020Z ◇ Test case passing 1 argument index → 19 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8832760Z ◇ Test case passing 1 argument index → 20 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8833410Z ◇ Test case passing 1 argument index → 17 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8834000Z ◇ Test case passing 1 argument index → 22 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8834500Z ◇ Test case passing 1 argument index → 24 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8835030Z ◇ Test case passing 1 argument index → 21 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8835600Z ◇ Test case passing 1 argument index → 23 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8836180Z ◇ Test case passing 1 argument index → 26 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8836750Z ◇ Test case passing 1 argument index → 27 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8837240Z ◇ Test case passing 1 argument index → 28 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8837710Z ◇ Test case passing 1 argument index → 29 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8838210Z ◇ Test case passing 1 argument index → 30 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8839270Z ◇ Test case passing 1 argument index → 25 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8847090Z ◇ Test case passing 1 argument index → 31 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8849000Z ◇ Test case passing 1 argument index → 34 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8850330Z ◇ Test case passing 1 argument index → 33 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8851610Z ◇ Test case passing 1 argument index → 32 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8852900Z ◇ Test case passing 1 argument index → 35 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8854400Z ◇ Test case passing 1 argument index → 36 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8855700Z ◇ Test case passing 1 argument index → 38 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8857060Z ◇ Test case passing 1 argument index → 37 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8858440Z ◇ Test case passing 1 argument index → 39 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8859090Z ◇ Test case passing 1 argument index → 40 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8859580Z ◇ Test case passing 1 argument index → 41 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8860110Z ◇ Test case passing 1 argument index → 42 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8860730Z ◇ Test case passing 1 argument index → 43 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8861320Z ◇ Test case passing 1 argument index → 44 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8861920Z ◇ Test case passing 1 argument index → 45 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8862480Z ◇ Test case passing 1 argument index → 46 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8862970Z ◇ Test case passing 1 argument index → 47 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8863990Z ◇ Test case passing 1 argument index → 48 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8865680Z ◇ Test case passing 1 argument index → 49 to bindsAnEphemeralLoopbackPort(_:) started.
+2026-12-03T03:26:34.8867090Z ◇ Test case passing 2 arguments code → 3, expected → .serverNotFound to writeCodeTable(_:_:) started.
+2026-12-03T03:26:34.8868580Z ◇ Test case passing 2 arguments code → 1, expected → .panicked to writeCodeTable(_:_:) started.
+2026-12-03T03:26:34.8870090Z ◇ Test case passing 2 arguments code → 2, expected → .notWritten to writeCodeTable(_:_:) started.
+2026-12-03T03:26:34.8871610Z ◇ Test case passing 2 arguments code → 9, expected → .unknown to writeCodeTable(_:_:) started.
+2026-12-03T03:26:34.8873610Z ◇ Test case passing 1 argument pattern → "\x00" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8874380Z ◇ Test case passing 1 argument pattern → "a\x00b" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8875060Z ◇ Test case passing 1 argument pattern → "[\x00-\x1F]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8875710Z ◇ Test case passing 1 argument pattern → "\x{0}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8876330Z ◇ Test case passing 1 argument pattern → "\x{000}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8877110Z ◇ Test case passing 1 argument pattern → "\u0000" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8877800Z ◇ Test case passing 1 argument pattern → "\u{0}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8878370Z ◇ Test case passing 1 argument pattern → "\0" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8879430Z ◇ Test case passing 1 argument pattern → "a[[:cntrl:]]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8881410Z ◇ Test case passing 1 argument pattern → "[[:ascii:]]{3}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8884350Z ◇ Test case passing 1 argument pattern → "(?u)[^\x01-\x{10FFFF}]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8887080Z ◇ Test case passing 1 argument pattern → "\U00000000" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8888880Z ◇ Test case passing 1 argument pattern → "(?u)\p{Cc}{5}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8890390Z ◇ Test case passing 1 argument pattern → "(?su).+" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8891930Z ◇ Test case passing 1 argument pattern → "(?x)\x0 0" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8894190Z ◇ Test case passing 1 argument pattern → "(?i-s:a)(?u:.)" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8895010Z ◇ Test case passing 1 argument pattern → "(?x)\x{ 0 }" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8895610Z ◇ Test case passing 1 argument pattern → "(?x)[\x0 0-\x1F]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+2026-12-03T03:26:34.8896430Z ◇ Test case passing 1 argument row → [:] gives error to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8897130Z ◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "trace"] gives trace to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8897880Z ◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "debug"] gives debug to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8898640Z ◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warn"] gives warn to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8899300Z ◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warning"] gives warn to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8900060Z ◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "info"] gives info to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8900800Z ◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "error"] gives error to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8901520Z ◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "off"] gives off to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8902250Z ◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "DEBUG"] gives debug to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8902990Z ◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "verbose"] gives error to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8903840Z ◇ Test case passing 1 argument row → ["PACT_ENABLE_LOGGING": "all"] gives debug to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8905080Z ◇ Test case passing 2 arguments code → -1, expected → .invalidHandle to startCodeTable(_:_:) started.
+2026-12-03T03:26:34.8905820Z ◇ Test case passing 1 argument row → ["PACT_ENABLE_LOGGING": "all", "PACT_LOG_LEVEL": "off"] gives off to levelFromEnvironment(_:) started.
+2026-12-03T03:26:34.8906640Z ◇ Test case passing 2 arguments code → -2, expected → .invalidTransportConfig to startCodeTable(_:_:) started.
+2026-12-03T03:26:34.8907340Z ◇ Test case passing 2 arguments code → -3, expected → .couldNotStart to startCodeTable(_:_:) started.
+2026-12-03T03:26:34.8908360Z ◇ Test case passing 2 arguments code → -4, expected → .panicked to startCodeTable(_:_:) started.
+2026-12-03T03:26:34.8909050Z ◇ Test case passing 2 arguments code → -5, expected → .invalidAddress to startCodeTable(_:_:) started.
+2026-12-03T03:26:34.8909640Z ◇ Test case passing 2 arguments code → -9, expected → .unknown to startCodeTable(_:_:) started.
+2026-12-03T03:26:34.8910220Z ◇ Test case passing 1 argument pattern → "[a-c]{3}" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8910760Z ◇ Test case passing 1 argument pattern → "\x01" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8911350Z ◇ Test case passing 1 argument pattern → "\x{10}" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8911920Z ◇ Test case passing 1 argument pattern → "\x0A" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8913460Z ◇ Test case passing 1 argument pattern → "\u0041" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8914350Z ◇ Test case passing 1 argument pattern → "\d{3}" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8914930Z ◇ Test case passing 1 argument pattern → "\\x00" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8915520Z ◇ Test case passing 1 argument pattern → "\\\\0" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8916180Z ◇ Test case passing 1 argument pattern → "(?i)abc" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8916790Z ◇ Test case passing 1 argument pattern → "(?-u)[a-z]" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8917510Z ◇ Test case passing 1 argument pattern → "(?i-u:x)" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8918190Z ◇ Test case passing 1 argument pattern → "(?P<name>a)" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8918890Z ◇ Test case passing 1 argument pattern → "\(?u\)" to patternWithoutNULIsNotFlagged(_:) started.
+2026-12-03T03:26:34.8919580Z ◇ Test coreQueueIsConfiguredAtDefaultQoS() started.
+2026-12-03T03:26:34.8919940Z ◇ Test coreWorkersNeverRunBelowDefaultQoS() started.
+2026-12-03T03:26:34.8920360Z ◇ Test deinitFallbackFreesServerAndHandle() started.
+2026-12-03T03:26:34.8920680Z ◇ Test shutdownWaitsForTheCore() started.
+2026-12-03T03:26:34.8921350Z 2026-12-03T03:26:31.810546Z ERROR ThreadId(01) pact_ffi: regex pattern '[\x00-\x1F]' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8923540Z 2026-12-03T03:26:31.813115Z ERROR ThreadId(02) pact_ffi: regex pattern '\x00' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8926920Z 2026-12-03T03:26:31.815262Z ERROR ThreadId(02) pact_ffi: regex pattern '\x{0}' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8929160Z 2026-12-03T03:26:31.815388Z ERROR ThreadId(02) pact_ffi: regex pattern 'a\x00b' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8932950Z 2026-12-03T03:26:31.815475Z ERROR ThreadId(02) pact_ffi: regex pattern '\u0000' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8933980Z 2026-12-03T03:26:31.815561Z ERROR ThreadId(02) pact_ffi: regex pattern '\0' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8934880Z 2026-12-03T03:26:31.815641Z ERROR ThreadId(02) pact_ffi: regex pattern '\u{0}' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8935940Z 2026-12-03T03:26:31.815474Z ERROR ThreadId(01) pact_ffi: regex pattern '\x{000}' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8936840Z 2026-12-03T03:26:31.864776Z ERROR ThreadId(02) pact_ffi: regex pattern 'a[[:cntrl:]]' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8937850Z 2026-12-03T03:26:31.864838Z ERROR ThreadId(02) pact_ffi: regex pattern '[[:ascii:]]{3}' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8938800Z 2026-12-03T03:26:31.864880Z ERROR ThreadId(02) pact_ffi: regex pattern '(?u)[^\x01-\x{10FFFF}]' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8939810Z 2026-12-03T03:26:31.864992Z ERROR ThreadId(01) pact_ffi: regex pattern '\U00000000' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8940700Z 2026-12-03T03:26:31.855848Z ERROR ThreadId(03) pact_ffi::mock_server: Failed to start mock server - Address already in use (os error 48)
+2026-12-03T03:26:34.8941590Z 2026-12-03T03:26:31.865112Z ERROR ThreadId(01) pact_ffi: regex pattern '(?u)\p{Cc}{5}' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8942520Z 2026-12-03T03:26:31.867223Z ERROR ThreadId(02) pact_ffi: regex pattern '(?su).+' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8943950Z 2026-12-03T03:26:32.305891Z ERROR ThreadId(01) pact_ffi: regex pattern '(?i-s:a)(?u:.)' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8944820Z 2026-12-03T03:26:32.305987Z ERROR ThreadId(01) pact_ffi: regex pattern '(?x)\x{ 0 }' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8945660Z 2026-12-03T03:26:32.306138Z ERROR ThreadId(01) pact_ffi: regex pattern '(?x)[\x0 0-\x1F]' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8946660Z 2026-12-03T03:26:32.306467Z ERROR ThreadId(01) pact_ffi: pactffi_generate_regex_value failed for '.+': generate_regex_value: '.+' is not a valid regular expression - regex parse error:
+2026-12-03T03:26:34.8947360Z     .+
+2026-12-03T03:26:34.8947510Z     ^
+2026-12-03T03:26:34.8947760Z error: pattern can match invalid UTF-8 source="pactswift"
+2026-12-03T03:26:34.8948420Z 2026-12-03T03:26:31.896442Z ERROR ThreadId(07) pact_ffi: regex pattern '(?x)\x0 0' can produce a NUL character, which aborts the Pact core source="pactswift"
+2026-12-03T03:26:34.8949380Z 2026-12-03T03:26:32.307888Z ERROR ThreadId(03) pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1
+2026-12-03T03:26:34.8950320Z 2026-12-03T03:26:32.514088Z ERROR ThreadId(03) pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1
+2026-12-03T03:26:34.8951310Z 2026-12-03T03:26:32.514312Z ERROR ThreadId(07) pact_ffi: pactffi_generate_regex_value failed for '(': generate_regex_value: '(' is not a valid regular expression - regex parse error:
+2026-12-03T03:26:34.8951920Z     (
+2026-12-03T03:26:34.8952080Z     ^
+2026-12-03T03:26:34.8952260Z error: unclosed group source="pactswift"
+2026-12-03T03:26:34.8953110Z ​​​​​​​​​​2026-12-03T03:26:32.308073Z ERROR ThreadId(02) pact_ffi: pactffi_generate_regex_value failed for '[^/]+': generate_regex_value: '[^/]+' is not a valid regular expression - regex parse error:
+2026-12-03T03:26:34.8953740Z     [^/]+
+2026-12-03T03:26:34.8953880Z     ^^^^
+2026-12-03T03:26:34.8954080Z error: pattern can match invalid UTF-8 source="pactswift"
+2026-12-03T03:26:34.8954520Z ​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​✔ Test decodesMismatchJSON() passed after 0.954 seconds.
+2026-12-03T03:26:34.8955010Z ✔ Test writeCodeTable(_:_:) with 4 test cases passed after 0.951 seconds.
+2026-12-03T03:26:34.8955410Z ✔ Test bootstrapAttachesTheSink() passed after 0.955 seconds.
+2026-12-03T03:26:34.8955870Z ✔ Test nulPatternIsRejectedBeforeTheCore(_:) with 18 test cases passed after 0.950 seconds.
+2026-12-03T03:26:34.8956350Z ✔ Test generatesAnExampleForARegex() passed after 0.950 seconds.
+2026-12-03T03:26:34.8956800Z ✔ Test levelFromEnvironment(_:) with 12 test cases passed after 0.950 seconds.
+2026-12-03T03:26:34.8957200Z ✔ Test nulInPatternGivesNil() passed after 0.950 seconds.
+2026-12-03T03:26:34.8957590Z ✔ Test linksThePinnedPactCore() passed after 0.950 seconds.
+2026-12-03T03:26:34.8958100Z ✔ Test startCodeTable(_:_:) with 6 test cases passed after 0.950 seconds.
+2026-12-03T03:26:34.8958610Z ✔ Test escapedBackslashReachesTheCore() passed after 0.950 seconds.
+2026-12-03T03:26:34.8959540Z 2026-12-03T03:26:32.587298Z ERROR ThreadId(03) pact_ffi::mock_server: Failed to write pact to file - File exists (os error 17)
+2026-12-03T03:26:34.8960060Z ✔ Test errorsWithoutACodeHaveNone() passed after 1.490 seconds.
+2026-12-03T03:26:34.8960400Z ✔ Test dotPatternGivesNil() passed after 0.958 seconds.
+2026-12-03T03:26:34.8960730Z ✔ Test invalidRegexGivesNil() passed after 1.490 seconds.
+2026-12-03T03:26:34.8961290Z ✔ Test patternWithoutNULIsNotFlagged(_:) with 13 test cases passed after 1.490 seconds.
+2026-12-03T03:26:34.8961900Z ​​​​​​​✔ Test duplicateDescriptionReplaces() passed after 1.495 seconds.
+2026-12-03T03:26:34.8962520Z ✔ Test unknownPactHandleRejectsTheInteraction() passed after 1.495 seconds.
+2026-12-03T03:26:34.8966230Z ​✔ Test startOnABoundPortFails() passed after 1.495 seconds.
+2026-12-03T03:26:34.8987690Z ✔ Test nonASCIINamesRoundTrip() 2026-12-03T03:26:33.137949Z ERROR ThreadId(03) pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1
+2026-12-03T03:26:34.8988600Z passed after 1.495 seconds.
+2026-12-03T03:26:34.8988880Z ​✔ Test coreMessageIsReadOnce() passed after 1.557 seconds.
+2026-12-03T03:26:34.8989290Z ​​​​​​​​​​​​​​​​​​​​​​✔ Test loggingBootstrapIsIdempotent() passed after 1.559 seconds.
+2026-12-03T03:26:34.8989970Z ​​​​​​​​2026-12-03T03:26:33.192948Z ERROR ThreadId(03) pact_ffi::mock_server: Failed to parse 'not-an-address', 0 as an address
+2026-12-03T03:26:34.8990560Z ​​​​​​​​​✔ Test malformedMismatchJSONIsAnError() passed after 1.595 seconds.
+2026-12-03T03:26:34.8990940Z ​​✔ Test negatedClassGivesNil() passed after 1.595 seconds.
+2026-12-03T03:26:34.8991470Z ✔ Test bindsAnEphemeralLoopbackPort(_:) with 50 test cases passed after 1.600 seconds.
+2026-12-03T03:26:34.8992110Z 2026-12-03T03:26:33.222539Z ERROR ThreadId(03) pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1
+2026-12-03T03:26:34.8992840Z 2026-12-03T03:26:33.222660Z ERROR ThreadId(03) pact_ffi::mock_server: Failed to write pact to file - Not a directory (os error 20)
+2026-12-03T03:26:34.8993380Z ✔ Test shutdownFreesServerAndHandle() passed after 1.598 seconds.
+2026-12-03T03:26:34.8993740Z ✔ Test writeFailureCarriesCode() passed after 1.599 seconds.
+2026-12-03T03:26:34.8994240Z 2026-12-03T03:26:33.234785Z ERROR ThreadId(03) pact_ffi::mock_server: Failed to parse 'not-an-address', 0 as an address
+2026-12-03T03:26:34.8994790Z ✔ Test writesThePactFileWithMetadata() passed after 1.600 seconds.
+2026-12-03T03:26:34.8995140Z ✔ Test writesByPort() passed after 1.662 seconds.
+2026-12-03T03:26:34.8995470Z ✔ Test invalidProviderStateParams() passed after 1.662 seconds.
+2026-12-03T03:26:34.8995870Z ✔ Test nilHeaderValueIsRejected() passed after 1.664 seconds.
+2026-12-03T03:26:34.8996230Z ✔ Test writeByUnknownPortFails() passed after 1.662 seconds.
+2026-12-03T03:26:34.8996620Z ✔ Test startHandsTheHandleToTheServer() passed after 1.662 seconds.
+2026-12-03T03:26:34.8997030Z ✔ Test failedStartFreesTheHandle() passed after 1.660 seconds.
+2026-12-03T03:26:34.8997400Z ✔ Test staleCoreMessageIsNotReported() passed after 1.660 seconds.
+2026-12-03T03:26:34.8997750Z ✔ Test rejectsInteriorNUL() passed after 1.660 seconds.
+2026-12-03T03:26:34.8998170Z ✔ Test interiorNULInAResponseHeaderLeavesNoInteraction() passed after 1.660 seconds.
+2026-12-03T03:26:34.8998680Z ✔ Test startFailureCarriesCodeAndMessage() passed after 1.661 seconds.
+2026-12-03T03:26:34.8999060Z ✔ Test servesOverHTTPS() passed after 1.935 seconds.
+2026-12-03T03:26:34.8999460Z ✔ Test shutdownWaitsForTheCore() passed after 1.758 seconds.
+2026-12-03T03:26:34.8999900Z ✔ Test coreWorkersNeverRunBelowDefaultQoS() passed after 1.759 seconds.
+2026-12-03T03:26:34.9000380Z ✔ Test servesAndVerifiesIntegrationJSON() passed after 1.933 seconds.
+2026-12-03T03:26:34.9000920Z ✔ Test deinitFallbackFreesServerAndHandle() passed after 1.760 seconds.
+2026-12-03T03:26:34.9001310Z ✔ Test reportsParsedMismatches() passed after 1.940 seconds.
+2026-12-03T03:26:35.2467850Z ✔ Test coreQueueIsConfiguredAtDefaultQoS() passed after 3.441 seconds.
+2026-12-03T03:26:35.2468610Z ✔ Suite CoreExecutorTests passed after 3.623 seconds.
+2026-12-03T03:26:35.2469790Z ✔ Test run with 43 tests in 1 suite passed after 3.627 seconds.
+2026-12-03T03:26:35.8439870Z 2026-12-03 03:26:35.842 xcodebuild[18560:59422] [MT] IDETestOperationsObserverDebug: 35.659 elapsed -- Testing started completed.
+2026-12-03T03:26:35.8673990Z 2026-12-03 03:26:35.843 xcodebuild[18560:59422] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-03T03:26:35.8705830Z 2026-12-03 03:26:35.843 xcodebuild[18560:59422] [MT] IDETestOperationsObserverDebug: 35.659 sec, +35.659 sec -- end
+2026-12-03T03:26:36.3237060Z 
+2026-12-03T03:26:36.3237680Z Test session results, code coverage, and logs:
+2026-12-03T03:26:36.3238640Z 	/Users/runner/work/_temp/simulator-tests.xcresult
+2026-12-03T03:26:36.3239020Z 
+2026-12-03T03:26:36.3239190Z ** TEST EXECUTE SUCCEEDED **
+2026-12-03T03:26:36.3239860Z 
+2026-12-03T03:26:36.7162990Z Testing started

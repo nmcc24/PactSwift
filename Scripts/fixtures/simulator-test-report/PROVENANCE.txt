@@ -1,0 +1,1 @@
+tests.json: c10eca5, Xcode 27.2, Swift 6.4.2, xcrun xcresulttool get test-results tests --path <bundle> --format json (full-suite iOS 27.2 simulator run, trimmed to under 8 KB), 2026-12-03, scrubbed (user, host, ids), sha256 475c9511f8a3a6be390cdb6ac2fcd1b4c2e72ad84c4c9a3e39a0819e2149a95f

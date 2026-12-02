@@ -1,0 +1,4 @@
+^DTest Suite 'Selected tests' started at 2026-12-03 02:56:44.878.
+Test Suite 'PactSwiftTests.xctest' started at 2026-12-03 02:56:44.879.
+Test Suite 'TimeLimitProbeXCTests' started at 2026-12-03 02:56:44.879.
+Test Case '-[PactSwiftTests.TimeLimitProbeXCTests testSleepsTooLong]' started.

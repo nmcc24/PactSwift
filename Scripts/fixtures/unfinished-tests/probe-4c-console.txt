@@ -1,0 +1,37 @@
+Test Suite 'Selected tests' started at 2026-12-03 02:48:40.268.
+Test Suite 'PactSwiftTests.xctest' started at 2026-12-03 02:48:40.269.
+Test Suite 'TimeLimitProbeXCTests' started at 2026-12-03 02:48:40.269.
+Test Case '-[PactSwiftTests.TimeLimitProbeXCTests testSleepsTooLong]' started.
+Test Case '-[PactSwiftTests.TimeLimitProbeXCTests testSleepsTooLong]' exceeded execution time allowance of 1 minute. The test may have hung; check Xcode's test report for additional diagnostics. If the test requires additional time, use -[XCTestCase executionTimeAllowance] or one of xcodebuild's command-line overrides.
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+Test Suite 'Selected tests' started at 2026-12-03 02:50:12.725.
+Test Suite 'PactSwiftTests.xctest' started at 2026-12-03 02:50:12.725.
+Test Suite 'TimeLimitProbeXCTests' started at 2026-12-03 02:50:12.726.
+Test Suite 'TimeLimitProbeXCTests' passed at 2026-12-03 02:50:12.726.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'PactSwiftTests.xctest' passed at 2026-12-03 02:50:12.728.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+Test Suite 'Selected tests' passed at 2026-12-03 02:50:12.728.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+◇ Test run started.
+◇ Suite TimeLimitProbe started.
+◇ Test blocksTooLong() started.
+◇ Test sleepsTooLong() started.
+✘ Test sleepsTooLong() recorded an issue at TimeLimitProbe.swift:5:4: Time limit was exceeded: 60.000 seconds
+✘ Test blocksTooLong() recorded an issue at TimeLimitProbe.swift:6:4: Time limit was exceeded: 60.000 seconds
+✘ Test sleepsTooLong() failed after 60.044 seconds with 1 issue.
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+Test Suite 'Selected tests' started at 2026-12-03 02:51:35.189.
+Test Suite 'PactSwiftTests.xctest' started at 2026-12-03 02:51:35.190.
+Test Suite 'PactSwiftTests.xctest' passed at 2026-12-03 02:51:35.190.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-03 02:51:35.190.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+◇ Suite TimeLimitProbe started.
+✔ Suite TimeLimitProbe passed after 0.001 seconds.
+✔ Test run with 0 tests in 1 suite passed after 0.002 seconds.
+Failing tests:
+	TimeLimitProbeXCTests.testSleepsTooLong()
+	TimeLimitProbe.sleepsTooLong()
+** TEST EXECUTE FAILED **

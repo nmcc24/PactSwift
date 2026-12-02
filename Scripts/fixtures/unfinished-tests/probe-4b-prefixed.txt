@@ -1,0 +1,43 @@
+[   15.5s] Object:   <IDELaunchSession: 0x7ba2f34000>
+[   15.5s] Method:   -setRunnablePIDWithDiagnostics:logSection:andCompletionHandler:
+[   15.5s] Thread:   <NSThread: 0x7ba2cac440>{number = 22, name = (null)}
+[   15.5s] Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+[   16.7s] Test Suite 'Selected tests' started at 2026-12-03 02:03:12.431.
+[   16.7s] Test Suite 'PactSwiftTests.xctest' started at 2026-12-03 02:03:12.432.
+[   16.7s] Test Suite 'TimeLimitProbeXCTests' started at 2026-12-03 02:03:12.432.
+[   16.7s] Test Case '-[PactSwiftTests.TimeLimitProbeXCTests testSleepsTooLong]' started.
+[   76.7s] Test Case '-[PactSwiftTests.TimeLimitProbeXCTests testSleepsTooLong]' exceeded execution time allowance of 1 minute. The test may have hung; check Xcode's test report for additional diagnostics. If the test requires additional time, use -[XCTestCase executionTimeAllowance] or one of xcodebuild's command-line overrides.
+[   78.1s] 
+[   78.1s] 
+[   78.1s] *** If you believe this error represents a bug, please attach the result bundle at $TMPDIR/pactswift-g/4b.xcresult
+[   78.1s] 
+[   78.4s] 2026-12-03 02:04:14.102 xcodebuild[36696:15406312]  DVTAssertions: Warning in IDEFrameworks/IDEFoundation/Execution/LaunchSystem/IDELaunchSession.m:395
+[   78.4s] Details:  setRunnablePIDWithDiagnostics:logSection:andCompletionHandler: called without a completion handler - blocking until diagnostics setup completes. Callers should migrate to using a completion handler for better performance.
+[   78.4s] Object:   <IDELaunchSession: 0x7ba2f34780>
+[   78.4s] Method:   -setRunnablePIDWithDiagnostics:logSection:andCompletionHandler:
+[   78.4s] Thread:   <NSThread: 0x7ba2cc4d40>{number = 24, name = (null)}
+[   78.4s] Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+[   78.5s] 
+[   78.5s] Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+[   78.5s] 
+[   78.6s] Test Suite 'Selected tests' started at 2026-12-03 02:04:14.295.
+[   78.6s] Test Suite 'PactSwiftTests.xctest' started at 2026-12-03 02:04:14.295.
+[   78.6s] Test Suite 'TimeLimitProbeXCTests' started at 2026-12-03 02:04:14.295.
+[   78.6s] Test Suite 'TimeLimitProbeXCTests' passed at 2026-12-03 02:04:14.295.
+[   78.6s] 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+[   78.6s] Test Suite 'PactSwiftTests.xctest' passed at 2026-12-03 02:04:14.296.
+[   78.6s] 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+[   78.6s] Test Suite 'Selected tests' passed at 2026-12-03 02:04:14.296.
+[   78.6s] 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+[   78.6s] 􀟈 Test run started.
+[   78.6s] 􀄵 Testing Library Version: 2403
+[   78.6s] 􀄵 Target Platform: arm64e-apple-macos14.0
+[   78.6s] 􀟈 Suite TimeLimitProbe started.
+[   78.6s] 􀟈 Test blocksTooLong() started.
+[   78.6s] 􀟈 Test sleepsTooLong() started.
+[  138.6s] 􀢄 Test sleepsTooLong() recorded an issue at TimeLimitProbe.swift:5:4: Time limit was exceeded: 60.000 seconds
+[  138.6s] 􀢄 Test blocksTooLong() recorded an issue at TimeLimitProbe.swift:6:4: Time limit was exceeded: 60.000 seconds
+[  138.6s] 􀢄 Test sleepsTooLong() failed after 60.045 seconds with 1 issue.
+[  201.1s] 
+[  201.1s] 
+[  201.1s] *** If you believe this error represents a bug, please attach the result bundle at $TMPDIR/pactswift-g/4b.xcresult

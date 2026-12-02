@@ -1,0 +1,525 @@
+#!/usr/bin/env python3
+"""Tests Scripts/unfinished-tests. Usage: python3 -I Scripts/test-unfinished-tests"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
+import json
+import os
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent
+FIXTURES = SCRIPTS / "fixtures" / "unfinished-tests"
+REPORT_FIXTURES = SCRIPTS / "fixtures" / "simulator-test-report"
+
+
+def load(name):
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), str(SCRIPTS / name))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+UNFINISHED = load("unfinished-tests")
+
+# Cut from the log of hosted run 46971226344 (job 143786151612), the last green build of main.
+GREEN = """\
+Test Suite 'All tests' started at 2026-12-02 21:11:27.031.
+Test Suite 'PactSwiftTests.xctest' started at 2026-12-02 21:11:27.037.
+Test Suite 'CompletionRunXCTests' started at 2026-12-02 21:11:27.037.
+Test Case '-[PactSwiftTests.CompletionRunXCTests testDoneFromACallbackThread]' started.
+Test Case '-[PactSwiftTests.CompletionRunXCTests testDoneFromACallbackThread]' passed (0.056 seconds).
+Test Suite 'CompletionRunXCTests' passed at 2026-12-02 21:11:27.603.
+\t Executed 2 tests, with 0 failures (0 unexpected) in 0.565 (0.566) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+◇ Suite "ExactJSON" started.
+◇ Test emptyHeaderOrQueryNameRejected() started.
+◇ Test "testMockService_SimpleGetRequest" started.
+◇ Test case passing 1 argument status → -1 to statusOutOfRangeRejected(status:) started.
+◇ Test case passing 1 argument status → 0 to statusOutOfRangeRejected(status:) started.
+◇ Test statusOutOfRangeRejected(status:) started.
+✔ Test emptyHeaderOrQueryNameRejected() passed after 0.029 seconds.
+✔ Test "testMockService_SimpleGetRequest" passed after 0.031 seconds.
+✔ Test statusOutOfRangeRejected(status:) with 2 test cases passed after 0.029 seconds.
+✔ Suite "ExactJSON" passed after 0.050 seconds.
+✔ Test run with 3 tests in 1 suite passed after 0.060 seconds.
+◇ Test run started.
+↳ Testing Library Version: 2403
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+"""
+
+
+def unfinished(text):
+    return UNFINISHED.unfinished(text.splitlines())
+
+
+def run_main(args, env=None):
+    out = io.StringIO()
+    saved = dict(os.environ)
+    try:
+        os.environ.pop("GITHUB_STEP_SUMMARY", None)
+        os.environ.update(env or {})
+        with contextlib.redirect_stdout(out):
+            code = UNFINISHED.main(args)
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+    return code, out.getvalue()
+
+
+class Pairing(unittest.TestCase):
+    def test_a_green_log_has_no_unfinished_test(self):
+        self.assertEqual(unfinished(GREEN), [])
+
+    def test_a_test_named_run_is_listed_but_the_run_line_is_not(self):
+        text = GREEN + "◇ Test run() started.\n"
+        self.assertEqual(unfinished(text), [("Swift Testing", "run()")])
+
+    def test_both_frameworks_are_listed_once_each(self):
+        text = (
+            GREEN
+            + "◇ Test sleeps() started.\n"
+            + "Test Case '-[PactSwiftTests.XCTestRunTests testHangs]' started.\n"
+        )
+        self.assertEqual(
+            unfinished(text),
+            [("Swift Testing", "sleeps()"), ("XCTest", "-[PactSwiftTests.XCTestRunTests testHangs]")],
+        )
+
+    def test_one_name_started_twice_and_finished_once_is_listed_once(self):
+        text = (
+            "◇ Test servesOverHTTPS() started.\n"
+            "◇ Test servesOverHTTPS() started.\n"
+            "✔ Test servesOverHTTPS() passed after 0.1 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [("Swift Testing", "servesOverHTTPS()")])
+
+    def test_parameterised_cases_do_not_count_and_the_function_end_closes_the_function(self):
+        text = (
+            "◇ Test f(_:) started.\n"
+            "◇ Test case passing 1 argument x → 1 to f(_:) started.\n"
+            "◇ Test case passing 1 argument x → 2 to f(_:) started.\n"
+            "✔ Test f(_:) with 50 test cases passed after 0.5 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [])
+        self.assertEqual(unfinished("◇ Test f(_:) started.\n"), [("Swift Testing", "f(_:)")])
+
+    def test_a_recorded_issue_is_not_an_end(self):
+        text = (
+            "◇ Test f() started.\n"
+            "✘ Test f() recorded an issue at X.swift:1:2: Expectation failed: it failed after 3 seconds\n"
+        )
+        self.assertEqual(unfinished(text), [("Swift Testing", "f()")])
+        known = "◇ Test g() started.\n⚠ Test g() recorded a known issue at X.swift:1:2: it passed after 1 seconds\n"
+        self.assertEqual(unfinished(known), [("Swift Testing", "g()")])
+
+    def test_a_core_log_line_inside_a_test_line_does_not_hide_its_end(self):
+        # Hosted run 47025201952, apple job, test step output: the core's log line landed inside an end line.
+        stamp = "2026-12-03T03:26:34.8987690Z "
+        text = (
+            "\u25c7 Test nonASCIINamesRoundTrip() started.\n"
+            f"{stamp}\u2714 Test nonASCIINamesRoundTrip() 2026-12-03T03:26:33.137949Z ERROR ThreadId(03) "
+            "pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1\n"
+            "passed after 1.495 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [])
+        cut_start = "\u25c7 Test x() 2026-12-03T03:26:33.137949Z WARN a b\nstarted.\n"
+        self.assertEqual(unfinished(cut_start), [("Swift Testing", "x()")])
+        # The continuation is only joined to a cut line, never to an unrelated "passed after" line.
+        self.assertEqual(unfinished("\u25c7 Test y() started.\npassed after 1 seconds.\n"), [("Swift Testing", "y()")])
+
+    def test_a_word_in_front_of_the_glyph_does_not_hide_the_line(self):
+        # Hosted run 47027979311, simulator console: another writer's marker (with U+200B inside) before the glyph.
+        marker = "\u200b" * 3 + "XCTe\u200bstOutputBarrier" + "\u200b" * 4
+        text = f"\u25c7 Test f() started.\n2026-12-03T03:39:36.8952040Z {marker}\u2714 Test f() passed after 0.194 seconds.\n"
+        self.assertEqual(unfinished(text), [])
+        self.assertEqual(unfinished("see: Test g() started.\n"), [])
+
+    # The shapes below extend the two real hosted ones (runs 47025201952 and 47027979311): the core's log line, and
+    # XCTest's output barrier, can land anywhere in a test line.
+    CORE = "2026-12-03T03:26:33.137949Z ERROR ThreadId(03) pact_ffi::mock_server::handles: Parameters are not valid JSON"
+    BARRIER = "\u200b\u200bXCTe\u200bstOutputBarrier\u200b\u200b"
+
+    def test_a_core_line_inside_a_parameterised_end_line(self):
+        text = (
+            "\u25c7 Test eachRow(row:kind:) started.\n"
+            f"\u2714 Test eachRow(row:kind:) {self.CORE}\n"
+            "with 78 test cases passed after 34.726 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [])
+
+    def test_a_core_line_inside_an_xctest_end_line(self):
+        text = (
+            "Test Case '-[M.T testA]' started.\n"
+            f"Test Case '-[M.T testA]' {self.CORE}\n"
+            "passed (0.1 seconds).\n"
+        )
+        self.assertEqual(unfinished(text), [])
+
+    def test_another_tests_line_between_the_cut_line_and_its_remainder(self):
+        text = (
+            "\u25c7 Test a() started.\n\u25c7 Test b() started.\n"
+            f"\u2714 Test a() {self.CORE}\n"
+            "\u2714 Test b() passed after 0.1 seconds.\n"
+            "passed after 0.2 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [])
+
+    def test_two_core_lines_in_a_row_before_the_remainder(self):
+        text = (
+            "\u25c7 Test a() started.\n"
+            f"\u2714 Test a() {self.CORE}\n{self.CORE}\n{self.CORE}\n"
+            "passed after 0.2 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [])
+
+    def test_the_barrier_before_an_xctest_end_line_and_inside_a_name(self):
+        text = (
+            "Test Case '-[M.T testA]' started.\n"
+            f"{self.BARRIER}Test Case '-[M.T testA]' passed (0.1 seconds).\n"
+            "\u25c7 Test f() started.\n"
+            f"\u2714 Test {self.BARRIER}f() passed after 0.1 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [])
+
+    def test_a_core_line_inside_the_name(self):
+        text = f"\u25c7 Test foo() started.\n\u2714 Test foo{self.CORE}\n() passed after 0.1 seconds.\n"
+        self.assertEqual(unfinished(text), [])
+
+    def test_an_unrelated_started_tail_is_not_joined_to_a_cut_end_line(self):
+        text = f"\u25c7 Test f() started.\n\u2714 Test f() {self.CORE}\nstarted.\n"
+        self.assertEqual(unfinished(text), [("Swift Testing", "f()")])
+
+    def test_a_cut_line_is_dropped_after_twenty_lines(self):
+        text = "\u25c7 Test f() started.\n" + f"\u2714 Test f() {self.CORE}\n" + "\u25c7 Test g() started.\n" * 21 + "passed after 1 seconds.\n"
+        self.assertEqual(unfinished(text)[0], ("Swift Testing", "f()"))
+
+    def test_rs1_a_cut_start_line_whose_remainder_does_not_come_next_still_counts(self):
+        cut = f"\u25c7 Test hung() {self.CORE}\n"
+        # A: a line that is not a test line comes between; B: more than 20 lines; C: a second cut line.
+        a = cut + "\u21b3 Testing Library Version: 2403\nstarted.\n"
+        b = cut + "\u25c7 Test other() started.\n" * 25 + "started.\n"
+        c = cut + f"\u25c7 Test second() {self.CORE}\nstarted.\n"
+        for text in (a, b, c):
+            self.assertIn(("Swift Testing", "hung()"), unfinished(text), text)
+        # A cut start that is joined is counted once, and ends normally.
+        done = cut + "started.\n\u2714 Test hung() passed after 1 seconds.\n"
+        self.assertEqual(unfinished(done), [])
+
+    def test_rs2_a_cut_run_or_case_passing_line_is_left_out_whole(self):
+        # The hosted shape (the core line right after the first word) on lines that event() leaves out on purpose:
+        # `Test run started.` (every target) and `Test case passing ...` (684 per simulator run).
+        run = f"\u25c7 Test run {self.CORE}\nstarted.\n"
+        case = f"\u25c7 Test case {self.CORE}\npassing 1 argument x \u2192 1 to f(_:) started.\n"
+        for text in (run, case, run + case + "\u25c7 Test g() started.\n\u2714 Test g() passed after 1 seconds.\n"):
+            self.assertEqual(unfinished(text), [], text)
+        # The cut can fall inside a word: the hosted simulator console printed `Test case pass`, a core line, then
+        # `ing 1 argument ...` (run 47108792551).
+        inside = f"\u25c7 Test case pass{self.CORE}\ning 1 argument pattern \u2192 \"(?s-u:.)\" to f(_:) started.\n"
+        self.assertEqual(unfinished(inside), [], inside)
+        self.assertEqual(unfinished(inside + "\u25c7 Test f(_:) started.\n\u2714 Test f(_:) passed after 1 seconds.\n"), [])
+        # The same fragments with no remainder at all are not tests either.
+        for fragment in ("run", "case", "case pass"):
+            self.assertEqual(unfinished(f"\u25c7 Test {fragment} {self.CORE}\n"), [], fragment)
+        self.assertEqual(unfinished(f"\u25c7 Test hung() {self.CORE}\n"), [("Swift Testing", "hung()")])
+
+    def test_rn1_a_joined_recorded_issue_line_is_not_an_end(self):
+        text = f"\u25c7 Test f() started.\n\u2718 Test f() {self.CORE}\nrecorded an issue at X.swift:1:2: it passed after 3 seconds\n"
+        self.assertEqual(unfinished(text), [("Swift Testing", "f()")])
+
+    def test_rn3_an_abbreviated_option_fails(self):
+        self.assertEqual(run_main(["--bundle", "x", "log"])[0], 2)
+
+    def test_a_failed_or_skipped_test_has_finished(self):
+        text = (
+            "◇ Test f() started.\n✘ Test f() failed after 0.1 seconds with 1 issue.\n"
+            "◇ Test g() started.\n↳ Test g() skipped: not today\n"
+            "Test Case '-[T.C testX]' started.\nTest Case '-[T.C testX]' failed (0.1 seconds).\n"
+        )
+        self.assertEqual(unfinished(text), [])
+
+    def test_a_display_name_pairs_with_its_end(self):
+        text = (
+            '◇ Test "testMockService_SimpleGetRequest" started.\n'
+            '✔ Test "testMockService_SimpleGetRequest" passed after 0.1 seconds.\n'
+        )
+        self.assertEqual(unfinished(text), [])
+        self.assertEqual(unfinished('◇ Test "x" started.\n'), [("Swift Testing", '"x"')])
+
+    def test_timestamps_ansi_codes_and_zero_width_spaces_are_stripped(self):
+        stamp = "2026-12-02T21:11:27.9519300Z "
+        text = (
+            f"{stamp}\x1b[36;1m◇ Test f() started.\x1b[0m\n"
+            f"{stamp}​✔ Test f() passed after 0.1 seconds.​\n"
+            f"{stamp}Test Case '-[T.C testX]' started.\n"
+            f"{stamp}Test Case '-[T.C testX]' passed (0.1 seconds).\n"
+            f"{stamp}◇ Test hangs() started.\n"
+        )
+        self.assertEqual(unfinished(text), [("Swift Testing", "hangs()")])
+
+
+class Main(unittest.TestCase):
+    def test_a_missing_log_exits_0_with_a_notice(self):
+        code, out = run_main(["/nonexistent/swift-test.log"])
+        self.assertEqual(code, 0)
+        self.assertIn("::notice::no test log at /nonexistent/swift-test.log", out)
+
+    def test_a_clean_log_says_so(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "log"
+            log.write_text(GREEN, encoding="utf-8")
+            code, out = run_main([str(log)])
+        self.assertEqual((code, out), (0, "Every test that started also finished.\n"))
+
+    def test_unfinished_tests_are_annotated_and_summarised(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "log"
+            log.write_text(GREEN + "◇ Test hangs() started.\n", encoding="utf-8")
+            summary = Path(directory) / "summary.md"
+            code, out = run_main([str(log)], {"GITHUB_STEP_SUMMARY": str(summary)})
+            self.assertEqual(code, 0)
+            self.assertEqual(
+                out, "::error title=Did not finish::Swift Testing test hangs() started and never finished\n"
+            )
+            self.assertIn("Swift Testing test `hangs()`", summary.read_text(encoding="utf-8"))
+            # With no summary file configured, nothing breaks.
+            code, out = run_main([str(log)])
+            self.assertEqual(code, 0)
+
+    def test_a_crash_annotates_at_most_ten_and_summarises_all(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "log"
+            log.write_text("".join(f"◇ Test t{n}() started.\n" for n in range(25)), encoding="utf-8")
+            summary = Path(directory) / "summary.md"
+            code, out = run_main([str(log)], {"GITHUB_STEP_SUMMARY": str(summary)})
+            self.assertEqual(code, 0)
+            self.assertEqual(out.count("::error"), 11)
+            self.assertIn("and 15 more tests never finished (see the step summary)", out)
+            self.assertEqual(summary.read_text(encoding="utf-8").count("Swift Testing test `"), 25)
+
+
+def fixture(name):
+    return (FIXTURES / name).read_text(encoding="utf-8").splitlines()
+
+
+def named(missing):
+    return [name for _kind, name in missing]
+
+
+XCTEST_PROBE = "-[PactSwiftTests.TimeLimitProbeXCTests testSleepsTooLong]"
+
+
+class Mac(unittest.TestCase):
+    """Real output from the owner's Mac and a green run, in Scripts/fixtures/unfinished-tests (see PROVENANCE.txt)."""
+
+    def test_u1_the_xctest_exceeded_line_ends_a_test(self):
+        # probe-4c-console.txt
+        exceeded = [line for line in fixture("probe-4c-console.txt") if "exceeded execution time allowance" in line]
+        self.assertEqual(len(exceeded), 1)
+        start = f"Test Case '{XCTEST_PROBE}' started."
+        self.assertEqual(unfinished("\n".join([start, exceeded[0]])), [])
+        synthetic = [
+            "Test Case '-[M.T testA]' started.",
+            "Test Case '-[M.T testA]' exceeded execution time allowance of 1 minute.",
+        ]
+        self.assertEqual(unfinished("\n".join(synthetic)), [])
+        # An "exceeded" line followed by "failed (" cannot push the count below 0 and hide a later start.
+        both = [*synthetic, "Test Case '-[M.T testA]' failed (60.0 seconds).", "Test Case '-[M.T testA]' started."]
+        self.assertEqual(unfinished("\n".join(both)), [("XCTest", "-[M.T testA]")])
+
+    def test_u2_the_whole_simulator_probe_console_names_only_the_blocking_test(self):
+        # probe-4c-console.txt
+        self.assertEqual(UNFINISHED.unfinished(fixture("probe-4c-console.txt")), [("Swift Testing", "blocksTooLong()")])
+
+    def test_u3_prefixed_lines_pair_like_unprefixed_ones(self):
+        # probe-4b-prefixed.txt; the "[  N.Ns] " prefix is the probe's own elapsed-time stamper.
+        lines = fixture("probe-4b-prefixed.txt")
+        bare = [re.sub(r"^\[\s*[\d.]+s\] ", "", line) for line in lines]
+        self.assertNotEqual(lines, bare)
+        self.assertEqual(UNFINISHED.unfinished(lines), UNFINISHED.unfinished(bare))
+        self.assertEqual(UNFINISHED.unfinished(lines), [("Swift Testing", "blocksTooLong()")])
+        self.assertEqual(unfinished("note: Test f() started.\n"), [])
+
+    def test_u4_script_logs(self):
+        # m1-script-st-cut.log and m1-script-xctest-cut.log are raw `script` output, with a leading ^D and two
+        # backspaces, and CRLF line ends. green-swift-test-script.log is the whole green run, test lines only.
+        self.assertEqual(UNFINISHED.unfinished(fixture("green-swift-test-script.log")), [])
+        self.assertEqual(UNFINISHED.unfinished(fixture("m1-script-st-cut.log")), [("Swift Testing", "blocksTooLong()")])
+        self.assertEqual(UNFINISHED.unfinished(fixture("m1-script-xctest-cut.log")), [("XCTest", XCTEST_PROBE)])
+        self.assertEqual(unfinished("◇ Test a() started.\r\n✔ Test a() passed after 0.1 seconds.\r\n"), [])
+
+    def test_u6_a_green_simulator_console_has_no_unfinished_test(self):
+        # green-sim-console.txt: a complete green console without -quiet, test lines only.
+        self.assertEqual(UNFINISHED.unfinished(fixture("green-sim-console.txt")), [])
+
+    def test_u6_the_trimmed_diagnostics_keep_their_known_starts(self):
+        # The StandardOutputAndStandardError.txt excerpts under simulator-test-report/: starts whose ends were cut.
+        green = REPORT_FIXTURES / "green" / "diagnostics" / "0_Test_pr29-verify_Diagnostics"
+        expected = {
+            "PactFFITests": ["writesByPort()", "errorsWithoutACodeHaveNone()", "bootstrapAttachesTheSink()"],
+            "PactSwiftTests": [
+                '"testRandomUUIDDefaultFormat"',
+                '"testRandomUUIDSimpleFormat"',
+                '"testRandomUUIDUpperCaseHyphenatedFormat"',
+                '"testRandomUUIDLowerCaseHyphenatedFormat"',
+            ],
+        }
+        for target, names in expected.items():
+            (path,) = sorted(green.glob(f"{target}-*/*/StandardOutputAndStandardError.txt"))
+            lines = path.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(sorted(named(UNFINISHED.unfinished(lines))), sorted(names), target)
+        for path in (REPORT_FIXTURES / "run2").rglob("StandardOutputAndStandardError.txt"):
+            self.assertEqual(UNFINISHED.unfinished(path.read_text(encoding="utf-8").splitlines()), [], str(path))
+
+
+class Hosted(unittest.TestCase):
+    """The unfiltered test step output of hosted jobs: simulator-test-report/PROVENANCE.txt lists them."""
+
+    def test_the_two_red_runs_and_the_green_run_have_no_unfinished_test(self):
+        # hosted-sim-47025201952-red.log: a core log line inside `✔ Test nonASCIINamesRoundTrip()`;
+        # hosted-sim-47027979311-red.log: `XCTestOutputBarrier✔ Test writeFailureCarriesCode() passed after`;
+        # hosted-sim-47058613113-green.log: the green run with the fixes.
+        for name in (
+            "hosted-sim-47025201952-red.log",
+            "hosted-sim-47027979311-red.log",
+            "hosted-sim-47058613113-green.log",
+        ):
+            self.assertEqual(UNFINISHED.unfinished(fixture(name)), [], name)
+            code, out = run_main(["--fail", str(FIXTURES / name)])
+            self.assertEqual((code, out), (0, "Every test that started also finished.\n"), name)
+
+
+class Bundle(unittest.TestCase):
+    LOG = "\u25c7 Test vanishes() started.\n\u25c7 Test lostEnd() started.\n"
+
+    def run_with(self, bundle_text, extra=()):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "log"
+            log.write_text(self.LOG, encoding="utf-8")
+            args = ["--fail", *extra, str(log)]
+            if bundle_text is not None:
+                bundle = Path(directory) / "tests.json"
+                bundle.write_text(bundle_text, encoding="utf-8")
+                args = ["--fail", "--bundle-tests", str(bundle), str(log)]
+            elif extra:
+                args = ["--fail", "--bundle-tests", str(Path(directory) / "none.json"), str(log)]
+            return run_main(args)
+
+    NODES = {"testNodes": [{"nodeType": "Test Case", "name": "lostEnd()", "result": "Passed", "children": []}]}
+
+    def test_a_test_in_the_bundle_is_a_warning_and_a_test_missing_from_it_fails(self):
+        code, out = self.run_with(json.dumps(self.NODES))
+        self.assertEqual(code, 1)
+        self.assertIn("::error title=Did not finish::Swift Testing test vanishes() started and never finished", out)
+        self.assertIn("::warning title=Did not finish::Swift Testing test lostEnd() ended in the result bundle", out)
+        self.assertNotIn("::error title=Did not finish::Swift Testing test lostEnd()", out)
+
+    def test_every_test_in_the_bundle_exits_0(self):
+        both = {"testNodes": [{"nodeType": "Test Case", "name": "vanishes()", "result": "Failed"}, *self.NODES["testNodes"]]}
+        self.assertEqual(self.run_with(json.dumps(both))[0], 0)
+
+    def test_an_unreadable_bundle_fails_for_every_name(self):
+        for text in (None, "", "not json", json.dumps({"testNodes": []})):
+            code, out = self.run_with(text, extra=("x",) if text is None else ())
+            self.assertEqual(code, 1, text)
+            self.assertIn("::error title=Did not finish::Swift Testing test lostEnd()", out)
+
+    def test_names_prints_plain_lines_and_exits_0(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "log"
+            log.write_text(self.LOG, encoding="utf-8")
+            code, out = run_main(["--names", str(log)])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "Swift Testing test vanishes() started and never finished\nSwift Testing test lostEnd() started and never finished\n")
+
+    def check(self, log_text, nodes):
+        with tempfile.TemporaryDirectory() as directory:
+            log, bundle = Path(directory) / "log", Path(directory) / "tests.json"
+            log.write_text(log_text, encoding="utf-8")
+            bundle.write_text(json.dumps({"testNodes": nodes}), encoding="utf-8")
+            return run_main(["--fail", "--bundle-tests", str(bundle), str(log)])
+
+    def test_a_display_name_matches_the_bundle(self):
+        nodes = [{"nodeType": "Test Case", "name": "shown", "result": "Passed"}]
+        self.assertEqual(self.check('\u25c7 Test "shown" started.\n', nodes)[0], 0)
+
+    def test_rm1_two_tests_with_one_name_need_two_finished_nodes(self):
+        # Hosted run 47058613113: servesOverHTTPS() and nonSendableCapture() each start twice.
+        log = "\u25c7 Test same() started.\n\u25c7 Test same() started.\n\u2714 Test same() passed after 0.1 seconds.\n"
+        one = [{"nodeType": "Test Case", "name": "same()", "result": "Passed"}]
+        code, out = self.check(log, one)
+        self.assertEqual(code, 1)
+        self.assertIn("::error title=Did not finish::Swift Testing test same() started and never finished", out)
+        self.assertEqual(self.check(log, one * 2)[0], 0)
+        # The same name under another suite is another node with its own result: it counts, never replaces.
+        suites = [{"nodeType": "Test Suite", "name": "A", "children": one}, {"nodeType": "Test Suite", "name": "B", "children": one}]
+        self.assertEqual(self.check(log, suites)[0], 0)
+
+    def test_rm1_a_canceled_skipped_or_unknown_node_did_not_end(self):
+        # Mac check M4: after a killed step the bundle holds the blocked test as "Testing was canceled".
+        for result in ("Skipped", "Canceled", "Testing was canceled", "Unknown", None):
+            node = {"nodeType": "Test Case", "name": "hang()"}
+            if result:
+                node["result"] = result
+            code, out = self.check("\u25c7 Test hang() started.\n", [node])
+            self.assertEqual(code, 1, result)
+            self.assertIn("::error title=Did not finish::Swift Testing test hang() started and never finished", out)
+        passed = {"nodeType": "Test Case", "name": "hang()", "result": "Expected Failure"}
+        self.assertEqual(self.check("\u25c7 Test hang() started.\n", [passed])[0], 0)
+
+    def test_rn2_an_xctest_node_does_not_clear_a_swift_testing_test(self):
+        nodes = [{"nodeType": "Test Case", "name": "-[M.T testX]", "result": "Passed"}]
+        nodes.append({"nodeType": "Test Case", "name": "-[M.T testX()]", "result": "Passed"})
+        code, _ = self.check("\u25c7 Test testX() started.\n", nodes)
+        self.assertEqual(code, 1)
+
+    def test_rm1_an_xctest_test_is_never_cleared_by_the_bundle(self):
+        # A Swift Testing node with the XCTest method's name must not clear an XCTest start.
+        nodes = [{"nodeType": "Test Case", "name": "testA()", "result": "Passed"}]
+        code, out = self.check("Test Case '-[M.T testA]' started.\n", nodes)
+        self.assertEqual(code, 1)
+        self.assertIn("XCTest test -[M.T testA] started and never finished", out)
+
+
+class Fail(unittest.TestCase):
+    def run_fail(self, args, text=None):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "log"
+            if text is not None:
+                log.write_text(text, encoding="utf-8")
+            code, out = run_main([*(a.replace("LOG", str(log)) for a in args)])
+        return code, out
+
+    def test_u5_fail_exits_1_when_a_test_did_not_finish(self):
+        code, out = self.run_fail(["--fail", "LOG"], "◇ Test hangs() started.\n")
+        self.assertEqual(code, 1)
+        self.assertIn("::error title=Did not finish::Swift Testing test hangs() started and never finished", out)
+
+    def test_u5_fail_exits_0_on_a_clean_log_and_without_fail_the_exit_stays_0(self):
+        self.assertEqual(self.run_fail(["--fail", "LOG"], GREEN)[0], 0)
+        self.assertEqual(self.run_fail(["LOG"], "◇ Test hangs() started.\n")[0], 0)
+
+    def test_u5_fail_with_a_missing_log_exits_1(self):
+        code, out = run_main(["--fail", "/nonexistent/log"])
+        self.assertEqual(code, 1)
+        self.assertIn("::error::no test log at /nonexistent/log", out)
+
+    def test_u5_wrong_arguments_exit_2(self):
+        self.assertEqual(run_main(["--fail"])[0], 2)
+        self.assertEqual(run_main(["--fail", "a", "b"])[0], 2)
+        self.assertEqual(run_main([])[0], 2)
+        self.assertEqual(run_main(["--other", "a"])[0], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
