@@ -9,11 +9,6 @@ private func mockPact(_ directory: URL, transport: Transport = .http) -> Pact {
   makePact(directory, consumer: consumerName, provider: providerName, mode: .merge, transport: transport)
 }
 
-/// `date` cut to the start of its minute.
-private func minute(_ date: Date) -> Date {
-  Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 60).rounded(.down) * 60)
-}
-
 private func fileWasWritten(in directory: URL) -> Bool {
   pactFileExists(in: directory, consumer: consumerName, provider: providerName)
 }
@@ -236,20 +231,15 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
       #expect(reply.status == 201)
       let start = try reply.json()["start"]?.string ?? ""
       #expect(matches(start, regex: #"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"#))
-      // The core takes Local::now() as the base. 1.x compared the text at minute precision, which fails at a
-      // minute boundary, so this is a window.
-      let date = exampleFormatter(format, timeZone: .current).date(from: start)
-      if let date {
-        // The core reads its clock while serving the request inside `run`, so between `before` and `after`. The format
-        // has no seconds, so the text is the clock plus one hour cut to the minute. That makes the window exact: the
-        // minute of `before` + 1 h up to the minute of `after` + 1 h, with no slack. A date a minute or more off in
-        // either direction fails. A shift of a few seconds shows only when it crosses a minute boundary, because
-        // the text carries no seconds.
-        let earliest = minute(before.addingTimeInterval(3600))
-        let latest = minute(after.addingTimeInterval(3600))
-        #expect(date >= earliest && date <= latest, "start \(start) is outside \(earliest) to \(latest)")
-      } else {
-        Issue.record("the date \(start) does not follow the format \(format)")
+      // The core takes Local::now() as the base and formats it in the local zone. 1.x compared the text at minute
+      // precision, which fails at a minute boundary, so this is a window. The core reads its clock while serving the
+      // request inside `run`, so between `before` and `after`. The format has no seconds, so the text is the clock
+      // plus one hour cut to the minute: from the minute of `before` + 1 h to the minute of `after` + 1 h, with no
+      // slack. `wallClockText` compares wall-clock readings, so this holds across a daylight-saving change.
+      switch wallClockText(start, format: format, showsAnInstantIn: before...after, shiftedBy: 3600, precision: 60_000) {
+      case true?: break
+      case false?: Issue.record("start \(start) is not \(before) to \(after) plus an hour, in local time")
+      case nil: Issue.record("the date \(start) does not follow the format \(format)")
       }
     }
   }
@@ -429,12 +419,15 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
         #expect(matches(value, regex: regex), "\(key) is \(value)")
       }
       let specific = json["specificDateTime"]?.string ?? ""
-      // The core formats Local::now() with a literal Z, so it is parsed in the local zone.
+      // The core formats Local::now() with a literal Z, so the text is local wall-clock time. As in 1.x, it must be
+      // within the last two minutes, here measured at the end of the run.
       let specificFormat = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
-      if let date = exampleFormatter(specificFormat, timeZone: .current).date(from: specific) {
-        #expect((-120.0...1.0).contains(date.timeIntervalSinceNow), "specificDateTime is \(specific)")
-      } else {
-        Issue.record("specificDateTime \(specific) does not follow the format \(specificFormat)")
+      let end = Date()
+      let window = end.addingTimeInterval(-120)...end.addingTimeInterval(1)
+      switch wallClockText(specific, format: specificFormat, showsAnInstantIn: window, precision: 1) {
+      case true?: break
+      case false?: Issue.record("specificDateTime is \(specific)")
+      case nil: Issue.record("specificDateTime \(specific) does not follow the format \(specificFormat)")
       }
     }
   }
