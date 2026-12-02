@@ -156,6 +156,27 @@ jobs:
       - name: "🔎 Check the compile failures"
         run: Scripts/check-compile-failures
 
+      # A separate package that depends on PactSwift the way a client does: public API only, no Swift settings of its
+      # own, compiled for its macOS 14 floor. Testable imports are off, so release is optimised as a client's build
+      # is; it is the only test of optimised code.
+      - name: "🧪 Test the client package"
+        id: client_test
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          for configuration in debug release; do
+            log="$RUNNER_TEMP/client-test-$configuration.log"
+            echo "::group::client package, $configuration"
+            swift test --package-path Tests/ClientPackage -c "$configuration" --disable-testable-imports \
+              -Xswiftc -warnings-as-errors 2>&1 | tee "$log"
+            echo "::endgroup::"
+            # swift test exits 0 when no test ran: require a passing run and no failed one.
+            if ! grep -Eq 'Test run with [1-9][0-9]* tests? .*passed' "$log" || grep -Eq 'Test run with .*failed' "$log"; then
+              echo "error: the client package's tests did not all run and pass in $configuration" >&2
+              exit 1
+            fi
+          done
+
       - name: "📱 Find an iOS 27.2 simulator"
         id: simulator
         run: |
@@ -244,6 +265,14 @@ jobs:
         run: |
           xcodebuild build -scheme PactSwift -configuration Release -destination 'generic/platform=iOS Simulator' \
             ARCHS=arm64 SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
+
+      # build-for-testing links the client's test bundle against PactSwift and the core's device slice, in release,
+      # at the client's iOS 17 floor. Nothing is signed: it never runs.
+      - name: "📲 Build the client package for an iOS device"
+        working-directory: Tests/ClientPackage
+        run: |
+          xcodebuild build-for-testing -scheme UserClient -configuration Release -destination generic/platform=iOS \
+            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
 
       # These two steps come last, so a difference never hides the results of the steps above.
       - name: "🔎 Compare the pact files with the 1.x golden files"

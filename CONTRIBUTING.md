@@ -59,6 +59,7 @@ swift test
 
 - Please write unit tests for your code changes.
 - Run the tests with `swift test` (set `PACTSWIFT_FFI_PATH` for a local Pact core) before submitting your Pull Request.
+- `Tests/ClientPackage` is a separate package that uses PactSwift as a client does. Run `swift test --package-path Tests/ClientPackage` after changing public API.
 
 ## Submitting a Pull Request
 
