@@ -13,7 +13,7 @@ The branch was not edited. My fixes are in `local-ci/pr9-compile-fixes.patch`, m
 | 2b. `swift test --filter PactSwiftVerifierTests`, 5 runs | Stable. Every run: 86 tests, the same single failure, nothing else (1.16–1.31 s). |
 | 3. `check-unsafe`, `check-compile-failures`, `check-upcoming-features`, `swift build -c release` | All pass (with the patch). `check-compile-failures` covers the new `VerifierExecuteOffTheExecutor` case. Also passing: `test-simulator-test-report` (the report script's self-test). Side finding below on `check-unsafe` under macOS. |
 | 4. iOS simulator, iOS 27.1 iPhone Duo, iOS 27.2 SDK (with the patch) | `build-for-testing` OK, with warnings as errors. Result: 440 passed, 1 failed (the same test). The `--expect-target` gate saw all three targets run: PactFFITests 48, PactSwiftTests 303, PactSwiftVerifierTests 86. 0 relaunches. |
-| 4b. iOS simulator on the iOS 27.2 runtime | See the section at the end. |
+| 4b. iOS simulator on the iOS 27.2 runtime (iPhone 18 Pro, with the patch) | The same as 27.1: 440 passed, 1 failed (the same test), all three targets ran, 0 relaunches. |
 | 5. Generic iOS device `build-for-testing` (with the patch) | OK. All three test bundles link SystemConfiguration, Security and UIKit, and **no IOKit**: 0 undefined `IO…`/`kIO…` symbols, 24 `pactffi_verifier_*` symbols defined. CI's `xcodebuild build … generic/platform=iOS` step also passes. |
 | 6. TSan, `swift test --sanitize=thread --filter PactSwiftVerifierTests` (with the patch) | No ThreadSanitizer reports. The only failure is the same test. |
 
@@ -92,3 +92,18 @@ No IOKit. `nm -u` shows 0 `IO…` symbols, and 24 `pactffi_verifier_*` symbols a
 ## Step 6: TSan
 
 `swift test --sanitize=thread --filter PactSwiftVerifierTests` on macOS: 86 tests, 0 `WARNING: ThreadSanitizer`, 1 failure (the same test).
+
+## Step 4b: iOS 27.2 runtime
+
+I installed the iOS 27.2 runtime (24B114) with `xcodebuild -downloadPlatform iOS -buildVersion 27.2` at the owner's request. `Scripts/ci-simulator 'iOS 27.2'` now finds the iPhone 18 Pro that the install created. I ran the same flow with the patch (`ios-27.2/report.txt`):
+```
+Simulator tests (bundle): 440 passed, 1 failed
+Swift Testing run (PactFFITests, launch 1): 48 tests in 1 suites passed after 1.367 s
+Swift Testing run (PactSwiftTests, launch 1): 303 tests in 37 suites passed after 31.553 s
+Swift Testing run (PactSwiftVerifierTests, launch 1): 86 tests in 9 suites failed after 1.442 s with 1 issues
+Expected test targets: PactFFITests, PactSwiftTests, PactSwiftVerifierTests (all ran)
+Time to first test: 28.1 s
+Relaunches: 0
+Failed: VerificationTests.invalidStateRegexIsACoreFailure()
+```
+This was the first boot of a new simulator, so time to first test and PactSwiftTests' 31.6 s include first-boot work.

@@ -1,0 +1,16 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -list
+
+Resolve Package Graph
+2026-12-02 22:26:59.559 xcodebuild[5080:15064895] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  PactSwift: $TMP
+
+Information about workspace "PactSwift":
+    Schemes:
+        PactSwift
+        PactSwift-Package
+        PactSwiftVerifier
+
