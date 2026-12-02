@@ -4,7 +4,7 @@
 
 # PactSwift
 
-> **Rewrite in progress.** `main` is PactSwift 2.0 (Swift 6, Xcode 27, iOS 17 / macOS 14, arm64 only) and has no usable API yet. For 1.x use upstream [`surpher/PactSwift`](https://github.com/surpher/PactSwift).
+> **Rewrite in progress.** `main` is PactSwift 2.0 (Swift 6, Xcode 27, iOS 17 / macOS 14, arm64 only) and has no released API yet. For 1.x use upstream [`surpher/PactSwift`](https://github.com/surpher/PactSwift).
 
 ## Provider verification
 
