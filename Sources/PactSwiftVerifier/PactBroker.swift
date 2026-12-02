@@ -3,6 +3,7 @@ public import Foundation
 /// A Pact Broker to fetch the pacts from, and optionally to publish the verification results to.
 public struct PactBroker: Sendable, Hashable {
   /// How to authenticate with the broker.
+  @nonexhaustive
   public enum Authentication: Sendable, Hashable {
     /// Basic authentication: `username` and `password` of `pactffi_verifier_broker_source_with_selectors`.
     case auth(SimpleAuth)

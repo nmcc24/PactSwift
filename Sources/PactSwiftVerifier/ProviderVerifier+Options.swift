@@ -12,6 +12,7 @@ extension ProviderVerifier {
   /// version to publish; and a request timeout under one millisecond.
   public struct Options: Sendable, Hashable {
     /// Where the pacts come from.
+    @nonexhaustive
     public enum PactsSource: Sendable, Hashable {
       /// A Pact Broker: `pactffi_verifier_broker_source_with_selectors`, used for every broker source. The core
       /// asks the broker for the pacts to verify, with the selectors of the broker when given.
@@ -27,6 +28,7 @@ extension ProviderVerifier {
 
     /// Limits the interactions that are verified. An empty array of values means no filter. Every value must be
     /// non-empty.
+    @nonexhaustive
     public enum FilterPacts: Sendable, Hashable {
       /// Verifies only interactions without a provider state: `pactffi_verifier_set_filter_info` with
       /// `filter_no_state`.

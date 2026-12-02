@@ -3,6 +3,7 @@ internal import PactFFI
 
 extension ProviderVerifier {
   /// Why a verification did not pass.
+  @nonexhaustive
   public enum VerificationError: Error, Sendable, CustomStringConvertible, LocalizedError {
     /// The options cannot be verified; nothing was sent to the provider.
     case invalidOptions(reason: String)
