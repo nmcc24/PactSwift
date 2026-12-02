@@ -1,4 +1,5 @@
 internal import CPactFFI
+internal import Darwin
 
 // Every pointer in this file lives inside a closure or is copied into a String before the
 // function returns. No pointer escapes.
@@ -64,6 +65,35 @@ func withCString<R>(
     try unsafe withCString(d, argument: dName) { (pd) throws(FFIError) -> R in
       try unsafe body(pa, pb, pc, pd)
     }
+  }
+}
+
+/// Runs `body` with `strings` as a C array of NUL-terminated strings and its length. The pointer is never NULL,
+/// even for an empty array. The core does not require that (it reads nothing when the length is 0); it keeps
+/// one code path. The array ends with an extra NULL entry that the length does not count. The copies are freed
+/// when `body` returns.
+func withCStringArray<R>(
+  _ strings: [String],
+  argument: String,
+  _ body: (UnsafePointer<UnsafePointer<CChar>?>, UInt16) throws(FFIError) -> R
+) throws(FFIError) -> R {
+  guard strings.count <= Int(UInt16.max) else { throw .tooManyValues(argument: argument, count: strings.count) }
+  guard !strings.contains(where: { $0.utf8.contains(0) }) else { throw .invalidCString(argument: argument) }
+
+  let copies = unsafe strings.map { (string) in unsafe strdup(string) }
+  defer {
+    for unsafe copy in unsafe copies { unsafe free(copy) }
+  }
+  if unsafe copies.contains(where: { (copy) in unsafe copy == nil }) {
+    preconditionFailure("out of memory copying a C string")
+  }
+  var pointers = unsafe copies.map { (copy) in unsafe UnsafePointer<CChar>(copy) }
+  unsafe pointers.append(nil)
+  let count = UInt16(strings.count)
+  return try pointers.withUnsafeBufferPointer { (buffer) throws(FFIError) -> R in
+    // The array always holds the NULL entry, so it is never empty.
+    guard let base = buffer.baseAddress else { preconditionFailure("the pointer array is empty") }
+    return try unsafe body(base, count)
   }
 }
 
