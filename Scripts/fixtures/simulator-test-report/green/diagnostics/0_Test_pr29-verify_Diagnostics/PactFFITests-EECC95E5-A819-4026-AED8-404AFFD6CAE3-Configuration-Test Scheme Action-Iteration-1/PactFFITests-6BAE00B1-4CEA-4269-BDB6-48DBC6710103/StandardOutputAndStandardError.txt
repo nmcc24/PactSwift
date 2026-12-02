@@ -18,7 +18,6 @@ Test Suite 'All tests' passed at 2026-12-01 22:21:24.780.
 ​◇ Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warning"] gives warn to levelFromEnvironment(_:) started.
 ​◇ Test case passing 1 argument pattern → "\x00" to nulPatternIsRejectedBeforeTheCore(_:) started.
 ​◇ Test case passing 1 argument pattern → "a\x00b" to nulPatternIsRejectedBeforeTheCore(_:) started.
-PACTSWIFT_PORT 44 51363
 ​​​✔ Test bindsAnEphemeralLoopbackPort(_:) with 50 test cases passed after 0.118 seconds.
 ✔ Test servesAndVerifiesIntegrationJSON() passed after 0.118 seconds.
 ✔ Test servesOverHTTPS() passed after 0.139 seconds.
