@@ -3,19 +3,21 @@ internal import PactFFI
 
 /// What happens to a pact file that already exists.
 ///
-/// The Pact core merges by description and provider-state names, and the newer interaction replaces the older
-/// one without a conflict (V4 merge). `merge` therefore keeps the other interactions on disk and replaces the
-/// ones with the same description and provider-state names.
+/// The Pact core merges by description and provider-state names (an interaction without provider states matches
+/// any provider states; see below), and the newer interaction replaces the older one without a conflict (V4 merge).
+/// `merge` therefore keeps the other interactions on disk and replaces the ones with the same description and
+/// provider-state names.
 ///
 /// Within one process, `Pact.run` throws ``PactError/invalidInteraction(description:reason:)`` when a different
 /// interaction reuses the description and provider-state names that an earlier run wrote to the same file. The
-/// same description with other provider-state names is a separate interaction, and the file keeps both, with one
-/// exception that nothing detects: the core's merge treats an interaction without provider states as the same as
-/// any interaction with its description, so it can replace one that has provider states. Give an interaction
-/// without provider states a description of its own. Examples
-/// count too: an interaction built with an example made per call, such as `.like(UUID().uuidString)`, differs on
-/// every call, so use a generator (`randomUUID()`) or a fixed example there. Across processes nothing detects a
-/// reuse.
+/// same description with other provider-state names is a separate interaction, and the file keeps both. An
+/// interaction without provider states cannot share its description with one that has provider states: the
+/// core's merge treats an interaction without provider states as the same as any interaction with its
+/// description, so one of them would be lost depending on test order. `run` throws
+/// ``PactError/invalidInteraction(description:reason:)`` for it in either order, before it starts a mock server.
+/// Examples count too: an interaction built with an example made per call, such as `.like(UUID().uuidString)`,
+/// differs on every call, so use a generator (`randomUUID()`) or a fixed example there. Across processes nothing
+/// detects a reuse.
 public enum WriteMode: Sendable, Hashable {
   /// Merges with the file on disk, as 1.x did. An interaction that a test renames or removes stays in the file
   /// until the pact directory is deleted, so delete it before the test run.
@@ -52,6 +54,21 @@ public struct PactFileWriter: Sendable, Hashable {
       interactions: interactions
     )
   }
+
+  /// Step 1 of `run`: the conflict check of `write`, before a server starts.
+  func check(
+    directory: URL,
+    consumer: String,
+    provider: String,
+    interactions: [Interaction]
+  ) async throws(PactError) {
+    try await PactFileRegistry.shared.check(
+      directory: directory,
+      consumer: consumer,
+      provider: provider,
+      interactions: interactions
+    )
+  }
 }
 
 /// The core's merge key.
@@ -74,6 +91,56 @@ final class PactFileRegistry {
   /// Per canonical pact file path, in this process.
   private var files: [String: [InteractionKey: Interaction]] = [:]
 
+  /// The canonical key of a pact file.
+  private static func key(directory: URL, fileName: String) -> String {
+    directory.standardizedFileURL.resolvingSymlinksInPath().path + "/" + fileName
+  }
+
+  /// Throws when writing `interactions` would make the Pact core's merge lose an interaction that this process
+  /// already wrote to the file, or keep one only because of test order. The core treats an interaction without
+  /// provider states as the same as any interaction with its description (`V4Pact::merge`).
+  private static func checkConflicts(
+    _ interactions: [Interaction],
+    against written: [InteractionKey: Interaction],
+    shownPath: String
+  ) throws(PactError) {
+    for interaction in interactions {
+      if let earlier = written[InteractionKey(interaction)] {
+        guard earlier == interaction else {
+          throw .invalidInteraction(
+            description: interaction.description,
+            reason: "another test in this process already wrote this description and these provider-state names to "
+              + "\(shownPath) with a different "
+              + "interaction; examples count too, so use a generator or a fixed example for values made per call"
+          )
+        }
+        continue
+      }
+      let mixed = written.values.contains {
+        $0.description == interaction.description && $0.states.isEmpty != interaction.states.isEmpty
+      }
+      if mixed {
+        let earlierHas = interaction.states.isEmpty ? "with" : "without"
+        throw .invalidInteraction(
+          description: interaction.description,
+          reason: "another test in this process already wrote this description \(earlierHas) provider states to "
+            + "\(shownPath); the Pact core merges an interaction without provider states into any interaction with "
+            + "its description, so one of them would be lost depending on test order; give the interaction without "
+            + "provider states a description of its own"
+        )
+      }
+    }
+  }
+
+  /// Step 1 of `run`: the conflict check of `write`, before a server starts. A directory that does not exist has no
+  /// canonical path yet, so it is skipped here; `write` checks again once the directory exists.
+  func check(directory: URL, consumer: String, provider: String, interactions: [Interaction]) throws(PactError) {
+    let fileName = "\(consumer)-\(provider).json"
+    guard FileManager.default.fileExists(atPath: directory.path) else { return }
+    let written = files[Self.key(directory: directory, fileName: fileName)] ?? [:]
+    try Self.checkConflicts(interactions, against: written, shownPath: directory.path + "/" + fileName)
+  }
+
   func write(
     port: UInt16,
     directory: URL,
@@ -93,20 +160,12 @@ final class PactFileRegistry {
     }
 
     // 2. The key.
-    let key = directory.standardizedFileURL.resolvingSymlinksInPath().path + "/" + fileName
+    let key = Self.key(directory: directory, fileName: fileName)
 
-    // 3. A different interaction under a description this process already wrote to the file.
+    // 3. A conflict with what this process already wrote to the file. It stays authoritative: it is atomic with the
+    // write, so it also catches two runs that both passed the check before their server started.
     let written = files[key] ?? [:]
-    for interaction in interactions {
-      if let earlier = written[InteractionKey(interaction)], earlier != interaction {
-        throw .invalidInteraction(
-          description: interaction.description,
-          reason: "another test in this process already wrote this description and these provider-state names to "
-            + "\(shownPath) with a different "
-            + "interaction; examples count too, so use a generator or a fixed example for values made per call"
-        )
-      }
-    }
+    try Self.checkConflicts(interactions, against: written, shownPath: shownPath)
 
     // 4. The first reset of the process replaces the file.
     let overwrite = mode == .resetOnFirstWrite && files[key] == nil
