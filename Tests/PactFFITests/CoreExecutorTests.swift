@@ -11,16 +11,29 @@ import Testing
 }
 
 @Suite struct CoreExecutorTests {
-  /// A low-priority caller still reaches the core queue at default QoS or above, and the queue is configured at
-  /// default QoS. The queue waits on the core's workers, which run at default QoS, during cleanup, and a higher QoS
-  /// would make that wait a priority inversion. The floor is measured from inside the queue. The ceiling is read from
-  /// the queue's configuration, because a measurement can be raised by an override from a higher-priority job. This
-  /// checks the queue, not the core's threads.
-  @Test func coreQueueRunsAtDefaultQoS() async {
-    let raw = await Task(priority: .background) { await queueQoS() }.value
+  /// The queue is configured at default QoS, and a caller that really is at background priority does not pull it
+  /// below that. The queue waits on the core's workers, which run at default QoS, during cleanup, and a higher QoS
+  /// would make that wait a priority inversion. The floor is measured from inside the queue, from a caller whose
+  /// priority is checked to be background (a child task that is awaited would be raised to the awaiter's priority).
+  /// The ceiling is the configured QoS, read and not measured: dispatch can raise the queue's thread for a
+  /// higher-priority caller, which this test does not check. It checks the queue, not the core's threads.
+  @Test func coreQueueIsConfiguredAtDefaultQoS() async {
+    let (results, sink) = AsyncStream<(caller: TaskPriority, onQueue: UInt32)>.makeStream()
+    Task.detached(priority: .background) {
+      let caller = Task.currentPriority
+      let onQueue = await queueQoS()
+      sink.yield((caller, onQueue))
+      sink.finish()
+    }
+    var iterator = results.makeAsyncIterator()
+    guard let result = await iterator.next() else {
+      Issue.record("the background caller sent nothing")
+      return
+    }
+    #expect(result.caller == .background, "the caller was raised before it reached the queue; the floor was not tested")
     #expect(
-      raw >= QOS_CLASS_DEFAULT.rawValue,
-      "a background caller must not pull the core queue below default QoS; measured \(raw)"
+      result.onQueue >= QOS_CLASS_DEFAULT.rawValue,
+      "a background caller pulled the core queue below default QoS; measured \(result.onQueue)"
     )
     #expect(
       PactCoreActor.queue.qos.qosClass == .default,
@@ -39,33 +52,28 @@ import Testing
     #expect(classes.allSatisfy { $0 >= QOS_CLASS_DEFAULT.rawValue }, "worker QoS classes: \(classes)")
   }
 
-  /// A server dropped without `shutdown()` is cleaned up on the core's executor, ahead of any later job.
-  @Test func deinitFallbackFreesServerAndHandle() async throws {
+  /// A server dropped without `shutdown()` is cleaned up on the core's executor. The test waits for the cleanup's
+  /// own report, so it assumes nothing about when the fallback runs.
+  @Test(.timeLimit(.minutes(1)))
+  func deinitFallbackFreesServerAndHandle() async throws {
     let server = try await startPing()
-    let port = server.port
-    let pact = server.pact
-    let before = await RunningServer.fallbackCleanupCount(port: port)
+    let watch = await CleanupWatch.watch(port: server.port)
+    // Using the server after the awaits keeps it alive until the watch is registered.
     _ = consume server
-    let after = await RunningServer.fallbackCleanupCount(port: port)
-    let registered = await RunningServer.isRegistered(port: port)
-    let handleExists = await FFIProbe.handleExists(pact)
-    #expect(after == before + 1)
-    #expect(!registered)
-    #expect(!handleExists)
+    let report = await watch.next()
+    #expect(
+      report?.path == .fallback,
+      "the dropped server was not cleaned up by the fallback: \(String(describing: report))"
+    )
+    #expect(report?.stillRegistered == false, "the core still knew the mock server after its cleanup")
+    #expect(report?.handleFreed == true, "the core still knew the pact handle after its cleanup")
   }
 
-  /// `shutdown()` returns only after its job ran, which was queued behind the marker.
-  @Test func shutdownWaitsForTheCore() async throws {
-    let server = try await startPing()
-    let (marks, mark) = AsyncStream<Void>.makeStream()
-    PactCoreActor.queue.async {
-      Thread.sleep(forTimeInterval: 0.3)
-      mark.yield()
-    }
+  /// `shutdown()` returns only after its cleanup ran on the core's queue.
+  @PactCoreActor @Test func shutdownWaitsForTheCore() async throws {
+    let server = try startPing()
+    let watch = CleanupWatch.watch(port: server.port)
     await server.shutdown()
-    mark.finish()
-    var collected = 0
-    for await _ in marks { collected += 1 }
-    #expect(collected == 1, "shutdown() returned before the job queued ahead of it")
+    #expect(watch.report?.path == .shutdown, "shutdown() returned before its cleanup ran")
   }
 }
