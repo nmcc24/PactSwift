@@ -1,0 +1,65 @@
+# Releasing PactSwift
+
+Releases are made with `Scripts/release`. It prepares the pull requests and the draft release, and it prints the commands that only the owner runs. It never creates or pushes a tag, never publishes a release and never force-pushes. `Scripts/release help` lists the subcommands; `Scripts/test-release` tests the script, and CI runs it.
+
+A version looks like `2.0.0-beta.1` or `2.0.0`. Its tag is the version with a `v` in front.
+
+## Prerequisites (owner)
+
+- A tag ruleset on `refs/tags/v*` (deletion, update and non-fast-forward), like the one for `pact-ffi-*`. The script reads the repository's rulesets, and `draft` and `tag` warn when no active tag ruleset covers `refs/tags/v*`.
+- Immutable releases enabled. `verify` checks that the published release is immutable.
+
+## The six steps
+
+| # | Who | Command | What happens |
+|---|---|---|---|
+| 1 | maintainer | `Scripts/release prepare <version>` | Opens a draft pull request that sets `PactSwiftVersion.current` and the changelog heading to `<version>`. Review and merge it. |
+| 2 | maintainer | `Scripts/release check <version>` | Finds the merge commit, shows the state of CI and prints the checklist below. |
+| 3 | maintainer | `Scripts/release draft <version> --sha <sha>` | Creates the draft release for the commit the checklist ran on. |
+| 4 | owner | `Scripts/release tag <version>` | Prints the commands the owner runs: create the annotated tag, push it, then publish the draft. |
+| 5 | maintainer | `Scripts/release verify <version>` | Checks the tag, the published release and, on the Mac, that SwiftPM resolves the version from a clean cache. |
+| 6 | maintainer | `Scripts/release start-dev <version>` | Opens the draft pull request that puts `main` back on a `-dev` version. Review and merge it. |
+
+`--dry-run` on `prepare`, `draft` and `start-dev` prints every write instead of running it. The commit is made on the local branch `dry-run/<branch>`.
+
+Push the annotated tag before publishing the draft. If the tag is missing at publish time, GitHub creates a lightweight tag, and with immutable releases a published release and its tag cannot be changed afterwards. The printed publish command has `--verify-tag`, which makes `gh` refuse to publish without the tag.
+
+## The merge freeze
+
+No other pull request merges between the release pull request's merge and the `-dev` pull request's merge. The one exception is a fix that must be in the release: merge it, then run `check` again with `--sha` on the new commit. In that window `main` labels pact files with the released version. Nothing enforces the freeze; the maintainer running the release holds it.
+
+## The checklist
+
+`check` prints this for the release commit:
+
+- Hosted CI is green on the merge commit.
+- On the Mac, the full suite on macOS and on the iOS simulator, with no compiler warnings, and with Thread Performance Checker on and no report except the three known priority inversions in mock-server cleanup (see `Sources/PactFFI/CoreExecutor.swift`).
+- The golden pact-diff (`Scripts/pact-diff`), with every difference explained.
+- The multi-process test harness, if the repository has one.
+- The sample app, which depends on the release commit by `revision`: one `Pact.run` on macOS and on the simulator, and a build for a device.
+
+For a final release, also:
+
+- Thread Sanitizer on `swift test`.
+- The 8-process x 2,000-run stress run.
+- One run on an iOS 17 simulator.
+- Date-format evidence at an instant on 29-31 December.
+- The latest Pact core advisory check.
+- `MIGRATION.md` and the changelog checked against the API listing.
+- The soak agreed in the release policy has passed, with evidence.
+
+For a final release, the release pull request must also update `SECURITY.md` and the README banner by hand. Amend those edits into the one release commit (`git commit --amend`) so the pull request stays a single commit; `check` warns when either file changed after the release commit it found.
+
+## Recovery
+
+- **A draft release created by mistake:** delete it in the GitHub UI and run `draft` again. The script never deletes anything.
+- **A failed pull request creation:** run the same subcommand again. If the branch is already pushed with exactly the commit the script would write, it only opens the pull request. If the branch exists with other content, or a pull request from it is already open, the script says so and stops.
+- **A tag pushed at the wrong commit before publishing:** the owner deletes the tag, if the ruleset allows a bypass, or uses the next version number. After publishing nothing can be changed.
+
+## Changelog conventions
+
+- Line 1 of `CHANGELOG.md` is the unreleased heading `# <base> (unreleased)`, for example `# 2.0.0 (unreleased)`.
+- `prepare` renames it to `# <version>`, without a date: the tag and the release carry the date. A prerelease needs at least one `* ` line in the section.
+- `start-dev` inserts a new `# <base> (unreleased)` heading above the released section.
+- The release notes are read from `CHANGELOG.md` at the release commit. A final release's notes are the final section followed by every `-beta.N` and `-rc.N` section of the same base, newest first, each under its own `## <version>` heading, so the notes list every change since the previous major version. The changelog keeps the sections separate.
+- A final release with an empty section gets one bullet: `* No changes since <previous tag>; the changes since the previous release are in the <base> prerelease sections below.`
