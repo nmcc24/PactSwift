@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("DateTime")
+@Suite("DateTime", .timeLimit(.minutes(2)))
 struct DateTimeTests {
   @Test("testDateTimeExampleGenerator")
   func exampleIsTheGivenDateFormatted() throws {

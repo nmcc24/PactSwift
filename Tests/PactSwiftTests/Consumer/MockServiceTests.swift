@@ -29,7 +29,7 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
   return mismatches
 }
 
-@Suite("MockService") struct MockServiceTests {
+@Suite("MockService", .timeLimit(.minutes(2))) struct MockServiceTests {
   @Test("testMockService_SimpleGetRequest") func simpleGetRequest() async throws {
     try await withTemporaryDirectory { directory in
       let interaction = Interaction("Request for a list")

@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("DecimalLike")
+@Suite("DecimalLike", .timeLimit(.minutes(2)))
 struct DecimalLikeTests {
   @Test("testMatcher_DecimalLike_InitsWithValue")
   func initsWithValue() throws {

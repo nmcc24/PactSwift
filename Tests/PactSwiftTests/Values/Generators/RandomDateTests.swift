@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("RandomDate")
+@Suite("RandomDate", .timeLimit(.minutes(2)))
 struct RandomDateTests {
   @Test("testRandomDate")
   func defaultFormatIsExplicit() throws {

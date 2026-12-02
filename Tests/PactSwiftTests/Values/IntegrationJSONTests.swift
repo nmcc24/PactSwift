@@ -3,7 +3,7 @@ import os
 import PactSwift
 import Testing
 
-@Suite("IntegrationJSON")
+@Suite("IntegrationJSON", .timeLimit(.minutes(2)))
 struct IntegrationJSONTests {
   @Test func writesScalars() throws {
     #expect(try encoded("text") == #""text""#)
@@ -161,7 +161,7 @@ struct IntegrationJSONTests {
   }
 }
 
-@Suite("IntegrationJSON invalid arguments")
+@Suite("IntegrationJSON invalid arguments", .timeLimit(.minutes(2)))
 struct InvalidArgumentTests {
   @Test(arguments: [ParameterLocation.header, .query, .path])
   func matchersWithArrayOrObjectValuesAreNotParameterValues(location: ParameterLocation) {

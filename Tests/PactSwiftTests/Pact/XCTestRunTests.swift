@@ -4,6 +4,13 @@ import XCTest
 
 /// The same runs under XCTest: a failure is a thrown error here too, and the library imports no test framework.
 final class XCTestRunTests: XCTestCase {
+  override func setUp() {
+    super.setUp()
+    // The same as the simulator CI step's default; set here so that Scripts/check-time-limits can check every
+    // XCTest class. It applies only when test timeouts are enabled: `swift test` has no such option.
+    executionTimeAllowance = 120
+  }
+
   func testPassingRun() async throws {
     try await withTemporaryDirectory { directory in
       let reply = try await makePact(directory).run(getUser) { server in

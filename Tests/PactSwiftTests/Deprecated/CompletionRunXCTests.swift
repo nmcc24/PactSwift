@@ -5,6 +5,13 @@ import XCTest
 /// The deprecated completion-handler run, called through its public overloads under XCTest: a failure is a
 /// thrown error here too. The methods are deprecated themselves, so that calling the deprecated API is not a warning.
 final class CompletionRunXCTests: XCTestCase {
+  override func setUp() {
+    super.setUp()
+    // The same as the simulator CI step's default; set here so that Scripts/check-time-limits can check every
+    // XCTest class. It applies only when test timeouts are enabled: `swift test` has no such option.
+    executionTimeAllowance = 120
+  }
+
   @available(*, deprecated, message: "Exercises the deprecated completion-handler run.")
   func testDoneFromACallbackThread() async throws {
     try await withTemporaryDirectory { directory in

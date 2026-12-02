@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("OneOf")
+@Suite("OneOf", .timeLimit(.minutes(2)))
 struct OneOfTests {
   @Test("testMatcher_OneOf_InitsWithStringValue")
   func initsWithStrings() throws {

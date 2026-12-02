@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("RandomHexadecimal")
+@Suite("RandomHexadecimal", .timeLimit(.minutes(2)))
 struct RandomHexadecimalTests {
   @Test("testRandomHexadecimal")
   func defaultHasEightCharacters() throws {

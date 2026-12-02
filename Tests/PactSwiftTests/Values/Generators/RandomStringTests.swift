@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("RandomString")
+@Suite("RandomString", .timeLimit(.minutes(2)))
 struct RandomStringTests {
   private let pattern = #"\d{1,2}/\d{1,2}"#
 

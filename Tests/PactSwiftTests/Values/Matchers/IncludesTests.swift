@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("IncludesLike")
+@Suite("IncludesLike", .timeLimit(.minutes(2)))
 struct IncludesTests {
   @Test("testInitsWith_ArrayArgument")
   func andWithTwoRules() throws {

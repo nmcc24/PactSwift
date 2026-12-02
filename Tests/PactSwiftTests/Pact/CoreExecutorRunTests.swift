@@ -60,7 +60,7 @@ private func runEnding(_ ending: RunEnding, pact: Pact, seen: Seen) async throws
   }
 }
 
-@Suite struct CoreExecutorRunTests {
+@Suite(.timeLimit(.minutes(2))) struct CoreExecutorRunTests {
   /// Whatever ends a run, `run` itself stopped the server: the report of the cleanup that the run's server got, taken
   /// in that cleanup's own job, says it was the shutdown, that the core no longer knew the port, and that it had
   /// freed the pact handle. A dropped server's fallback is queued at the drop, before `run` returns, so it would

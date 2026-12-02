@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("MatchNull")
+@Suite("MatchNull", .timeLimit(.minutes(2)))
 struct MatchNullTests {
   @Test("testMatcher_MatchNull")
   func valueIsNull() throws {

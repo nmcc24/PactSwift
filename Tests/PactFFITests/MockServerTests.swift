@@ -40,7 +40,7 @@ private let updateUser = InteractionPayload(
   )
 )
 
-@PactCoreActor @Test func servesAndVerifiesIntegrationJSON() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func servesAndVerifiesIntegrationJSON() async throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(updateUser)
   let server = try handle.start(tls: false)
@@ -66,7 +66,7 @@ private let updateUser = InteractionPayload(
   #expect(matched)
 }
 
-@PactCoreActor @Test func writesThePactFileWithMetadata() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func writesThePactFileWithMetadata() async throws {
   try await withTemporaryDirectory { directory in
     let first = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try first.add(updateUser)
@@ -99,7 +99,7 @@ private let updateUser = InteractionPayload(
   }
 }
 
-@PactCoreActor @Test func writeFailureCarriesCode() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func writeFailureCarriesCode() async throws {
   try await withTemporaryDirectory { directory in
     // A regular file where the directory should be.
     let blocker = directory.appending(path: "not-a-directory")
@@ -126,7 +126,7 @@ private let updateUser = InteractionPayload(
   }
 }
 
-@PactCoreActor @Test(arguments: 0..<50)
+@PactCoreActor @Test(.timeLimit(.minutes(2)), arguments: 0..<50)
 func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   let handle = try PactHandle(consumer: "web-\(index)", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(simpleInteraction("a ping"))
@@ -139,7 +139,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(!isTLS)
 }
 
-@PactCoreActor @Test func servesOverHTTPS() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func servesOverHTTPS() async throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(
     InteractionPayload(
@@ -166,7 +166,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(isTLS)
 }
 
-@PactCoreActor @Test func reportsParsedMismatches() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func reportsParsedMismatches() async throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(simpleInteraction("list users", path: "/users"))
   try handle.add(
@@ -218,7 +218,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(body?.actual == "\"Bob\"")
 }
 
-@PactCoreActor @Test func startFailureCarriesCodeAndMessage() throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func startFailureCarriesCodeAndMessage() throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(simpleInteraction("a ping"))
   do throws(FFIError) {
@@ -236,7 +236,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   }
 }
 
-@PactCoreActor @Test func startOnABoundPortFails() throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func startOnABoundPortFails() throws {
   let first = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try first.add(simpleInteraction("a ping"))
   let a = try first.start(tls: false)
@@ -261,7 +261,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(stillBound == boundPort)
 }
 
-@PactCoreActor @Test func shutdownFreesServerAndHandle() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func shutdownFreesServerAndHandle() async throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   let started = handle.raw
   #expect(FFIProbe.handleExists(started))
@@ -281,7 +281,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(pact == started)
 }
 
-@PactCoreActor @Test func failedStartFreesTheHandle() throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func failedStartFreesTheHandle() throws {
   var failed: UInt16 = 0
   do {
     let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
@@ -296,7 +296,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(!FFIProbe.handleExists(failed))
 }
 
-@PactCoreActor @Test func invalidProviderStateParams() throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func invalidProviderStateParams() throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   let interaction = InteractionPayload(
     description: "bad state",
@@ -319,7 +319,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
 
 // The core replaces an interaction that has the same description. The next layer must reject
 // duplicates before it calls the core.
-@PactCoreActor @Test func duplicateDescriptionReplaces() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func duplicateDescriptionReplaces() async throws {
   try await withTemporaryDirectory { directory in
     let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("a ping", path: "/first"))
@@ -333,7 +333,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   }
 }
 
-@PactCoreActor @Test func startHandsTheHandleToTheServer() throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func startHandsTheHandleToTheServer() throws {
   // start consumes the handle without running its deinit, so the core still has the pact
   // and the server owns it. The negative half (no add after start) is Scripts/check-compile-failures.
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
@@ -346,7 +346,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   _ = server.port
 }
 
-@Test func loggingBootstrapIsIdempotent() async {
+@Test(.timeLimit(.minutes(2))) func loggingBootstrapIsIdempotent() async {
   await withTaskGroup(of: Void.self) { group in
     for _ in 0..<10 {
       group.addTask { PactLogging.bootstrap() }
@@ -355,7 +355,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   PactLogging.bootstrap()
 }
 
-@PactCoreActor @Test func writesByPort() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func writesByPort() async throws {
   try await withTemporaryDirectory { directory in
     let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("a ping"))
@@ -371,7 +371,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   }
 }
 
-@PactCoreActor @Test func writeByUnknownPortFails() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func writeByUnknownPortFails() async throws {
   try await withTemporaryDirectory { directory in
     do throws(FFIError) {
       try RunningServer.writePact(port: 1, to: directory.path, overwrite: true)
@@ -389,7 +389,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
 
 // The core's last-error slot empties when it is read, so a message is read once, and an older message left in the
 // slot neither hides nor replaces the message of the failing call.
-@PactCoreActor @Test func coreMessageIsReadOnce() throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func coreMessageIsReadOnce() throws {
   FFIProbe.leaveUnreadCoreError(invalidJSON: "{")
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   let interaction = InteractionPayload(
@@ -412,7 +412,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   #expect(FFIError.coreMessage() == nil, "the failure read the slot, which empties it")
 }
 
-@PactCoreActor @Test func staleCoreMessageIsNotReported() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func staleCoreMessageIsNotReported() async throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(simpleInteraction("a ping"))
   let server = try handle.start(tls: false)

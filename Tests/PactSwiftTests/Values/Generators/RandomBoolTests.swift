@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("RandomBool")
+@Suite("RandomBool", .timeLimit(.minutes(2)))
 struct RandomBoolTests {
   @Test("testBooleanExampleGenerator")
   func exampleIsABool() throws {

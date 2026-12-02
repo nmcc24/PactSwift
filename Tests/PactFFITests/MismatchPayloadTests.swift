@@ -14,7 +14,7 @@ private let fixture = """
   ]
   """
 
-@Test func decodesMismatchJSON() throws {
+@Test(.timeLimit(.minutes(2))) func decodesMismatchJSON() throws {
   let mismatches = try MismatchPayload.decode(json: fixture)
   #expect(mismatches.map(\.kind) == [.missingRequest, .requestNotFound, .requestMismatch, .unknown("something-new")])
   #expect(mismatches[0].method == "GET")
@@ -33,7 +33,7 @@ private let fixture = """
   #expect(details[2].mismatch == "different")
 }
 
-@Test func malformedMismatchJSONIsAnError() {
+@Test(.timeLimit(.minutes(2))) func malformedMismatchJSONIsAnError() {
   do throws(FFIError) {
     _ = try MismatchPayload.decode(json: "{not json")
     Issue.record("invalid JSON should not decode")

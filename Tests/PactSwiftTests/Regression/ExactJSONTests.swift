@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@Suite("ExactJSON")
+@Suite("ExactJSON", .timeLimit(.minutes(2)))
 struct ExactJSONTests {
   private func parse(_ text: String) throws -> ExactJSON {
     try ExactJSON.parse(Data(text.utf8))

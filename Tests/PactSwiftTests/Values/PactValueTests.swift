@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("PactValue")
+@Suite("PactValue", .timeLimit(.minutes(2)))
 struct PactValueTests {
   @Test func stringLiteral() {
     let value: PactValue = "text"

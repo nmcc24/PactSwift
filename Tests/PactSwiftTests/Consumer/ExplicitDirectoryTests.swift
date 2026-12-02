@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("MockServiceWithDirectoryPath") struct ExplicitDirectoryTests {
+@Suite("MockServiceWithDirectoryPath", .timeLimit(.minutes(2))) struct ExplicitDirectoryTests {
   @Test("testRunAPactTest") func writesToTheGivenDirectory() async throws {
     let consumer = "custom-dir-consumer"
     let provider = "provider"

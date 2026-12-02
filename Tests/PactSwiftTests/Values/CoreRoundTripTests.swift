@@ -115,7 +115,7 @@ private let generatorRows: [CoreRow] = [
 /// process's zone, so on a machine at +12:00 or more (for example Pacific/Auckland in summer) the default
 /// `randomTime()` and `randomDateTime()` rows and the `XXX`, `xxx` and `Z` rows of `acceptedFormatsRoundTrip` go
 /// red. That is a known core limit, not flakiness; never skip the rows. Hosted runners are UTC.
-@Suite("Core round trip", .serialized)
+@Suite("Core round trip", .serialized, .timeLimit(.minutes(2)))
 struct CoreRoundTripTests {
   @Test(arguments: coreRows, SourceKind.allCases)
   func eachRowRoundTripsThroughTheCore(row: CoreRow, kind: SourceKind) async throws {

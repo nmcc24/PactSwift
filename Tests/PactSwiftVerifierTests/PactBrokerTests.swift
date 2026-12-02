@@ -44,7 +44,7 @@ private func providerName(in calls: [VerifierCall]) -> String? {
   return nil
 }
 
-@Suite("PactBroker")
+@Suite("PactBroker", .timeLimit(.minutes(1)))
 struct PactBrokerTests {
   @Test("testDoesNotSetPublishVerificationResults")
   func brokerWithoutPublishing() throws {

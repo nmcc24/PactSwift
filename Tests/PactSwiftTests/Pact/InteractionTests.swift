@@ -61,28 +61,28 @@ private let reservedKeyCases: [ReservedKeyCase] = [
   ),
 ]
 
-@Test func initsWithDescription() {
+@Test(.timeLimit(.minutes(2))) func initsWithDescription() {
   #expect(Interaction("a request").description == "a request")
 }
 
-@Test func givenWithArray() throws {
+@Test(.timeLimit(.minutes(2))) func givenWithArray() throws {
   let interaction = ping().given([ProviderState("one"), ProviderState("two", params: ["id": 1])])
   let states = try payloadOf(interaction).providerStates
   #expect(states.map(\.name) == ["one", "two"])
   #expect(states.map(\.paramsJSON) == [nil, #"{"id":1}"#])
 }
 
-@Test func givenVariadic() throws {
+@Test(.timeLimit(.minutes(2))) func givenVariadic() throws {
   let interaction = ping().given(ProviderState("one"), ProviderState("two")).given("three")
   #expect(try payloadOf(interaction).providerStates.map(\.name) == ["one", "two", "three"])
 }
 
-@Test func givenWithParamsEncodesJSON() throws {
+@Test(.timeLimit(.minutes(2))) func givenWithParamsEncodesJSON() throws {
   let interaction = ping().given("a user exists", ["name": "Mary", "id": 42])
   #expect(try payloadOf(interaction).providerStates.first?.paramsJSON == #"{"id":42,"name":"Mary"}"#)
 }
 
-@Test(arguments: [
+@Test(.timeLimit(.minutes(2)), arguments: [
   ["id": PactValue.integerLike(1)],
   ["ids": PactValue.array([.randomUUID()])],
 ])
@@ -91,7 +91,7 @@ func givenWithMatcherParamsIsRejected(params: [String: PactValue]) {
   #expect(reason?.contains("provider state 'a state': provider state parameters must be plain values") == true)
 }
 
-@Test func headersAndQuerySortedByName() throws {
+@Test(.timeLimit(.minutes(2))) func headersAndQuerySortedByName() throws {
   let interaction = Interaction("sorted")
     .withRequest(
       method: .get,
@@ -107,22 +107,22 @@ func givenWithMatcherParamsIsRejected(params: [String: PactValue]) {
   #expect(payload.response.headers.map(\.name) == ["X", "y"])
 }
 
-@Test func queryValuesKeepOrder() throws {
+@Test(.timeLimit(.minutes(2))) func queryValuesKeepOrder() throws {
   let interaction = ping().withRequest(method: .get, path: "/x", query: ["tag": ["b", "a", "c"]])
   #expect(try payloadOf(interaction).request.query.first?.values == [#"{"value":"b"}"#, #"{"value":"a"}"#, #"{"value":"c"}"#])
 }
 
-@Test func queryNullIsNoValue() throws {
+@Test(.timeLimit(.minutes(2))) func queryNullIsNoValue() throws {
   let interaction = ping().withRequest(method: .get, path: "/x", query: ["flag": [.null]])
   #expect(try payloadOf(interaction).request.query.first?.values == [nil])
 }
 
-@Test func emptyQueryValuesRejected() {
+@Test(.timeLimit(.minutes(2))) func emptyQueryValuesRejected() {
   let reason = rejection(of: ping().withRequest(method: .get, path: "/x", query: ["q": []]))
   #expect(reason == "query parameter 'q': use [.null] for a parameter without a value")
 }
 
-@Test func queryMatcherWithSeveralValuesRejected() {
+@Test(.timeLimit(.minutes(2))) func queryMatcherWithSeveralValuesRejected() {
   let interaction = ping().withRequest(method: .get, path: "/x", query: ["q": [.integerLike(1), "2"]])
   #expect(
     rejection(of: interaction)
@@ -130,44 +130,44 @@ func givenWithMatcherParamsIsRejected(params: [String: PactValue]) {
   )
 }
 
-@Test func headerNamesDifferingInCaseRejected() {
+@Test(.timeLimit(.minutes(2))) func headerNamesDifferingInCaseRejected() {
   let interaction = ping().withRequest(method: .get, path: "/x", headers: ["Accept": "a", "accept": "b"])
   #expect(rejection(of: interaction)?.contains("the name appears twice, ignoring case") == true)
 }
 
-@Test func nullHeaderRejected() {
+@Test(.timeLimit(.minutes(2))) func nullHeaderRejected() {
   let interaction = ping().withRequest(method: .get, path: "/x", headers: ["X-Token": .null])
   #expect(rejection(of: interaction)?.hasPrefix("request header 'X-Token': ") == true)
 }
 
-@Test func arrayPathRejected() {
+@Test(.timeLimit(.minutes(2))) func arrayPathRejected() {
   let interaction = ping().withRequest(method: .get, path: ["a"])
   #expect(rejection(of: interaction)?.hasPrefix("path: ") == true)
 }
 
-@Test(arguments: [-1, 0, 99, 600, 1000])
+@Test(.timeLimit(.minutes(2)), arguments: [-1, 0, 99, 600, 1000])
 func statusOutOfRangeRejected(status: Int) {
   #expect(rejection(of: ping().willRespondWith(status: status)) == "response status \(status) is outside 100...599")
 }
 
-@Test func missingRequestOrResponseRejected() {
+@Test(.timeLimit(.minutes(2))) func missingRequestOrResponseRejected() {
   let noRequest = Interaction("x").willRespondWith(status: 200)
   let noResponse = Interaction("x").withRequest(method: .get, path: "/x")
   #expect(rejection(of: noRequest) == "has no request")
   #expect(rejection(of: noResponse) == "has no response")
 }
 
-@Test func emptyDescriptionRejected() {
+@Test(.timeLimit(.minutes(2))) func emptyDescriptionRejected() {
   #expect(rejection(of: ping("")) == "the description is empty")
 }
 
-@Test(arguments: ["", "users"])
+@Test(.timeLimit(.minutes(2)), arguments: ["", "users"])
 func plainPathMustStartWithSlash(path: String) {
   let reason = rejection(of: ping().withRequest(method: .get, path: .string(path)))
   #expect(reason == "path: a plain path must start with '/', got '\(path)'")
 }
 
-@Test func emptyHeaderOrQueryNameRejected() {
+@Test(.timeLimit(.minutes(2))) func emptyHeaderOrQueryNameRejected() {
   let header = ping().withRequest(method: .get, path: "/x", headers: ["": "1"])
   let query = ping().withRequest(method: .get, path: "/x", query: ["": ["1"]])
   let responseHeader = ping().willRespondWith(status: 200, headers: ["": "1"])
@@ -176,12 +176,12 @@ func plainPathMustStartWithSlash(path: String) {
   #expect(rejection(of: responseHeader) == "a response header name is empty")
 }
 
-@Test func nulInHeaderValueNamesTheHeader() {
+@Test(.timeLimit(.minutes(2))) func nulInHeaderValueNamesTheHeader() {
   let interaction = ping().withRequest(method: .get, path: "/x", headers: ["X-Token": "a\0b"])
   #expect(rejection(of: interaction) == "request header 'X-Token' contains a NUL character")
 }
 
-@Test func nulInOtherPlacesNamesThePlace() {
+@Test(.timeLimit(.minutes(2))) func nulInOtherPlacesNamesThePlace() {
   #expect(rejection(of: ping("a\0b")) == "description contains a NUL character")
   #expect(rejection(of: ping().given("a\0b")) == "provider state name contains a NUL character")
   #expect(
@@ -194,13 +194,13 @@ func plainPathMustStartWithSlash(path: String) {
   )
 }
 
-@Test(arguments: reservedKeyCases)
+@Test(.timeLimit(.minutes(2)), arguments: reservedKeyCases)
 func pactKeyRejectedInBodyAndParams(testCase: ReservedKeyCase) {
   let reason = rejection(of: testCase.interaction)
   #expect(reason?.contains("is reserved by the Pact core") == true, "reason: \(reason ?? "none")")
 }
 
-@Test func methodRawValuesAreUpperCase() throws {
+@Test(.timeLimit(.minutes(2))) func methodRawValuesAreUpperCase() throws {
   for method in HTTPMethod.allCases {
     #expect(method.rawValue == method.rawValue.uppercased())
   }

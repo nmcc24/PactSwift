@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("RandomInt")
+@Suite("RandomInt", .timeLimit(.minutes(2)))
 struct RandomIntTests {
   @Test("testRandomIntExampleGenerator")
   func exampleIsAnIntInRange() throws {

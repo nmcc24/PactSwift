@@ -170,7 +170,7 @@ private let mappingCases: [MappingCase] = [
   ),
 ]
 
-@Test(arguments: mappingCases)
+@Test(.timeLimit(.minutes(2)), arguments: mappingCases)
 func errorMapping(testCase: MappingCase) {
   let error = testCase.make()
   #expect(testCase.check(error), "mapped to: \(error)")
@@ -180,7 +180,7 @@ private func decodeMismatches(_ json: String) throws -> [Mismatch] {
   try MismatchPayload.decode(json: json).map { Mismatch($0) }
 }
 
-@Test func descriptionListsMismatches() throws {
+@Test(.timeLimit(.minutes(2))) func descriptionListsMismatches() throws {
   let mismatches = try decodeMismatches(
     #"""
     [{"type":"request-mismatch","method":"POST","path":"/users","mismatches":[
@@ -201,7 +201,7 @@ private func decodeMismatches(_ json: String) throws -> [Mismatch] {
   #expect(text.contains("missing-request GET /other"))
 }
 
-@Test func emptyVerificationFailureExplainsItself() {
+@Test(.timeLimit(.minutes(2))) func emptyVerificationFailureExplainsItself() {
   let text = PactError.verificationFailed(mismatches: [], bodyError: nil).description
   #expect(text.contains("the mock server reports that not all requests matched, but returned no mismatch details"))
 }
@@ -225,7 +225,7 @@ private func decodeMismatches(_ json: String) throws -> [Mismatch] {
   #expect(text == "the mock server reports that not all requests matched, but returned no mismatch details\nThen the test body threw: BodyFailure()")
 }
 
-@Test func startAndWriteDescriptionsPointToTheLog() {
+@Test(.timeLimit(.minutes(2))) func startAndWriteDescriptionsPointToTheLog() {
   let start = PactError.serverStartFailed(code: -3, message: "the mock server could not be started").description
   let write = PactError.pactFileWriteFailed(path: "/p/a-b.json", code: 2, message: "not written").description
   let notFromTheCore = PactError.pactFileWriteFailed(path: "/p/a-b.json", code: nil, message: "no directory").description

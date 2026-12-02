@@ -3,7 +3,7 @@ import PactFFI
 import PactSwiftVerifier
 import Testing
 
-@Suite("WIPPacts")
+@Suite("WIPPacts", .timeLimit(.minutes(1)))
 struct WIPPactsTests {
   @Test("testWIPPactsInitializesWithDate")
   func sinceDateIsSentAsADay() throws {

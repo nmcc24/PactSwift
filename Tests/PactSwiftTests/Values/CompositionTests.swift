@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("Composition")
+@Suite("Composition", .timeLimit(.minutes(2)))
 struct CompositionTests {
   @Test func eachLikeOfAnObjectWithGenerators() throws {
     let value: PactValue = .eachLike([

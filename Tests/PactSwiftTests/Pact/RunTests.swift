@@ -5,7 +5,7 @@ import Testing
 
 private struct BodyFailure: Error {}
 
-@Test func passingRunWritesTheFile() async throws {
+@Test(.timeLimit(.minutes(2))) func passingRunWritesTheFile() async throws {
   try await withTemporaryDirectory { directory in
     let reply = try await makePact(directory).run(getUser) { server in
       try await call(server, "/users/1")
@@ -21,7 +21,7 @@ private struct BodyFailure: Error {}
   }
 }
 
-@Test func mismatchThrowsAndWritesNothing() async throws {
+@Test(.timeLimit(.minutes(2))) func mismatchThrowsAndWritesNothing() async throws {
   try await withTemporaryDirectory { directory in
     let error = await thrownPactError {
       try await makePact(directory).run(getUser) { server in
@@ -37,7 +37,7 @@ private struct BodyFailure: Error {}
   }
 }
 
-@Test func missingRequestThrows() async throws {
+@Test(.timeLimit(.minutes(2))) func missingRequestThrows() async throws {
   try await withTemporaryDirectory { directory in
     let error = await thrownPactError {
       try await makePact(directory).run(getUser) { _ in }
@@ -72,7 +72,7 @@ private struct BodyFailure: Error {}
   }
 }
 
-@Test func failedRunDoesNotLeakIntoTheNextRun() async throws {
+@Test(.timeLimit(.minutes(2))) func failedRunDoesNotLeakIntoTheNextRun() async throws {
   try await withTemporaryDirectory { directory in
     let failing = Interaction("failing")
       .withRequest(method: .get, path: "/failing")
@@ -97,7 +97,7 @@ private struct BodyFailure: Error {}
   }
 }
 
-@Test func returnsTheBodyResult() async throws {
+@Test(.timeLimit(.minutes(2))) func returnsTheBodyResult() async throws {
   try await withTemporaryDirectory { directory in
     let answer = try await makePact(directory).run(getUser) { server in
       _ = try await call(server, "/users/1")
@@ -111,7 +111,7 @@ private struct BodyFailure: Error {}
   var value = 0
 }
 
-@MainActor @Test func mainActorBody() async throws {
+@MainActor @Test(.timeLimit(.minutes(2))) func mainActorBody() async throws {
   // No closure in between: the body is the only closure that has to run on the main actor.
   let directory = FileManager.default.temporaryDirectory
     .appending(path: "pactswift-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -129,7 +129,7 @@ private final class RunCounter {
   var value = 0
 }
 
-@Test func nonSendableCapture() async throws {
+@Test(.timeLimit(.minutes(2))) func nonSendableCapture() async throws {
   try await withTemporaryDirectory { directory in
     let counter = RunCounter()
     try await makePact(directory).run(getUser) { server in
@@ -146,7 +146,7 @@ private func failingRun() async throws {
   }
 }
 
-@Test func failureIsThrownToTheTest() async {
+@Test(.timeLimit(.minutes(2))) func failureIsThrownToTheTest() async {
   await #expect {
     try await failingRun()
   } throws: { error in
@@ -155,7 +155,7 @@ private func failingRun() async throws {
   }
 }
 
-@Test func emptyRunRejected() async throws {
+@Test(.timeLimit(.minutes(2))) func emptyRunRejected() async throws {
   try await withTemporaryDirectory { directory in
     let none: [Interaction] = []
     let error = await thrownPactError { try await makePact(directory).run(none) { _ in } }
@@ -167,7 +167,7 @@ private func failingRun() async throws {
   }
 }
 
-@Test func duplicateDescriptionsRejected() async throws {
+@Test(.timeLimit(.minutes(2))) func duplicateDescriptionsRejected() async throws {
   try await withTemporaryDirectory { directory in
     let error = await thrownPactError {
       try await makePact(directory).run(getUser, getUser) { _ in }
@@ -181,7 +181,7 @@ private func failingRun() async throws {
   }
 }
 
-@Test func nulInConsumerIsInvalidPact() async throws {
+@Test(.timeLimit(.minutes(2))) func nulInConsumerIsInvalidPact() async throws {
   try await withTemporaryDirectory { directory in
     let error = await thrownPactError {
       try await makePact(directory, consumer: "we\0b").run(getUser) { _ in }
@@ -194,7 +194,7 @@ private func failingRun() async throws {
   }
 }
 
-@Test func nulRegexIsRejectedBeforeTheCore() async throws {
+@Test(.timeLimit(.minutes(2))) func nulRegexIsRejectedBeforeTheCore() async throws {
   try await withTemporaryDirectory { directory in
     let nul = Interaction("nul regex")
       .withRequest(method: .get, path: "/x")
@@ -216,7 +216,7 @@ private func failingRun() async throws {
 
 // `run` checks every interaction before it starts a server; what is observable here is that the body never runs
 // and nothing is written.
-@Test func invalidInteractionRunsNoBodyAndWritesNothing() async throws {
+@Test(.timeLimit(.minutes(2))) func invalidInteractionRunsNoBodyAndWritesNothing() async throws {
   try await withTemporaryDirectory { directory in
     let noResponse = Interaction("no response").withRequest(method: .get, path: "/x")
     let ran = RunCounter()
@@ -234,7 +234,7 @@ private func failingRun() async throws {
   }
 }
 
-@Test func createsAMissingDirectory() async throws {
+@Test(.timeLimit(.minutes(2))) func createsAMissingDirectory() async throws {
   try await withTemporaryDirectory { directory in
     let missing = directory.appending(path: "a/b", directoryHint: .isDirectory)
     try await makePact(missing).run(getUser) { server in
@@ -244,7 +244,7 @@ private func failingRun() async throws {
   }
 }
 
-@Test func directoryIsARegularFile() async throws {
+@Test(.timeLimit(.minutes(2))) func directoryIsARegularFile() async throws {
   try await withTemporaryDirectory { directory in
     let file = directory.appending(path: "not-a-directory")
     try Data("x".utf8).write(to: file)
@@ -262,7 +262,7 @@ private func failingRun() async throws {
   }
 }
 
-@Test func pactPathIsADirectory() async throws {
+@Test(.timeLimit(.minutes(2))) func pactPathIsADirectory() async throws {
   try await withTemporaryDirectory { directory in
     try FileManager.default.createDirectory(
       at: directory.appending(path: "web-users.json", directoryHint: .isDirectory),
@@ -281,7 +281,7 @@ private func failingRun() async throws {
   }
 }
 
-@Test func servesOverHTTPS() async throws {
+@Test(.timeLimit(.minutes(2))) func servesOverHTTPS() async throws {
   try await withTemporaryDirectory { directory in
     let scheme = try await makePact(directory, transport: .https).run(getUser) { server in
       let reply = try await call(server, "/users/1")

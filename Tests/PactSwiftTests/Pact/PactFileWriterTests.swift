@@ -21,7 +21,7 @@ private func pactFile(_ directory: URL) -> URL {
   directory.appending(path: "web-users.json")
 }
 
-@Test func mergeKeepsExistingInteractions() async throws {
+@Test(.timeLimit(.minutes(2))) func mergeKeepsExistingInteractions() async throws {
   try await withTemporaryDirectory { directory in
     try await seedPact(in: directory, consumer: "web", provider: "users", description: "seeded")
     try await run(makePact(directory, mode: .merge), interaction("fresh"))
@@ -29,7 +29,7 @@ private func pactFile(_ directory: URL) -> URL {
   }
 }
 
-@Test func mergeIntoAMissingDirectory() async throws {
+@Test(.timeLimit(.minutes(2))) func mergeIntoAMissingDirectory() async throws {
   try await withTemporaryDirectory { directory in
     let missing = directory.appending(path: "not/yet", directoryHint: .isDirectory)
     let pact = makePact(missing)
@@ -39,7 +39,7 @@ private func pactFile(_ directory: URL) -> URL {
   }
 }
 
-@Test func aFailedWriteRecordsNothing() async throws {
+@Test(.timeLimit(.minutes(2))) func aFailedWriteRecordsNothing() async throws {
   try await withTemporaryDirectory { directory in
     let blocker = pactFile(directory)
     try FileManager.default.createDirectory(at: blocker, withIntermediateDirectories: true)
@@ -60,7 +60,7 @@ private func pactFile(_ directory: URL) -> URL {
   }
 }
 
-@Test func mergingTheSameInteractionTwice() async throws {
+@Test(.timeLimit(.minutes(2))) func mergingTheSameInteractionTwice() async throws {
   try await withTemporaryDirectory { directory in
     // Each run encodes a new random example for the UUID, so the two writes store different bodies.
     let same = Interaction("same")
@@ -83,7 +83,7 @@ private func pactFile(_ directory: URL) -> URL {
   }
 }
 
-@Test func differentInteractionReusingADescriptionThrows() async throws {
+@Test(.timeLimit(.minutes(2))) func differentInteractionReusingADescriptionThrows() async throws {
   try await withTemporaryDirectory { directory in
     let pact = makePact(directory, mode: .merge)
     let first = interaction("same", path: "/same", body: ["version": 1])
