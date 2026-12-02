@@ -19,7 +19,8 @@ extension Pact {
   ///   server starts (1.x accepted any value; a day is the most a test can sensibly wait);
   /// - everything else as in `run`.
   ///
-  /// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its port asynchronously, so a request sent right afterwards can still connect briefly.
+  /// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its
+  /// port asynchronously, so a request sent right afterwards can still connect briefly.
   ///
   /// A timeout is recognisable only by the description of the error inside ``PactError/body(_:mismatches:)``,
   /// which says that `done()` was not called in time. The timeout belongs to this form alone: the

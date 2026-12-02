@@ -9,7 +9,8 @@ public enum Transport: Sendable, Hashable {
 
 /// The mock server of one `Pact.run`.
 ///
-/// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its port asynchronously, so a request sent right afterwards can still connect briefly.
+/// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its port
+/// asynchronously, so a request sent right afterwards can still connect briefly.
 public struct MockServer: Sendable, Hashable {
   /// `http(s)://127.0.0.1:<port>`.
   public let baseURL: URL

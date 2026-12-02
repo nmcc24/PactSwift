@@ -40,7 +40,8 @@ public struct Pact: Sendable {
   /// start, query, write or stop mock servers run on an executor of their own, never on the caller's thread or
   /// Swift's cooperative thread pool, so many parallel runs do not hold up other tasks.
   ///
-  /// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its port asynchronously, so a request sent right afterwards can still connect briefly.
+  /// Before `run` returns or throws, the mock server is stopped and removed from the Pact core; the core closes its
+  /// port asynchronously, so a request sent right afterwards can still connect briefly.
   ///
   /// The pact file is written on every platform, physical iOS devices included (1.x skipped the write there).
   @discardableResult
