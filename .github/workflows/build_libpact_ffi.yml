@@ -128,11 +128,40 @@ jobs:
           retention-days: 7
           compression-level: 0
 
+  # Records that this workflow built the zip from the pinned commit. Only manual runs attest, and only they can
+  # publish, so every published zip is attested; pull-request builds are not, and never hold an OIDC token.
+  # Verify a release zip with:
+  #   gh attestation verify PactFFI.xcframework.zip --repo nmcc24/PactSwift \
+  #     --signer-workflow nmcc24/PactSwift/.github/workflows/build_libpact_ffi.yml --source-ref refs/heads/main
+  # --source-ref refs/heads/main rejects attestations made by a run on a branch.
+  attest:
+    name: "🔏 Attest the xcframework"
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: "⬇️ Download the xcframework"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: PactFFI.xcframework
+          path: attest
+
+      - name: "🔏 Attest its build provenance"
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: attest/PactFFI.xcframework.zip
+
   # Releases are immutable: consumers pin the checksum, so an existing asset is
   # never replaced.
   publish:
     name: "🚀 Publish the release"
-    needs: build
+    needs: [build, attest]
     if: inputs.publish && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -157,6 +186,8 @@ jobs:
           tag="pact-ffi-${PACT_FFI_VERSION}-${BUILD_REVISION}"
           {
             echo "PactFFI.xcframework built from pact-reference ${PACT_FFI_TAG}. Pin the checksum in PactFFI.xcframework.zip.sha256."
+            echo
+            echo "Verify it with: gh attestation verify PactFFI.xcframework.zip --repo ${GH_REPO} --signer-workflow ${GH_REPO}/.github/workflows/build_libpact_ffi.yml --source-ref refs/heads/main"
             echo
             echo '```'
             cat release/build-info.txt
