@@ -5,17 +5,25 @@ internal import PactFFI
 ///
 /// The Pact core merges by description and provider-state names, and the newer interaction replaces the older
 /// one without a conflict (V4 merge). `merge` therefore keeps the other interactions on disk and replaces the
-/// ones with the same description and provider-state names. Within one process, `Pact.run` throws
-/// ``PactError/invalidInteraction(description:reason:)`` when a different interaction reuses a description that
-/// an earlier run wrote to the same file. Examples count too: an interaction built with an example made per call,
-/// such as `.like(UUID().uuidString)`, differs on every call, so use a generator (`randomUUID()`) or a fixed
-/// example there. Across processes nothing detects it.
+/// ones with the same description and provider-state names.
+///
+/// Within one process, `Pact.run` throws ``PactError/invalidInteraction(description:reason:)`` when a different
+/// interaction reuses the description and provider-state names that an earlier run wrote to the same file. The
+/// same description with other provider-state names is a separate interaction, and the file keeps both, with one
+/// exception that nothing detects: the core's merge treats an interaction without provider states as the same as
+/// any interaction with its description, so it can replace one that has provider states. Give an interaction
+/// without provider states a description of its own. Examples
+/// count too: an interaction built with an example made per call, such as `.like(UUID().uuidString)`, differs on
+/// every call, so use a generator (`randomUUID()`) or a fixed example there. Across processes nothing detects a
+/// reuse.
 public enum WriteMode: Sendable, Hashable {
-  /// Merges with the file on disk, as 1.x did.
+  /// Merges with the file on disk, as 1.x did. An interaction that a test renames or removes stays in the file
+  /// until the pact directory is deleted, so delete it before the test run.
   case merge
   /// Replaces the file on the first successful write of the process, then merges. With several test
   /// processes (`swift test --parallel`) each process resets once: use `merge` there and delete the pact
-  /// directory before the test run.
+  /// directory before the test run. The reset is the first successful write of the process to the file in any
+  /// mode: after a `merge` write to the same file, a later `resetOnFirstWrite` merges too.
   case resetOnFirstWrite
 }
 
@@ -93,7 +101,8 @@ final class PactFileRegistry {
       if let earlier = written[InteractionKey(interaction)], earlier != interaction {
         throw .invalidInteraction(
           description: interaction.description,
-          reason: "another test in this process already wrote this description to \(shownPath) with a different "
+          reason: "another test in this process already wrote this description and these provider-state names to "
+            + "\(shownPath) with a different "
             + "interaction; examples count too, so use a generator or a fixed example for values made per call"
         )
       }

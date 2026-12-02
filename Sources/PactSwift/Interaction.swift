@@ -71,7 +71,7 @@ public struct Interaction: Sendable, Hashable {
   ///   one that matches.
   /// - Header values are trimmed, and for the core's multi-value headers (such as `Accept`) a plain value is split
   ///   on `,`: `"a, b"` becomes two values.
-  /// - A header value that starts with `{` is read by the core as integration JSON.
+  /// - A plain header or query value that starts with `{` is read by the core as integration JSON.
   /// - Only one value of a query parameter can carry a matcher or generator.
   /// - A `Content-Type` header with a plain value decides the body: a JSON type (`application/json`,
   ///   `application/*+json`, `application/graphql`) takes any value, any other type needs a plain string body.

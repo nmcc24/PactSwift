@@ -107,7 +107,9 @@ private func pactFile(_ directory: URL) -> URL {
       return
     }
     #expect(description == "same")
-    #expect(reason.hasPrefix("another test in this process already wrote this description to "))
+    #expect(
+      reason.hasPrefix("another test in this process already wrote this description and these provider-state names to ")
+    )
     let written = try readPact(at: pactFile(directory))
     #expect(written["interactions"]?.items?.first?["response"]?["body"]?["version"]?.number == 1)
   }

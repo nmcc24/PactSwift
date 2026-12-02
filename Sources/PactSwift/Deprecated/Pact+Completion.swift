@@ -26,6 +26,9 @@ extension Pact {
   /// which says that `done()` was not called in time. The timeout belongs to this form alone: the
   /// non-deprecated `run` has none, and a time limit for it comes from the test framework.
   ///
+  /// The timeout counts from when `testFunction` is called, after the mock server is running. Starting the server,
+  /// verifying, writing the pact file and stopping the server are not counted.
+  ///
   /// Calling `done` more than once, or after the timeout, has no effect.
   ///
   /// Moving from 1.x: make the test method `async throws`, build the interactions as ``Interaction`` values,
