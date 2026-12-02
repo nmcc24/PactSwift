@@ -1,0 +1,98 @@
+Building for debugging...
+[1 / 5]
+[2 / 6] SpikeTests-product
+[4 / 8] SpikeTests-product
+[9 / 11] SpikeTests-product
+Build complete! (1.07 secs)
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite VerifierSpike started.
+􀟈  Test i_broker() started.
+SPIKE broker_source_with_selectors returned 0
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'
+
+
+There were 1 pact failures
+
+SPIKE i_full: code=1 seconds=0.11
+SPIKE i_full output>>>
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'
+
+
+There were 1 pact failures
+
+<<<
+SPIKE i_full json>>>
+{"errors":[{"interaction":"Failed to load pact","mismatch":{"interactionId":"","message":"No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'","type":"error"}}],"interactionResults":[],"notices":[],"output":["\nFailures:\n","1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'\n","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
+<<<
+SPIKE broker_source_with_selectors returned 0
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'
+
+
+There were 1 pact failures
+
+SPIKE i_basicNilArrays: code=1 seconds=0.09
+SPIKE i_basicNilArrays output>>>
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'
+
+
+There were 1 pact failures
+
+<<<
+SPIKE i_basicNilArrays json>>>
+{"errors":[{"interaction":"Failed to load pact","mismatch":{"interactionId":"","message":"No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'","type":"error"}}],"interactionResults":[],"notices":[],"output":["\nFailures:\n","1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'\n","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
+<<<
+SPIKE broker_source_with_selectors returned 0
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'
+
+
+There were 1 pact failures
+
+SPIKE i_basicEmptyArrays: code=1 seconds=0.09
+SPIKE i_basicEmptyArrays output>>>
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'
+
+
+There were 1 pact failures
+
+<<<
+SPIKE i_basicEmptyArrays json>>>
+{"errors":[{"interaction":"Failed to load pact","mismatch":{"interactionId":"","message":"No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'","type":"error"}}],"interactionResults":[],"notices":[],"output":["\nFailures:\n","1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56386'\n","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
+<<<
+SPIKE i_broker request: GET / headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Bearer test-token"), (key: "host", value: "127.0.0.1:56386"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: GET /pacts/provider/VerifierTestProvider/for-verification headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Bearer test-token"), (key: "host", value: "127.0.0.1:56386"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: POST /pacts/provider/VerifierTestProvider/for-verification headers=[(key: "accept", value: "application/json"), (key: "accept-charset", value: "utf-8"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Bearer test-token"), (key: "content-length", value: "235"), (key: "content-type", value: "application/json"), (key: "host", value: "127.0.0.1:56386"), (key: "user-agent", value: "pact_verifier/1.6.0")] body={"providerVersionTags":["test","unit"],"includePendingStatus":true,"includeWipPactsSince":"2024-12-30","consumerVersionSelectors":[{"consumer":"Test-app","tag":"prod","fallbackTag":"main","latest":true}],"providerVersionBranch":"main"}
+SPIKE i_broker request: GET / headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "host", value: "127.0.0.1:56386"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: GET /pacts/provider/VerifierTestProvider/for-verification headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "host", value: "127.0.0.1:56386"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: POST /pacts/provider/VerifierTestProvider/for-verification headers=[(key: "accept", value: "application/json"), (key: "accept-charset", value: "utf-8"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "content-length", value: "60"), (key: "content-type", value: "application/json"), (key: "host", value: "127.0.0.1:56386"), (key: "user-agent", value: "pact_verifier/1.6.0")] body={"includePendingStatus":false,"consumerVersionSelectors":[]}
+SPIKE i_broker request: GET / headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "host", value: "127.0.0.1:56386"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: GET /pacts/provider/VerifierTestProvider/for-verification headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "host", value: "127.0.0.1:56386"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: POST /pacts/provider/VerifierTestProvider/for-verification headers=[(key: "accept", value: "application/json"), (key: "accept-charset", value: "utf-8"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "content-length", value: "60"), (key: "content-type", value: "application/json"), (key: "host", value: "127.0.0.1:56386"), (key: "user-agent", value: "pact_verifier/1.6.0")] body={"includePendingStatus":false,"consumerVersionSelectors":[]}
+􁁛  Test i_broker() passed after 0.295 seconds.
+􁁛  Suite VerifierSpike passed after 0.295 seconds.
+􁁛  Test run with 1 test in 1 suite passed after 0.295 seconds.

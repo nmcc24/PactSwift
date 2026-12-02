@@ -1,0 +1,740 @@
+Building for debugging...
+[Pre-planning 1 / 154]
+[Planning deferred tasks]
+[1 / 5]
+Build complete! (0.68 secs)
+Test Suite 'All tests' started at 2026-12-02 21:35:17.320.
+Test Suite 'All tests' passed at 2026-12-02 21:35:17.321.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite VerifierSpike started.
+􀟈  Test a_fileSource() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 6ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE a_fileSource: code=0 seconds=0.14
+SPIKE a_fileSource output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 6ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE a_fileSource json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"6ms","pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 6ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+SPIKE a_fileSource request: GET /users/1 headers=[(key: "accept", value: "*/*"), (key: "accept-encoding", value: "gzip,deflate"), (key: "host", value: "127.0.0.1:56374"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+􁁛  Test a_fileSource() passed after 0.145 seconds.
+􀟈  Test b_mismatches() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1ms verification)
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has status code 200
+           expected 200 but was 500
+
+There were 1 pact failures
+
+SPIKE b_status: code=1 seconds=0.10
+SPIKE b_status output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1ms verification)
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has status code 200
+           expected 200 but was 500
+
+There were 1 pact failures
+
+<<<
+SPIKE b_status json>>>
+{"errors":[{"interaction":"Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1","mismatch":{"interactionId":"","mismatches":[{"actual":500,"expected":200,"mismatch":"expected 200 but was 500","type":"StatusMismatch"}],"type":"mismatches"}}],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"1ms","mismatch":{"interactionId":"","mismatches":[{"actual":500,"expected":200,"mismatch":"expected 200 but was 500","type":"StatusMismatch"}],"type":"mismatches"},"pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"Error"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 1ms verification)","    returns a response which","      has status code 200 (FAILED)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","","\nFailures:\n","1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1","    1.1) has status code 200","           expected 200 but was 500","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 2ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has a matching body
+           $.id -> Expected 'one' (String) to be an integer
+
+There were 1 pact failures
+
+SPIKE b_body: code=1 seconds=0.08
+SPIKE b_body output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 2ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has a matching body
+           $.id -> Expected 'one' (String) to be an integer
+
+There were 1 pact failures
+
+<<<
+SPIKE b_body json>>>
+{"errors":[{"interaction":"Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1","mismatch":{"interactionId":"","mismatches":[{"actual":"\"one\"","expected":"1","mismatch":"Expected 'one' (String) to be an integer","path":"$.id","type":"BodyMismatch"}],"type":"mismatches"}}],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"2ms","mismatch":{"interactionId":"","mismatches":[{"actual":"\"one\"","expected":"1","mismatch":"Expected 'one' (String) to be an integer","path":"$.id","type":"BodyMismatch"}],"type":"mismatches"},"pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"Error"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 2ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (FAILED)","","\nFailures:\n","1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1","    1.1) has a matching body","           $.id -> Expected 'one' (String) to be an integer","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
+<<<
+􁁛  Test b_mismatches() passed after 0.189 seconds.
+􀟈  Test c_providerState() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 4ms verification)
+     Given user 1 exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE c_withURL: code=0 seconds=0.11
+SPIKE c_withURL output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 4ms verification)
+     Given user 1 exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE c_withURL json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"4ms","pending":false,"provider":"VerifierTestProvider","providerStates":["user 1 exists"],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 4ms verification)","     Given user 1 exists","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+SPIKE c_withURL request: POST /provider-states headers=[(key: "accept", value: "*/*"), (key: "accept-encoding", value: "gzip,deflate"), (key: "content-length", value: "60"), (key: "content-type", value: "application/json"), (key: "host", value: "127.0.0.1:56377"), (key: "user-agent", value: "pact_verifier/1.6.0")] body={"action":"setup","params":{"id":1},"state":"user 1 exists"}
+SPIKE c_withURL request: GET /users/1 headers=[(key: "accept", value: "*/*"), (key: "accept-encoding", value: "gzip,deflate"), (key: "host", value: "127.0.0.1:56377"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1ms verification)
+     Given user 1 exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE c_noURL: code=0 seconds=0.11
+SPIKE c_noURL output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1ms verification)
+     Given user 1 exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE c_noURL json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"1ms","pending":false,"provider":"VerifierTestProvider","providerStates":["user 1 exists"],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 1ms verification)","     Given user 1 exists","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+􁁛  Test c_providerState() passed after 0.218 seconds.
+􀟈  Test d_directory() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE d_named: code=0 seconds=0.11
+SPIKE d_named output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE d_named json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"1ms","pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 1ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+SPIKE d_unnamed: code=0 seconds=0.09
+SPIKE d_unnamed output>>>
+
+<<<
+SPIKE d_unnamed json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (1ms loading, 4ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE d_fileUnnamed: code=0 seconds=0.09
+SPIKE d_fileUnnamed output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (1ms loading, 4ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE d_fileUnnamed json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"4ms","pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (1ms loading, 4ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+􁁛  Test d_directory() passed after 0.299 seconds.
+􀟈  Test e_emptyDirectory() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+SPIKE e_empty: code=0 seconds=0.09
+SPIKE e_empty output>>>
+
+<<<
+SPIKE e_empty json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+􁁛  Test e_emptyDirectory() passed after 0.094 seconds.
+􀟈  Test f_filters() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE f_stateA: code=0 seconds=0.09
+SPIKE f_stateA output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE f_stateA json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"1ms","pending":false,"provider":"VerifierTestProvider","providerStates":["state A"],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 1ms verification)","     Given state A","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 2ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 2 (0s loading, 1ms verification)
+     Given state B
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE f_stateAlternation: code=0 seconds=0.09
+SPIKE f_stateAlternation output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 2ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 2 (0s loading, 1ms verification)
+     Given state B
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE f_stateAlternation json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"2ms","pending":false,"provider":"VerifierTestProvider","providerStates":["state A"],"result":"OK"},{"consumer":"VerifierTestConsumer","description":"a request for user 2","duration":"1ms","pending":false,"provider":"VerifierTestProvider","providerStates":["state B"],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 2ms verification)","     Given state A","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","","  a request for user 2 (0s loading, 1ms verification)","     Given state B","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 3ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 2 (0s loading, 1ms verification)
+     Given state B
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE f_stateSubstring: code=0 seconds=0.10
+SPIKE f_stateSubstring output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 3ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 2 (0s loading, 1ms verification)
+     Given state B
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE f_stateSubstring json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"3ms","pending":false,"provider":"VerifierTestProvider","providerStates":["state A"],"result":"OK"},{"consumer":"VerifierTestConsumer","description":"a request for user 2","duration":"1ms","pending":false,"provider":"VerifierTestProvider","providerStates":["state B"],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 3ms verification)","     Given state A","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","","  a request for user 2 (0s loading, 1ms verification)","     Given state B","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (1ms loading, 1ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 3 (1ms loading, 1ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE f_descriptionAlternation: code=0 seconds=0.08
+SPIKE f_descriptionAlternation output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (1ms loading, 1ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 3 (1ms loading, 1ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE f_descriptionAlternation json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"1ms","pending":false,"provider":"VerifierTestProvider","providerStates":["state A"],"result":"OK"},{"consumer":"VerifierTestConsumer","description":"a request for user 3","duration":"1ms","pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (1ms loading, 1ms verification)","     Given state A","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","","  a request for user 3 (1ms loading, 1ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+􁁛  Test f_filters() passed after 0.363 seconds.
+􀟈  Test f2_urlAndConsumers() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (1ms loading, 1ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE f2_url: code=0 seconds=0.08
+SPIKE f2_url output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (1ms loading, 1ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE f2_url json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"1ms","pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (1ms loading, 1ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between ConsumerA and VerifierTestProvider
+
+  a request for user 1 (0s loading, 3ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE f2_consumers: code=0 seconds=0.10
+SPIKE f2_consumers output>>>
+
+Verifying a pact between ConsumerA and VerifierTestProvider
+
+  a request for user 1 (0s loading, 3ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE f2_consumers json>>>
+{"errors":[],"interactionResults":[{"consumer":"ConsumerA","description":"a request for user 1","duration":"3ms","pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between ConsumerA and VerifierTestProvider","","  a request for user 1 (0s loading, 3ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+􁁛  Test f2_urlAndConsumers() passed after 0.189 seconds.
+􀟈  Test g_lock() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE g_lock: a mock server round trip took 0.0008870363235473633 s while a verification waited
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 2ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE g_lock: code=0 seconds=0.10
+SPIKE g_lock output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 2ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE g_lock json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"2ms","pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 2ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+􁁛  Test g_lock() passed after 0.099 seconds.
+􀟈  Test h_parallel() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 3ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 3ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 3ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 2ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE h_parallel codes=[0, 0, 0, 0]
+􁁛  Test h_parallel() passed after 0.120 seconds.
+􀟈  Test i_broker() started.
+SPIKE broker_source_with_selectors returned 0
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'
+
+
+There were 1 pact failures
+
+SPIKE i_full: code=1 seconds=0.10
+SPIKE i_full output>>>
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'
+
+
+There were 1 pact failures
+
+<<<
+SPIKE i_full json>>>
+{"errors":[{"interaction":"Failed to load pact","mismatch":{"interactionId":"","message":"No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'","type":"error"}}],"interactionResults":[],"notices":[],"output":["\nFailures:\n","1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'\n","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
+<<<
+SPIKE broker_source_with_selectors returned 0
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'
+
+
+There were 1 pact failures
+
+SPIKE i_basicNilArrays: code=1 seconds=0.08
+SPIKE i_basicNilArrays output>>>
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'
+
+
+There were 1 pact failures
+
+<<<
+SPIKE i_basicNilArrays json>>>
+{"errors":[{"interaction":"Failed to load pact","mismatch":{"interactionId":"","message":"No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'","type":"error"}}],"interactionResults":[],"notices":[],"output":["\nFailures:\n","1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'\n","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
+<<<
+SPIKE broker_source_with_selectors returned 0
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'
+
+
+There were 1 pact failures
+
+SPIKE i_basicEmptyArrays: code=1 seconds=0.10
+SPIKE i_basicEmptyArrays output>>>
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'
+
+
+There were 1 pact failures
+
+<<<
+SPIKE i_basicEmptyArrays json>>>
+{"errors":[{"interaction":"Failed to load pact","mismatch":{"interactionId":"","message":"No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'","type":"error"}}],"interactionResults":[],"notices":[],"output":["\nFailures:\n","1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56384'\n","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
+<<<
+SPIKE i_broker request: GET / headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Bearer test-token"), (key: "host", value: "127.0.0.1:56384"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: GET /pacts/provider/VerifierTestProvider/for-verification headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Bearer test-token"), (key: "host", value: "127.0.0.1:56384"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: GET / headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "host", value: "127.0.0.1:56384"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: GET /pacts/provider/VerifierTestProvider/for-verification headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "host", value: "127.0.0.1:56384"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: GET / headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "host", value: "127.0.0.1:56384"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+SPIKE i_broker request: GET /pacts/provider/VerifierTestProvider/for-verification headers=[(key: "accept", value: "application/hal+json, application/json"), (key: "accept-encoding", value: "gzip,deflate"), (key: "authorization", value: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw=="), (key: "host", value: "127.0.0.1:56384"), (key: "user-agent", value: "pact_verifier/1.6.0")] body=
+􁁛  Test i_broker() passed after 0.283 seconds.
+􀟈  Test j_timeout() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1s 4ms verification)
+      Request Failed - error sending request for url (http://127.0.0.1:56385/users/1)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1 - error sending request for url (http://127.0.0.1:56385/users/1)
+
+
+There were 1 pact failures
+
+SPIKE j_timeout: code=1 seconds=1.10
+SPIKE j_timeout output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1s 4ms verification)
+      Request Failed - error sending request for url (http://127.0.0.1:56385/users/1)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1 - error sending request for url (http://127.0.0.1:56385/users/1)
+
+
+There were 1 pact failures
+
+<<<
+SPIKE j_timeout json>>>
+{"errors":[{"interaction":"Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1","mismatch":{"interactionId":"","message":"error sending request for url (http://127.0.0.1:56385/users/1)","type":"error"}}],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"1.004s","mismatch":{"interactionId":"","message":"error sending request for url (http://127.0.0.1:56385/users/1)","type":"error"},"pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"Error"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 1s 4ms verification)","      Request Failed - error sending request for url (http://127.0.0.1:56385/users/1)","","\nFailures:\n","1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1 - error sending request for url (http://127.0.0.1:56385/users/1)\n","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
+<<<
+􁁛  Test j_timeout() passed after 1.104 seconds.
+􁁛  Suite VerifierSpike passed after 3.111 seconds.
+􁁛  Test run with 11 tests in 1 suite passed after 3.111 seconds.

@@ -1,0 +1,5 @@
+  VerifierSpike: $SPIKE_DIR
+
+2026-12-02 21:40:45.408 xcodebuild[94331:14986667] Writing error result bundle to /var/folders/9s/9phcmhp972x2bjt9fyf5zfv80000gn/T/ResultBundle_2026-02-12_21-40-0045.xcresult
+xcodebuild: error: Scheme Spike is not currently configured for the test action.
+

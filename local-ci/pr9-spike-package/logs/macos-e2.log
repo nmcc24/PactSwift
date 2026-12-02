@@ -1,0 +1,89 @@
+Building for debugging...
+[1 / 5]
+[2 / 6] SpikeTests-product
+[4 / 8] SpikeTests-product
+[10 / 12] SpikeTests-product
+[12 / 12] SpikeTests-product
+Build complete! (1.93 secs)
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite VerifierSpike started.
+􀟈  Test e2_noPactsIsError() started.
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+SPIKE e2_emptyDefault: code=0 seconds=0.00
+SPIKE e2_emptyDefault output>>>
+
+<<<
+SPIKE e2_emptyDefault json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_no_pacts_is_error(true) returned 0
+
+SPIKE e2_emptyIsError: code=0 seconds=0.00
+SPIKE e2_emptyIsError output>>>
+
+<<<
+SPIKE e2_emptyIsError json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_no_pacts_is_error(false) returned 0
+
+SPIKE e2_emptyNotError: code=0 seconds=0.00
+SPIKE e2_emptyNotError output>>>
+
+<<<
+SPIKE e2_emptyNotError json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_no_pacts_is_error(true) returned 0
+
+SPIKE e2_unnamedDirIsError: code=0 seconds=0.00
+SPIKE e2_unnamedDirIsError output>>>
+
+<<<
+SPIKE e2_unnamedDirIsError json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_no_pacts_is_error(true) returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 7ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE e2_fileIsError: code=0 seconds=0.21
+SPIKE e2_fileIsError output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 7ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE e2_fileIsError json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"7ms","pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 7ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+􁁛  Test e2_noPactsIsError() passed after 0.216 seconds.
+􁁛  Suite VerifierSpike passed after 0.216 seconds.
+􁁛  Test run with 1 test in 1 suite passed after 0.216 seconds.

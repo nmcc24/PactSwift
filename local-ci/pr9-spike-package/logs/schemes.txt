@@ -1,0 +1,16 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -list
+
+Resolve Package Graph
+2026-12-02 21:36:03.022 xcodebuild[92936:14977153] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  VerifierSpike: $SPIKE_DIR
+
+Information about workspace "VerifierSpike":
+    Schemes:
+        Extra
+        Spike
+        VerifierSpike-Package
+

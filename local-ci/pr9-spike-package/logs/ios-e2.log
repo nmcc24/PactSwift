@@ -1,0 +1,96 @@
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite VerifierSpike started.
+◇ Test e2_noPactsIsError() started.
+2026-12-02 21:42:16.317089+0000 xctest[94953:14993407] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+
+SPIKE e2_emptyDefault: code=0 seconds=0.00
+SPIKE e2_emptyDefault output>>>
+
+<<<
+SPIKE e2_emptyDefault json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_no_pacts_is_error(true) returned 0
+
+SPIKE e2_emptyIsError: code=0 seconds=0.00
+SPIKE e2_emptyIsError output>>>
+
+<<<
+SPIKE e2_emptyIsError json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_no_pacts_is_error(false) returned 0
+
+SPIKE e2_emptyNotError: code=0 seconds=0.00
+SPIKE e2_emptyNotError output>>>
+
+<<<
+SPIKE e2_emptyNotError json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_no_pacts_is_error(true) returned 0
+
+SPIKE e2_unnamedDirIsError: code=0 seconds=0.00
+SPIKE e2_unnamedDirIsError output>>>
+
+<<<
+SPIKE e2_unnamedDirIsError json>>>
+{"errors":[],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":true}
+<<<
+SPIKE set_verification_options returned 0
+SPIKE set_coloured_output returned 0
+SPIKE set_no_pacts_is_error(true) returned 0
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 6ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+SPIKE e2_fileIsError: code=0 seconds=0.24
+SPIKE e2_fileIsError output>>>
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 6ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+<<<
+SPIKE e2_fileIsError json>>>
+{"errors":[],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"6ms","pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"OK"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 6ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (OK)","",""],"pendingErrors":[],"result":true}
+<<<
+✔ Test e2_noPactsIsError() passed after 0.253 seconds.
+✔ Suite VerifierSpike passed after 0.254 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.257 seconds.
+2026-12-02 21:42:16.576 xcodebuild[94914:14992914] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 21:42:16.576 xcodebuild[94914:14992914] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 21:42:16.577 xcodebuild[94914:14992914] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 21:42:16.846 xcodebuild[94914:14992914] [MT] IDETestOperationsObserverDebug: 1.624 elapsed -- Testing started completed.
+2026-12-02 21:42:16.846 xcodebuild[94914:14992914] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-02 21:42:16.846 xcodebuild[94914:14992914] [MT] IDETestOperationsObserverDebug: 1.624 sec, +1.624 sec -- end
+
+Test session results, code coverage, and logs:
+	~/Library/Developer/Xcode/DerivedData/VerifierSpike-gmvutxamzjcxvledzmgqmvwutaoi/Logs/Test/Test-VerifierSpike-Package-2026.12.02_21-42-12-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
