@@ -239,6 +239,12 @@ jobs:
           xcodebuild build -scheme PactSwift -destination generic/platform=iOS \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
 
+      # The Pact core has arm64 slices only, and Release builds every architecture unless told otherwise.
+      - name: "🏗 Build in release for the iOS simulator"
+        run: |
+          xcodebuild build -scheme PactSwift -configuration Release -destination 'generic/platform=iOS Simulator' \
+            ARCHS=arm64 SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
+
       # These two steps come last, so a difference never hides the results of the steps above.
       - name: "🔎 Compare the pact files with the 1.x golden files"
         run: |
