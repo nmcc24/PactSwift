@@ -11,6 +11,9 @@ package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
   case malformedMismatches(json: String, message: String)
   case pactFileWriteFailed(code: Int32, reason: WriteFailure, message: String)
   case tlsCertificateUnavailable
+  case tooManyValues(argument: String, count: Int)
+  case verifierUnavailable(message: String?)
+  case verifierRejected(function: String, code: Int32)
 
   package enum StartFailure: Sendable, Hashable {
     case invalidHandle, invalidTransportConfig, couldNotStart, panicked, invalidAddress, unknown
@@ -23,7 +26,7 @@ package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
   /// The raw FFI code, where there is one.
   package var code: Int32? {
     switch self {
-    case .serverStartFailed(let code, _, _), .pactFileWriteFailed(let code, _, _): code
+    case .serverStartFailed(let code, _, _), .pactFileWriteFailed(let code, _, _), .verifierRejected(_, let code): code
     default: nil
     }
   }
@@ -48,6 +51,12 @@ package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
       "pactffi_write_pact_file failed (code \(code)): \(message)"
     case .tlsCertificateUnavailable:
       "the core has no TLS CA certificate"
+    case .tooManyValues(let argument, let count):
+      "argument '\(argument)' has \(count) values; the core takes at most \(UInt16.max)"
+    case .verifierUnavailable(let message):
+      Self.compose("pactffi_verifier_new_for_application returned NULL", message)
+    case .verifierRejected(let function, let code):
+      "\(function) returned \(code)"
     }
   }
 }
