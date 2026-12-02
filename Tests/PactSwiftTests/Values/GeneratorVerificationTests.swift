@@ -29,7 +29,7 @@ struct GeneratorCase: Sendable, CustomTestStringConvertible {
   ]
 }
 
-@Suite("GeneratorVerification")
+@Suite("GeneratorVerification", .timeLimit(.minutes(2)))
 struct GeneratorVerificationTests {
   private let common: Set<String> = ["pact:generator:type", "pact:matcher:type", "value"]
 

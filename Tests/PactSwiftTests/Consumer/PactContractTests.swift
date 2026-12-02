@@ -340,7 +340,7 @@ private func verify(_ scenario: ContractScenario) async throws {
   }
 }
 
-@Suite("PactContract") struct PactContractTests {
+@Suite("PactContract", .timeLimit(.minutes(2))) struct PactContractTests {
   @Test("testBugExample") func bugExample() async throws {
     try await verify(Scenarios.bugExample)
   }

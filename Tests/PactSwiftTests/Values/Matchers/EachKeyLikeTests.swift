@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("EachKeyLike")
+@Suite("EachKeyLike", .timeLimit(.minutes(2)))
 struct EachKeyLikeTests {
   @Test("testMatcher_EachKeyLike_InitsWithStringValue")
   func initsWithStringValue() throws {

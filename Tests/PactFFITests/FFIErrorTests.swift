@@ -17,7 +17,7 @@ private let writeCases: [(Int32, FFIError.WriteFailure)] = [
   (9, .unknown),
 ]
 
-@Test(arguments: startCases)
+@Test(.timeLimit(.minutes(2)), arguments: startCases)
 func startCodeTable(_ code: Int32, _ expected: FFIError.StartFailure) {
   let error = FFIError.startFailure(code: code, message: "core said so")
   guard case .serverStartFailed(let actualCode, let reason, let message) = error else {
@@ -32,7 +32,7 @@ func startCodeTable(_ code: Int32, _ expected: FFIError.StartFailure) {
   #expect(error.description.contains(message))
 }
 
-@Test(arguments: writeCases)
+@Test(.timeLimit(.minutes(2)), arguments: writeCases)
 func writeCodeTable(_ code: Int32, _ expected: FFIError.WriteFailure) {
   let error = FFIError.writeFailure(code: code, message: nil)
   guard case .pactFileWriteFailed(let actualCode, let reason, let message) = error else {
@@ -47,7 +47,7 @@ func writeCodeTable(_ code: Int32, _ expected: FFIError.WriteFailure) {
   #expect(error.description.contains(message))
 }
 
-@Test func errorsWithoutACodeHaveNone() {
+@Test(.timeLimit(.minutes(2))) func errorsWithoutACodeHaveNone() {
   #expect(FFIError.invalidCString(argument: "x").code == nil)
   #expect(FFIError.mockServerNotFound(port: 1).description.contains("1"))
 }

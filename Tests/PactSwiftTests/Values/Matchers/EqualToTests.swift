@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("EqualTo")
+@Suite("EqualTo", .timeLimit(.minutes(2)))
 struct EqualToTests {
   @Test("testMatcher_Equal_InitsWithToString")
   func initsWithString() throws {

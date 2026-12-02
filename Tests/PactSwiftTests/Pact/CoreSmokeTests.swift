@@ -6,7 +6,7 @@ private func firstInteraction(_ pact: TestJSON) -> TestJSON? {
   pact["interactions"]?.items?.first
 }
 
-@Test func stringValuesInHeaderQueryAndPath() async throws {
+@Test(.timeLimit(.minutes(2))) func stringValuesInHeaderQueryAndPath() async throws {
   let interaction = Interaction("string values")
     .withRequest(
       method: .get,
@@ -41,7 +41,7 @@ private func firstInteraction(_ pact: TestJSON) -> TestJSON? {
   try await roundTrip(interaction, matching: matching, notMatching: badQuery, expectedDetail: "QueryMismatch")
 }
 
-@Test func queryWithoutValue() async throws {
+@Test(.timeLimit(.minutes(2))) func queryWithoutValue() async throws {
   let interaction = Interaction("query without a value")
     .withRequest(method: .get, path: "/flags", query: ["flag": [.null]])
     .willRespondWith(status: 200)
@@ -53,7 +53,7 @@ private func firstInteraction(_ pact: TestJSON) -> TestJSON? {
   )
 }
 
-@Test func plainMultiValueQuery() async throws {
+@Test(.timeLimit(.minutes(2))) func plainMultiValueQuery() async throws {
   let interaction = Interaction("multi-value query")
     .withRequest(method: .get, path: "/tags", query: ["tag": ["a", "b"]])
     .willRespondWith(status: 200)
@@ -65,7 +65,7 @@ private func firstInteraction(_ pact: TestJSON) -> TestJSON? {
   )
 }
 
-@Test func fromProviderStateAtThePath() async throws {
+@Test(.timeLimit(.minutes(2))) func fromProviderStateAtThePath() async throws {
   let interaction = Interaction("path from a provider state")
     .given("a user exists", ["id": 1])
     .withRequest(method: .get, path: .fromProviderState("/users/${id}", example: "/users/1"))
@@ -81,7 +81,7 @@ private func firstInteraction(_ pact: TestJSON) -> TestJSON? {
   #expect(request?["generators"]?["path"]?["expression"]?.string == "/users/${id}")
 }
 
-@Test func plainTextBody() async throws {
+@Test(.timeLimit(.minutes(2))) func plainTextBody() async throws {
   let interaction = Interaction("plain text")
     .withRequest(method: .post, path: "/text", headers: ["Content-Type": "text/plain"], body: .string("hello"))
     .willRespondWith(status: 200)

@@ -23,12 +23,12 @@ private let logLevelCases: [LogLevelCase] = [
   LogLevelCase(environment: ["PACT_LOG_LEVEL": "off", "PACT_ENABLE_LOGGING": "all"], expected: .off),
 ]
 
-@Test(arguments: logLevelCases)
+@Test(.timeLimit(.minutes(2)), arguments: logLevelCases)
 func levelFromEnvironment(_ row: LogLevelCase) {
   #expect(PactLogging.level(from: row.environment) == row.expected)
 }
 
-@Test func bootstrapAttachesTheSink() {
+@Test(.timeLimit(.minutes(2))) func bootstrapAttachesTheSink() {
   PactLogging.bootstrap()
   let installation = PactLogging.installation
   #expect(installation.sinkStatus == 0)

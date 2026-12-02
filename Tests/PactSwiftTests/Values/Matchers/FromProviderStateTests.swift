@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("FromProviderState")
+@Suite("FromProviderState", .timeLimit(.minutes(2)))
 struct FromProviderStateTests {
   private func providerState(_ example: PactValue) throws -> TestJSON {
     try parsed(.fromProviderState("${testParameter}", example: example))

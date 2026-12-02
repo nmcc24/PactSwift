@@ -34,7 +34,7 @@ private func linesOf(_ error: ProviderVerifier.VerificationError) -> [String] {
   error.description.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
 }
 
-@Suite("VerificationReport")
+@Suite("VerificationReport", .timeLimit(.minutes(1)))
 struct VerificationReportTests {
   @Test
   func decodesAPassingRun() {

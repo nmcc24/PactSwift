@@ -12,7 +12,7 @@ import Testing
 /// not flakiness; never skip the rows. Hosted runners are UTC. Quoting, separators,
 /// digits, brackets and the empty format are covered by the invalid-argument unit rows, not by the core. Crashing
 /// rows are never run in process.
-@Suite("Date format evidence", .serialized)
+@Suite("Date format evidence", .serialized, .timeLimit(.minutes(2)))
 struct DateFormatEvidenceTests {
   @Test(arguments: DateFormatCases.all)
   func rowMatchesTheProbe(_ row: DateFormatCase) throws {

@@ -10,7 +10,7 @@ private func execute(_ calls: [VerifierCall]) async throws(FFIError) -> Verifier
 private let unreachableProvider = VerifierCall.setProviderInfo(
   name: "P", scheme: "http", host: "127.0.0.1", port: 1, path: nil)
 
-@Test func nulInAFileSourceIsRejected() async {
+@Test(.timeLimit(.minutes(2))) func nulInAFileSourceIsRejected() async {
   do throws(FFIError) {
     _ = try await execute([.addFileSource("a\0b")])
     Issue.record("a NUL in a file source should be rejected")
@@ -19,7 +19,7 @@ private let unreachableProvider = VerifierCall.setProviderInfo(
   }
 }
 
-@Test func tooManyConsumerFiltersAreRejected() async {
+@Test(.timeLimit(.minutes(2))) func tooManyConsumerFiltersAreRejected() async {
   do throws(FFIError) {
     _ = try await execute([.setConsumerFilters(Array(repeating: "c", count: 65_536))])
     Issue.record("65,536 consumer filters should be rejected")
@@ -28,7 +28,7 @@ private let unreachableProvider = VerifierCall.setProviderInfo(
   }
 }
 
-@Test func missingPactFileFails() async throws {
+@Test(.timeLimit(.minutes(2))) func missingPactFileFails() async throws {
   let outcome = try await execute([
     unreachableProvider,
     .addFileSource("/nonexistent/pactswift-\(UUID().uuidString).json"),
@@ -38,7 +38,7 @@ private let unreachableProvider = VerifierCall.setProviderInfo(
   #expect(outcome.output != nil)
 }
 
-@Test func emptyArraysAreAccepted() async throws {
+@Test(.timeLimit(.minutes(2))) func emptyArraysAreAccepted() async throws {
   let outcome = try await execute([
     unreachableProvider,
     .brokerSourceWithSelectors(
@@ -52,7 +52,7 @@ private let unreachableProvider = VerifierCall.setProviderInfo(
   #expect(outcome.code != 0)
 }
 
-@Test func outputHasNoEscapeCodes() async throws {
+@Test(.timeLimit(.minutes(2))) func outputHasNoEscapeCodes() async throws {
   let pact = #"""
     {"consumer": {"name": "C"}, "provider": {"name": "P"},
      "interactions": [{"description": "a request", "request": {"method": "GET", "path": "/x"},

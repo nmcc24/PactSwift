@@ -2,7 +2,7 @@ import Foundation
 @testable import PactFFI
 import Testing
 
-@PactCoreActor @Test func rejectsInteriorNUL() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func rejectsInteriorNUL() async throws {
   do throws(FFIError) {
     _ = try PactHandle(consumer: "con\0sumer", provider: "provider", pactSwiftVersion: testPactSwiftVersion)
     Issue.record("an interior NUL should be rejected")
@@ -24,7 +24,7 @@ import Testing
   }
 }
 
-@PactCoreActor @Test func nonASCIINamesRoundTrip() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func nonASCIINamesRoundTrip() async throws {
   try await withTemporaryDirectory { directory in
     let handle = try PactHandle(consumer: "Café ☕", provider: "Prøvider 日本", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("ünïcode ✓"))
@@ -41,7 +41,7 @@ import Testing
   }
 }
 
-@PactCoreActor @Test func interiorNULInAResponseHeaderLeavesNoInteraction() async throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func interiorNULInAResponseHeaderLeavesNoInteraction() async throws {
   try await withTemporaryDirectory { directory in
     let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("a ping"))
@@ -65,7 +65,7 @@ import Testing
   }
 }
 
-@PactCoreActor @Test func nilHeaderValueIsRejected() throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func nilHeaderValueIsRejected() throws {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   let bad = InteractionPayload(
     description: "nil header",
@@ -86,7 +86,7 @@ import Testing
   }
 }
 
-@PactCoreActor @Test func unknownPactHandleRejectsTheInteraction() throws {
+@PactCoreActor @Test(.timeLimit(.minutes(2))) func unknownPactHandleRejectsTheInteraction() throws {
   let stale = PactHandle(adopting: FFIProbe.freedHandle())
   do throws(FFIError) {
     try stale.add(simpleInteraction("a ping"))

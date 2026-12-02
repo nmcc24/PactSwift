@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("RandomUUID")
+@Suite("RandomUUID", .timeLimit(.minutes(2)))
 struct RandomUUIDTests {
   private func json(_ format: UUIDFormat? = nil, using source: ExampleSource) throws -> TestJSON {
     if let format { return try parsed(.randomUUID(format: format), using: source) }

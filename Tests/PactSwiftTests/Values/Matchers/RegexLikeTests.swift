@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("RegexLike")
+@Suite("RegexLike", .timeLimit(.minutes(2)))
 struct RegexLikeTests {
   @Test("testMatcher_RegexLike_InitsWithValue")
   func initsWithValue() throws {

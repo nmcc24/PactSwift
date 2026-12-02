@@ -35,7 +35,7 @@ private func runAll(_ pact: Pact) async throws {
   }
 }
 
-@Suite(.serialized)
+@Suite(.serialized, .timeLimit(.minutes(2)))
 struct ParallelRunTests {
   @Test(.timeLimit(.minutes(2)))
   func twoHundredParallelRunsMerge() async throws {

@@ -35,7 +35,7 @@ private func sent(_ selector: VersionSelector) throws -> String {
   throw NoBrokerCall()
 }
 
-@Suite("VersionSelector")
+@Suite("VersionSelector", .timeLimit(.minutes(1)))
 struct VersionSelectorTests {
   @Test("testVersionSelectorInitializes")
   func defaults() throws {

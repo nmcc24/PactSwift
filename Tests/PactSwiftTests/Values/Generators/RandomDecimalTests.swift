@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("RandomDecimal")
+@Suite("RandomDecimal", .timeLimit(.minutes(2)))
 struct RandomDecimalTests {
   @Test("testRandomDecimal")
   func defaultHasSixDigits() throws {

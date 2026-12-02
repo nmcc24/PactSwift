@@ -2,7 +2,7 @@ import Foundation
 import PactSwift
 import Testing
 
-@Suite("SomethingLike")
+@Suite("SomethingLike", .timeLimit(.minutes(2)))
 struct LikeTests {
   @Test("testMatcher_SomethingLike_InitsWithValue")
   func initsWithValue() throws {

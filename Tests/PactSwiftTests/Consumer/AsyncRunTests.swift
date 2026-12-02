@@ -22,7 +22,7 @@ private struct TestError: LocalizedError {
   var failureReason: String? { "Test Failure" }
 }
 
-@Suite("AsyncMockService") struct AsyncRunTests {
+@Suite("AsyncMockService", .timeLimit(.minutes(2))) struct AsyncRunTests {
   @Test("testMockService_SimpleGetRequest_InsideTask") func requestFromAnUnstructuredTask() async throws {
     try await withTemporaryDirectory { directory in
       let status = try await asyncPact(directory).run(elements) { server in

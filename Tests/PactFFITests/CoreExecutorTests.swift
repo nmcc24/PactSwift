@@ -10,7 +10,7 @@ import Testing
   return try handle.start(tls: false)
 }
 
-@Suite struct CoreExecutorTests {
+@Suite(.timeLimit(.minutes(2))) struct CoreExecutorTests {
   /// The queue is configured at default QoS, and a caller that really is at background priority does not pull it
   /// below that. The queue waits on the core's workers, which run at default QoS, during cleanup, and a higher QoS
   /// would make that wait a priority inversion. The floor is measured from inside the queue, from a caller whose

@@ -49,7 +49,7 @@ private func brokerCall(
     consumerVersionSelectors: selectors, consumerVersionTags: [])
 }
 
-@Suite("ProviderVerifierOptions")
+@Suite("ProviderVerifierOptions", .timeLimit(.minutes(1)))
 struct OptionsPlanTests {
   // MARK: - Provider, sources, filters and state changes
 
