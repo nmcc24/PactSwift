@@ -136,3 +136,44 @@ body) fails equally with `isolation:`. One API consequence: without the labelled
 between them, the variadic form `run(_ interactions: Interaction..., _ body:)` does not compile
 (`a parameter following a variadic parameter requires a label`): the body needs a label (trailing
 closure syntax still works) or the variadic overload goes.
+
+## S1: trusting the `.https` mock server
+
+Probe: `spikes/s1/S1TrustTests.swift`, added as `Tests/PactSwiftTests/Spike/` on a local branch off
+`0b2a8b5` (it reads `RunningServer.tlsCACertificate()`, which is package API). Runs:
+`swift test --filter S1Trust` on macOS 27.2.1, and
+`xcodebuild test -scheme PactSwift -destination "platform=iOS Simulator,id=<udid>" -only-testing:PactSwiftTests/S1Trust`
+on a new "S1 Spike iPhone Duo" simulator, iOS 27.1 (24A94425) — the only installed runtime, whose
+only iPhone device type is iPhone Duo (`iPhone-18-Pro` → "Incompatible device"). Default ATS
+(no Info.plist keys) on both. Results are the same on both platforms.
+
+**What the server presents:** one self-signed certificate, `CN=rcgen self signed cert`, issuer = subject,
+SAN `DNS:localhost` only (no IP SAN), ECDSA P-256 / SHA-256, valid 1975-01-01 → 4096-01-01, no
+EKU/key-usage/basic-constraints. **A new certificate per mock server**: two servers in one process
+present different leaves, and so do separate processes. `pactffi_get_tls_ca_certificate()`
+(`RunningServer.tlsCACertificate()`, documented in `MockServerHandle.swift` as "the PEM certificate that
+signs the https mock servers") returns a *different*, unrelated self-signed certificate
+(`CN=localhost, O=Pactflow, …`, valid 2020-02-24 → **2030-02-21**, no extensions);
+`openssl verify -CAfile core-ca.pem leaf` → `error 18 at 0 depth lookup: self-signed certificate`.
+That doc comment is wrong for pact-ffi 0.5.13.
+
+| Set-up | Result |
+|---|---|
+| (a) `https://127.0.0.1:<port>`, URLSession delegate forwarding to `acceptsMockServerTrust(challenge, port:)` (server-trust method, host `127.0.0.1`, `space.port == port`, returns `URLCredential(trust:)`) | **200** (macOS and iOS sim). The challenge arrives with host `127.0.0.1` and the server's port. |
+| no delegate | `NSURLErrorDomain -1202` "The certificate for this server is invalid…" (`-9813` in the sim log) |
+| (a) delegate for a different port | `-1202` (falls back to default handling, as intended) |
+| (b) `https://localhost:<port>`, `SecPolicyCreateSSL(true, "localhost")`, anchor = the leaf from the challenge's own chain, anchors-only | `SecTrustEvaluateWithError` → **true**, request **200**. Apple's server-certificate rules (validity length, EKU) are not applied to a custom anchor. |
+| (b) same, host `127.0.0.1` | false, `-67602` "SSL hostname does not match name(s) in certificate" (no IP SAN) |
+| (b) anchor = the core's CA certificate, host `localhost` | false, `-67843` "Root is not trusted" |
+| (b) anchor = core CA, host `127.0.0.1` | false, `-67843` "hostname does not match …, Root is not trusted" |
+
+Since the leaf changes with every server and the core's CA does not sign it, (b) only works by taking the
+leaf from the handshake being evaluated, i.e. trust-on-first-use, which is no stronger than (a); PactSwift has no
+FFI to obtain the leaf beforehand. **(a) is the only set-up PactSwift can offer**, and it needs nothing from the
+core.
+
+**(c) localhost resolution:** `getaddrinfo("localhost", AF_UNSPEC)` returns `127.0.0.1` first, then `::1`, on
+both. The server binds `127.0.0.1` only. `http://localhost:<port>` still answers 200 (macOS 2.7 ms). On the
+iOS simulator, Network.framework also tried `::1` (5 `nw_endpoint_flow_failed_with_error [… ::1.<port> …
+interface: lo0]` lines in the log) before succeeding over IPv4, taking 1.2 s for that request (first
+requests on the sim were ~0.5–1.5 s in all cases, so the cost of the `::1` attempt isn't separable here).
