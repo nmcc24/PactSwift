@@ -106,9 +106,8 @@ package struct RunningServer: ~Copyable, Sendable {
     }
   }
 
-  /// On the core's queue only.
+  @PactCoreActor
   private static func cleanUp(port: UInt16, pact: UInt16) {
-    dispatchPrecondition(condition: .onQueue(PactCoreActor.queue))
     if !pactffi_cleanup_mock_server(Int32(port)) {
       PactLogging.error("pactffi_cleanup_mock_server did not find a mock server on port \(port)")
     }

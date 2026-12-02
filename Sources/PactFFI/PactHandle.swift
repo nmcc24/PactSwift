@@ -92,9 +92,10 @@ package struct InteractionPayload: Sendable, Hashable {
 /// A pact being built in the core. It owns its handle until ``start(tls:)`` hands it to the
 /// running server, and it is not copyable, so there is never a second owner to free it.
 ///
-/// All of its core calls run on ``PactCoreActor``; product code creates, fills and starts a handle in one isolated
-/// function, so a handle is only ever dropped on the actor.
-package struct PactHandle: ~Copyable, Sendable {
+/// All of its core calls run on ``PactCoreActor``. A handle is created only on the actor (its `init` is isolated) and
+/// is not `Sendable`, so it cannot leave it. Its `deinit` checks the queue at run time, because a struct cannot
+/// isolate a `deinit`.
+package struct PactHandle: ~Copyable {
   /// 0 is a valid handle.
   let raw: UInt16
 
@@ -243,10 +244,17 @@ package struct PactHandle: ~Copyable, Sendable {
   }
 
   deinit {
-    Self.release(raw)
+    Self.freeOnCoreQueue(raw)
   }
 
+  /// Frees a handle that is not wrapped in a `PactHandle`.
+  @PactCoreActor
   static func release(_ raw: UInt16) {
+    freeOnCoreQueue(raw)
+  }
+
+  /// A `deinit` cannot be isolated, so the queue is checked at run time here.
+  private static func freeOnCoreQueue(_ raw: UInt16) {
     dispatchPrecondition(condition: .onQueue(PactCoreActor.queue))
     if pactffi_free_pact_handle(raw) != 0 {
       PactLogging.error("pactffi_free_pact_handle did not find pact handle \(raw)")
@@ -300,6 +308,7 @@ package struct PactHandle: ~Copyable, Sendable {
     }
   }
 
+  @PactCoreActor
   private static func addProviderState(
     _ state: ProviderStatePayload,
     to handle: UInt32,
@@ -339,6 +348,7 @@ package struct PactHandle: ~Copyable, Sendable {
     }
   }
 
+  @PactCoreActor
   private static func addHeaders(
     _ headers: [ParameterPayload],
     part: InteractionPart,
@@ -360,6 +370,7 @@ package struct PactHandle: ~Copyable, Sendable {
     }
   }
 
+  @PactCoreActor
   private static func addBody(
     _ body: BodyPayload?,
     part: InteractionPart,
@@ -376,3 +387,6 @@ package struct PactHandle: ~Copyable, Sendable {
     try require(accepted, "pactffi_with_body", interaction: interaction)
   }
 }
+
+@available(*, unavailable)
+extension PactHandle: Sendable {}
