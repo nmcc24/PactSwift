@@ -1,0 +1,1149 @@
+#!/usr/bin/env bash
+#
+# Tests for Scripts/release. It needs git and jq only: there is no network and no GitHub.
+# Every remote is a local bare repository, `gh` and `swift` are stubs, and git is isolated from the
+# machine's own configuration.
+#
+# Usage: Scripts/test-release
+#
+# It follows the same rules as Scripts/release (macOS's bash 3.2 and Linux), and CI also runs it in a
+# bash 3.2 container.
+
+set -Eeuo pipefail
+export LC_ALL=C
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+script_under_test="$repo_root/Scripts/release"
+
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/test-release.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+trap 'printf "harness error at line %s\n" "$LINENO" >&2' ERR
+
+# --- Git isolation: no user or system configuration, no hooks, fixed identities ------------------
+mkdir -p "$TMP/home"
+: >"$TMP/gitconfig"
+export HOME="$TMP/home"
+export GIT_CONFIG_NOSYSTEM=1
+export GIT_CONFIG_GLOBAL="$TMP/gitconfig"
+export GIT_AUTHOR_NAME="Release Test" GIT_AUTHOR_EMAIL="test@example.invalid"
+export GIT_COMMITTER_NAME="Release Test" GIT_COMMITTER_EMAIL="test@example.invalid"
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE RELEASE_COMMIT_TRAILER RELEASE_WORKDIR
+
+ATTRIBUTION='<!-- claude-projects-attribution: {"github_login":"nmcc24"} -->'
+FOOTER='_Generated with [Claude Code](https://claude.com/claude-code)_'
+REPO_SLUG="example/PactSwift"
+FIXTURE_COUNT=0
+CLOCK=1800000000
+FAILS=0
+TEST=""
+TEST_FAILS=0
+
+# --- The two stubs ------------------------------------------------------------------------------
+BIN="$TMP/bin"
+mkdir -p "$BIN"
+: >"$TMP/refused.log"
+
+cat >"$BIN/gh" <<'STUB'
+#!/usr/bin/env bash
+# Stub for `gh api`. It records every call and answers from the files in $STUB_STATE.
+set -euo pipefail
+state="${STUB_STATE:?}"
+if [ "${1:-}" != api ]; then
+  echo "stub gh: only 'gh api' is supported: $*" >&2
+  echo "REFUSED gh $*" >>"$STUB_REFUSED"
+  exit 99
+fi
+shift
+method=GET
+endpoint=""
+input=""
+expr=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -X) method="$2"; shift ;;
+    --paginate) ;;
+    --jq) expr="$2"; shift ;;
+    --input) input="$2"; shift ;;
+    -*) echo "stub gh: unsupported option $1" >&2; exit 99 ;;
+    *) endpoint="$1" ;;
+  esac
+  shift
+done
+echo "$method $endpoint" >>"$state/calls.log"
+case "$method:$endpoint" in
+  PATCH:* | PUT:* | DELETE:* | *:graphql*)
+    echo "REFUSED $method $endpoint" >>"$STUB_REFUSED"
+    echo "stub gh: refused $method $endpoint" >&2
+    exit 99
+    ;;
+esac
+reply() {
+  if [ -n "$expr" ]; then
+    jq -r "$expr"
+  else
+    cat
+  fi
+}
+append() { # append <file> <json object>
+  jq --argjson object "$2" '. + [$object]' "$1" >"$1.tmp"
+  mv "$1.tmp" "$1"
+}
+case "$method" in
+  GET)
+    case "$endpoint" in
+      repos/*/pulls\?*)
+        head="${endpoint#*head=}"
+        head="${head#*:}"
+        jq --arg head "$head" '[.[] | select(.state == "open" and .head == $head)]' "$state/pulls.json" | reply
+        ;;
+      repos/*/releases) reply <"$state/releases.json" ;;
+      repos/*/commits/*/check-runs*)
+        sha="${endpoint#*commits/}"
+        sha="${sha%%/*}"
+        if [ -f "$state/ci/$sha" ]; then
+          run="$(cat "$state/ci/$sha")"
+        else
+          run='{"id":1,"status":"completed","conclusion":"success","html_url":"https://example.invalid/runs/1"}'
+        fi
+        jq -n --argjson run "$run" '{check_runs: [$run]}' | reply
+        ;;
+      repos/*/rulesets) reply <"$state/rulesets.json" ;;
+      repos/*/rulesets/*) reply <"$state/ruleset-${endpoint##*/}.json" ;;
+      *) echo "stub gh: unknown GET $endpoint" >&2; exit 99 ;;
+    esac
+    ;;
+  POST)
+    mkdir -p "$state/posts"
+    set -- "$state"/posts/*.json
+    if [ ! -e "$1" ]; then set --; fi
+    cp "$input" "$state/posts/$(($# + 1)).json"
+    case "$endpoint" in
+      repos/*/pulls)
+        if [ -f "$state/fail-next-pull" ]; then
+          rm "$state/fail-next-pull"
+          echo "stub gh: simulated failure" >&2
+          exit 1
+        fi
+        n="$(($(jq length "$state/pulls.json") + 1))"
+        object="$(jq -c --argjson n "$n" '. + {number: $n, html_url: ("https://example.invalid/pull/" + ($n | tostring)), state: "open"}' "$input")"
+        append "$state/pulls.json" "$object"
+        printf '%s\n' "$object" | reply
+        ;;
+      repos/*/releases)
+        n="$(($(jq length "$state/releases.json") + 1))"
+        object="$(jq -c --argjson n "$n" '. + {id: $n, html_url: ("https://example.invalid/releases/" + ($n | tostring))}' "$input")"
+        append "$state/releases.json" "$object"
+        printf '%s\n' "$object" | reply
+        ;;
+      *) echo "stub gh: unknown POST $endpoint" >&2; exit 99 ;;
+    esac
+    ;;
+  *)
+    echo "stub gh: unsupported method $method" >&2
+    exit 99
+    ;;
+esac
+STUB
+
+cat >"$BIN/swift" <<'STUB'
+#!/usr/bin/env bash
+# Stub for `swift package resolve`: pins pactswift to the revision in $STUB_STATE/swift-revision.
+set -euo pipefail
+echo "swift $*" >>"$STUB_STATE/calls-swift.log"
+if [ "${1:-} ${2:-}" != "package resolve" ]; then
+  exit 99
+fi
+jq -n --arg revision "$(cat "$STUB_STATE/swift-revision")" \
+  '{pins: [{identity: "pactswift", state: {revision: $revision}}], version: 3}' >Package.resolved
+STUB
+chmod +x "$BIN/gh" "$BIN/swift"
+
+# --- Test plumbing ------------------------------------------------------------------------------
+
+fail() {
+  printf 'not ok - %s: %s\n' "$TEST" "$*"
+  FAILS=$((FAILS + 1))
+  TEST_FAILS=$((TEST_FAILS + 1))
+}
+
+run_test() {
+  TEST="$1"
+  TEST_FAILS=0
+  "$2"
+  if [ "$TEST_FAILS" -eq 0 ]; then
+    printf 'ok - %s\n' "$TEST"
+  fi
+}
+
+expect_eq() { # expect_eq <actual> <expected> <what>
+  if [ "$1" != "$2" ]; then
+    fail "$3: expected '$2', got '$1'"
+  fi
+}
+
+expect_rc() {
+  if [ "$RC" != "$1" ]; then
+    fail "expected exit status $1, got $RC; output: $(printf '%s' "$OUT" | head -n 6 | tr '\n' '|')"
+  fi
+}
+
+expect_out() {
+  case "$OUT" in
+    *"$1"*) ;;
+    *) fail "the output lacks '$1'; output: $(printf '%s' "$OUT" | head -n 6 | tr '\n' '|')" ;;
+  esac
+}
+
+expect_no_out() {
+  case "$OUT" in
+    *"$1"*) fail "the output has '$1'" ;;
+  esac
+}
+
+expect_contains() { # expect_contains <text> <needle> <what>
+  case "$1" in
+    *"$2"*) ;;
+    *) fail "$3 lacks '$2'" ;;
+  esac
+}
+
+expect_lacks() { # expect_lacks <text> <needle> <what>
+  case "$1" in
+    *"$2"*) fail "$3 has '$2'" ;;
+  esac
+}
+
+# --- Fixtures -----------------------------------------------------------------------------------
+
+write_version_file() { # write_version_file <path> <value>
+  mkdir -p "$(dirname "$1")"
+  {
+    printf '// Fixture for the release script tests.\n\n'
+    printf '/// The version written into every pact file.\n'
+    printf 'package enum PactSwiftVersion {\n'
+    printf '  /// The release script owns this line.\n'
+    printf '  package static let current = "%s"\n' "$2"
+    printf '}\n'
+  } >"$1"
+}
+
+# fixture <name> [pr9]: a bare "GitHub" repository, the caller's clone and the stub state.
+fixture() {
+  FIXTURE_COUNT=$((FIXTURE_COUNT + 1))
+  F="$TMP/f$FIXTURE_COUNT-$1"
+  ORIGIN="$F/origin.git"
+  CLONE="$F/clone"
+  MERGER="$F/merger"
+  STATE="$F/state"
+  mkdir -p "$STATE/ci"
+  printf '[]\n' >"$STATE/pulls.json"
+  printf '[]\n' >"$STATE/releases.json"
+  printf '[]\n' >"$STATE/rulesets.json"
+  : >"$STATE/calls.log"
+  printf '%s\n' 0000000000000000000000000000000000000000 >"$STATE/swift-revision"
+
+  git init -q --bare -b main "$ORIGIN"
+  cat >"$ORIGIN/hooks/post-receive" <<HOOK
+#!/usr/bin/env bash
+cat >>"$STATE/pushes.log"
+HOOK
+  chmod +x "$ORIGIN/hooks/post-receive"
+
+  git init -q -b main "$CLONE"
+  printf '# 2.0.0 (unreleased)\n* First change.\n# 1.1.0 - v1.1.0\n* old\n' >"$CLONE/CHANGELOG.md"
+  if [ "${2:-}" = pr9 ]; then
+    write_version_file "$CLONE/Sources/PactFFI/PactSwiftVersion.swift" 2.0.0-dev
+    mkdir -p "$CLONE/Sources/PactSwift"
+    printf '// The PactSwift module.\n' >"$CLONE/Sources/PactSwift/PactSwift.swift"
+    VERSION_FILE="Sources/PactFFI/PactSwiftVersion.swift"
+  else
+    write_version_file "$CLONE/Sources/PactSwift/PactSwift.swift" 2.0.0-dev
+    VERSION_FILE="Sources/PactSwift/PactSwift.swift"
+  fi
+  mkdir -p "$CLONE/Scripts"
+  cp "$script_under_test" "$CLONE/Scripts/release"
+  chmod +x "$CLONE/Scripts/release"
+  git -C "$CLONE" add -A
+  git -C "$CLONE" commit -q -m "chore: Fixture"
+  git -C "$CLONE" remote add origin "$ORIGIN"
+  git -C "$CLONE" push -q -u origin main
+  git clone -q "$ORIGIN" "$MERGER"
+  git -C "$MERGER" checkout -q -B work origin/main
+  BASE_SHA="$(git -C "$ORIGIN" rev-parse main)"
+}
+
+# run_rel <args...>: runs the script from the caller's clone. Sets RC and OUT, and checks that the
+# script changed no tag, in the bare repository or in the clone.
+run_rel() {
+  local remote_before remote_after local_before local_after
+  remote_before="$(git -C "$ORIGIN" for-each-ref refs/tags)"
+  local_before="$(git -C "$CLONE" for-each-ref refs/tags)"
+  RC=0
+  (
+    cd "$CLONE"
+    if [ -n "${NOREPO:-}" ]; then
+      unset RELEASE_REPO
+    else
+      export RELEASE_REPO="$REPO_SLUG"
+    fi
+    export GH="$BIN/gh" SWIFT="$BIN/swift" RELEASE_REMOTE=origin STUB_STATE="$STATE" STUB_REFUSED="$TMP/refused.log"
+    ./Scripts/release "$@"
+  ) >"$F/out.txt" 2>&1 || RC=$?
+  OUT="$(cat "$F/out.txt")"
+  printf '%s\n' "$OUT" >>"$TMP/all-output.txt"
+  remote_after="$(git -C "$ORIGIN" for-each-ref refs/tags)"
+  local_after="$(git -C "$CLONE" for-each-ref refs/tags)"
+  expect_eq "$remote_after" "$remote_before" "the tags of the remote after 'release $*'"
+  expect_eq "$local_after" "$local_before" "the tags of the clone after 'release $*'"
+}
+
+last_post() { # the file of the newest POST payload the stub saved
+  set -- "$STATE"/posts/*.json
+  printf '%s' "$STATE/posts/$#.json"
+}
+
+heads() {
+  git -C "$ORIGIN" for-each-ref --format='%(refname)' refs/heads
+}
+
+count_calls() { # count_calls <exact line of calls.log>
+  grep -c -x -F "$1" "$STATE/calls.log" || true
+}
+
+pulls_url="repos/$REPO_SLUG/pulls"
+releases_url="repos/$REPO_SLUG/releases"
+
+# main_edit <message> <function> [args]: commits a change to main in the bare repository, as a merged PR would.
+main_edit() {
+  local message="$1"
+  shift
+  git -C "$MERGER" fetch -q origin
+  git -C "$MERGER" checkout -q -B work origin/main
+  (cd "$MERGER" && "$@")
+  git -C "$MERGER" add -A
+  git -C "$MERGER" commit -q -m "$message"
+  git -C "$MERGER" push -q origin work:main
+  MERGED_SHA="$(git -C "$MERGER" rev-parse HEAD)"
+}
+
+mut_version() { # mut_version <value>
+  local file
+  file="$(git grep -l 'package static let current' -- Sources)"
+  write_version_file "$file" "$1"
+}
+
+mut_changelog_first_line() {
+  { printf '%s\n' "$1"; tail -n +2 CHANGELOG.md; } >CHANGELOG.tmp
+  mv CHANGELOG.tmp CHANGELOG.md
+}
+
+mut_add_bullet() { # mut_add_bullet <text>: adds a bullet to the unreleased section
+  { head -n 1 CHANGELOG.md; printf '%s\n' "$1"; tail -n +2 CHANGELOG.md; } >CHANGELOG.tmp
+  mv CHANGELOG.tmp CHANGELOG.md
+}
+
+mut_empty_section() {
+  { head -n 1 CHANGELOG.md; tail -n +3 CHANGELOG.md; } >CHANGELOG.tmp
+  mv CHANGELOG.tmp CHANGELOG.md
+}
+
+mut_fix() {
+  printf 'a fix\n' >>FIX.txt
+}
+
+mut_security() {
+  printf 'main is unreleased no longer\n' >SECURITY.md
+}
+
+mut_second_version_line() {
+  write_version_file Sources/PactSwift/Other.swift 2.0.0-dev
+}
+
+# merge_branch <branch>: fast-forwards main to the branch after a rebase that creates a new SHA, as a
+# GitHub rebase merge does. Sets MERGED_SHA.
+merge_branch() {
+  CLOCK=$((CLOCK + 1000))
+  git -C "$MERGER" fetch -q origin
+  git -C "$MERGER" checkout -q -B work "origin/$1"
+  GIT_COMMITTER_DATE="@$CLOCK +0000" git -C "$MERGER" rebase -q --force-rebase origin/main
+  git -C "$MERGER" push -q origin work:main
+  MERGED_SHA="$(git -C "$MERGER" rev-parse HEAD)"
+  jq --arg head "$1" 'map(if .head == $head then .state = "closed" else . end)' "$STATE/pulls.json" >"$STATE/pulls.tmp"
+  mv "$STATE/pulls.tmp" "$STATE/pulls.json"
+}
+
+set_ci() { # set_ci <sha> <status> <conclusion|null>
+  jq -n -c --arg status "$2" --arg conclusion "$3" \
+    '{id: 5, status: $status, conclusion: (if $conclusion == "null" then null else $conclusion end), html_url: "https://example.invalid/runs/5"}' \
+    >"$STATE/ci/$1"
+}
+
+# owner_tag <version> <sha> [lightweight]: what the owner runs on the Mac.
+owner_tag() {
+  git -C "$MERGER" fetch -q origin
+  if [ "${3:-}" = lightweight ]; then
+    git -C "$MERGER" tag -f "v$1" "$2" >/dev/null
+  else
+    git -C "$MERGER" tag -f -a "v$1" "$2" -m "PactSwift $1" >/dev/null
+  fi
+  git -C "$MERGER" push -q origin "refs/tags/v$1"
+}
+
+owner_untag() {
+  git -C "$MERGER" push -q origin ":refs/tags/v$1"
+  git -C "$MERGER" tag -d "v$1" >/dev/null
+}
+
+# publish_release <version> <true|false|absent>: the owner publishes the draft. The immutable field is set
+# as the argument says, or left out.
+publish_release() {
+  jq --arg tag "v$1" --arg immutable "$2" '
+    map(if .tag_name == $tag then
+      .draft = false
+      | (if $immutable == "absent" then . else .immutable = ($immutable == "true") end)
+    else . end)' "$STATE/releases.json" >"$STATE/releases.tmp"
+  mv "$STATE/releases.tmp" "$STATE/releases.json"
+}
+
+# --- Readers for what the script wrote ---------------------------------------------------------
+
+pull_field() { # pull_field <head branch> <jq path>: from the newest pull request with that head
+  jq -r --arg head "$1" "[.[] | select(.head == \$head)] | last | $2" "$STATE/pulls.json"
+}
+
+release_field() { # release_field <tag> <jq path>
+  jq -r --arg tag "$1" "[.[] | select(.tag_name == \$tag)] | last | $2" "$STATE/releases.json"
+}
+
+# diff_lines <branch>: the changed lines of the branch against main in the bare repository.
+diff_lines() {
+  git -C "$ORIGIN" diff -U0 main "$1" | grep -E '^[-+]' | grep -v -E '^(\+\+\+|---) ' || true
+}
+
+# check_pr_body <name> <body>
+check_pr_body() {
+  local name="$1" body="$2" first last
+  first="$(printf '%s\n' "$body" | head -n 1)"
+  expect_eq "$first" "$ATTRIBUTION" "$name: the first line of the PR body"
+  last="$(printf '%s\n' "$body" | tail -n 3)"
+  expect_eq "$last" "$(printf '\n---\n%s' "$FOOTER")" "$name: the last three lines of the PR body"
+  expect_lacks "$body" "claude.ai" "$name: the PR body"
+  expect_lacks "$body" "session_" "$name: the PR body"
+  expect_lacks "$body" "Co-Authored-By" "$name: the PR body"
+}
+
+# cycle <version> [--next <dev>]: the whole sequence for one release, as the maintainers run it. After it,
+# main holds the -dev follow-up. Sets RELEASE_SHA and START_BRANCH.
+cycle() {
+  local version="$1" next_arg="${2:-}" next_value="${3:-}"
+  run_rel prepare "$version"
+  expect_rc 0
+  merge_branch "release/prepare-$version"
+  RELEASE_SHA="$MERGED_SHA"
+  run_rel check "$version"
+  expect_rc 0
+  run_rel draft "$version" --sha "$RELEASE_SHA"
+  expect_rc 0
+  owner_tag "$version" "$RELEASE_SHA"
+  publish_release "$version" true
+  printf '%s\n' "$RELEASE_SHA" >"$STATE/swift-revision"
+  run_rel verify "$version"
+  expect_rc 0
+  if [ -n "$next_arg" ]; then
+    run_rel start-dev "$version" "$next_arg" "$next_value"
+  else
+    run_rel start-dev "$version"
+  fi
+  expect_rc 0
+  START_BRANCH="$(git -C "$ORIGIN" for-each-ref --format='%(refname:short)' 'refs/heads/release/start-*' | tail -n 1)"
+  merge_branch "$START_BRANCH"
+}
+
+# --- Tests --------------------------------------------------------------------------------------
+
+t1_check_prepare_run() { # the assertions on one real prepare run; expects the branch to be pushed
+  local branch="release/prepare-2.0.0-beta.1" base_parent title lines body
+  expect_rc 0
+  git -C "$ORIGIN" rev-parse --verify -q "refs/heads/$branch" >/dev/null || fail "the branch is not in the bare repository"
+  base_parent="$(git -C "$ORIGIN" rev-parse "$branch^")"
+  expect_eq "$base_parent" "$BASE_SHA" "the parent of the release commit (built from origin/main)"
+  lines="$(diff_lines "$branch")"
+  expect_eq "$lines" "$(printf -- '-# 2.0.0 (unreleased)\n+# 2.0.0-beta.1\n-  package static let current = "2.0.0-dev"\n+  package static let current = "2.0.0-beta.1"')" "the diff"
+  title="$(pull_field "$branch" .title)"
+  expect_eq "$title" "chore(release): Prepare 2.0.0-beta.1" "the PR title"
+  expect_eq "$(pull_field "$branch" .draft)" true "the PR is a draft"
+  expect_eq "$(pull_field "$branch" .base)" main "the PR base"
+  body="$(pull_field "$branch" .body)"
+  check_pr_body "prepare" "$body"
+}
+
+t1_prepare() {
+  local branch="release/prepare-2.0.0-beta.1" lines
+  # Dry run, then the real run.
+  fixture t1a
+  run_rel prepare 2.0.0-beta.1 --dry-run
+  expect_rc 0
+  git -C "$CLONE" rev-parse --verify -q "dry-run/$branch" >/dev/null || fail "the dry run left no dry-run/$branch"
+  expect_out "git show dry-run/$branch"
+  expect_out "git push --no-follow-tags origin refs/heads/$branch:refs/heads/$branch"
+  expect_eq "$(heads)" "refs/heads/main" "the remote branches after a dry run"
+  expect_eq "$(count_calls "POST $pulls_url")" 0 "the PR POSTs of a dry run"
+  lines="$(git -C "$CLONE" show --format= -U0 "dry-run/$branch" | grep -E '^[-+]' | grep -v -E '^(\+\+\+|---) ')"
+  expect_eq "$(printf '%s\n' "$lines" | wc -l | tr -d ' ')" 4 "the lines changed by the dry-run commit"
+  run_rel prepare 2.0.0-beta.1
+  t1_check_prepare_run
+  expect_eq "$(count_calls "POST $pulls_url")" 1 "the PR POSTs"
+  expect_eq "$(grep -c "refs/heads/$branch" "$STATE/pushes.log")" 1 "the pushes of the branch"
+  # The commit message has no trailer unless RELEASE_COMMIT_TRAILER is set.
+  expect_eq "$(git -C "$ORIGIN" log -1 --format=%s "$branch")" "chore(release): Prepare 2.0.0-beta.1" "the commit title"
+  expect_eq "$(git -C "$ORIGIN" log -1 --format=%b "$branch" | sed -n 1p)" "Sets PactSwiftVersion.current and the changelog heading to 2.0.0-beta.1." "the commit body"
+
+  # The real run, then a dry run (after the pull request has been closed and the branch deleted).
+  fixture t1b
+  run_rel prepare 2.0.0-beta.1
+  t1_check_prepare_run
+  jq 'map(.state = "closed")' "$STATE/pulls.json" >"$STATE/pulls.tmp"
+  mv "$STATE/pulls.tmp" "$STATE/pulls.json"
+  git -C "$ORIGIN" branch -q -D "$branch"
+  run_rel prepare 2.0.0-beta.1 --dry-run
+  expect_rc 0
+  git -C "$CLONE" rev-parse --verify -q "dry-run/$branch" >/dev/null || fail "the dry run after a real run left no dry-run/$branch"
+  expect_eq "$(count_calls "POST $pulls_url")" 1 "the PR POSTs after the dry run"
+  expect_eq "$(heads)" "refs/heads/main" "the remote branches after the dry run"
+}
+
+t2_prepare_refusals() {
+  local before name
+  refuse() { # refuse <description> <message> <args...>: the run fails, says the message and pushes nothing
+    local description="$1" message="$2"
+    shift 2
+    before="$(heads)"
+    run_rel "$@"
+    if [ "$RC" -eq 0 ]; then
+      fail "$description: the run succeeded"
+    fi
+    expect_out "$message"
+    expect_eq "$(heads)" "$before" "$description: the remote branches"
+    expect_eq "$(count_calls "POST $pulls_url")" 0 "$description: the PR POSTs"
+  }
+
+  fixture t2-versions
+  for name in 2.0.0-beta v2.0.0-beta.1 2.0.0-alpha.1 2.0.0-beta.0 02.0.0; do
+    run_rel prepare "$name"
+    expect_rc 2
+    expect_out "is not a valid version"
+  done
+
+  fixture t2-tags
+  owner_tag 2.0.0-beta.2 "$BASE_SHA" lightweight
+  refuse "a version not greater than an existing tag" "is not greater than the existing tag v2.0.0-beta.2" prepare 2.0.0-beta.1
+  refuse "an existing tag" "already exists on origin" prepare 2.0.0-beta.2
+  git -C "$MERGER" tag -f v1-final "$BASE_SHA" >/dev/null
+  git -C "$MERGER" push -q origin refs/tags/v1-final
+  owner_untag 2.0.0-beta.2
+  run_rel prepare 2.0.0-beta.1 --dry-run
+  expect_rc 0
+
+  fixture t2-skip
+  main_edit "chore: Dev label" mut_version 2.0.0-beta.2-dev
+  refuse "a version skipping past the dev label" "skips past the development label" prepare 2.0.0-beta.3
+  run_rel prepare 2.0.0-beta.2 --dry-run
+  expect_rc 0
+  run_rel prepare 2.0.0 --dry-run
+  expect_rc 0
+
+  fixture t2-draft
+  jq -n '[{tag_name: "v2.0.0-beta.1", draft: true, html_url: "https://example.invalid/releases/9"}]' >"$STATE/releases.json"
+  refuse "an existing draft release" "a release for v2.0.0-beta.1 already exists" prepare 2.0.0-beta.1
+
+  fixture t2-open-pr
+  jq -n '[{number: 4, head: "release/prepare-2.0.0-beta.1", state: "open", html_url: "https://example.invalid/pull/4"}]' >"$STATE/pulls.json"
+  refuse "an open PR" "already open: https://example.invalid/pull/4" prepare 2.0.0-beta.1
+
+  fixture t2-branch
+  git -C "$MERGER" checkout -q -b release/prepare-2.0.0-beta.1 origin/main
+  printf 'something else\n' >"$MERGER/OTHER.txt"
+  git -C "$MERGER" add -A
+  git -C "$MERGER" commit -q -m "chore: Other"
+  git -C "$MERGER" push -q origin release/prepare-2.0.0-beta.1
+  before="$(heads)"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 1
+  expect_out "exists with different content"
+  expect_eq "$(heads)" "$before" "the remote branches after the refused run"
+
+  fixture t2-released-line
+  main_edit "chore: Released label" mut_version 2.0.0-beta.1
+  refuse "a version line that is not -dev" "is not a -dev version" prepare 2.0.0-beta.2
+
+  fixture t2-heading
+  main_edit "docs: Heading" mut_changelog_first_line "# Unreleased"
+  refuse "a missing unreleased heading" "CHANGELOG.md line 1" prepare 2.0.0-beta.1
+
+  fixture t2-empty
+  main_edit "docs: Empty" mut_empty_section
+  refuse "an empty section for a beta" "nothing to release since the last tag" prepare 2.0.0-beta.1
+
+  fixture t2-url
+  git -C "$CLONE" remote set-url origin "$ORIGIN"
+  before="$(heads)"
+  NOREPO=1 run_rel prepare 2.0.0-beta.1
+  expect_rc 1
+  expect_out "set RELEASE_REPO=owner/name"
+  expect_eq "$(heads)" "$before" "the remote branches after the refused run"
+}
+
+t3_check() {
+  local sha_after
+  fixture t3
+  run_rel prepare 2.0.0-beta.1
+  merge_branch release/prepare-2.0.0-beta.1
+  local release_sha="$MERGED_SHA" branch_sha
+  branch_sha="$(git -C "$ORIGIN" rev-parse release/prepare-2.0.0-beta.1)"
+  if [ "$release_sha" = "$branch_sha" ]; then
+    fail "the simulated merge did not create a new SHA"
+  fi
+  main_edit "fix: Something" mut_fix
+  run_rel check 2.0.0-beta.1
+  expect_rc 0
+  expect_out "release commit for 2.0.0-beta.1: $release_sha"
+  expect_out "the commits after $release_sha are"
+  expect_out "fix: Something"
+  expect_out "revision: \"$release_sha\""
+  expect_out "Checklist for 2.0.0-beta.1 at $release_sha"
+  expect_out "No other PR merges until \`Scripts/release start-dev 2.0.0-beta.1\` has merged"
+  expect_out "Next: Scripts/release draft 2.0.0-beta.1 --sha $release_sha"
+  expect_no_out "Additionally before a final release"
+
+  # After start-dev has merged, check finds the same commit.
+  run_rel draft 2.0.0-beta.1 --sha "$release_sha"
+  expect_rc 0
+  owner_tag 2.0.0-beta.1 "$release_sha"
+  publish_release 2.0.0-beta.1 true
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 0
+  merge_branch release/start-2.0.0-beta.2-dev
+  run_rel check 2.0.0-beta.1
+  expect_rc 0
+  expect_out "release commit for 2.0.0-beta.1: $release_sha"
+  sha_after="$release_sha"
+  expect_out "revision: \"$sha_after\""
+
+  # A final version prints the extra block.
+  fixture t3-final
+  run_rel prepare 2.0.0
+  merge_branch release/prepare-2.0.0
+  run_rel check 2.0.0
+  expect_rc 0
+  expect_out "Additionally before a final release"
+  expect_out "The soak agreed in the release policy has passed"
+
+  # Policy and plan identifiers stay out of everything the script and the docs print.
+  local policy='[0-9]+[ -]days?|weeks?|F-[0-9]+|PR [A-Z]\b' hits
+  if [ -f "$repo_root/Documentation/RELEASING.md" ]; then
+    cat "$repo_root/Documentation/RELEASING.md" >>"$TMP/all-output.txt"
+  fi
+  hits="$(grep -i -E -n "$policy" "$TMP/all-output.txt" || true)"
+  expect_eq "$hits" "" "lines that name a duration or a plan identifier"
+  hits="$(jq -r '.[].body' "$STATE/pulls.json" | grep -i -E "$policy" || true)"
+  expect_eq "$hits" "" "PR body lines that name a duration or a plan identifier"
+}
+
+t4_check_ci() {
+  fixture t4
+  run_rel prepare 2.0.0-beta.1
+  merge_branch release/prepare-2.0.0-beta.1
+  set_ci "$MERGED_SHA" in_progress null
+  run_rel check 2.0.0-beta.1
+  expect_rc 0
+  expect_out "The checklist waits for green CI"
+  set_ci "$MERGED_SHA" completed failure
+  run_rel check 2.0.0-beta.1
+  expect_rc 1
+  expect_out "CI did not succeed"
+}
+
+t5_draft() {
+  local sha payload before body
+  fixture t5
+  run_rel prepare 2.0.0-beta.1
+  merge_branch release/prepare-2.0.0-beta.1
+  sha="$MERGED_SHA"
+
+  run_rel draft 2.0.0-beta.1
+  expect_rc 2
+  expect_out "--sha"
+
+  set_ci "$sha" in_progress null
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  expect_rc 1
+  expect_out "CI must be green"
+  set_ci "$sha" completed failure
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  expect_rc 1
+  rm "$STATE/ci/$sha"
+  expect_eq "$(count_calls "POST $releases_url")" 0 "the release POSTs after refusals"
+
+  # With no covering ruleset the script warns and still creates the draft.
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  expect_rc 0
+  expect_out "warning: no active tag ruleset covers refs/tags/v*"
+  expect_eq "$(count_calls "POST $releases_url")" 1 "the release POSTs"
+  payload="$(jq -c . "$(last_post)")"
+  expect_eq "$(printf '%s' "$payload" | jq -r .draft)" true "the release is a draft"
+  expect_eq "$(printf '%s' "$payload" | jq -r .prerelease)" true "the release is a prerelease"
+  expect_eq "$(printf '%s' "$payload" | jq -r .target_commitish)" "$sha" "the release target"
+  expect_eq "$(printf '%s' "$payload" | jq -r .tag_name)" v2.0.0-beta.1 "the tag name"
+  expect_eq "$(printf '%s' "$payload" | jq -r .name)" "PactSwift 2.0.0-beta.1" "the release name"
+  body="$(printf '%s' "$payload" | jq -r .body)"
+  expect_contains "$body" "* First change." "the release body"
+  expect_contains "$body" "Built from $sha." "the release body"
+  expect_lacks "$body" "claude-projects-attribution" "the release body"
+  expect_lacks "$body" "Generated with" "the release body"
+  expect_lacks "$body" "nmcc24" "the release body"
+
+  # An existing draft makes the script refuse and say how to recover.
+  before="$(count_calls "POST $releases_url")"
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  expect_rc 1
+  expect_out "delete it in the GitHub UI and re-run draft"
+  expect_eq "$(count_calls "POST $releases_url")" "$before" "the release POSTs after the refusal"
+
+  # With a covering tag ruleset there is no warning.
+  printf '[]\n' >"$STATE/releases.json"
+  printf '[{"id": 7, "target": "tag", "enforcement": "active"}, {"id": 8, "target": "branch", "enforcement": "active"}]\n' >"$STATE/rulesets.json"
+  printf '{"id": 7, "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}}, "rules": [{"type": "deletion"}, {"type": "update"}, {"type": "non_fast_forward"}]}\n' >"$STATE/ruleset-7.json"
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  expect_rc 0
+  expect_no_out "warning"
+  expect_eq "$(count_calls "POST $releases_url")" 2 "the release POSTs after the second draft"
+
+  # A ruleset that lacks the update rule does not count.
+  printf '[]\n' >"$STATE/releases.json"
+  printf '{"id": 7, "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}}, "rules": [{"type": "deletion"}]}\n' >"$STATE/ruleset-7.json"
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  expect_out "warning: no active tag ruleset covers"
+
+  # A dry run posts nothing.
+  printf '[]\n' >"$STATE/releases.json"
+  before="$(count_calls "POST $releases_url")"
+  run_rel draft 2.0.0-beta.1 --sha "$sha" --dry-run
+  expect_rc 0
+  expect_out "[dry-run]"
+  expect_eq "$(count_calls "POST $releases_url")" "$before" "the release POSTs of a dry run"
+}
+
+t6_tag() {
+  local sha lines tag_line push_line edit_line
+  fixture t6
+  run_rel prepare 2.0.0-beta.1
+  merge_branch release/prepare-2.0.0-beta.1
+  sha="$MERGED_SHA"
+  run_rel tag 2.0.0-beta.1
+  expect_rc 1
+  expect_out "there is no draft release"
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  expect_rc 0
+  run_rel tag 2.0.0-beta.1
+  expect_rc 0
+  tag_line="$(printf '%s\n' "$OUT" | grep -n -F "git tag -a v2.0.0-beta.1 $sha" | cut -d: -f1)"
+  push_line="$(printf '%s\n' "$OUT" | grep -n -F "git push origin v2.0.0-beta.1" | cut -d: -f1)"
+  edit_line="$(printf '%s\n' "$OUT" | grep -n -F "gh release edit v2.0.0-beta.1 --repo $REPO_SLUG --verify-tag --draft=false --prerelease --latest=false" | cut -d: -f1)"
+  if [ -z "$tag_line" ] || [ -z "$push_line" ] || [ -z "$edit_line" ]; then
+    fail "a command is missing from the output"
+  elif [ "$tag_line" -ge "$push_line" ] || [ "$push_line" -ge "$edit_line" ]; then
+    fail "the commands are not in the order tag, push, publish"
+  fi
+  expect_no_out "--prerelease=false"
+  expect_no_out "--latest "
+  expect_out "Scripts/release verify 2.0.0-beta.1"
+  expect_out "lightweight tag"
+  lines="$(git -C "$ORIGIN" for-each-ref refs/tags)"
+  expect_eq "$lines" "" "the tags in the bare repository"
+  : "$tag_line"
+}
+
+t7_verify() {
+  local sha older
+  fixture t7
+  run_rel prepare 2.0.0-beta.1
+  merge_branch release/prepare-2.0.0-beta.1
+  sha="$MERGED_SHA"
+  older="$BASE_SHA"
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  printf '%s\n' "$sha" >"$STATE/swift-revision"
+
+  run_rel verify 2.0.0-beta.1
+  expect_rc 1
+  expect_out "does not exist"
+
+  owner_tag 2.0.0-beta.1 "$sha" lightweight
+  publish_release 2.0.0-beta.1 true
+  run_rel verify 2.0.0-beta.1
+  expect_rc 1
+  expect_out "not annotated"
+
+  owner_untag 2.0.0-beta.1
+  owner_tag 2.0.0-beta.1 "$older"
+  run_rel verify 2.0.0-beta.1
+  expect_rc 1
+  expect_out "points at"
+
+  owner_untag 2.0.0-beta.1
+  owner_tag 2.0.0-beta.1 "$sha"
+  publish_release 2.0.0-beta.1 false
+  run_rel verify 2.0.0-beta.1
+  expect_rc 1
+  expect_out "immutable"
+
+  publish_release 2.0.0-beta.1 true
+  printf '%s\n' "$older" >"$STATE/swift-revision"
+  run_rel verify 2.0.0-beta.1
+  expect_rc 1
+  expect_out "SwiftPM resolved"
+
+  printf '%s\n' "$sha" >"$STATE/swift-revision"
+  run_rel verify 2.0.0-beta.1
+  expect_rc 0
+  expect_out "verified"
+  expect_out "Scripts/release start-dev 2.0.0-beta.1"
+}
+
+t8_start_dev() {
+  local sha branch body
+  fixture t8
+  run_rel prepare 2.0.0-beta.1
+  merge_branch release/prepare-2.0.0-beta.1
+  sha="$MERGED_SHA"
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 1
+  expect_out "does not exist"
+  owner_tag 2.0.0-beta.1 "$sha"
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 1
+  expect_out "not published yet"
+  publish_release 2.0.0-beta.1 true
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 0
+  branch="release/start-2.0.0-beta.2-dev"
+  expect_eq "$(diff_lines "$branch")" "$(printf -- '+# 2.0.0 (unreleased)\n-  package static let current = "2.0.0-beta.1"\n+  package static let current = "2.0.0-beta.2-dev"')" "the start-dev diff"
+  expect_eq "$(pull_field "$branch" .title)" "chore(release): Start 2.0.0-beta.2-dev" "the PR title"
+  expect_eq "$(pull_field "$branch" .draft)" true "the PR is a draft"
+  body="$(pull_field "$branch" .body)"
+  check_pr_body "start-dev" "$body"
+  expect_eq "$(git -C "$ORIGIN" show "$branch:CHANGELOG.md" | sed -n 1,2p)" "$(printf '# 2.0.0 (unreleased)\n# 2.0.0-beta.1')" "the changelog head"
+
+  # --next is validated.
+  run_rel start-dev 2.0.0-beta.1 --next 2.0.0-beta.2
+  expect_rc 2
+  run_rel start-dev 2.0.0-beta.1 --next 2.0.0-beta.1-dev
+  expect_rc 2
+  expect_out "must be greater than"
+}
+
+t9_full_order() {
+  local writes
+  fixture t9
+  cycle 2.0.0-beta.1
+  writes="$(grep -E '^(POST|PATCH|PUT|DELETE) ' "$STATE/calls.log" | tr '\n' ',')"
+  expect_eq "$writes" "POST $pulls_url,POST $releases_url,POST $pulls_url," "the write calls, in order"
+  expect_eq "$(git -C "$ORIGIN" show main:CHANGELOG.md | sed -n 1,3p)" "$(printf '# 2.0.0 (unreleased)\n# 2.0.0-beta.1\n* First change.')" "the changelog after the cycle"
+}
+
+t10_final_release() {
+  local sha body notes branch first second third
+  fixture t10
+  cycle 2.0.0-beta.1
+  main_edit "docs: Second change" mut_add_bullet "* Second change."
+  cycle 2.0.0-beta.2
+  expect_eq "$(git -C "$ORIGIN" show main:CHANGELOG.md | sed -n 1p)" "# 2.0.0 (unreleased)" "line 1 after beta.2"
+  expect_eq "$(git -C "$ORIGIN" show main:$VERSION_FILE | grep 'current =')" '  package static let current = "2.0.0-beta.3-dev"' "the dev version"
+
+  run_rel prepare 2.0.0
+  expect_rc 0
+  branch="release/prepare-2.0.0"
+  expect_out "SECURITY.md"
+  expect_eq "$(git -C "$ORIGIN" show "$branch:CHANGELOG.md" | sed -n 1,2p)" "$(printf '# 2.0.0\n* No changes since v2.0.0-beta.2; the changes since the previous release are in the 2.0.0 prerelease sections below.')" "the final changelog head"
+  body="$(pull_field "$branch" .body)"
+  check_pr_body "final prepare" "$body"
+  assert_notes_order() { # assert_notes_order <text> <what>
+    first="$(printf '%s\n' "$1" | grep -n -F '* No changes since v2.0.0-beta.2;' | cut -d: -f1)"
+    second="$(printf '%s\n' "$1" | grep -n -x -F '## 2.0.0-beta.2' | cut -d: -f1)"
+    third="$(printf '%s\n' "$1" | grep -n -x -F '## 2.0.0-beta.1' | cut -d: -f1)"
+    if [ -z "$first" ] || [ -z "$second" ] || [ -z "$third" ]; then
+      fail "$2: a section is missing"
+    elif [ "$first" -ge "$second" ] || [ "$second" -ge "$third" ]; then
+      fail "$2: the sections are not in the order final, beta.2, beta.1"
+    fi
+    expect_contains "$1" "* Second change." "$2"
+    expect_contains "$1" "* First change." "$2"
+  }
+  assert_notes_order "$body" "the PR example"
+
+  merge_branch "$branch"
+  sha="$MERGED_SHA"
+  run_rel check 2.0.0
+  expect_rc 0
+  expect_out "Additionally before a final release"
+  run_rel draft 2.0.0 --sha "$sha"
+  expect_rc 0
+  notes="$(release_field v2.0.0 .body)"
+  assert_notes_order "$notes" "the draft body"
+  expect_eq "$(release_field v2.0.0 .prerelease)" false "the prerelease flag of the final release"
+  run_rel tag 2.0.0
+  expect_rc 0
+  expect_out "--verify-tag --draft=false --prerelease=false --latest"
+  expect_no_out "--latest=false"
+  owner_tag 2.0.0 "$sha"
+  publish_release 2.0.0 true
+  printf '%s\n' "$sha" >"$STATE/swift-revision"
+  run_rel verify 2.0.0
+  expect_rc 0
+  run_rel start-dev 2.0.0
+  expect_rc 0
+  expect_eq "$(pull_field release/start-2.0.1-dev .title)" "chore(release): Start 2.0.1-dev" "the final start-dev title"
+  expect_eq "$(git -C "$ORIGIN" show release/start-2.0.1-dev:CHANGELOG.md | sed -n 1,2p)" "$(printf '# 2.0.1 (unreleased)\n# 2.0.0')" "the changelog after a final release"
+}
+
+t11_callers_checkout() {
+  local before after
+  fixture t11
+  git -C "$CLONE" checkout -q -b feature
+  printf 'local work\n' >>"$CLONE/CHANGELOG.md"
+  printf 'untracked\n' >"$CLONE/NOTES.txt"
+  printf 'staged\n' >"$CLONE/STAGED.txt"
+  git -C "$CLONE" add STAGED.txt
+  mkdir -p "$CLONE/Sources/Other"
+  snapshot() {
+    {
+      git -C "$CLONE" rev-parse HEAD
+      git -C "$CLONE" symbolic-ref HEAD
+      git -C "$CLONE" status --porcelain
+      git -C "$CLONE" diff
+      git -C "$CLONE" diff --cached
+      cat "$CLONE/CHANGELOG.md" "$CLONE/NOTES.txt" "$CLONE/STAGED.txt"
+    }
+  }
+  before="$(snapshot)"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 0
+  merge_branch release/prepare-2.0.0-beta.1
+  run_rel check 2.0.0-beta.1
+  expect_rc 0
+  run_rel draft 2.0.0-beta.1 --sha "$MERGED_SHA" --dry-run
+  expect_rc 0
+  after="$(snapshot)"
+  expect_eq "$after" "$before" "the caller's branch, index and working tree"
+  expect_eq "$(git -C "$CLONE" worktree list | wc -l | tr -d ' ')" 1 "the worktrees left over"
+  expect_eq "$(git -C "$CLONE" worktree list --porcelain | grep -c '^worktree ')" 1 "the registered worktrees"
+}
+
+t12_never_writes_as_owner() {
+  local before_tags
+  fixture t12
+  git -C "$CLONE" config push.followTags true
+  git -C "$CLONE" tag -a local-only -m "a tag the owner made locally"
+  before_tags="$(git -C "$ORIGIN" for-each-ref refs/tags)"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 0
+  expect_eq "$(git -C "$ORIGIN" for-each-ref refs/tags)" "$before_tags" "the tags of the bare repository after a push with push.followTags"
+  expect_eq "$(git -C "$CLONE" tag -l)" "local-only" "the tags of the clone"
+  merge_branch release/prepare-2.0.0-beta.1
+  run_rel draft 2.0.0-beta.1 --sha "$MERGED_SHA"
+  expect_rc 0
+  owner_tag 2.0.0-beta.1 "$MERGED_SHA"
+  publish_release 2.0.0-beta.1 true
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 0
+  expect_eq "$(git -C "$ORIGIN" for-each-ref --format='%(refname)' refs/tags)" "refs/tags/v2.0.0-beta.1" "the tags of the bare repository (only the owner's)"
+  expect_eq "$(grep -c -E '^(PATCH|PUT|DELETE) |graphql' "$STATE/calls.log" || true)" 0 "the PATCH, PUT, DELETE and GraphQL calls"
+  expect_eq "$(wc -c <"$TMP/refused.log" | tr -d ' ')" 0 "the calls the stub refused"
+}
+
+t13_pr9_layout() {
+  local branch="release/prepare-2.0.0-beta.1" title
+  fixture t13 pr9
+  expect_eq "$VERSION_FILE" "Sources/PactFFI/PactSwiftVersion.swift" "the fixture layout"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 0
+  expect_eq "$(diff_lines "$branch")" "$(printf -- '-# 2.0.0 (unreleased)\n+# 2.0.0-beta.1\n-  package static let current = "2.0.0-dev"\n+  package static let current = "2.0.0-beta.1"')" "the prepare diff in the moved file"
+  expect_eq "$(git -C "$ORIGIN" diff --name-only main "$branch" | tr '\n' ' ')" "CHANGELOG.md Sources/PactFFI/PactSwiftVersion.swift " "the files changed"
+  check_pr_body "prepare (moved version)" "$(pull_field "$branch" .body)"
+  merge_branch "$branch"
+  run_rel draft 2.0.0-beta.1 --sha "$MERGED_SHA"
+  expect_rc 0
+  owner_tag 2.0.0-beta.1 "$MERGED_SHA"
+  publish_release 2.0.0-beta.1 true
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 0
+  title="$(pull_field release/start-2.0.0-beta.2-dev .title)"
+  expect_eq "$title" "chore(release): Start 2.0.0-beta.2-dev" "the start-dev title (moved version)"
+  expect_eq "$(git -C "$ORIGIN" diff --name-only "$MERGED_SHA" release/start-2.0.0-beta.2-dev | tr '\n' ' ')" "CHANGELOG.md Sources/PactFFI/PactSwiftVersion.swift " "the start-dev files changed"
+
+  fixture t13-twice
+  main_edit "chore: A second version line" mut_second_version_line
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 1
+  expect_out "found 2 version lines"
+  expect_eq "$(heads)" "refs/heads/main" "the remote branches"
+}
+
+t14_trailer() {
+  fixture t14
+  RELEASE_COMMIT_TRAILER='Co-Authored-By: Someone <x@example.invalid>' run_rel prepare 2.0.0-beta.1
+  expect_rc 0
+  expect_eq "$(git -C "$ORIGIN" log -1 --format='%(trailers:only,unfold)' release/prepare-2.0.0-beta.1 | sed -n 1p)" "Co-Authored-By: Someone <x@example.invalid>" "the trailer"
+  fixture t14-none
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 0
+  expect_eq "$(git -C "$ORIGIN" log -1 --format='%(trailers)' release/prepare-2.0.0-beta.1)" "" "the trailers without RELEASE_COMMIT_TRAILER"
+  expect_eq "$(git -C "$ORIGIN" log -1 --format=%B release/prepare-2.0.0-beta.1 | grep -c -i 'co-authored' || true)" 0 "the co-author lines"
+}
+
+t15_resume() {
+  local branch sha
+  fixture t15
+  branch="release/prepare-2.0.0-beta.1"
+  : >"$STATE/fail-next-pull"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 1
+  expect_out "re-run the same command"
+  expect_eq "$(heads | grep -c "$branch" || true)" 1 "the pushed branch"
+  sha="$(git -C "$ORIGIN" rev-parse "$branch")"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 0
+  expect_out "resuming"
+  expect_eq "$(git -C "$ORIGIN" rev-parse "$branch")" "$sha" "the branch after resuming"
+  expect_eq "$(grep -c "refs/heads/$branch" "$STATE/pushes.log")" 1 "the pushes of the branch in total"
+  expect_eq "$(jq length "$STATE/pulls.json")" 1 "the pull requests opened"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 1
+  expect_out "already open"
+
+  # The same for start-dev.
+  merge_branch "$branch"
+  run_rel draft 2.0.0-beta.1 --sha "$MERGED_SHA"
+  owner_tag 2.0.0-beta.1 "$MERGED_SHA"
+  publish_release 2.0.0-beta.1 true
+  : >"$STATE/fail-next-pull"
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 1
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 0
+  expect_out "resuming"
+  expect_eq "$(grep -c "refs/heads/release/start-2.0.0-beta.2-dev" "$STATE/pushes.log")" 1 "the start-dev pushes in total"
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 1
+  expect_out "already open"
+
+  # A pushed branch that main has moved past is refused, so the PR never describes what the branch lacks.
+  fixture t15-stale
+  : >"$STATE/fail-next-pull"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 1
+  main_edit "docs: Later change" mut_add_bullet "* Later change."
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 1
+  expect_out "is behind origin/main"
+  expect_eq "$(jq length "$STATE/pulls.json")" 0 "the pull requests opened for a stale branch"
+
+  # A remote branch with other content is refused.
+  fixture t15-changed
+  : >"$STATE/fail-next-pull"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 1
+  git -C "$MERGER" fetch -q origin
+  git -C "$MERGER" checkout -q -B edit "origin/$branch"
+  printf 'extra\n' >"$MERGER/EXTRA.txt"
+  git -C "$MERGER" add -A
+  git -C "$MERGER" commit -q -m "chore: Extra"
+  git -C "$MERGER" push -q origin "edit:$branch"
+  sha="$(git -C "$ORIGIN" rev-parse "$branch")"
+  run_rel prepare 2.0.0-beta.1
+  expect_rc 1
+  expect_out "exists with different content"
+  expect_eq "$(git -C "$ORIGIN" rev-parse "$branch")" "$sha" "the branch after the refusal"
+}
+
+t16_start_dev_tag_checks() {
+  local sha
+  fixture t16
+  run_rel prepare 2.0.0-beta.1
+  merge_branch release/prepare-2.0.0-beta.1
+  sha="$MERGED_SHA"
+  run_rel draft 2.0.0-beta.1 --sha "$sha"
+  owner_tag 2.0.0-beta.1 "$sha" lightweight
+  publish_release 2.0.0-beta.1 true
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 1
+  expect_out "not annotated"
+  owner_untag 2.0.0-beta.1
+  owner_tag 2.0.0-beta.1 "$BASE_SHA"
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 1
+  expect_out "points at"
+  owner_untag 2.0.0-beta.1
+  owner_tag 2.0.0-beta.1 "$sha"
+  publish_release 2.0.0-beta.1 false
+  run_rel start-dev 2.0.0-beta.1
+  expect_rc 1
+  expect_out "not immutable"
+  expect_eq "$(heads | grep -c start || true)" 0 "the start-dev branches pushed after refusals"
+  publish_release 2.0.0-beta.1 true
+  run_rel start-dev 2.0.0-beta.1 --dry-run
+  expect_rc 0
+  expect_out "[dry-run]"
+}
+
+t17_final_release_edits_after() {
+  fixture t17
+  run_rel prepare 2.0.0
+  merge_branch release/prepare-2.0.0
+  expect_eq "$(printf '%s' "$OUT" | grep -c 'git commit --amend' || true)" 1 "the amend guidance in the prepare output"
+  main_edit "docs: SECURITY for 2.0.0" mut_security
+  run_rel check 2.0.0
+  expect_rc 0
+  expect_out "warning: SECURITY.md or README.md changed after"
+  run_rel check 2.0.0 --sha "$MERGED_SHA"
+  expect_rc 0
+  expect_no_out "changed after"
+}
+
+t0_help() {
+  fixture t0
+  run_rel help
+  expect_rc 0
+  expect_out "prepare"
+  run_rel frobnicate
+  expect_rc 2
+  run_rel
+  expect_rc 2
+}
+
+: >"$TMP/all-output.txt"
+
+run_test "help and usage errors" t0_help
+run_test "prepare" t1_prepare
+run_test "prepare refusals" t2_prepare_refusals
+run_test "check" t3_check
+run_test "check with CI not green" t4_check_ci
+run_test "draft" t5_draft
+run_test "tag prints the commands and runs none" t6_tag
+run_test "verify" t7_verify
+run_test "start-dev" t8_start_dev
+run_test "the full order of writes" t9_full_order
+run_test "a final release" t10_final_release
+run_test "the caller's checkout is untouched" t11_callers_checkout
+run_test "the script never writes as the owner" t12_never_writes_as_owner
+run_test "the layout with the version in its own file" t13_pr9_layout
+run_test "the commit trailer" t14_trailer
+run_test "start-dev repeats the tag checks" t16_start_dev_tag_checks
+run_test "a final release with edits after the release commit" t17_final_release_edits_after
+run_test "resuming after a partial failure" t15_resume
+
+if [ "$FAILS" -ne 0 ]; then
+  printf '%s check(s) failed\n' "$FAILS"
+  exit 1
+fi
+printf 'all tests passed\n'

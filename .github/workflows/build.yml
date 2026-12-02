@@ -77,6 +77,17 @@ jobs:
       - name: "🧪 Test simulator-test-report"
         run: python3 -I Scripts/test-simulator-test-report
 
+      - name: "🧪 Test the release script"
+        timeout-minutes: 5
+        run: Scripts/test-release
+
+      # macOS ships bash 3.2, so the release script must run there too. The image is bash:3.2, pinned by digest.
+      - name: "🧪 Test the release script under bash 3.2"
+        timeout-minutes: 5
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w bash:3.2@sha256:2556c2da19c32c1614d318645c73a7bf64d38be21cf69e98e3ca51f053983719 \
+            sh -c 'apk add --no-cache git jq >/dev/null && bash --version | head -n 1 && git --version && bash Scripts/test-release'
+
       - name: "🔎 Check unsafe code stays in PactFFI"
         run: Scripts/check-unsafe
 
