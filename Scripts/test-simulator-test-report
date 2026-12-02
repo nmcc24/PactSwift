@@ -6,6 +6,8 @@ import sys
 sys.dont_write_bytecode = True
 
 import argparse
+import contextlib
+import io
 import importlib.machinery
 import importlib.util
 import json
@@ -75,6 +77,7 @@ class Run:
         outputs = inputs.pop("outputs", None)  # {target: output text}, in the layout Xcode exports
         launched_at = inputs.pop("launched_at", LAUNCHED_AT)
         expect_targets = inputs.pop("expect_targets", [])
+        tests = inputs.pop("tests", None)  # the path of an xcresulttool tests export, for --tests
         assert not inputs, inputs
         self.args = argparse.Namespace(
             status=status,
@@ -84,6 +87,7 @@ class Run:
             diagnostics=diagnostics_dir or str(self.root / "diagnostics"),
             launched_at=launched_at,
             expect_target=list(expect_targets),
+            tests=tests,
         )
         if bundle:
             (self.root / "bundle.xcresult").mkdir()
@@ -514,6 +518,137 @@ class ReportTests(unittest.TestCase):
                 self.assertEqual(run.errors, [])
                 self.assertIn("Expected test targets: PactFFITests, PactSwiftTests (all ran)", run.text)
                 self.assertIn("360 tests in 43 suites passed after 3.6 s with 4 known issues", run.text)
+
+    # The slowest tests (--tests)
+
+    def test_50_the_tests_export_lists_the_slowest_cases_and_wall_time_functions_in_order(self):
+        # tests.json is a real export (see PROVENANCE.txt); the functions come from the green fixture's output.
+        run = FixtureRun(self, "green", 0, tests=str(FIXTURES / "tests.json"))
+        self.assertEqual(run.code, 0)
+        text = run.text
+        cases = text.split("Slowest test cases on this run:\n")[1].split("Slowest test functions (")[0].splitlines()
+        self.assertEqual(len(cases), 10)
+        self.assertEqual(
+            [line[14:] for line in cases[:3]],
+            [
+                "ParallelRunTests.twoHundredParallelRunsMerge()",
+                "Golden regression.matchesTheGoldenInteraction(_:) arrayNestedArrays-body.json",
+                "Golden regression.matchesTheGoldenInteraction(_:) dateTime-body.json",
+            ],
+        )
+        self.assertEqual(cases[0][:11], "     1.650 ")
+        seconds = [float(line.split()[0]) for line in cases]
+        self.assertEqual(seconds, sorted(seconds, reverse=True))
+        functions = text.split("Slowest test functions (wall time from the test output):\n")[1].splitlines()[:5]
+        self.assertEqual(
+            functions,
+            [
+                "     0.225 s  acceptedFormatsRoundTrip(format:kind:) (20 cases)",
+                "     0.144 s  reportsParsedMismatches()",
+                "     0.139 s  servesOverHTTPS()",
+                "     0.118 s  bindsAnEphemeralLoopbackPort(_:) (50 cases)",
+                "     0.118 s  servesAndVerifiesIntegrationJSON()",
+            ],
+        )
+        self.assertNotIn("add up to", text)
+        self.assertNotIn("sum", text)
+        self.assertIn("Slowest test cases on this run:", "\n".join(run.summary))
+
+    def test_50b_the_function_list_falls_back_to_the_log_when_the_diagnostics_have_no_end_line(self):
+        log = (
+            "\u25c7 Test a() started.\n"
+            "\u2714 Test a() passed after 1.500 seconds.\n"
+            "\u2714 Test b(_:) with 3 test cases passed after 2.250 seconds.\n"
+            "\u2714 Test run with 2 tests in 1 suite passed after 9.000 seconds.\n"
+        )
+        run = Run(self, diagnostics=RUN_PASSED, log=log, tests=str(FIXTURES / "tests.json"))
+        functions = run.text.split("Slowest test functions (wall time from the test output):\n")[1].splitlines()
+        self.assertEqual(functions[:2], ["     2.250 s  b(_:) (3 cases)", "     1.500 s  a()"])
+
+    def test_50c_an_issue_in_both_the_diagnostics_and_the_log_is_one_failure(self):
+        issue = FAILED_ISSUE.format(name="x()", file="CompletionRunTests.swift", line=7) + "\n"
+        run = Run(self, summary=summary_json(passed=1, failed=0), diagnostics=RUN_PASSED + issue, log=issue)
+        self.assertIn("Swift Testing recorded 1 issue(s)", run.text)
+        self.assertEqual(run.text.count("Failed: "), 1, run.text)
+
+    def test_50d_arguments(self):
+        tests = str(FIXTURES / "tests.json")
+        green = str(FIXTURES / "green" / "diagnostics")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(REPORT.main(["--tests", tests]), 0)
+        self.assertIn("Slowest test cases on this run:", out.getvalue())
+        self.assertIn("Slowest test functions: no Swift Testing end lines in the test output", out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(REPORT.main(["--tests", tests, "--diagnostics", green]), 0)
+        self.assertIn("Slowest test functions (wall time from the test output):", out.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as raised:
+            REPORT.main(["--status", "0", "--tests", tests])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--bundle, --summary and --log", err.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            REPORT.main([])
+        self.assertEqual(raised.exception.code, 2)
+        with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as raised:
+            REPORT.main(["--tests", tests, "--expect-target", "PactFFITests"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--expect-target needs --status", err.getvalue())
+
+    def test_50e_the_barrier_in_front_of_a_line_does_not_hide_it_from_the_lists(self):
+        # Hosted run 47027979311: XCTestOutputBarrier (with U+200B inside) in front of a Swift Testing glyph.
+        barrier = "\u200b\u200bXCTe\u200bstOutputBarrier\u200b"
+        issue = barrier + FAILED_ISSUE.format(name="x()", file="CompletionRunTests.swift", line=7)
+        end = barrier + "\u2714 Test slowOne() passed after 3.500 seconds."
+        runline = barrier + "\u2714 Test run with 10 tests in 2 suites passed after 1.000 seconds."
+        core = "2026-12-03T03:26:33.137949Z ERROR ThreadId(03) pact_ffi: a line in the middle"
+        run = Run(
+            self,
+            summary=summary_json(passed=1, failed=0),
+            diagnostics=f"{issue}\n{end}\n{runline}\n{core}\n",
+            tests=str(FIXTURES / "tests.json"),
+        )
+        self.assertIn("Swift Testing recorded 1 issue(s)", run.text)
+        self.assertIn("     3.500 s  slowOne()", run.text)
+        self.assertIn("Swift Testing run (PactSwiftTests, launch 1): 10 tests in 2 suites passed", run.text)
+
+    def test_50f_a_cut_end_line_is_joined_for_the_function_list(self):
+        # Hosted run 47025201952: the core's log line landed inside `✔ Test f() ...`, and the rest came on the next line.
+        core = "2026-12-03T03:26:33.137949Z ERROR ThreadId(03) pact_ffi: a line in the middle"
+        diagnostics = f"\u2714 Test cut(_:) {core}\nwith 3 test cases passed after 6.250 seconds.\n"
+        run = Run(self, diagnostics=diagnostics, tests=str(FIXTURES / "tests.json"))
+        self.assertIn("     6.250 s  cut(_:) (3 cases)", run.text)
+
+    def test_51_a_missing_tests_file_warns_once_and_keeps_the_exit(self):
+        without = FixtureRun(self, "run2", 65)
+        missing = FixtureRun(self, "run2", 65, tests=str(Path(self.tmp) / "none.json"))
+        self.assertEqual(missing.code, without.code)
+        extra = [w for w in missing.warnings if "durations" in w]
+        self.assertEqual(len(extra), 1, missing.warnings)
+        self.assertNotIn("Slowest", missing.text)
+        empty = Path(self.tmp) / "empty.json"
+        empty.write_text("", encoding="utf-8")
+        self.assertEqual(len([w for w in FixtureRun(self, "green", 0, tests=str(empty)).warnings if "durations" in w]), 1)
+        self.assertEqual(FixtureRun(self, "green", 0, tests=str(empty)).code, 0)
+
+    def test_52_a_red_run_keeps_its_exit_with_the_tests_file(self):
+        run = FixtureRun(self, "run2", 65, tests=str(FIXTURES / "tests.json"))
+        self.assertEqual(run.code, 65)
+        self.assertIn("Slowest test cases on this run:", run.text)
+
+    def test_53_without_the_option_the_output_has_no_lists(self):
+        self.assertNotIn("Slowest", FixtureRun(self, "green", 0).text)
+
+    def test_55_a_function_that_passed_with_known_issues_is_listed(self):
+        # The end line of such a function starts with the known-issue glyph, like the run line (U+2501 or an SF Symbol).
+        for glyph in ("\u2501", "\U00100882"):
+            with self.subTest(glyph=hex(ord(glyph))):
+                diagnostics = f"{glyph} Test known(_:) with 2 test cases passed after 4.250 seconds with 1 known issue.\n"
+                run = Run(self, diagnostics=diagnostics, tests=str(FIXTURES / "tests.json"))
+                self.assertIn("     4.250 s  known(_:) (2 cases)", run.text)
+
+    def test_54_durations_read_from_the_text_when_there_is_no_number(self):
+        self.assertEqual(REPORT.node_seconds({"duration": "1m 2.5s"}), 62.5)
+        self.assertEqual(REPORT.node_seconds({"duration": "250ms"}), 0.25)
+        self.assertIsNone(REPORT.node_seconds({"duration": "unknown"}))
 
     # Running it
 

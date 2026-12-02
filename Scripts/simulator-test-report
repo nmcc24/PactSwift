@@ -2,7 +2,8 @@
 """Reports the iOS simulator test run and decides whether the CI step passes.
 
 Usage: python3 -I Scripts/simulator-test-report --status N --bundle PATH --summary PATH --log PATH \
-         [--diagnostics DIR] [--launched-at EPOCH] [--expect-target NAME]...
+         [--diagnostics DIR] [--launched-at EPOCH] [--expect-target NAME]... [--tests PATH]
+       python3 -I Scripts/simulator-test-report --tests PATH [--diagnostics DIR] [--log PATH]
 
 xcodebuild's result bundle can leave out results: after the time-limit kill, xcodebuild stops recording the
 launch that was killed. So the failures come from three places, and each test is listed once with every source that
@@ -20,6 +21,13 @@ NAME. A scheme that leaves a test target out (a product scheme has no test actio
 passing with fewer tests. An export of the diagnostics that is missing or unreadable fails it too, because the run
 lines are read from there.
 
+--tests PATH is `xcrun xcresulttool get test-results tests --format json`. With it, the report also lists the
+slowest test cases (from that file) and the slowest test functions (their wall time, from Swift Testing's own end
+lines in the test output: the exported diagnostics, else the log), to judge the time limits against the real run. It
+is informational: a missing or unreadable file gives one warning and no lists, and the option never changes the exit
+code. With `--tests` and no `--status` it only prints the two lists (`--diagnostics` and `--log` feed the function
+list) and exits 0. --expect-target needs --status: in timing-only mode it is an error (exit 2).
+
 The report goes to stdout and, when GITHUB_STEP_SUMMARY is set, to the step summary too.
 """
 
@@ -29,6 +37,8 @@ sys.dont_write_bytecode = True
 
 import argparse
 import calendar
+import importlib.machinery
+import importlib.util
 import json
 import os
 import re
@@ -52,6 +62,10 @@ RUN = re.compile(
     rf"^[{PASS}{FAIL}{KNOWN}] Test run with (?P<tests>\d+) tests? in (?P<suites>\d+) suites? (?P<result>passed|failed)"
     r" after (?P<seconds>[\d.]+) seconds(?: with (?P<issues>\d+) issues?)?(?: with (?P<known>\d+) known issues?)?"
 )
+FUNCTION_END = re.compile(
+    rf"^[{PASS}{FAIL}{KNOWN}] Test (?P<name>.+?)(?: with (?P<cases>\d+) test cases?)? (?:passed|failed)"
+    r" after (?P<seconds>[\d.]+) seconds"
+)
 FIRST_TEST = re.compile(r"^Test Suite 'All tests' started at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)")
 NAME = re.compile(r"^(?:(?P<prefix>.*)[./])?(?P<function>[^./]+(?:\([^)]*\))?)$")
 UUID_SUFFIX = re.compile(r"-[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$")
@@ -62,15 +76,26 @@ FAILING_TESTS = "xcodebuild's Failing tests list"
 TEST_OUTPUT = "Swift Testing output"
 
 
+def _load_unfinished_tests():
+    loader = importlib.machinery.SourceFileLoader("unfinished_tests", str(Path(__file__).resolve().with_name("unfinished-tests")))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+UNFINISHED_TESTS = _load_unfinished_tests()
+
+
 def clean(line):
-    """A line as the tool printed it: no ANSI codes, no GitHub log timestamp, no zero-width space."""
-    line = ANSI.sub("", line.rstrip("\r\n"))
-    return TIMESTAMP.sub("", line, count=1).lstrip("\u200b\ufeff")
+    """A line as the tool printed it: no ANSI codes, GitHub log timestamp, zero-width space, XCTest output barrier or
+    core log line. The same reading as Scripts/unfinished-tests, so both see a test line that another writer cut."""
+    return UNFINISHED_TESTS.clean_line(line)[0]
 
 
 def read_lines(path):
     try:
-        return [clean(line) for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines()]
+        return UNFINISHED_TESTS.rejoin(Path(path).read_text(encoding="utf-8", errors="replace").splitlines())
     except OSError:
         return []
 
@@ -348,6 +373,94 @@ def table_cell(value, limit=300):
     return (value[: limit - 1] + "\u2026" if len(value) > limit else value).replace("|", "\\|")
 
 
+DURATION_PART = re.compile(r"(\d+(?:\.\d+)?)\s*(ms|h|m|s)\b")
+DURATION_UNITS = {"ms": 0.001, "s": 1.0, "m": 60.0, "h": 3600.0}
+
+
+def node_seconds(node):
+    """A test node's duration in seconds, from `durationInSeconds` or from the text of `duration` ("1m 2.5s")."""
+    number = node.get("durationInSeconds")
+    if isinstance(number, (int, float)) and not isinstance(number, bool):
+        return float(number)
+    text = node.get("duration")
+    parts = DURATION_PART.findall(text) if isinstance(text, str) else []
+    return sum(float(value) * DURATION_UNITS[unit] for value, unit in parts) if parts else None
+
+
+def test_durations(nodes, suite=None):
+    """The (title, seconds) of every test case in the nodes of `xcresulttool get test-results tests`.
+
+    A "Test Case" node is a test function. A parameterised function has "Arguments" children, one per case, and
+    those are its cases. Any other node is walked through. A function's own duration in the bundle is not its wall
+    time, so it is not read: see `function_times`.
+    """
+    cases = []
+    for node in nodes if isinstance(nodes, list) else []:
+        if not isinstance(node, dict):
+            continue
+        kind, name = node.get("nodeType"), str(node.get("name") or "?")
+        children = node.get("children") if isinstance(node.get("children"), list) else []
+        if kind == "Test Case":
+            title = f"{suite}.{name}" if suite else name
+            arguments = [c for c in children if isinstance(c, dict) and c.get("nodeType") == "Arguments"]
+            if arguments:
+                found = [(f"{title} {c.get('name', '?')}", node_seconds(c)) for c in arguments]
+                cases += [(label, value) for label, value in found if value is not None]
+            elif (value := node_seconds(node)) is not None:
+                cases.append((title, value))
+        else:
+            cases += test_durations(children, name if kind == "Test Suite" else suite)
+    return cases
+
+
+def function_times(lines):
+    """(name, cases, seconds) for every Swift Testing function end line: `Test f(_:) with N test cases passed after S`.
+
+    `Test run with ...` lines are runs, not functions.
+    """
+    found = []
+    for line in lines:
+        match = FUNCTION_END.match(line)
+        if match and not match["name"].startswith("run with "):
+            found.append((match["name"], int(match["cases"] or 1), float(match["seconds"])))
+    return found
+
+
+def slowest_lines(path, output_sources):
+    """(lines, warning) for the --tests file: the 10 slowest cases and the 5 slowest functions.
+
+    `output_sources` is a list of line lists, the exported diagnostics files or the log: the first source set that
+    holds an end line gives the functions, in file order.
+    """
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return [], f"could not read the tests' durations from {path}: {error}"
+    cases = test_durations(data.get("testNodes") if isinstance(data, dict) else None)
+    if not cases:
+        return [], f"{path} lists no test durations"
+    lines = ["Slowest test cases on this run:"]
+    lines += [f"  {seconds:8.3f} s  {title}" for title, seconds in sorted(cases, key=lambda c: -c[1])[:10]]
+    functions = []
+    for source in output_sources:
+        functions = [f for chunk in source for f in function_times(chunk)]
+        if functions:
+            break
+    if not functions:
+        lines.append("Slowest test functions: no Swift Testing end lines in the test output")
+        return lines, None
+    lines.append("Slowest test functions (wall time from the test output):")
+    for name, count, seconds in sorted(functions, key=lambda f: -f[2])[:5]:
+        lines.append(f"  {seconds:8.3f} s  {name}" + (f" ({count} cases)" if count > 1 else ""))
+    return lines, None
+
+
+def timing_sources(diagnostics, log):
+    """The line lists that feed the function list: one per diagnostics file, then the log (a list of one list each)."""
+    files = diagnostic_files(diagnostics) if diagnostics else []
+    return [[read_lines(path) for path in files], [read_lines(log)] if log else []]
+
+
 def report(args, out, files):
     """Appends the report lines to `out`, and returns (exit code, workflow commands, step summary lines)."""
     problems, warnings = [], []
@@ -463,6 +576,12 @@ def report(args, out, files):
             "the first launch. The failures listed also come from xcodebuild's log and the test output."
         )
 
+    if getattr(args, "tests", None):
+        slowest, slowest_warning = slowest_lines(args.tests, [[lines for _, lines in sources], [log_lines]])
+        out.extend(slowest)
+        if slowest_warning:
+            warnings.append(slowest_warning)
+
     annotations = [annotation(failure, files) for failure in failures.entries.values()]
     for failure in failures.entries.values():
         if failure.ambiguous:
@@ -497,27 +616,7 @@ def report(args, out, files):
     return (code if problems else 0), annotations, summary
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description="Report the simulator test run and gate the CI step.")
-    parser.add_argument("--status", type=int, required=True, help="xcodebuild's exit status")
-    parser.add_argument("--bundle", required=True, help="the result bundle")
-    parser.add_argument("--summary", required=True, help="xcresulttool get test-results summary output")
-    parser.add_argument("--log", required=True, help="xcodebuild's own stdout and stderr")
-    parser.add_argument("--diagnostics", help="xcresulttool export diagnostics output")
-    parser.add_argument("--launched-at", type=int, help="epoch seconds when the xcodebuild test command started")
-    parser.add_argument(
-        "--expect-target",
-        action="append",
-        default=[],
-        help="a test target that must have a Swift Testing run line in the output (repeatable)",
-    )
-    args = parser.parse_args(argv)
-
-    out = []
-    code, annotations, summary = report(args, out, tracked_files())
-    print("\n".join(out))
-    if annotations:
-        print("\n".join(annotations))
+def write_summary(summary):
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
         try:
@@ -525,6 +624,48 @@ def main(argv=None):
                 handle.write("\n".join(summary) + "\n")
         except OSError as error:
             print(f"::warning::could not write the step summary: {error}")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Report the simulator test run and gate the CI step.")
+    parser.add_argument("--status", type=int, help="xcodebuild's exit status (gate mode)")
+    parser.add_argument("--bundle", help="the result bundle")
+    parser.add_argument("--summary", help="xcresulttool get test-results summary output")
+    parser.add_argument("--log", help="xcodebuild's own stdout and stderr")
+    parser.add_argument("--diagnostics", help="xcresulttool export diagnostics output")
+    parser.add_argument("--launched-at", type=int, help="epoch seconds when the xcodebuild test command started")
+    parser.add_argument(
+        "--expect-target",
+        action="append",
+        default=[],
+        help="a test target that must have a Swift Testing run line in the output (repeatable; gate mode only)",
+    )
+    parser.add_argument("--tests", help="xcresulttool get test-results tests output, to list the slowest tests")
+    args = parser.parse_args(argv)
+
+    if args.status is None and args.tests is None:
+        parser.error("give --status (gate mode) or --tests (timing mode)")
+    if args.status is not None and not (args.bundle and args.summary and args.log):
+        parser.error("--status needs --bundle, --summary and --log")
+    if args.status is None and args.expect_target:
+        parser.error("--expect-target needs --status (gate mode)")
+
+    if args.status is None:
+        lines, warning = slowest_lines(args.tests, timing_sources(args.diagnostics, args.log))
+        out = [*lines]
+        annotations = [f"::warning::{escape_message(warning)}"] if warning else []
+        print("\n".join(out))
+        if annotations:
+            print("\n".join(annotations))
+        write_summary(["### Test durations", "", *(f"- {line}" for line in out)])
+        return 0
+
+    out = []
+    code, annotations, summary = report(args, out, tracked_files())
+    print("\n".join(out))
+    if annotations:
+        print("\n".join(annotations))
+    write_summary(summary)
     return code
 
 

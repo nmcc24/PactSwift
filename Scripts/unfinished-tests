@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""Lists the tests that started and never finished in a test log.
+
+Usage: python3 -I Scripts/unfinished-tests [--fail] [--names] [--bundle-tests PATH] LOG
+
+A hung test ends at its step's time limit, which names no test. This reads the log of `swift test` (written by the
+macOS test step) or the console of xcodebuild (the simulator test step) and names every test that has a start line
+and no end line.
+  - Without `--fail` it exits 0 whatever it finds: it runs only after a step has failed, and must not change the
+    job's result. It exits 2 for wrong arguments.
+  - With `--fail` it exits 1 when a test did not finish or the log is missing, and 0 otherwise.
+  - With `--names` it only prints one plain line per unfinished test (no annotation) and exits 0: the simulator
+    report step names the tests first, before it runs xcresulttool, which may stall on a killed bundle.
+  - With `--bundle-tests PATH` (the output of `xcresulttool get test-results tests`) each unfinished test is looked
+    up in the result bundle. A test that is in the bundle ended there, and only its end line was not read: that is a
+    warning. A test that is not in the bundle (a blocking test that xcodebuild killed vanishes from it), or a bundle
+    that cannot be read, is an error, and `--fail` exits 1 for it.
+
+Names repeat across suites and test targets, so each kind and name keeps a counter: +1 for a start, -1 for an end
+(never below 0). A name left with a positive count never finished. After a crash nearly every test has a start line
+and no end line, so at most ten are annotated (GitHub shows ten per step), followed by one line with the rest; the
+step summary lists them all. Both frameworks print to the same log:
+  Swift Testing  `◇ Test f() started.` ... `✔ Test f() passed after 0.1 seconds.`
+  XCTest         `Test Case '-[T testF]' started.` ... `Test Case '-[T testF]' passed (0.1 seconds).`
+XCTest's `... exceeded execution time allowance ...` line also ends a test: the test finished with a failure, and
+the result bundle names it. A line may carry any prefix before its glyph or before `Test Case '`.
+
+The xcodebuild console mixes three writers: Swift Testing, XCTest's output barrier (`XCTestOutputBarrier`, with
+U+200B inside) and the Pact core's own log (`2026-12-03T03:26:33.137949Z ERROR ThreadId(03) ...`). Each lands in the
+middle of another's line. So the barrier and every core log line are removed wherever they are. A test line that is
+left with no event after that is held for up to 20 lines, and the next line that is not a test line is joined to it
+(`✔ Test f() <core line>` then `with 78 test cases passed after 3.5 seconds.`).
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z(?: |$)")
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+BARRIER = "XCTestOutputBarrier"
+# The Pact core writes its own log lines to the same stream; one can land inside a test line (seen on hosted runs).
+CORE_LOG = re.compile(r"\s*\d{4}-\d\d-\d\dT[\d:.]+Z\s+(?:ERROR|WARN|INFO|DEBUG|TRACE)\b.*$")
+# A Swift Testing line is one glyph (◇ ✔ ✘, or an SF Symbol) and a space before "Test "; an XCTest line starts
+# "Test Case '". Either may follow any prefix, such as a tool's own timestamp. The glyph is never ASCII, so
+# `note: Test f() started.` is not a start.
+SWIFT_TESTING_ANCHOR = re.compile(r"(?P<glyph>(?:(?![\w])[^\x00-\x7f]){1,2})\s+(?=Test )")
+XCTEST_ANCHOR = re.compile(r"(?:^|\s)(?=Test Case ')")
+# The glyphs of an end (passed, failed) and of a start, as plain characters and as SF Symbols.
+END_GLYPHS = "\u2714\u2718\U0010105b\U00100884"
+START_GLYPHS = "\u25c7\U001007c8"
+HOLD = 20  # lines a cut test line waits for its remainder
+
+XCTEST_START = re.compile(r"^Test Case '(?P<name>[^']+)' started\.$")
+XCTEST_END = re.compile(r"^Test Case '(?P<name>[^']+)' (?:passed|failed|skipped) \(")
+XCTEST_EXCEEDED = re.compile(r"^Test Case '(?P<name>[^']+)' .*\bexceeded\b")
+START = re.compile(r"^Test (?P<name>.+) started\.$")
+END = re.compile(r"^Test (?P<name>.+?)(?: with \d+ test cases?)? (?:passed|failed) after [\d.]+ seconds")
+SKIPPED = re.compile(r"^Test (?P<name>.+?) skipped(?:\.|:)")
+RECORDED = re.compile(r"\brecorded (?:an|a known) issue\b")
+FRAGMENT_NAME = re.compile(r"^Test (?P<name>.+?)\s*$")
+FINISHED = {"Passed", "Failed", "Expected Failure"}  # a bundle node with one of these results ended
+ANNOTATIONS = 10
+SWIFT_TESTING = "Swift Testing"
+XCTEST = "XCTest"
+
+
+def clean_line(raw):
+    """(text, changed): the line without ANSI codes, U+200B, control characters, the runner's timestamp, the XCTest
+    output barrier and any core log line. `changed` says that a barrier or a core log line was removed."""
+    line = ANSI.sub("", raw.rstrip("\r\n")).replace("\u200b", "").lstrip("\ufeff")
+    # `script` starts its log with a literal ^D and two backspaces.
+    line = CONTROL.sub("", line)
+    changed = BARRIER in line
+    line = line.replace(BARRIER, "")
+    # The core line first: a line that holds only one has its own timestamp, which is not the runner's.
+    cut = CORE_LOG.sub("", line)
+    changed = changed or cut != line
+    return TIMESTAMP.sub("", cut, count=1), changed
+
+
+def cut_prefix(line):
+    """(line from its `Test ` on, glyph): the prefix before a Swift Testing glyph or before `Test Case '` is dropped."""
+    if line.startswith("Test "):
+        return line, None
+    swift = SWIFT_TESTING_ANCHOR.search(line)
+    xctest = XCTEST_ANCHOR.search(line)
+    anchors = [m for m in (swift, xctest) if m]
+    if not anchors:
+        return line, None
+    first = min(anchors, key=lambda m: m.start())
+    return line[first.end():], (first.group("glyph") if first is swift else None)
+
+
+def normalise(line):
+    return cut_prefix(clean_line(line)[0])[0]
+
+
+def excluded(line):
+    """Whether a `Test ...` line is one that event() leaves out on purpose: a run line, a per-case start or an issue.
+
+    `Test run started.` is printed once per test target and never ended under that name. Exclude it by its whole
+    text: a test may be called `run()`, which prints `Test run() started.`.
+    """
+    return (
+        line == "Test run started."
+        or line.startswith(("Test run with ", "Test case passing "))
+        or bool(RECORDED.search(line))
+    )
+
+
+def event(line):
+    """("start" or "end", (kind, name)) for a normalised test line, or None for any other line."""
+    if not line.startswith("Test "):
+        return None
+    # XCTest first: its lines also begin with "Test ".
+    if match := XCTEST_START.match(line):
+        return "start", (XCTEST, match["name"])
+    if match := XCTEST_END.match(line) or XCTEST_EXCEEDED.match(line):
+        return "end", (XCTEST, match["name"])
+    if excluded(line):
+        return None
+    if match := START.match(line):
+        return "start", (SWIFT_TESTING, match["name"])
+    if match := END.match(line) or SKIPPED.match(line):
+        return "end", (SWIFT_TESTING, match["name"])
+    return None
+
+
+def expected(glyph):
+    """The kind of event a glyph allows: a passed or failed glyph is an end, a start glyph is a start."""
+    if glyph and glyph[0] in END_GLYPHS:
+        return "end"
+    if glyph and glyph[0] in START_GLYPHS:
+        return "start"
+    return None
+
+
+def left_out(name):
+    """Whether a start fragment is the cut-off front of a line that is left out on purpose (`run`, `case passing`)."""
+    return name == "run" or name.startswith("run ") or "case passing ".startswith(name) or name.startswith("case passing ")
+
+
+def join_options(fragment, remainder):
+    """The events that a cut line and its remainder can make. The cut may fall inside a name, so the remainder joins
+    with or without a space."""
+    return [e for e in (event(f"{fragment}{gap}{remainder}") for gap in (" ", "")) if e]
+
+
+def scan(lines):
+    """(open, starts): per (kind, name), the starts not yet ended and the number of starts, in first-start order."""
+    counts, starts = {}, {}
+    held = None  # [text, expected kind, lines left]: a test line cut short, waiting for its remainder
+
+    def apply(found, want=None):
+        if found is None or (want and found[0] != want):
+            return
+        what, key = found
+        if what == "start":
+            counts[key] = counts.get(key, 0) + 1
+            starts[key] = starts.get(key, 0) + 1
+        elif counts.get(key, 0) > 0:
+            # An end with no start is ignored, and a second end (an "exceeded" line, then "failed (") cannot push
+            # the count below 0, which would hide a later real hang of a test with the same name.
+            counts[key] -= 1
+
+    def release():
+        """A held start line whose remainder never came counts as a start under the name that was read. If the name
+        was cut, its end will not match it, and the test is listed (a bundle check can still clear it)."""
+        nonlocal held
+        if held is not None and held[1] == "start":
+            name = FRAGMENT_NAME.match(held[0])
+            # Not a whole line that event() leaves out on purpose (`case passing`, a run, an issue).
+            if name and not left_out(name["name"]) and not RECORDED.search(held[0]) and not name["name"].endswith("started."):
+                apply(("start", (SWIFT_TESTING, name["name"])))
+        held = None
+
+    for raw in lines:
+        text, changed = clean_line(raw)
+        line, glyph = cut_prefix(text)
+        is_test = line.startswith("Test ")
+        if held is not None:
+            if not is_test and text.strip():
+                # The cut may fall inside a word (`Test case pass` + core line + `ing 1 argument ...`), so try both joins.
+                if any(excluded(cut_prefix(f"{held[0]}{gap}{text.strip()}")[0]) for gap in (" ", "")):
+                    # The whole line is one that is left out on purpose (`Test run started.`, `Test case passing`
+                    # ...): the hold is used, and nothing is counted.
+                    held = None
+                    continue
+                options = join_options(held[0], text.strip())
+                open_names = [e for e in options if counts.get(e[1], 0) > 0 or e[0] == "start"]
+                joined = next(iter(open_names or options), None)
+                if joined is not None and held[1] in (None, joined[0]):
+                    apply(joined)
+                    held = None
+                else:
+                    release()
+            else:
+                held[2] -= 1
+                if held[2] <= 0:
+                    release()
+        if not is_test:
+            continue
+        found = event(line)
+        if found is None and changed:
+            release()
+            held = [line.rstrip(), expected(glyph), HOLD]
+        else:
+            apply(found)
+    release()
+    return {key: n for key, n in counts.items() if n > 0}, starts
+
+
+def unfinished(lines):
+    """The (kind, name) of every test that started and never finished, in the order the first start was logged."""
+    return list(scan(lines)[0])
+
+
+def rejoin(lines):
+    """The lines without ANSI codes, timestamps, barriers or core log lines, with every cut test line joined to its
+    remainder (a cut end line then reads as the whole end line). For readers that match whole lines."""
+    out, held = [], None  # held: [index in out, lines left]
+    for raw in lines:
+        text, changed = clean_line(raw)
+        line, _ = cut_prefix(text)
+        is_test = line.startswith("Test ")
+        if held is not None:
+            if not is_test and text.strip():
+                fragment = out[held[0]]
+                for gap in (" ", ""):
+                    joined = f"{fragment}{gap}{text.strip()}"
+                    whole = cut_prefix(joined)[0]
+                    if excluded(whole) or event(whole):
+                        out[held[0]] = joined
+                        break
+                else:
+                    out.append(text)
+                held = None
+                continue
+            held[1] -= 1
+            if held[1] <= 0:
+                held = None
+        out.append(text)
+        if is_test and changed and event(line) is None:
+            held = [len(out) - 1, HOLD]
+    return out
+
+
+def bundle_counts(path):
+    """{name: number of Test Case nodes that ended} of an `xcresulttool get test-results tests` file, or None when it
+    cannot be read. A node that ended has a result in FINISHED: a skipped, canceled or unknown node does not count.
+    `Failed` counts as ended: on the Mac a blocking test that hit its time limit is `Failed` in the bundle (M3), and
+    its step is red through the failed-test count.
+
+    Names are compared without quotes and without a trailing `()`, so the console's `f()` and `"display name"` match
+    the node `name`.
+    """
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    counts = {}
+
+    def walk(nodes):
+        for node in nodes if isinstance(nodes, list) else []:
+            if isinstance(node, dict):
+                # A node named like an XCTest method (`-[Class testX]`) is not a Swift Testing test.
+                if node.get("nodeType") == "Test Case" and isinstance(node.get("name"), str) \
+                        and not node["name"].startswith("-["):
+                    name = bare(node["name"])
+                    counts.setdefault(name, 0)
+                    counts[name] += node.get("result") in FINISHED
+                walk(node.get("children"))
+
+    walk(data.get("testNodes") if isinstance(data, dict) else None)
+    return counts or None
+
+
+def bare(name):
+    name = name.strip().strip('"')
+    return name[:-2] if name.endswith("()") else name
+
+
+def escape(value):
+    return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="unfinished-tests", add_help=False, allow_abbrev=False)
+    parser.add_argument("--fail", action="store_true")
+    parser.add_argument("--names", action="store_true")
+    parser.add_argument("--bundle-tests")
+    parser.add_argument("log")
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit:
+        return 2
+    # A test name may hold characters the log's locale cannot print.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+    path = Path(args.log)
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        if args.fail:
+            print(f"::error::no test log at {path}")
+            return 1
+        print(f"::notice::no test log at {path}")
+        return 0
+    open_tests, starts = scan(lines)
+    missing = list(open_tests)
+    if not missing:
+        print("Every test that started also finished.")
+        return 0
+    if args.names:
+        for kind, name in missing:
+            print(f"{kind} test {name} started and never finished")
+        return 0
+    in_bundle = []
+    if args.bundle_tests:
+        known = bundle_counts(args.bundle_tests)
+        if known is None:
+            print(f"::warning::could not read the tests in the result bundle ({args.bundle_tests})")
+        else:
+            # Only a Swift Testing test can vanish from the bundle, and only the bundle's own count says that it
+            # ended: it needs at least as many finished nodes of that name as the log has starts of it (two tests
+            # may share a name), and a canceled or skipped node does not count. An XCTest test is never cleared.
+            in_bundle = [
+                key for key in missing if key[0] == SWIFT_TESTING and known.get(bare(key[1]), 0) >= starts[key]
+            ]
+            missing = [key for key in missing if key not in in_bundle]
+    summary = ["### Tests that started and never finished", ""]
+    for kind, name in missing:
+        summary.append(f"- {kind} test `{name}`")
+    for kind, name in in_bundle:
+        summary.append(f"- {kind} test `{name}` (in the result bundle: only its end line was not read)")
+    for kind, name in missing[:ANNOTATIONS]:
+        print("::error title=Did not finish::" + escape(f"{kind} test {name} started and never finished"))
+    if len(missing) > ANNOTATIONS:
+        print(f"::error title=Did not finish::and {len(missing) - ANNOTATIONS} more tests never finished (see the step summary)")
+    for kind, name in in_bundle[:ANNOTATIONS]:
+        text = f"{kind} test {name} ended in the result bundle; its end line was not read"
+        print("::warning title=Did not finish::" + escape(text))
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if target:
+        with open(target, "a", encoding="utf-8") as handle:
+            handle.write("\n".join(summary) + "\n")
+    return 1 if args.fail and missing else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
