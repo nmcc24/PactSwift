@@ -75,8 +75,11 @@ extension PactError {
     switch error {
     case .invalidCString(let argument):
       self = .invalidInteraction(description: description, reason: "\(argument) contains a NUL character")
-    case .interactionRejected, .invalidProviderStateParameters:
-      self = .invalidInteraction(description: description, reason: error.description)
+    // The case already names the interaction, so the reason leaves it out.
+    case .interactionRejected(let function, _, let message):
+      self = .invalidInteraction(description: description, reason: "\(function) failed: \(message)")
+    case .invalidProviderStateParameters(_, let message):
+      self = .invalidInteraction(description: description, reason: "provider state parameters are invalid: \(message)")
     default:
       self = .coreFailure(message: error.description)
     }
