@@ -386,3 +386,111 @@ New tests, with no 1.x test: `PactFFITests/CoreExecutorTests` (4), `Pact/CoreExe
 - The deprecated completion-handler `run` throws `Pact.CompletionTimeout` for a missed `done()`, matched by type, and a plain `CancellationError` when cancelled.
 
 New tests, with no 1.x test: `Pact/BodyErrorTests` (Swift Testing: rethrow, `#expect(throws:)`, cancellation, `#require` issue counts, the wrong-request cases), `Pact/XCTestBodyErrorTests` (`XCTSkip` reaches XCTest unchanged), `PactErrorMappingTests.verificationFailureNamesTheBodyError`, `CompletionRunTests.timeoutAfterAWrongRequestIsVerificationFailed`. `RunTests.bodyErrorCarriesMismatchesAndWritesNothing` is now `bodyErrorAfterAWrongRequestIsVerificationFailed`, and `CompletionRunTests.throwingTestFunctionIsABodyError` is now `throwingTestFunctionErrorIsRethrown`. How each framework reports a skip, a cancel, `XCTUnwrap` and `#require` was checked on macOS 27.2 with Xcode 27.2 against this change (spike S3, `swift test` and xcodebuild); a skipped or cancelled test cannot be part of the suite.
+
+## Provider verification (PR 9)
+
+The 34 1.x verifier tests reconcile to 31 kept (rewritten) and 3 deleted. 2.0 paths are relative to `Tests/PactSwiftVerifierTests/`; 1.x paths are relative to `Tests/` at tag `v1-final`. The 1.x tests asserted the command-line argument string. Their ports assert the exact `VerifierCall` each option becomes, without the Pact core, and the end-to-end tests check the core's behaviour against an in-process stub on 127.0.0.1 (a provider, a provider-state endpoint, a pact URL and a Pact Broker). The 1.x tests that used `.directories` without a provider name gain `Provider(name:)`, because the Pact core verifies a directory's pacts for one provider only.
+
+| 1.x file | 1.x test | 2.0 file | 2.0 test | Status |
+|---|---|---|---|---|
+| `Model/PactBrokerTests.swift` | `testDoesNotSetPublishVerificationResults` | `PactBrokerTests.swift` | `brokerWithoutPublishing` | rewritten: broker URL and name, token, no `setPublishOptions`, no provider tags, pending 0, WIP NULL (rows 3, 7, 9, 12, 13, 15) |
+| `Model/PactBrokerTests.swift` | `testSetsPublishVerificationResultsDetails` | `PactBrokerTests.swift` | `publishingSetsVersionAndTags` | rewritten: `setPublishOptions` version and tags; pending 0, WIP NULL (rows 15, 16) |
+| `Model/PactBrokerTests.swift` | `testUsernamePasswordAuthOption` | `PactBrokerTests.swift` | `basicAuthGoesToTheBrokerSource` | rewritten (row 8) |
+| `Model/PactBrokerTests.swift` | `testPactBrokerSetsProviderTags` | `PactBrokerTests.swift` | `consumerSelectorsGoToTheBrokerSource` | rewritten: the selectors are the broker call's JSON (row 10) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWithConfiguredProvider` | `OptionsPlanTests.swift` | `providerURLAndPort` | rewritten: scheme `https`, host `localhost`, port 1234; adds `Provider(name:)` (rows 1, 2) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWhenPactSourceIsDirectories` | `OptionsPlanTests.swift` | `directorySource` | rewritten: adds `Provider(name:)` (rows 1, 5) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWhenPactsSourceIsFiles` | `OptionsPlanTests.swift` | `fileSources` | rewritten (rows 1, 4) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWhenPactsSourceIsURLs` | `OptionsPlanTests.swift` | `urlSource` | rewritten (rows 1, 6) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWithStateChangeURL` | `OptionsPlanTests.swift` | `stateChangeURL` | rewritten: also asserts teardown 0, body 1; adds `Provider(name:)` (row 23) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWithLogLevel` | | | deleted: `logLevel` is removed; the core's log level is process-wide (`PACT_LOG_LEVEL`) (row 24) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWithFilterProviderStates` | `OptionsPlanTests.swift` | `filterNoState` | rewritten: adds `Provider(name:)` (row 19) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWithFilterStates` | `OptionsPlanTests.swift` | `filterStates` | rewritten: one call, `(?:state A)\|(?:state B)`; adds `Provider(name:)` (row 20) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWithFilterDescriptions` | `OptionsPlanTests.swift` | `filterDescriptions` | rewritten: adds `Provider(name:)` (row 21) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWithFilterConsumers` | `OptionsPlanTests.swift` | `filterConsumers` | rewritten: adds `Provider(name:)` (row 22) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWithPactBrokerUsingToken` | `OptionsPlanTests.swift` | `brokerWithToken` | rewritten (rows 3, 7, 9) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsWithPactBrokerBasicAuth` | `OptionsPlanTests.swift` | `brokerWithBasicAuth` | rewritten (row 8) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsPublishingVerification` | `OptionsPlanTests.swift` | `publishing` | rewritten: also the broker call's provider tags (rows 15, 16) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsPublishingVerificationWithoutTags` | `OptionsPlanTests.swift` | `publishingWithoutTags` | rewritten: empty tags in both calls (rows 15, 16) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsBrokerWithConsumerTags` | `OptionsPlanTests.swift` | `brokerWithConsumerSelectors` | rewritten: exact sorted JSON of both selectors (row 10) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsBrokerWithPendingPacts` | `OptionsPlanTests.swift` | `brokerWithPendingPacts` | rewritten (row 12) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsBrokerDefaultsNotIncludePendingPacts` | `OptionsPlanTests.swift` | `brokerDefaultsToNoPendingPacts` | rewritten (row 12) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsBrokerDefaltsNotIncludeWIPPacts` | `OptionsPlanTests.swift` | `brokerDefaultsToNoWIPPacts` | rewritten (rows 12, 13) |
+| `Model/ProviderVerifier+OptionsTests.swift` | `testArgsBrokerIncludeWIPPacts` | `OptionsPlanTests.swift` | `brokerWithWIPPacts` | rewritten: pending 1 and the day; the provider-version assertion is dropped (rows 13, 14) |
+| `Model/VersionSelectorTests.swift` | `testVersionSelectorInitializes` | `VersionSelectorTests.swift` | `defaults` | rewritten: asserted through the JSON (`{"latest":true,"tag":"test-tag"}`) |
+| `Model/VersionSelectorTests.swift` | `testVersionSelectorSetsFallbackTag` | `VersionSelectorTests.swift` | `fallbackTag` | rewritten, through the JSON |
+| `Model/VersionSelectorTests.swift` | `testVersionSelectorSetsLatest` | `VersionSelectorTests.swift` | `latestFalse` | rewritten, through the JSON |
+| `Model/VersionSelectorTests.swift` | `testVersionSelectorSetsConsumer` | `VersionSelectorTests.swift` | `consumer` | rewritten, through the JSON |
+| `Model/VersionSelectorTests.swift` | `testVersionSelectorJSONString` | `VersionSelectorTests.swift` | `jsonString` | rewritten: the exact sorted text (row 10) |
+| `Model/WIPPactsTests.swift` | `testWIPPactsInitializesWithDate` | `WIPPactsTests.swift` | `sinceDateIsSentAsADay` | rewritten: the day in the broker call (row 13) |
+| `Model/WIPPactsTests.swift` | `testWIPPactsInitializesWithProviderVersion` | | | deleted: `WIPPacts` has no provider version; the core sends none when it fetches pacts (row 14) |
+| `Services/ProviderVerifierTests.swift` | `testVerifyProviderReturnsSuccess` | `ProviderVerifierTests.swift` | `verifyReturnsTheReportOnSuccess` | rewritten: a real verification against the stub, not a mock verifier |
+| `Services/ProviderVerifierTests.swift` | `testVerifyProviderReturnsError` | `ProviderVerifierTests.swift` | `invalidOptionsThrowBeforeTheCore` | rewritten: a thrown `invalidOptions`, not an `ErrorReporter` message |
+| `Services/ProviderVerifierTests.swift` | `testVerifyingProviderTriggersCompletionBlock` | | | deleted: there is no completion block; `verify` is `async` and returning is completion |
+| `Services/ProviderVerifierTests.swift` | `testVerifyingProviderFailureTriggersCompletionBlock` | `ProviderVerifierTests.swift` | `failedVerificationThrowsWithTheMismatch` | rewritten: the failure is thrown with the mismatch; the completion-block part is deleted with the block |
+
+### Option mapping
+
+"Plan test" asserts the `VerifierCall` value in `options.plan().calls`, without the core. "End-to-end" runs the core against the stub. The call order is fixed and asserted by `exactFilePlan` and `exactBrokerPlan`: `setProviderInfo`, the sources in the order given, `setFilterInfo` or `setConsumerFilters` (if any), `setProviderState` (if any), `setVerificationOptions`, `setPublishOptions` (if publishing), `setColouredOutput(false)`. `setProviderInfo` comes first because the core copies the provider name into a broker source when the source is added.
+
+| # | 1.x option (command-line argument) | 2.0 FFI call and argument | Plan test | End-to-end test |
+|---|---|---|---|---|
+| 1 | `Provider.port` (`--port N`) | `set_provider_info` `port = N` (validated 1...65535) | `OptionsPlanTests.providerURLAndPort`, `.directorySource` | every `VerificationTests` run (stub port) |
+| 2 | `Provider.url` (`--hostname <absoluteString>`, which the 1.x CLI read as a host name) | `set_provider_info` `scheme` = URL scheme, `host` = `url.host(percentEncoded: false)`, `path` = URL path or NULL when empty or `/`; no URL: all three NULL (core defaults `http`, `localhost`, `/`) | `providerURLAndPort`, `providerWithoutURL` | every run (`http://127.0.0.1`) |
+| 3 | `PactBroker.providerName` (`--provider-name`, broker only) | `set_provider_info` `name` = broker name; for other sources `Provider.name` or NULL | `brokerWithToken` | `verifiesADirectory` (name selects the pact) |
+| 4 | `.files` (`--file p`, each) | `add_file_source(p)`, each, in order | `fileSources` | `ProviderVerifierTests.verifyReturnsTheReportOnSuccess` |
+| 5 | `.directories` (`--dir d`) | `add_directory_source(d)` | `directorySource` | `verifiesADirectory`, `emptyDirectoryFails`, `wrongProviderNameFails` |
+| 6 | `.urls` (`--url u`) | `url_source(u.absoluteString, NULL, NULL, NULL)` | `urlSource` | `verifiesAPactFromAURL` |
+| 7 | broker URL (`--broker-url`) | `broker_source_with_selectors` `url` = `url.absoluteString`; this variant is used for every broker source. The core GETs `/`, GETs the pacts-for-verification link, then POSTs to it | `brokerWithToken` | `BrokerRequestTests` (both) |
+| 8 | `.auth(SimpleAuth)` (`--user`, `--password`) | `username`, `password`; `token` NULL | `brokerWithBasicAuth` | `brokerSendsBasicAuth` (`Authorization: Basic …`) |
+| 9 | `.token(APIToken)` (`--token`) | `token`; `username`, `password` NULL | `brokerWithToken` | `brokerSendsTokenSelectorsPendingAndWIP` (`Authorization: Bearer …`) |
+| 10 | `consumerTags: [VersionSelector]` (`--consumer-version-selectors <json>`, each) | `consumer_version_selectors` = one JSON object per selector, `JSONEncoder` with `.sortedKeys`, nil fields omitted | `brokerWithConsumerSelectors`, `VersionSelectorTests.*` | `brokerSendsTokenSelectorsPendingAndWIP` (body `consumerVersionSelectors`) |
+| 11 | none | `consumer_version_tags` always empty | `exactBrokerPlan` | none |
+| 12 | `includePending: true` (`--enable-pending true`) | `enable_pending` 1; nil or false: 0 | `brokerWithPendingPacts`, `brokerDefaultsToNoPendingPacts` | `brokerSendsBasicAuth` (`includePendingStatus` false) |
+| 13 | `includeWIP` (`--enable-pending true`, `--include-wip-pacts-since YYYY-MM-dd`) | `enable_pending` 1 and `include_wip_pacts_since` = `yyyy-MM-dd` of the date in the current time zone (1.x's `YYYY` was the week-based year: fixed) | `brokerWithWIPPacts`, `WIPPactsTests.sinceDateIsSentAsADay`, `wipDayUsesTheCalendarYear` | `brokerSendsTokenSelectorsPendingAndWIP` (`includePendingStatus` true, `includeWipPactsSince`) |
+| 14 | `WIPPacts.providerVersion` (`--provider-version`, when not publishing) | none: the core sends no provider version when it fetches pacts. Removed. | (1.x test deleted) | none |
+| 15 | `publishResults` (`--publish`, `--provider-version v`) | `set_publish_options(v, build_url, tags, branch)` | `publishing`, `publishingWithoutTags` | none: publishing is asserted at the call level only |
+| 16 | `VerificationResults.providerTags` (`--provider-tags a,b`) | `set_publish_options` `provider_tags` = [a, b] and `broker_source_with_selectors` `provider_tags` = [a, b] | `publishing` | `brokerSendsTokenSelectorsPendingAndWIP` (`providerVersionTags`) |
+| 17 | new: `VerificationResults.providerBranch` | `set_publish_options` `provider_branch` and `broker_source_with_selectors` `provider_branch` | `publishingWithBranchAndBuildURL` | `brokerSendsTokenSelectorsPendingAndWIP` (`providerVersionBranch`) |
+| 18 | new: `VerificationResults.buildURL` | `set_publish_options` `build_url` = `absoluteString` | `publishingWithBranchAndBuildURL` | none |
+| 19 | `.noState` (`--filter-no-state true`) | `set_filter_info(NULL, NULL, 1)` | `filterNoState` | none |
+| 20 | `.states(s)` (`--filter-state x`, each) | `set_filter_info(NULL, state, 0)`; one value as given, several as `(?:a)\|(?:b)` | `filterStates`, `filterOneStateIsPassedAsGiven` | `filtersByState`, `filtersByStateAlternation` |
+| 21 | `.descriptions(d)` (`--filter-description x`, each) | `set_filter_info(description, NULL, 0)`, joined the same way | `filterDescriptions` | `filtersByDescriptions` |
+| 22 | `.consumers(c)` (`--filter-consumer x`, each) | `set_consumer_filters([c…])` | `filterConsumers` | `filtersByConsumer` |
+| 23 | `stateChangeURL` (`--state-change-url u`; CLI defaults: body, no teardown) | `set_provider_state(u.absoluteString, teardown 0, body 1)` | `stateChangeURL` | `postsProviderStateChanges` |
+| 24 | `logLevel` (`--loglevel l`) | none: the core's log level is process-wide, from `PACT_LOG_LEVEL`. Removed. | (1.x test deleted) | none |
+| 25 | none (CLI default 5000 ms) | `set_verification_options(0, ms)`; `requestTimeout` default `.seconds(5)`. Also bounds the state-change requests | `requestTimeoutDefaultsToFiveSeconds`, `requestTimeoutIsInMilliseconds` | `slowProviderFailsAtTheRequestTimeout` |
+| 26 | none | `set_coloured_output(0)`, and `pactffi_verifier_output(handle, 1)` | `exactFilePlan` | `VerifierExecutorTests.outputHasNoEscapeCodes`, `statusMismatchHasNoEscapeCodes` |
+| 27 | none | `set_no_pacts_is_error` not called. For brokers, the core's default already makes "no pacts" an error. For directories and files the core passes a run with no pacts whatever the flag says; PactSwift fails a run that verified no interaction | none | `emptyDirectoryFails`, `wrongProviderNameFails`, `filterThatSelectsNothingFails`; brokers: `BrokerRequestTests` |
+| 28 | none | `pactffi_verifier_new_for_application("PactSwift", PactSwiftVersion.current)` | not asserted (no observable effect without publishing) | none |
+| 29 | none | Not called: `add_custom_header`, `set_follow_redirects`, `add_provider_transport`, `broker_source`, `pactffi_verifier_logs*` | `exactFilePlan`, `exactBrokerPlan` (no such call) | none |
+
+### New tests with no 1.x test
+
+- `OptionsPlanTests`: `exactFilePlan`, `exactBrokerPlan`, `providerWithoutURL`, `providerURLWithABasePath`, `filterOneStateIsPassedAsGiven`, `publishingWithBranchAndBuildURL`, `wipDayUsesTheCalendarYear`, `requestTimeoutDefaultsToFiveSeconds`, `requestTimeoutIsInMilliseconds`, one test for each validation rule (`rulePortOutOfRange`, `ruleSchemeIsHTTP`, `ruleHostQueryAndFragment`, `ruleURLPortMatchesThePort`, `ruleDirectoryNeedsAProviderName`, `ruleBrokerProviderName`, `ruleSourcesAreNotEmpty`, `ruleFilterValuesAreNotEmpty`, `ruleProviderVersionIsNotEmpty`, `ruleRequestTimeoutIsAtLeastOneMillisecond`) and `emptyValuesTheCoreWouldDropAreRejected`.
+- `VersionSelectorTests.encodingMatchesOneX`.
+- `VerificationReportTests`: decoding of five reports recorded from the Pact core (a passing run, a status mismatch, a body mismatch, a broker without pacts, a run that verified nothing), the fallbacks when the JSON is missing, malformed or undecodable, and the text of every `VerificationError`.
+- `VerificationTests`: `bodyMismatchNamesThePath`, `statusMismatchHasNoEscapeCodes`, `verifiesADirectory`, `verifiesAPactFromAURL`, `missingPactFileIsListed`, `emptyDirectoryFails`, `wrongProviderNameFails`, `filterThatSelectsNothingFails`, `invalidStateRegexVerifiesNothing`, `postsProviderStateChanges`, `filtersByState`, `filtersByStateAlternation`, `filtersByDescriptions`, `filtersByConsumer`.
+- `BrokerRequestTests`: `brokerSendsTokenSelectorsPendingAndWIP`, `brokerSendsBasicAuth`.
+- `ThreadingTests`: `mockServersRunDuringAVerification`, `parallelVerificationsAllPass`, `cancelledBeforeStartThrowsCancelled`, `slowProviderFailsAtTheRequestTimeout`.
+- `PactFFITests/VerifierExecutorTests`: `nulInAFileSourceIsRejected`, `tooManyConsumerFiltersAreRejected`, `missingPactFileFails`, `emptyArraysAreAccepted`, `outputHasNoEscapeCodes`; and the compile-failure fixture `VerifierExecuteOffTheExecutor`.
+
+The failure path is a thrown error, so no XCTest file is added; `Pact/XCTestRunTests.swift` already shows that a thrown error fails a test under XCTest.
+
+### Changed behaviour (PR 9)
+
+- Provider verification is a separate product: depend on `PactSwiftVerifier` and `import PactSwiftVerifier`.
+- `verify(options:)` is `async throws(VerificationError)` and returns a `VerificationReport`. The `file:`, `line:` and `completionBlock:` parameters and the `Result<Bool, VerificationError>` return are gone; the library never calls `XCTFail`.
+- `VerificationError.error(String)` is replaced by `invalidOptions`, `verificationFailed(VerificationReport)`, `coreFailure` and `cancelled`.
+- A verification that verifies no interaction fails: an empty directory, a directory with no pact for `Provider(name:)`, a filter that selects nothing, or a pact with no interactions throws `verificationFailed`. The Pact core alone would pass such a run. 1.x directory sources never passed `--provider-name`, so the 1.x command line looked only for the pacts of a provider named `provider`; 2.0 requires the name and fails a run that verified nothing.
+- A run in which the Pact core catches a panic throws `coreFailure` with the core's message, not `verificationFailed`. A filter that is not a valid regular expression is not such a run: core 0.5.13 accepts it, matches no interaction and returns 0, so the run fails as one that verified nothing (`verificationFailed` with an empty report).
+- The Pact core prints the verifier's text to standard output during a run, in addition to the report's `output`.
+- `Options(logLevel:)` and `Options.LogLevel` are removed: set `PACT_LOG_LEVEL` for the process.
+- `Options(requestTimeout:)` is new (default 5 s, the 1.x command-line default).
+- `Provider(name:url:port:)`: `name` is new. A `.directories` source needs it, because the core verifies only that provider's pacts. `url` is split into scheme, host and base path (1.x passed the whole URL as a host name, which the command line did not accept as such). A URL with another port, a query or a fragment is rejected.
+- `PactBroker.Either<SimpleAuth, APIToken>` is `PactBroker.Authentication`; the cases `.auth` and `.token` are unchanged.
+- `PactBroker.VerificationResults(providerBranch:buildURL:)` are new. The provider tags and branch are also sent when fetching pacts, as the 1.x command line did with `--provider-tags`.
+- `WIPPacts(since:providerVersion:)` is `WIPPacts(since:)`. The WIP day is the calendar year (`yyyy-MM-dd`); 1.x used the week-based year, which gave the wrong year in the last days of December.
+- Every broker source uses the core's pacts-for-verification request (with selectors when given). Without selectors, the broker applies its own default selection.
+- Publishing with an empty provider version throws; 1.x skipped publishing silently.
+- Several `.states` or `.descriptions` values are one regular-expression alternation (`(?:a)|(?:b)`): an interaction is verified when any of them matches. Each value matches anywhere in the text, as on the 1.x command line.
+- Options are validated before the core runs: see the reasons in the DocC of `Options`. New rejections include an empty provider name, provider tag or provider branch, which the core would drop or rewrite silently, and an IPv6 provider host.
