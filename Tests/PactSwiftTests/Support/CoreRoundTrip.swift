@@ -149,7 +149,8 @@ private func coreExchange(
   let reply: CoreReply
   do {
     reply = try await corePost(port: server.port, body: body)
-  } catch {
+  } catch let error as URLError where error.code != .cancelled && error.code != .badServerResponse {
+    // Only a transport failure reads as a stall. Cancellation and a reply that is not HTTP propagate as they are.
     let elapsed = clock.now - start
     let matched = await server.allRequestsMatched
     let kinds = (try? await server.mismatches())?.map { String(describing: $0.kind) }
@@ -174,6 +175,8 @@ private struct CoreRequestFailed: Error, CustomStringConvertible {
     let seen: String
     if allRequestsMatched {
       seen = "handled and matched the request, so the stall came after its response"
+    } else if let kinds = mismatchKinds, kinds.isEmpty {
+      seen = "no mismatches yet not matched, so which side stalled is unknown"
     } else if let kinds = mismatchKinds {
       seen =
         kinds.allSatisfy { $0 == "missingRequest" }
