@@ -78,8 +78,8 @@ extension ProviderVerifier.Options {
         throw invalid("the provider URL must use http or https, not \(url.scheme ?? "no scheme")")
       }
       // Foundation returns an IPv6 host without its brackets, and the core cannot use one.
-      guard let host = url.host(percentEncoded: false), !host.isEmpty, !host.contains(":"), url.query == nil,
-        url.fragment == nil
+      guard let host = url.host(percentEncoded: false), !host.isEmpty, !host.contains(":"),
+        url.query(percentEncoded: true) == nil, url.fragment(percentEncoded: true) == nil
       else {
         throw invalid(
           "the provider URL needs a host name or IPv4 address and no query or fragment: \(url.absoluteString)")

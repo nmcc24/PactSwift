@@ -3,6 +3,8 @@ import PactFFI
 import PactSwiftVerifier
 import Testing
 
+private struct NoBrokerCall: Error {}
+
 private func plan(_ broker: PactBroker, port: Int = 1234) throws -> [VerifierCall] {
   try ProviderVerifier.Options(provider: .init(port: port), pactsSource: .broker(broker)).plan().calls
 }
@@ -31,7 +33,8 @@ private func brokerSource(in calls: [VerifierCall]) throws -> BrokerSource {
         providerTags: providerTags, providerBranch: providerBranch, selectors: selectors)
     }
   }
-  throw CocoaError(.fileReadUnknown)
+  Issue.record("the plan has no brokerSourceWithSelectors call")
+  throw NoBrokerCall()
 }
 
 private func providerName(in calls: [VerifierCall]) -> String? {

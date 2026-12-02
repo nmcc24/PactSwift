@@ -235,10 +235,20 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: "📲 Build for an iOS device"
+      # `build` alone never links the Pact core into a test bundle, so build for testing and look at what the
+      # verifier's bundle links: the core's IOKit references exist only in its macOS slice.
+      - name: "📲 Build for testing on an iOS device"
         run: |
-          xcodebuild build -scheme PactSwift-Package -destination generic/platform=iOS \
+          xcodebuild build-for-testing -scheme PactSwift-Package -destination generic/platform=iOS \
+            -derivedDataPath "$RUNNER_TEMP/device" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
+          bundle="$(find "$RUNNER_TEMP/device/Build/Products" -path '*-iphoneos/*' -name PactSwiftVerifierTests.xctest | head -n 1)"
+          test -n "$bundle"
+          libraries="$(otool -L "$bundle/PactSwiftVerifierTests")"
+          if grep -q IOKit <<<"$libraries"; then
+            echo "error: the verifier tests link IOKit on iOS" >&2
+            exit 1
+          fi
 
       # These two steps come last, so a difference never hides the results of the steps above.
       - name: "🔎 Compare the pact files with the 1.x golden files"

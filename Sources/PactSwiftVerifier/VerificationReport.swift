@@ -18,10 +18,15 @@ public struct VerificationReport: Sendable, Hashable {
 
   /// The result of one interaction.
   public struct InteractionResult: Sendable, Hashable {
+    /// The consumer's name, when the core reports one.
     public let consumer: String?
+    /// The interaction's description.
     public let description: String
+    /// The names of the provider states the interaction needs.
     public let providerStates: [String]
+    /// Whether the interaction verified.
     public let passed: Bool
+    /// Whether the core marks the interaction as pending (the `pending` flag of its report).
     public let pending: Bool
     /// One line per mismatch, or the error message, as the core wrote it. Empty when the interaction passed.
     public let mismatches: [String]
@@ -78,7 +83,9 @@ private struct CoreReport: Decodable {
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     interactionResults = try container.decode([CoreInteraction].self, forKey: .interactionResults)
-    errors = try container.decodeIfPresent([CoreError].self, forKey: .errors) ?? []
+    // One entry at a time: an error of a shape this code does not know is skipped and must not discard the
+    // interaction results, which the zero-interaction guard depends on.
+    errors = (try container.decodeIfPresent([Lossy<CoreError>].self, forKey: .errors) ?? []).compactMap { $0.value }
   }
 }
 
@@ -102,6 +109,15 @@ private struct CoreInteraction: Decodable {
     result = try container.decode(String.self, forKey: .result)
     pending = try container.decodeIfPresent(Bool.self, forKey: .pending) ?? false
     mismatch = try container.decodeIfPresent(CoreMismatch.self, forKey: .mismatch)
+  }
+}
+
+/// An element that decodes, or nil when it does not.
+private struct Lossy<Value: Decodable>: Decodable {
+  let value: Value?
+
+  init(from decoder: any Decoder) throws {
+    value = try? Value(from: decoder)
   }
 }
 

@@ -38,11 +38,6 @@ private func rejection(_ options: Options) -> String? {
 private let directory = Options.PactsSource.directories(["/tmp/pacts"])
 private let namedProvider = Provider(name: "API Provider", port: 8080)
 
-private func isPublish(_ call: VerifierCall) -> Bool {
-  if case .setPublishOptions = call { return true }
-  return false
-}
-
 private func brokerCall(
   url: String = "https://broker.url", username: String? = nil, password: String? = nil, token: String? = nil,
   enablePending: Bool = false, since: String? = nil, providerTags: [String] = [], providerBranch: String? = nil,

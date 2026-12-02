@@ -12,7 +12,7 @@ extension ProviderVerifier {
     /// - Parameters:
     ///   - name: The provider's name as written in the pacts, passed as `name` of
     ///     `pactffi_verifier_set_provider_info`. Required for a `.directories` source (the core verifies only the
-    ///     pacts for this provider) and must be nil or equal to ``PactBroker/providerName`` for a broker source,
+    ///     pacts for this provider) and must be nil or equal to the broker's `providerName` for a broker source,
     ///     which always uses the broker's name. The core reads an empty name as `provider`, so it is rejected.
     ///   - url: The scheme (`http` or `https`), host and base path of the provider, passed as `scheme`, `host` and
     ///     `path` of `pactffi_verifier_set_provider_info`. Its port, if any, must equal `port`; a query, a fragment

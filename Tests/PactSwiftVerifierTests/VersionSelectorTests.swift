@@ -3,6 +3,8 @@ import PactFFI
 import PactSwiftVerifier
 import Testing
 
+private struct NoBrokerCall: Error {}
+
 /// A JSON string or boolean, to compare two encodings of a selector without their key order.
 private enum SelectorValue: Decodable, Equatable {
   case text(String)
@@ -29,7 +31,8 @@ private func sent(_ selector: VersionSelector) throws -> String {
       return try #require(selectors.first)
     }
   }
-  throw CocoaError(.fileReadUnknown)
+  Issue.record("the plan has no brokerSourceWithSelectors call")
+  throw NoBrokerCall()
 }
 
 @Suite("VersionSelector")

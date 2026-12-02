@@ -50,6 +50,22 @@ struct VerificationReportTests {
   }
 
   @Test
+  func anUnknownErrorEntryDoesNotDiscardTheInteractions() {
+    // `{"foo": 1}` and a bare string are not errors this code knows. The interaction results still decode.
+    let json = Documents.statusMismatch.replacingOccurrences(of: #""errors":["#, with: #""errors":[{"foo":1},"text","#)
+    #expect(json != Documents.statusMismatch)
+    let report = makeReport(json, code: 1)
+    #expect(!report.passed)
+    #expect(report.interactions.count == 1)
+    #expect(report.interactions.first?.mismatches == ["expected 200 but was 500"])
+    #expect(report.sourceFailures.isEmpty)
+
+    // A run that verified nothing keeps failing the guard when every error entry is unknown.
+    let nothing = Documents.nothingVerified.replacingOccurrences(of: #""errors":[]"#, with: #""errors":[{"foo":1}]"#)
+    #expect(!makeReport(nothing, code: 0).passed)
+  }
+
+  @Test
   func decodesAStatusMismatch() {
     // The mismatch has numeric `expected` and `actual`.
     let report = makeReport(Documents.statusMismatch, code: 1)
@@ -122,25 +138,25 @@ struct VerificationReportTests {
   func descriptionListsTheFailedInteraction() {
     let failure = ProviderVerifier.VerificationError.verificationFailed(makeReport(Documents.statusMismatch, code: 1))
     let lines = linesOf(failure)
-    #expect(lines[0] == "provider verification failed: 1 of 1 interactions failed")
-    #expect(lines[1] == "- VerifierTestConsumer: a request for user 1: expected 200 but was 500")
+    #expect(lines.first == "provider verification failed: 1 of 1 interactions failed")
+    #expect(lines.dropFirst().first == "- VerifierTestConsumer: a request for user 1: expected 200 but was 500")
   }
 
   @Test
   func descriptionListsTheSourceFailure() {
     let failure = ProviderVerifier.VerificationError.verificationFailed(makeReport(Documents.brokerWithoutPacts, code: 1))
     let lines = linesOf(failure)
-    #expect(lines[0] == "provider verification failed: 0 of 0 interactions failed, 1 pact source failed")
-    #expect(lines[1].hasPrefix("- Failed to load pact: No pacts found"))
+    #expect(lines.first == "provider verification failed: 0 of 0 interactions failed, 1 pact source failed")
+    #expect(lines.dropFirst().first?.hasPrefix("- Failed to load pact: No pacts found") == true)
   }
 
   @Test
   func descriptionOfARunThatVerifiedNothing() {
     let failure = ProviderVerifier.VerificationError.verificationFailed(makeReport(Documents.nothingVerified, code: 0))
     let lines = linesOf(failure)
-    #expect(lines[0] == "provider verification failed: the Pact core verified no interaction")
+    #expect(lines.first == "provider verification failed: the Pact core verified no interaction")
     #expect(
-      lines[1]
+      lines.dropFirst().first
         == "Check that the pact sources hold pacts, that Provider(name:) is the provider name in the pacts "
         + "(a directory source verifies only that provider's pacts), and that the filter selects at least one "
         + "interaction.")

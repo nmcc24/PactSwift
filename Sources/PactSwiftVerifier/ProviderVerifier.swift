@@ -3,6 +3,7 @@ internal import PactFFI
 /// Verifies a provider against pacts. Every failure is thrown at the caller's `try await`: the library records no
 /// test issue itself, so it reports the same way under XCTest and Swift Testing.
 public struct ProviderVerifier: Sendable {
+  /// Creates a verifier. It holds no state: each call of ``verify(options:)`` is a separate verification.
   public init() {}
 
   /// Runs the verification and returns its report.
@@ -10,7 +11,7 @@ public struct ProviderVerifier: Sendable {
   /// The verification runs on an executor of its own, never on the caller's thread or Swift's cooperative
   /// pool, and does not hold up mock servers in the same process. It cannot be interrupted: a task cancelled
   /// before the run starts throws ``VerificationError/cancelled``; a run that has started finishes, each provider
-  /// request bounded by ``Options/requestTimeout``. A test-framework time limit fails the test but does not stop
+  /// request bounded by the options' `requestTimeout`. A test-framework time limit fails the test but does not stop
   /// the core.
   ///
   /// A run that verifies no interaction fails: an empty directory, a directory with no pact for
@@ -44,8 +45,8 @@ public struct ProviderVerifier: Sendable {
       if report.passed { return report }
       throw .verificationFailed(report)
     case 1:
-      // The core catches a panic (an invalid filter regular expression, say) and returns the same code as a failed
-      // verification, with the panic's text as its last error.
+      // The core catches a panic and returns the same code as a failed verification, with the panic's text as its
+      // last error.
       if let message = outcome.coreMessage { throw .coreFailure(code: 1, message: message) }
       throw .verificationFailed(report)
     default:
