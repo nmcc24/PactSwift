@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Checks that every test under Tests/ has a time limit.
+
+Usage: python3 -I Scripts/check-time-limits [FILE ...]
+
+Without arguments it reads every Swift file git tracks under Tests/, except Tests/CompileFailures/. The rules:
+  1. Every Swift Testing `@Test` function has `.timeLimit(` in its own `@Test(...)` arguments, or the innermost
+     type around it carries a `@Suite(...)` attribute with `.timeLimit(`. A nested type is judged on its own
+     attribute, and a test in an `extension` needs its own limit.
+  2. Every class that names `XCTestCase` in its inheritance clause mentions `executionTimeAllowance` in its body.
+  3. Parse guard: every `@Test` attribute must be consumed by a `func`, and the braces must balance (a `}` that
+     closes nothing, or a `{` still open at the end of the file). A construct the scanner misreads, such as a regex
+     literal holding a quote or a brace, then fails the file loudly ("could not parse") instead of silently
+     dropping a test from the rule.
+
+Known limit: only classes that name `XCTestCase` directly are recognised. A `final class T: Base` with
+`class Base: XCTestCase` would pass unchecked. Any `.timeLimit(` in a `@Test`'s argument list counts, even one
+inside an argument value.
+
+It reads Swift with a small scanner over a copy of the file with comments and string literals blanked, not with a
+Swift parser. The limits are hang detectors, not performance bounds.
+"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import os
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EXCLUDED = "Tests/CompileFailures/"
+
+TYPE_KEYWORDS = ("struct", "class", "enum", "actor", "extension", "protocol")
+# Words that can follow `class` or `actor` without naming a type.
+NOT_A_TYPE_NAME = {
+    "func", "var", "let", "subscript", "init", "deinit", "final", "override", "static", "public", "internal",
+    "private", "fileprivate", "open", "package", "nonisolated", "isolated", "mutating", "nonmutating", "convenience",
+    "required", "lazy", "weak", "unowned", "dynamic", "indirect", "async", "throws", "in", "where", "is", "as",
+    "typealias", "associatedtype", "case", "import", "some", "any",
+}
+CLEARS_PENDING = {"var", "let", "init", "deinit", "case", "import", "typealias", "subscript", "associatedtype"}
+LIMIT = re.compile(r"\.timeLimit\s*\(")
+TOKEN = re.compile(
+    r"@[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?P<args>\()?"  # an attribute; `args` marks an argument list
+    r"|(?P<word>[A-Za-z_]\w*)"
+    r"|(?P<punct>[{};])"
+)
+
+
+def blank(text):
+    """Returns `text` with comments and string literals blanked and every newline and index kept.
+
+    A backtick identifier becomes one run of underscores, so its content (which may hold braces or quotes) is not
+    scanned. Interpolations inside a string are blanked with the string.
+    """
+    out = list(text)
+    n = len(text)
+
+    def fill(start, end):
+        for k in range(start, end):
+            if out[k] != "\n":
+                out[k] = " "
+
+    def string_end(i):
+        """`i` is at the first `#` or `"` of a string literal. Returns the index after it."""
+        hashes = 0
+        while text[i + hashes] == "#":
+            hashes += 1
+        quote = i + hashes
+        multiline = text.startswith('"""', quote)
+        j = quote + (3 if multiline else 1)
+        closing = ('"""' if multiline else '"') + "#" * hashes
+        escape = "\\" + "#" * hashes
+        while j < n:
+            if text.startswith(escape, j):
+                k = j + len(escape)
+                if k < n and text[k] == "(":
+                    j = interpolation_end(k + 1)
+                else:
+                    j = k + 1
+            elif text.startswith(closing, j):
+                return j + len(closing)
+            elif text[j] == "\n" and not multiline:
+                return j
+            else:
+                j += 1
+        return n
+
+    def interpolation_end(j):
+        depth = 1
+        while j < n and depth:
+            if text[j] == '"' or (text[j] == "#" and re.match(r'#+"', text[j:j + 258])):
+                j = string_end(j)
+                continue
+            if text[j] == "(":
+                depth += 1
+            elif text[j] == ")":
+                depth -= 1
+            j += 1
+        return j
+
+    i = 0
+    while i < n:
+        two = text[i:i + 2]
+        if two == "//":
+            end = text.find("\n", i)
+            end = n if end < 0 else end
+            fill(i, end)
+            i = end
+        elif two == "/*":
+            depth, j = 1, i + 2
+            while j < n and depth:
+                if text.startswith("/*", j):
+                    depth += 1
+                    j += 2
+                elif text.startswith("*/", j):
+                    depth -= 1
+                    j += 2
+                else:
+                    j += 1
+            fill(i, j)
+            i = j
+        elif text[i] == '"' or (text[i] == "#" and re.match(r'#+"', text[i:i + 258])):
+            end = string_end(i)
+            fill(i, end)
+            i = end
+        elif text[i] == "`":
+            end = text.find("`", i + 1)
+            line_end = text.find("\n", i)
+            if end < 0 or (0 <= line_end < end):
+                i += 1
+                continue
+            for k in range(i, end + 1):
+                out[k] = "_"
+            i = end + 1
+        else:
+            i += 1
+    return "".join(out)
+
+
+def balanced(text, start):
+    """`start` is at a `(`. Returns the index after its matching `)`, or len(text) when it never closes."""
+    depth = 0
+    for k in range(start, len(text)):
+        if text[k] == "(":
+            depth += 1
+        elif text[k] == ")":
+            depth -= 1
+            if depth == 0:
+                return k + 1
+    return len(text)
+
+
+class Frame:
+    def __init__(self, kind, attrs=(), clause="", name="", line=0):
+        self.kind = kind  # "type" or "plain"
+        self.attrs = list(attrs)
+        self.clause = clause
+        self.name = name
+        self.line = line
+        self.has_allowance = False
+
+
+def attribute_name(raw):
+    """The attribute's name, with a `Testing.` module prefix dropped: `@Testing.Test` is `@Test`."""
+    return raw.replace("@Testing.", "@", 1) if raw.startswith("@Testing.") else raw
+
+
+def scan(text):
+    """Returns (tests, offences, errors) for one file's text.
+
+    `tests` is a list of (name, line, limited); `offences` and `errors` are (line, message) pairs. An error means
+    the scanner could not parse the file.
+    """
+    blanked = blank(text)
+    line_of = lambda index: blanked.count("\n", 0, index) + 1  # noqa: E731
+    tests, offences, errors = [], [], []
+    stack = []
+    pending = []  # (name, args, index)
+    pending_type = None  # (name, attrs, clause start, line)
+    pos = 0
+
+    def clear_pending():
+        for name, _args, index in pending:
+            if name == "@Test":
+                errors.append((line_of(index), f"the @Test at line {line_of(index)} is not followed by a func"))
+        pending.clear()
+
+    def innermost_type():
+        for frame in reversed(stack):
+            if frame.kind == "type":
+                return frame
+        return None
+
+    def pop():
+        frame = stack.pop()
+        if frame.kind == "type" and re.search(r"\bXCTestCase\b", frame.clause) and not frame.has_allowance:
+            offences.append((frame.line, f"XCTestCase subclass {frame.name} sets no executionTimeAllowance"))
+
+    while True:
+        match = TOKEN.search(blanked, pos)
+        if not match:
+            break
+        pos = match.end()
+        if match.group("args"):
+            name = attribute_name(match.group(0)[:-1])
+            end = balanced(blanked, match.end() - 1)
+            pending.append((name, blanked[match.end() - 1:end], match.start()))
+            pos = end
+            continue
+        if match.group(0).startswith("@"):
+            pending.append((attribute_name(match.group(0)), "", match.start()))
+            continue
+        punct = match.group("punct")
+        if punct == "{":
+            clear_pending_for_brace = pending_type
+            if clear_pending_for_brace:
+                tname, attrs, clause_start, line = clear_pending_for_brace
+                stack.append(Frame("type", attrs, blanked[clause_start:match.start()], tname, line))
+                pending_type = None
+            else:
+                stack.append(Frame("plain", line=line_of(match.start())))
+            clear_pending()
+        elif punct == "}":
+            clear_pending()
+            pending_type = None
+            if stack:
+                pop()
+            else:
+                errors.append((line_of(match.start()), f"the }} at line {line_of(match.start())} closes nothing"))
+        elif punct == ";":
+            clear_pending()
+            pending_type = None
+        else:
+            word = match.group("word")
+            if word == "func":
+                tail = re.match(r"\s*([A-Za-z_]\w*)", blanked[pos:])
+                if any(name == "@Test" for name, _a, _i in pending):
+                    own = next(a for name, a, _i in pending if name == "@Test")
+                    start = next(i for name, _a, i in pending if name == "@Test")
+                    shown = text[pos + tail.start(1):pos + tail.end(1)].strip("`") if tail else "?"
+                    frame = innermost_type()
+                    limited = bool(LIMIT.search(own)) or bool(
+                        frame and any(n == "@Suite" and LIMIT.search(a) for n, a, _i in frame.attrs)
+                    )
+                    tests.append((shown, line_of(start), limited))
+                    if not limited:
+                        offences.append((
+                            line_of(start),
+                            f"test {shown} has no time limit: add .timeLimit(.minutes(2)) to its @Test or its suite",
+                        ))
+                pending.clear()
+            elif word in TYPE_KEYWORDS:
+                tail = re.match(r"\s+([A-Za-z_]\w*)", blanked[pos:])
+                if tail and tail.group(1) not in NOT_A_TYPE_NAME:
+                    clear_tests = [p for p in pending if p[0] == "@Test"]
+                    for _n, _a, index in clear_tests:
+                        errors.append((line_of(index), f"the @Test at line {line_of(index)} is not followed by a func"))
+                    attrs = [(n, a, i) for n, a, i in pending if n != "@Test"]
+                    pending.clear()
+                    original = text[pos + tail.start(1):pos + tail.end(1)]
+                    pending_type = (original, attrs, pos + tail.end(1), line_of(match.start()))
+                    pos += tail.end(1)
+                else:
+                    # `class func`, `class var`, `actor in`, `T: class`: not a type declaration. The pending
+                    # attributes belong to the member that follows, so they stay pending.
+                    pass
+            elif word in CLEARS_PENDING:
+                clear_pending()
+            elif word == "executionTimeAllowance":
+                frame = innermost_type()
+                if frame:
+                    frame.has_allowance = True
+    clear_pending()
+    for frame in stack:
+        errors.append((frame.line, f"the {{ at line {frame.line} is never closed"))
+    return tests, offences, errors
+
+
+def check(path, text):
+    """The offences of one file, as `path:line: error: message` lines."""
+    _tests, offences, errors = scan(text)
+    if errors:
+        line, message = min(errors)
+        return [f"{path}:{line}: error: could not parse {path}: {message}"]
+    return [f"{path}:{line}: error: {message}" for line, message in sorted(offences)]
+
+
+def tracked_tests():
+    out = subprocess.run(
+        ["git", "ls-files", "-z", "--", "Tests/*.swift"], cwd=ROOT, check=True, capture_output=True
+    ).stdout.decode()
+    return [name for name in out.split("\0") if name.endswith(".swift") and not name.startswith(EXCLUDED)]
+
+
+def main(argv):
+    names = argv or tracked_tests()
+    problems, total, with_tests = [], 0, 0
+    for name in names:
+        path = Path(name) if os.path.isabs(name) or argv else ROOT / name
+        text = path.read_text(encoding="utf-8")
+        tests, _offences, _errors = scan(text)
+        total += len(tests)
+        with_tests += 1 if tests else 0
+        problems += check(name, text)
+    if not total and not problems:
+        problems.append("Tests: error: found no @Test at all, so there is nothing to check")
+    for problem in problems:
+        print(problem)
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            location, _, message = problem.partition(": error: ")
+            file, _, line = location.partition(":")
+            print(f"::error file={file},line={line or 1}::{message}")
+    if problems:
+        return 1
+    print(f"check-time-limits: {total} tests in {with_tests} files, each with a time limit")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

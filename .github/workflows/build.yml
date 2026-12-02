@@ -73,7 +73,8 @@ jobs:
         run: |
           python3 -I -m py_compile Scripts/compare-golden-runs Scripts/pact-diff Scripts/test-pact-diff \
             Scripts/simulator-test-report Scripts/test-simulator-test-report \
-            Scripts/vm-runner-job-guard Scripts/test-vm-runner-job-guard
+            Scripts/vm-runner-job-guard Scripts/test-vm-runner-job-guard \
+            Scripts/check-time-limits Scripts/test-check-time-limits
 
       - name: "🧪 Test pact-diff"
         run: python3 -I Scripts/test-pact-diff
@@ -94,6 +95,12 @@ jobs:
 
       - name: "🧪 Test vm-runner-job-guard"
         run: python3 -I Scripts/test-vm-runner-job-guard
+
+      - name: "🧪 Test check-time-limits"
+        run: python3 -I Scripts/test-check-time-limits
+
+      - name: "🔎 Check that every test has a time limit"
+        run: python3 -I Scripts/check-time-limits
 
       - name: "🔎 Check unsafe code stays in PactFFI"
         run: Scripts/check-unsafe
