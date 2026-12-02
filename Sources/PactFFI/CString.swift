@@ -82,7 +82,7 @@ func withCStringArray<R>(
 
   let copies = unsafe strings.map { (string) in unsafe strdup(string) }
   defer {
-    for copy in unsafe copies { unsafe free(copy) }
+    for unsafe copy in unsafe copies { unsafe free(copy) }
   }
   if unsafe copies.contains(where: { (copy) in unsafe copy == nil }) {
     preconditionFailure("out of memory copying a C string")
@@ -90,9 +90,9 @@ func withCStringArray<R>(
   var pointers = unsafe copies.map { (copy) in unsafe UnsafePointer<CChar>(copy) }
   unsafe pointers.append(nil)
   let count = UInt16(strings.count)
-  return try unsafe pointers.withUnsafeBufferPointer { (buffer) throws(FFIError) -> R in
+  return try pointers.withUnsafeBufferPointer { (buffer) throws(FFIError) -> R in
     // The array always holds the NULL entry, so it is never empty.
-    guard let base = unsafe buffer.baseAddress else { preconditionFailure("the pointer array is empty") }
+    guard let base = buffer.baseAddress else { preconditionFailure("the pointer array is empty") }
     return try unsafe body(base, count)
   }
 }
