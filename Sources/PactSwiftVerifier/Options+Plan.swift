@@ -1,0 +1,226 @@
+internal import Foundation
+package import PactFFI
+
+extension ProviderVerifier.Options {
+  /// The calls that make the Pact core verify these options, in the order they are made, or the reason the options
+  /// cannot be verified.
+  ///
+  /// The order is fixed: the provider's info, the sources in the order given, the filter, the provider state URL,
+  /// the verification options, the publish options (when publishing) and the coloured output setting.
+  package func plan() throws(ProviderVerifier.VerificationError) -> VerifierPlan {
+    try validate()
+
+    var calls: [VerifierCall] = []
+    calls.append(providerInfo())
+
+    switch pactsSource {
+    case .broker(let broker):
+      calls.append(try brokerSource(broker))
+    case .directories(let directories):
+      calls.append(contentsOf: directories.map { .addDirectorySource($0) })
+    case .files(let files):
+      calls.append(contentsOf: files.map { .addFileSource($0) })
+    case .urls(let urls):
+      calls.append(
+        contentsOf: urls.map { .urlSource(url: $0.absoluteString, username: nil, password: nil, token: nil) })
+    }
+
+    switch filter {
+    case .noState?:
+      calls.append(.setFilterInfo(description: nil, state: nil, noState: true))
+    case .states(let states)?:
+      if !states.isEmpty {
+        calls.append(.setFilterInfo(description: nil, state: Self.alternation(states), noState: false))
+      }
+    case .descriptions(let descriptions)?:
+      if !descriptions.isEmpty {
+        calls.append(.setFilterInfo(description: Self.alternation(descriptions), state: nil, noState: false))
+      }
+    case .consumers(let consumers)?:
+      if !consumers.isEmpty { calls.append(.setConsumerFilters(consumers)) }
+    case nil:
+      break
+    }
+
+    if let stateChangeURL {
+      calls.append(.setProviderState(url: stateChangeURL.absoluteString, teardown: false, body: true))
+    }
+
+    calls.append(
+      .setVerificationOptions(
+        disableSSLVerification: false, requestTimeoutMilliseconds: Self.milliseconds(requestTimeout)))
+
+    if case .broker(let broker) = pactsSource, let results = broker.verificationResults {
+      calls.append(
+        .setPublishOptions(
+          providerVersion: results.providerVersion, buildURL: results.buildURL?.absoluteString,
+          providerTags: results.providerTags ?? [], providerBranch: results.providerBranch))
+    }
+
+    calls.append(.setColouredOutput(false))
+    return VerifierPlan(calls: calls)
+  }
+
+  // MARK: - Validation
+
+  private func invalid(_ reason: String) -> ProviderVerifier.VerificationError {
+    .invalidOptions(reason: reason)
+  }
+
+  private func validate() throws(ProviderVerifier.VerificationError) {
+    guard (1...65_535).contains(provider.port) else {
+      throw invalid("the provider port \(provider.port) is not in 1...65535")
+    }
+
+    if let url = provider.url {
+      let scheme = url.scheme?.lowercased()
+      guard scheme == "http" || scheme == "https" else {
+        throw invalid("the provider URL must use http or https, not \(url.scheme ?? "no scheme")")
+      }
+      // Foundation returns an IPv6 host without its brackets, and the core cannot use one.
+      guard let host = url.host(percentEncoded: false), !host.isEmpty, !host.contains(":"),
+        url.query(percentEncoded: true) == nil, url.fragment(percentEncoded: true) == nil
+      else {
+        throw invalid(
+          "the provider URL needs a host name or IPv4 address and no query or fragment: \(url.absoluteString)")
+      }
+      if let urlPort = url.port, urlPort != provider.port {
+        throw invalid("the provider URL's port \(urlPort) differs from the provider port \(provider.port)")
+      }
+    }
+
+    if provider.name == "" { throw invalid("the provider name is empty") }
+
+    switch pactsSource {
+    case .broker(let broker):
+      if broker.providerName.isEmpty { throw invalid("the broker's provider name is empty") }
+      if let name = provider.name, name != broker.providerName {
+        throw invalid("the provider name \(name) differs from the broker's provider name \(broker.providerName)")
+      }
+      if let results = broker.verificationResults {
+        if results.providerVersion.isEmpty { throw invalid("the provider version to publish is empty") }
+        if results.providerTags?.contains("") == true { throw invalid("a provider tag is empty") }
+        if results.providerBranch == "" { throw invalid("the provider branch is empty") }
+      }
+    case .directories(let directories):
+      guard provider.name != nil else {
+        throw invalid(
+          "verifying a directory needs Provider(name:): the Pact core verifies only the pacts for that provider")
+      }
+      try validatePaths(directories, kind: "directories")
+    case .files(let files):
+      try validatePaths(files, kind: "files")
+    case .urls(let urls):
+      if urls.isEmpty { throw invalid("the urls source is empty") }
+    }
+
+    switch filter {
+    case .states(let values)?, .descriptions(let values)?, .consumers(let values)?:
+      if values.contains("") { throw invalid("a filter value is empty") }
+    case .noState?, nil:
+      break
+    }
+
+    guard requestTimeout >= .milliseconds(1) else {
+      throw invalid("the request timeout must be at least 1 ms, got \(requestTimeout)")
+    }
+  }
+
+  private func validatePaths(_ paths: [String], kind: String) throws(ProviderVerifier.VerificationError) {
+    if paths.isEmpty { throw invalid("the \(kind) source is empty") }
+    if paths.contains("") { throw invalid("the \(kind) source contains an empty path") }
+  }
+
+  // MARK: - Calls
+
+  private func providerInfo() -> VerifierCall {
+    var scheme: String?
+    var host: String?
+    var path: String?
+    if let url = provider.url {
+      scheme = url.scheme?.lowercased()
+      host = url.host(percentEncoded: false)
+      let urlPath = url.path(percentEncoded: true)
+      path = urlPath.isEmpty || urlPath == "/" ? nil : urlPath
+    }
+    let name: String?
+    if case .broker(let broker) = pactsSource {
+      name = broker.providerName
+    } else {
+      name = provider.name
+    }
+    return .setProviderInfo(name: name, scheme: scheme, host: host, port: UInt16(provider.port), path: path)
+  }
+
+  private func brokerSource(_ broker: PactBroker) throws(ProviderVerifier.VerificationError) -> VerifierCall {
+    var username: String?
+    var password: String?
+    var token: String?
+    switch broker.authentication {
+    case .auth(let auth):
+      username = auth.username
+      password = auth.password
+    case .token(let apiToken):
+      token = apiToken.token
+    }
+
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    var selectors: [String] = []
+    for (index, selector) in (broker.consumerTags ?? []).enumerated() {
+      do {
+        let data = try encoder.encode(selector)
+        selectors.append(String(decoding: data, as: UTF8.self))
+      } catch {
+        throw invalid("consumer version selector \(index + 1) could not be encoded: \(error)")
+      }
+    }
+
+    var since: String?
+    if let wip = broker.includeWIP {
+      guard let day = Self.dayText(wip.sinceDate) else {
+        throw invalid("the WIP pacts date could not be written as a day")
+      }
+      since = day
+    }
+
+    return .brokerSourceWithSelectors(
+      url: broker.url.absoluteString, username: username, password: password, token: token,
+      // WIP pacts need pending pacts.
+      enablePending: broker.includePending == true || broker.includeWIP != nil,
+      includeWIPPactsSince: since,
+      providerTags: broker.verificationResults?.providerTags ?? [],
+      providerBranch: broker.verificationResults?.providerBranch,
+      consumerVersionSelectors: selectors, consumerVersionTags: [])
+  }
+
+  /// Each value is a regular expression with partial match; several are joined into one alternation.
+  private static func alternation(_ values: [String]) -> String {
+    values.count == 1 ? values[0] : values.map { "(?:\($0))" }.joined(separator: "|")
+  }
+
+  /// The calendar day of `date` in the current time zone, as `yyyy-MM-dd`. The year is the calendar year (a
+  /// week-based year would give 2025 for 30 December 2024).
+  private static func dayText(_ date: Date) -> String? {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .current
+    let parts = calendar.dateComponents([.year, .month, .day], from: date)
+    guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
+    return "\(zeroPadded(year, to: 4))-\(zeroPadded(month, to: 2))-\(zeroPadded(day, to: 2))"
+  }
+
+  /// `value` in decimal with leading zeros up to `width` digits. (Not `String(format:)`: strict memory safety rejects its C varargs.)
+  private static func zeroPadded(_ value: Int, to width: Int) -> String {
+    let digits = String(value)
+    return String(repeating: "0", count: max(0, width - digits.count)) + digits
+  }
+
+  /// Whole milliseconds, rounded down. A value that does not fit the core's unsigned long becomes its maximum.
+  private static func milliseconds(_ duration: Duration) -> UInt64 {
+    let (seconds, attoseconds) = duration.components
+    let (scaled, scaleOverflow) = seconds.multipliedReportingOverflow(by: 1000)
+    let (total, addOverflow) = scaled.addingReportingOverflow(attoseconds / 1_000_000_000_000_000)
+    guard !scaleOverflow, !addOverflow, total >= 0 else { return UInt64(UInt.max) }
+    return UInt64(total)
+  }
+}
