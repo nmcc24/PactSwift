@@ -45,7 +45,7 @@ private let mappingCases: [MappingCase] = [
     },
     check: {
       if case .invalidInteraction(let description, let reason) = $0 {
-        description == "d" && reason == "pactffi_with_request failed for interaction 'd': m"
+        description == "d" && reason == "pactffi_with_request failed: m"
       } else { false }
     }
   ),
@@ -54,7 +54,7 @@ private let mappingCases: [MappingCase] = [
     make: { PactError(addFailure: .invalidProviderStateParameters(interaction: "d", message: "m"), description: "d") },
     check: {
       if case .invalidInteraction(_, let reason) = $0 {
-        reason == "provider state parameters of interaction 'd' are invalid: m"
+        reason == "provider state parameters are invalid: m"
       } else { false }
     }
   ),
