@@ -61,7 +61,7 @@ struct OptionsPlanTests {
   @Test("testArgsWithConfiguredProvider")
   func providerURLAndPort() throws {
     let options = Options(
-      provider: .init(name: "API Provider", url: try #require(URL(string: "https://localhost")), port: 1234),
+      provider: .init(name: "API Provider", url: try #require(URL(string: "https://localhost")) as URL, port: 1234),
       pactsSource: directory)
     let plan = try calls(options)
     #expect(plan.contains(.setProviderInfo(name: "API Provider", scheme: "https", host: "localhost", port: 1234, path: nil)))
@@ -95,7 +95,7 @@ struct OptionsPlanTests {
   func stateChangeURL() throws {
     let options = Options(
       provider: namedProvider, pactsSource: directory,
-      stateChangeURL: try #require(URL(string: "https://provider.url/stateChangeURL")))
+      stateChangeURL: try #require(URL(string: "https://provider.url/stateChangeURL")) as URL)
     #expect(
       try calls(options).contains(.setProviderState(url: "https://provider.url/stateChangeURL", teardown: false, body: true)))
   }
@@ -170,7 +170,7 @@ struct OptionsPlanTests {
     let source = try broker(
       publishResults: .init(
         providerVersion: "1.2.3", providerTags: ["test"], providerBranch: "main",
-        buildURL: try #require(URL(string: "https://ci/1"))))
+        buildURL: try #require(URL(string: "https://ci/1")) as URL))
     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
     #expect(plan.contains(.setPublishOptions(providerVersion: "1.2.3", buildURL: "https://ci/1", providerTags: ["test"], providerBranch: "main")))
     #expect(plan.contains(brokerCall(token: "test-token", providerTags: ["test"], providerBranch: "main")))
@@ -233,7 +233,7 @@ struct OptionsPlanTests {
   @Test
   func exactFilePlan() throws {
     let options = Options(
-      provider: .init(url: try #require(URL(string: "http://127.0.0.1")), port: 8080),
+      provider: .init(url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 8080),
       pactsSource: .files(["/a.json", "/b.json"]))
     #expect(
       try calls(options) == [
@@ -256,12 +256,12 @@ struct OptionsPlanTests {
       includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)),
       publishResults: .init(
         providerVersion: "1.2.3", providerTags: ["test"], providerBranch: "main",
-        buildURL: try #require(URL(string: "https://ci/1"))))
+        buildURL: try #require(URL(string: "https://ci/1")) as URL))
     let options = Options(
-      provider: .init(url: try #require(URL(string: "http://127.0.0.1")), port: 8080),
+      provider: .init(url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 8080),
       pactsSource: .broker(source),
       filter: .consumers(["Web"]),
-      stateChangeURL: try #require(URL(string: "https://provider.url/stateChangeURL")))
+      stateChangeURL: try #require(URL(string: "https://provider.url/stateChangeURL")) as URL)
     #expect(
       try calls(options) == [
         .setProviderInfo(name: "API Provider Name", scheme: "http", host: "127.0.0.1", port: 8080, path: nil),
@@ -321,10 +321,10 @@ struct OptionsPlanTests {
   @Test
   func ruleSchemeIsHTTP() throws {
     let ftp = Options(
-      provider: .init(url: try #require(URL(string: "ftp://127.0.0.1")), port: 8080), pactsSource: .files(["/a.json"]))
+      provider: .init(url: try #require(URL(string: "ftp://127.0.0.1")) as URL, port: 8080), pactsSource: .files(["/a.json"]))
     #expect(rejection(ftp) == "the provider URL must use http or https, not ftp")
     let none = Options(
-      provider: .init(url: try #require(URL(string: "127.0.0.1")), port: 8080), pactsSource: .files(["/a.json"]))
+      provider: .init(url: try #require(URL(string: "127.0.0.1")) as URL, port: 8080), pactsSource: .files(["/a.json"]))
     #expect(rejection(none) == "the provider URL must use http or https, not no scheme")
   }
 
@@ -332,7 +332,7 @@ struct OptionsPlanTests {
   func ruleHostQueryAndFragment() throws {
     for text in ["http://[::1]", "http://127.0.0.1?x=1", "http://127.0.0.1#top"] {
       let options = Options(
-        provider: .init(url: try #require(URL(string: text)), port: 8080), pactsSource: .files(["/a.json"]))
+        provider: .init(url: try #require(URL(string: text)) as URL, port: 8080), pactsSource: .files(["/a.json"]))
       #expect(
         rejection(options) == "the provider URL needs a host name or IPv4 address and no query or fragment: \(text)")
     }
@@ -341,7 +341,7 @@ struct OptionsPlanTests {
   @Test
   func ruleURLPortMatchesThePort() throws {
     let options = Options(
-      provider: .init(url: try #require(URL(string: "http://127.0.0.1:9000")), port: 8080),
+      provider: .init(url: try #require(URL(string: "http://127.0.0.1:9000")) as URL, port: 8080),
       pactsSource: .files(["/a.json"]))
     #expect(rejection(options) == "the provider URL's port 9000 differs from the provider port 8080")
   }

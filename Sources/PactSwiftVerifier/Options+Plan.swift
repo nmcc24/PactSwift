@@ -206,7 +206,13 @@ extension ProviderVerifier.Options {
     calendar.timeZone = .current
     let parts = calendar.dateComponents([.year, .month, .day], from: date)
     guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
-    return String(format: "%04ld-%02ld-%02ld", year, month, day)
+    return "\(zeroPadded(year, to: 4))-\(zeroPadded(month, to: 2))-\(zeroPadded(day, to: 2))"
+  }
+
+  /// `value` in decimal with leading zeros up to `width` digits. (Not `String(format:)`: strict memory safety rejects its C varargs.)
+  private static func zeroPadded(_ value: Int, to width: Int) -> String {
+    let digits = String(value)
+    return String(repeating: "0", count: max(0, width - digits.count)) + digits
   }
 
   /// Whole milliseconds, rounded down. A value that does not fit the core's unsigned long becomes its maximum.
