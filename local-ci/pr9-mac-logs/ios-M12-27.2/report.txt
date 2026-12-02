@@ -1,0 +1,15 @@
+Simulator tests (bundle): 0 passed, 0 failed
+Expected test targets: PactFFITests, PactSwiftTests, PactSwiftVerifierTests (no run line for PactFFITests, PactSwiftTests, PactSwiftVerifierTests)
+Time to first test: unknown (no XCTest 'All tests' start line)
+Relaunches: 0
+error: xcodebuild exited with status 66
+error: the bundle counts no passed test
+error: the test output holds no Swift Testing run line for test target PactFFITests (was it left out of the scheme?)
+error: the test output holds no Swift Testing run line for test target PactSwiftTests (was it left out of the scheme?)
+error: the test output holds no Swift Testing run line for test target PactSwiftVerifierTests (was it left out of the scheme?)
+::error::xcodebuild exited with status 66
+::error::the bundle counts no passed test
+::error::the test output holds no Swift Testing run line for test target PactFFITests (was it left out of the scheme?)
+::error::the test output holds no Swift Testing run line for test target PactSwiftTests (was it left out of the scheme?)
+::error::the test output holds no Swift Testing run line for test target PactSwiftVerifierTests (was it left out of the scheme?)
+::warning::No test output in the exported diagnostics (a missing export, or a changed layout).

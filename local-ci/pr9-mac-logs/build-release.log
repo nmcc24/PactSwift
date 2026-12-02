@@ -1,0 +1,11 @@
+Building for production...
+[Pre-planning 1 / 156]
+[Planning deferred tasks]
+[4 / 17]
+[5 / 18] PactFFI
+[7 / 19] PactFFI
+[11 / 26] PactSwiftVerifier
+[14 / 28] PactSwiftVerifier
+[21 / 28] PactSwiftVerifier-product
+[21 / 28] PactSwift
+Build complete! (6.04 secs)

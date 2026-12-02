@@ -1,0 +1,871 @@
+diff --git a/Sources/PactSwiftVerifier/Options+Plan.swift b/Sources/PactSwiftVerifier/Options+Plan.swift
+index b1c6ee3..628abd9 100644
+--- a/Sources/PactSwiftVerifier/Options+Plan.swift
++++ b/Sources/PactSwiftVerifier/Options+Plan.swift
+@@ -37,7 +37,7 @@ extension ProviderVerifier.Options {
+         calls.append(.setFilterInfo(description: Self.alternation(descriptions), state: nil, noState: false))
+       }
+     case .consumers(let consumers)?:
+-      if !consumers.isEmpty { calls.append(.setConsumerFilters(consumers)) }
++      _ = consumers
+     case nil:
+       break
+     }
+
+Building for debugging...
+[Computing dependencies]
+[1 / 1]
+[2 / 20] PactFFI
+[4 / 22] PactFFI
+[13 / 24] PactSwiftVerifier
+[15 / 26] PactSwift-product
+[15 / 26] PactSwiftVerifier
+[18 / 28] PactSwiftVerifierTests-product
+[18 / 30] PactFFITests-product
+[19 / 33] PactFFITests-product
+[20 / 33] PactSwiftTests-product
+[21 / 34] PactSwiftTests-product
+[22 / 34] PactSwiftVerifier
+[24 / 34] PactSwiftVerifier
+[26 / 27] PactSwiftVerifier-product
+[26 / 28] PactSwiftVerifierTests-product
+[28 / 30] PactSwiftVerifierTests-product
+Build complete! (5.99 secs)
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite "WIPPacts" started.
+􀟈  Suite "Verification" started.
+􀟈  Suite "VerificationThreading" started.
+􀟈  Suite "PactBroker" started.
+􀟈  Suite "ProviderVerifierOptions" started.
+􀟈  Suite "VersionSelector" started.
+􀟈  Suite "VerificationReport" started.
+􀟈  Test verifiesAPactFromAURL() started.
+􀟈  Test "testWIPPactsInitializesWithDate" started.
+􀟈  Test filtersByDescriptions() started.
+􀟈  Test missingPactFileIsListed() started.
+􀟈  Test emptyDirectoryFails() started.
+􀟈  Test filtersByStateAlternation() started.
+􀟈  Suite "BrokerRequest" started.
+􀟈  Test wrongProviderNameFails() started.
+􀟈  Suite "ProviderVerifier" started.
+􀟈  Test invalidStateRegexVerifiesNothing() started.
+􀟈  Test postsProviderStateChanges() started.
+􀟈  Test verifiesADirectory() started.
+􀟈  Test filtersByState() started.
+􀟈  Test bodyMismatchNamesThePath() started.
+􀟈  Test statusMismatchHasNoEscapeCodes() started.
+􀟈  Test "testDoesNotSetPublishVerificationResults" started.
+􀟈  Test slowProviderFailsAtTheRequestTimeout() started.
+􀟈  Test filtersByConsumer() started.
+􀟈  Test filterThatSelectsNothingFails() started.
+􀟈  Test parallelVerificationsAllPass() started.
+􀟈  Test cancelledBeforeStartThrowsCancelled() started.
+􀟈  Test ruleURLPortMatchesThePort() started.
+􀟈  Test ruleSourcesAreNotEmpty() started.
+􀟈  Test ruleProviderVersionIsNotEmpty() started.
+􀟈  Test "testArgsBrokerWithPendingPacts" started.
+􀟈  Test ruleSchemeIsHTTP() started.
+􀟈  Test ruleHostQueryAndFragment() started.
+􀟈  Test "testArgsWithFilterStates" started.
+􀟈  Test "testArgsWithFilterDescriptions" started.
+􀟈  Test mockServersRunDuringAVerification() started.
+􀟈  Test rulePortOutOfRange() started.
+􀟈  Test "testUsernamePasswordAuthOption" started.
+􀟈  Test "testVersionSelectorJSONString" started.
+􀟈  Test emptyValuesTheCoreWouldDropAreRejected(_:_:) started.
+􀟈  Test "testVersionSelectorSetsFallbackTag" started.
+􀟈  Test "testArgsWithPactBrokerBasicAuth" started.
+􀟈  Test "testVersionSelectorSetsConsumer" started.
+􀟈  Test encodingMatchesOneX() started.
+􀟈  Test providerWithoutURL() started.
+􀟈  Test "testArgsBrokerDefaultsNotIncludePendingPacts" started.
+􀟈  Test "testVersionSelectorInitializes" started.
+􀟈  Test "testArgsWithStateChangeURL" started.
+􀟈  Test "testArgsWhenPactSourceIsDirectories" started.
+􀟈  Test "testVersionSelectorSetsLatest" started.
+􀟈  Test ruleRequestTimeoutIsAtLeastOneMillisecond() started.
+􀟈  Test "testArgsBrokerIncludeWIPPacts" started.
+􀟈  Test ruleDirectoryNeedsAProviderName() started.
+􀟈  Test filterOneStateIsPassedAsGiven() started.
+􀟈  Test exactBrokerPlan() started.
+􀟈  Test "testArgsWithConfiguredProvider" started.
+􀟈  Test ruleBrokerProviderName() started.
+􀟈  Test requestTimeoutDefaultsToFiveSeconds() started.
+􀟈  Test "testSetsPublishVerificationResultsDetails" started.
+􀟈  Test requestTimeoutIsInMilliseconds(_:_:) started.
+􀟈  Test "testArgsWhenPactsSourceIsURLs" started.
+􀟈  Test "testArgsBrokerWithConsumerTags" started.
+􀟈  Test "testArgsWithFilterConsumers" started.
+􀟈  Test ruleFilterValuesAreNotEmpty() started.
+􀟈  Test "testArgsWithFilterProviderStates" started.
+􀟈  Test "testArgsWhenPactsSourceIsFiles" started.
+􀟈  Test descriptionWithoutDetails() started.
+􀟈  Test "testArgsPublishingVerification" started.
+􀟈  Test exactFilePlan() started.
+􀟈  Test providerURLWithABasePath() started.
+􀟈  Test anUnknownErrorEntryDoesNotDiscardTheInteractions() started.
+􀟈  Test descriptionEndsWithTheVerifierOutput() started.
+􀟈  Test "testArgsBrokerDefaltsNotIncludeWIPPacts" started.
+􀟈  Test malformedJSONFallsBackToTheOutput() started.
+􀟈  Test "testArgsWithPactBrokerUsingToken" started.
+􀟈  Test publishingWithBranchAndBuildURL() started.
+􀟈  Test descriptionListsTheFailedInteraction() started.
+􀟈  Test descriptionsOfTheOtherErrors() started.
+􀟈  Test descriptionOfARunThatVerifiedNothing() started.
+􀟈  Test missingJSONFallsBackToTheOutput() started.
+􀟈  Test aRunThatVerifiedNothingDidNotPass() started.
+􀟈  Test decodesAPassingRun() started.
+􀟈  Test wipDayUsesTheCalendarYear() started.
+􀟈  Test descriptionListsTheSourceFailure() started.
+􀟈  Test decodesABodyMismatch() started.
+􀟈  Test undecodableJSONKeepsTheCodesVerdict() started.
+􀟈  Test decodesAStatusMismatch() started.
+􀟈  Test case passing 2 arguments options → Options(provider: PactSwiftVerifier.ProviderVerifier.Provider(name: Optional(""), url: nil, port: 8080), pactsSource: PactSwiftVerifier.ProviderVerifier.Options.PactsSource.files(["/a.json"]), filter: nil, stateChangeURL: nil, requestTimeout: 5.0 seconds), reason → "the provider name is empty" to emptyValuesTheCoreWouldDropAreRejected(_:_:) started.
+􀟈  Test "testArgsPublishingVerificationWithoutTags" started.
+􀟈  Test decodesASourceFailure() started.
+􀢄  Test exactBrokerPlan() recorded an issue at OptionsPlanTests.swift:260:5: Expectation failed: try calls(options) == [
+        .setProviderInfo(name: "API Provider Name", scheme: "http", host: "127.0.0.1", port: 8080, path: nil),
+        .brokerSourceWithSelectors(
+          url: "https://broker.url", username: nil, password: nil, token: "test-token",
+          enablePending: true, includeWIPPactsSince: "2024-12-30",
+          providerTags: ["test"], providerBranch: "main",
+          consumerVersionSelectors: [
+            #"{"consumer":"Test-app","fallbackTag":"main","latest":true,"tag":"prod"}"#,
+            #"{"consumer":"Web-app","fallbackTag":"prod","latest":false,"tag":"v2.3.5"}"#,
+          ],
+          consumerVersionTags: []),
+        .setConsumerFilters(["Web"]),
+        .setProviderState(url: "https://provider.url/stateChangeURL", teardown: false, body: true),
+        .setVerificationOptions(disableSSLVerification: false, requestTimeoutMilliseconds: 5000),
+        .setPublishOptions(providerVersion: "1.2.3", buildURL: "https://ci/1", providerTags: ["test"], providerBranch: "main"),
+        .setColouredOutput(false),
+      ]
+􀄵  try calls(options) == [
+           .setProviderInfo(name: "API Provider Name", scheme: "http", host: "127.0.0.1", port: 8080, path: nil),
+           .brokerSourceWithSelectors(
+             url: "https://broker.url", username: nil, password: nil, token: "test-token",
+             enablePending: true, includeWIPPactsSince: "2024-12-30",
+             providerTags: ["test"], providerBranch: "main",
+             consumerVersionSelectors: [
+               #"{"consumer":"Test-app","fallbackTag":"main","latest":true,"tag":"prod"}"#,
+               #"{"consumer":"Web-app","fallbackTag":"prod","latest":false,"tag":"v2.3.5"}"#,
+             ],
+             consumerVersionTags: []),
+           .setConsumerFilters(["Web"]),
+           .setProviderState(url: "https://provider.url/stateChangeURL", teardown: false, body: true),
+           .setVerificationOptions(disableSSLVerification: false, requestTimeoutMilliseconds: 5000),
+           .setPublishOptions(providerVersion: "1.2.3", buildURL: "https://ci/1", providerTags: ["test"], providerBranch: "main"),
+           .setColouredOutput(false),
+         ] → <not evaluated>
+􀟈  Test brokerSendsBasicAuth() started.
+􀟈  Test brokerSendsTokenSelectorsPendingAndWIP() started.
+􀟈  Test case passing 2 arguments options → Options(provider: PactSwiftVerifier.ProviderVerifier.Provider(name: nil, url: nil, port: 8080), pactsSource: PactSwiftVerifier.ProviderVerifier.Options.PactsSource.broker(PactSwiftVerifier.PactBroker(url: file:///broker, authentication: PactSwiftVerifier.PactBroker.Authentication.token(PactSwiftVerifier.PactBroker.APIToken(token: "t")), providerName: "P", consumerTags: nil, includePending: nil, includeWIP: nil, verificationResults: Optional(PactSwiftVerifier.PactBroker.VerificationResults(providerVersion: "1", providerTags: Optional(["", "x"]), providerBranch: nil, buildURL: nil)))), filter: nil, stateChangeURL: nil, requestTimeout: 5.0 seconds), reason → "a provider tag is empty" to emptyValuesTheCoreWouldDropAreRejected(_:_:) started.
+􀟈  Test case passing 2 arguments timeout → 1.5 seconds, milliseconds → 1500 to requestTimeoutIsInMilliseconds(_:_:) started.
+􀟈  Test case passing 2 arguments timeout → 2.0 seconds, milliseconds → 2000 to requestTimeoutIsInMilliseconds(_:_:) started.
+􀟈  Test case passing 2 arguments options → Options(provider: PactSwiftVerifier.ProviderVerifier.Provider(name: nil, url: nil, port: 8080), pactsSource: PactSwiftVerifier.ProviderVerifier.Options.PactsSource.broker(PactSwiftVerifier.PactBroker(url: file:///broker, authentication: PactSwiftVerifier.PactBroker.Authentication.token(PactSwiftVerifier.PactBroker.APIToken(token: "t")), providerName: "P", consumerTags: nil, includePending: nil, includeWIP: nil, verificationResults: Optional(PactSwiftVerifier.PactBroker.VerificationResults(providerVersion: "1", providerTags: nil, providerBranch: Optional(""), buildURL: nil)))), filter: nil, stateChangeURL: nil, requestTimeout: 5.0 seconds), reason → "the provider branch is empty" to emptyValuesTheCoreWouldDropAreRejected(_:_:) started.
+􀟈  Test case passing 2 arguments timeout → 0.001 seconds, milliseconds → 1 to requestTimeoutIsInMilliseconds(_:_:) started.
+􀟈  Test "testVerifyingProviderFailureTriggersCompletionBlock" started.
+􀟈  Test "testVerifyProviderReturnsError" started.
+􀟈  Test "testVerifyProviderReturnsSuccess" started.
+􀟈  Test "testPactBrokerSetsProviderTags" started.
+􀢄  Test "testArgsWithFilterConsumers" recorded an issue at OptionsPlanTests.swift:128:5: Expectation failed: plan.contains(.setConsumerFilters(["Mobile Consumer", "Web Consumer"]))
+􀄵  plan.contains(.setConsumerFilters(["Mobile Consumer", "Web Consumer"])) → false
+􀄵    plan → [PactFFI.VerifierCall.setProviderInfo(name: Optional("API Provider"), scheme: nil, host: nil, port: 8080, path: nil), PactFFI.VerifierCall.addDirectorySource("/tmp/pacts"), PactFFI.VerifierCall.setVerificationOptions(disableSSLVerification: false, requestTimeoutMilliseconds: 5000), PactFFI.VerifierCall.setColouredOutput(false)]
+􀄵      setConsumerFilters → ["Mobile Consumer", "Web Consumer"]
+􁁛  Test "testWIPPactsInitializesWithDate" passed after 0.017 seconds.
+􁁛  Test "testDoesNotSetPublishVerificationResults" passed after 0.017 seconds.
+􁁛  Test ruleProviderVersionIsNotEmpty() passed after 0.017 seconds.
+􁁛  Test ruleHostQueryAndFragment() passed after 0.017 seconds.
+􁁛  Test rulePortOutOfRange() passed after 0.017 seconds.
+􁁛  Test "testArgsWithFilterStates" passed after 0.017 seconds.
+􁁛  Test "testArgsBrokerWithPendingPacts" passed after 0.017 seconds.
+􁁛  Test "testArgsWithFilterDescriptions" passed after 0.017 seconds.
+􁁛  Test "testArgsWithPactBrokerBasicAuth" passed after 0.017 seconds.
+􁁛  Test "testVersionSelectorJSONString" passed after 0.017 seconds.
+􁁛  Test emptyValuesTheCoreWouldDropAreRejected(_:_:) with 3 test cases passed after 0.017 seconds.
+􁁛  Test "testVersionSelectorSetsConsumer" passed after 0.017 seconds.
+􁁛  Test providerWithoutURL() passed after 0.017 seconds.
+􁁛  Test "testVersionSelectorSetsFallbackTag" passed after 0.017 seconds.
+􁁛  Test "testVersionSelectorInitializes" passed after 0.017 seconds.
+􁁛  Test "testArgsWhenPactSourceIsDirectories" passed after 0.017 seconds.
+􁁛  Test "testArgsWithStateChangeURL" passed after 0.017 seconds.
+􁁛  Test "testArgsBrokerIncludeWIPPacts" passed after 0.017 seconds.
+􁁛  Test ruleRequestTimeoutIsAtLeastOneMillisecond() passed after 0.017 seconds.
+􁁛  Test ruleDirectoryNeedsAProviderName() passed after 0.017 seconds.
+􁁛  Test ruleURLPortMatchesThePort() passed after 0.018 seconds.
+􁁛  Test filterOneStateIsPassedAsGiven() passed after 0.017 seconds.
+􁁛  Test "testVersionSelectorSetsLatest" passed after 0.017 seconds.
+􁁛  Test "testArgsBrokerDefaultsNotIncludePendingPacts" passed after 0.017 seconds.
+􁁛  Test ruleBrokerProviderName() passed after 0.017 seconds.
+􁁛  Test "testArgsWithConfiguredProvider" passed after 0.017 seconds.
+􁁛  Test requestTimeoutDefaultsToFiveSeconds() passed after 0.017 seconds.
+􁁛  Test "testSetsPublishVerificationResultsDetails" passed after 0.018 seconds.
+􁁛  Test requestTimeoutIsInMilliseconds(_:_:) with 3 test cases passed after 0.017 seconds.
+􁁛  Test "testArgsWhenPactsSourceIsURLs" passed after 0.018 seconds.
+􁁛  Test encodingMatchesOneX() passed after 0.017 seconds.
+􁁛  Test ruleSourcesAreNotEmpty() passed after 0.018 seconds.
+􀢄  Test exactBrokerPlan() failed after 0.017 seconds with 1 issue.
+􁁛  Test "testArgsBrokerWithConsumerTags" passed after 0.017 seconds.
+􁁛  Test ruleFilterValuesAreNotEmpty() passed after 0.017 seconds.
+􁁛  Test "testArgsWithFilterProviderStates" passed after 0.017 seconds.
+􁁛  Test descriptionWithoutDetails() passed after 0.017 seconds.
+􁁛  Test "testArgsPublishingVerification" passed after 0.017 seconds.
+􁁛  Test providerURLWithABasePath() passed after 0.018 seconds.
+􀢄  Test "testArgsWithFilterConsumers" failed after 0.017 seconds with 1 issue.
+􁁛  Test exactFilePlan() passed after 0.017 seconds.
+􁁛  Test anUnknownErrorEntryDoesNotDiscardTheInteractions() passed after 0.017 seconds.
+􁁛  Test descriptionEndsWithTheVerifierOutput() passed after 0.017 seconds.
+􁁛  Test "testArgsBrokerDefaltsNotIncludeWIPPacts" passed after 0.017 seconds.
+􁁛  Test "testArgsWithPactBrokerUsingToken" passed after 0.017 seconds.
+􁁛  Test malformedJSONFallsBackToTheOutput() passed after 0.017 seconds.
+􁁛  Test publishingWithBranchAndBuildURL() passed after 0.017 seconds.
+􁁛  Test descriptionListsTheFailedInteraction() passed after 0.017 seconds.
+􁁛  Test descriptionOfARunThatVerifiedNothing() passed after 0.017 seconds.
+􁁛  Test missingJSONFallsBackToTheOutput() passed after 0.017 seconds.
+􁁛  Test aRunThatVerifiedNothingDidNotPass() passed after 0.017 seconds.
+􁁛  Test descriptionsOfTheOtherErrors() passed after 0.017 seconds.
+􁁛  Test decodesAPassingRun() passed after 0.017 seconds.
+􁁛  Test wipDayUsesTheCalendarYear() passed after 0.017 seconds.
+􁁛  Test decodesABodyMismatch() passed after 0.017 seconds.
+􁁛  Test descriptionListsTheSourceFailure() passed after 0.017 seconds.
+􁁛  Test undecodableJSONKeepsTheCodesVerdict() passed after 0.017 seconds.
+􁁛  Test decodesAStatusMismatch() passed after 0.017 seconds.
+􁁛  Test "testArgsPublishingVerificationWithoutTags" passed after 0.016 seconds.
+􁁛  Test decodesASourceFailure() passed after 0.016 seconds.
+􁁛  Test "testPactBrokerSetsProviderTags" passed after 0.018 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+
+􁁛  Suite "VersionSelector" passed after 0.020 seconds.
+􁁛  Suite "VerificationReport" passed after 0.020 seconds.
+􁁛  Test "testVerifyProviderReturnsError" passed after 0.017 seconds.
+􁁛  Test "testUsernamePasswordAuthOption" passed after 0.017 seconds.
+􁁛  Test ruleSchemeIsHTTP() passed after 0.018 seconds.
+􁁛  Test "testArgsWhenPactsSourceIsFiles" passed after 0.017 seconds.
+􁁛  Suite "WIPPacts" passed after 0.020 seconds.
+􁁛  Test invalidStateRegexVerifiesNothing() passed after 0.028 seconds.
+􀢄  Suite "ProviderVerifierOptions" failed after 0.024 seconds with 2 issues.
+􁁛  Suite "PactBroker" passed after 0.030 seconds.
+􁁛  Test cancelledBeforeStartThrowsCancelled() passed after 0.034 seconds.
+2026-12-02T22:37:31.800023Z ERROR ThreadId(17) pact_verifier: Failed to load pact - \x1b[31mFailed to load pact '/var/folders/9s/9phcmhp972x2bjt9fyf5zfv80000gn/T/pactswift-FCA359C0-A75B-4DDB-B825-2A5C636774B7/missing.json' - No such file or directory (os error 2)\x1b[0m
+2026-12-02T22:37:31.895624Z ERROR ThreadId(11) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56866': Link/Resource was not found - No pacts were found for this provider
+2026-12-02T22:37:31.895650Z ERROR ThreadId(11) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56866'\x1b[0m
+2026-12-02T22:37:31.899816Z ERROR ThreadId(29) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56867': Link/Resource was not found - No pacts were found for this provider
+2026-12-02T22:37:31.899836Z ERROR ThreadId(29) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56867'\x1b[0m
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+
+􁁛  Test filterThatSelectsNothingFails() passed after 0.540 seconds.
+
+􁁛  Test emptyDirectoryFails() passed after 0.546 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 56ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Failed to load pact - Failed to load pact '/var/folders/9s/9phcmhp972x2bjt9fyf5zfv80000gn/T/pactswift-FCA359C0-A75B-4DDB-B825-2A5C636774B7/missing.json' - No such file or directory (os error 2)
+
+
+There were 1 pact failures
+
+
+􁁛  Test missingPactFileIsListed() passed after 0.594 seconds.
+􁁛  Test wrongProviderNameFails() passed after 0.594 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 64ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has a matching body
+           $.id -> Expected 'one' (String) to be an integer
+
+There were 1 pact failures
+
+􁁛  Test bodyMismatchNamesThePath() passed after 0.614 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 73ms verification)
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has status code 200
+           expected 200 but was 500
+
+There were 1 pact failures
+
+􁁛  Test statusMismatchHasNoEscapeCodes() passed after 0.640 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 50ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test "testVerifyProviderReturnsSuccess" passed after 0.667 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 64ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test verifiesADirectory() passed after 0.675 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 52ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 2 (0s loading, 79ms verification)
+     Given state B
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 74ms verification)
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has status code 200
+           expected 200 but was 500
+
+There were 1 pact failures
+
+􁁛  Test "testVerifyingProviderFailureTriggersCompletionBlock" passed after 0.675 seconds.
+􁁛  Suite "ProviderVerifier" passed after 0.678 seconds.
+􁁛  Test filtersByStateAlternation() passed after 0.678 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 128ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test mockServersRunDuringAVerification() passed after 0.680 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 100ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between ConsumerA and VerifierTestProvider
+
+  a request for user 1 (0s loading, 91ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+Verifying a pact between ConsumerB and VerifierTestProvider
+
+  a request for user 2 (3ms loading, 25ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 104ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􀢄  Test filtersByConsumer() recorded an issue at VerificationTests.swift:243:9: Expectation failed: report.interactions.map(\.description) == ["a request for user 1"]
+􀄵  report.interactions.map(\.description) == ["a request for user 1"] → false
+􀄵    report.interactions.map(\.description) → ["a request for user 1", "a request for user 2"]
+􀢄  Test filtersByConsumer() recorded an issue at VerificationTests.swift:245:9: Expectation failed: await server.requestLines() == ["GET /users/1"]
+􀄵  await server.requestLines() == ["GET /users/1"] → <not evaluated>
+􀢄  Test filtersByConsumer() failed after 0.692 seconds with 2 issues.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 76ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 3 (0s loading, 55ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 111ms verification)
+     Given user 1 exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test filtersByDescriptions() passed after 0.698 seconds.
+􁁛  Test postsProviderStateChanges() passed after 0.698 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 108ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 68ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56866'
+
+
+There were 1 pact failures
+
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56867'
+
+
+There were 1 pact failures
+
+􁁛  Test brokerSendsBasicAuth() passed after 0.702 seconds.
+􁁛  Test filtersByState() passed after 0.705 seconds.
+􁁛  Test brokerSendsTokenSelectorsPendingAndWIP() passed after 0.703 seconds.
+􁁛  Suite "BrokerRequest" passed after 0.706 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (72ms loading, 42ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test verifiesAPactFromAURL() passed after 0.707 seconds.
+􀢄  Suite "Verification" failed after 0.707 seconds with 2 issues.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (3ms loading, 86ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test parallelVerificationsAllPass() passed after 0.711 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1s 38ms verification)
+      Request Failed - error sending request for url (http://127.0.0.1:56854/users/1)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1 - error sending request for url (http://127.0.0.1:56854/users/1)
+
+
+There were 1 pact failures
+
+􁁛  Test slowProviderFailsAtTheRequestTimeout() passed after 1.559 seconds.
+􁁛  Suite "VerificationThreading" passed after 1.560 seconds.
+􀢄  Test run with 87 tests in 9 suites failed after 1.560 seconds with 4 issues.
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite CoreExecutorTests started.
+􀟈  Test writeCodeTable(_:_:) started.
+􀟈  Test invalidRegexGivesNil() started.
+􀟈  Test emptyArraysAreAccepted() started.
+􀟈  Test interiorNULInAResponseHeaderLeavesNoInteraction() started.
+􀟈  Test unknownPactHandleRejectsTheInteraction() started.
+􀟈  Test writeFailureCarriesCode() started.
+􀟈  Test writesThePactFileWithMetadata() started.
+􀟈  Test generatesAnExampleForARegex() started.
+􀟈  Test coreAbortsOnANULPatternWithoutTheCheck() started.
+􀟈  Test negatedClassGivesNil() started.
+􀟈  Test missingPactFileFails() started.
+􀟈  Test loggingBootstrapIsIdempotent() started.
+􀟈  Test malformedMismatchJSONIsAnError() started.
+􀟈  Test nulInPatternGivesNil() started.
+􀟈  Test decodesMismatchJSON() started.
+􀟈  Test tooManyConsumerFiltersAreRejected() started.
+􀟈  Test failedStartFreesTheHandle() started.
+􀟈  Test startOnABoundPortFails() started.
+􀟈  Test nulInAFileSourceIsRejected() started.
+􀟈  Test outputHasNoEscapeCodes() started.
+􀟈  Test errorsWithoutACodeHaveNone() started.
+􀟈  Test nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test servesAndVerifiesIntegrationJSON() started.
+􀟈  Test invalidProviderStateParams() started.
+􀟈  Test nonASCIINamesRoundTrip() started.
+􀟈  Test servesOverHTTPS() started.
+􀟈  Test linksThePinnedPactCore() started.
+􀟈  Test writesByPort() started.
+􀟈  Test startHandsTheHandleToTheServer() started.
+􀟈  Test dotPatternGivesNil() started.
+􀟈  Test bootstrapAttachesTheSink() started.
+􀟈  Test coreMessageIsReadOnce() started.
+􀟈  Test levelFromEnvironment(_:) started.
+􀟈  Test shutdownFreesServerAndHandle() started.
+􀟈  Test startFailureCarriesCodeAndMessage() started.
+􀟈  Test staleCoreMessageIsNotReported() started.
+􀟈  Test duplicateDescriptionReplaces() started.
+􀟈  Test bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test nilHeaderValueIsRejected() started.
+􀟈  Test writeByUnknownPortFails() started.
+􀟈  Test rejectsInteriorNUL() started.
+􀟈  Test patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test escapedBackslashReachesTheCore() started.
+􀟈  Test startCodeTable(_:_:) started.
+􀟈  Test case passing 2 arguments code → 1, expected → .panicked to writeCodeTable(_:_:) started.
+􀟈  Test case passing 2 arguments code → 2, expected → .notWritten to writeCodeTable(_:_:) started.
+􀟈  Test case passing 2 arguments code → 3, expected → .serverNotFound to writeCodeTable(_:_:) started.
+􀟈  Test case passing 2 arguments code → 9, expected → .unknown to writeCodeTable(_:_:) started.
+􀟈  Test reportsParsedMismatches() started.
+􀟈  Test case passing 1 argument pattern → "\x00" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "[\x00-\x1F]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x{0}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x{000}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "\u{0}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "\U00000000" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "\0" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "a[[:cntrl:]]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "[[:ascii:]]{3}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?u)[^\x01-\x{10FFFF}]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?u)\p{Cc}{5}" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?su).+" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "a\x00b" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?x)\x{ 0 }" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?x)[\x0 0-\x1F]" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?x)\x0 0" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument row → [:] gives error to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "trace"] gives trace to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "debug"] gives debug to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument index → 0 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warn"] gives warn to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "info"] gives info to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "warning"] gives warn to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "error"] gives error to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument index → 2 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "off"] gives off to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument index → 3 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 5 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 4 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 6 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 7 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 9 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 10 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 11 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 12 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "\u0000" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument index → 14 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 15 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 13 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "[a-c]{3}" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument index → 18 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?i-s:a)(?u:.)" to nulPatternIsRejectedBeforeTheCore(_:) started.
+􀟈  Test case passing 1 argument index → 19 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 20 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 21 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 22 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 23 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 24 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → -1, expected → .invalidHandle to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 25 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 26 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 27 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → -2, expected → .invalidTransportConfig to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 28 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → -3, expected → .couldNotStart to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 29 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 30 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → -4, expected → .panicked to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 31 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 32 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 1 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → -5, expected → .invalidAddress to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 33 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 34 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 35 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 2 arguments code → -9, expected → .unknown to startCodeTable(_:_:) started.
+􀟈  Test case passing 1 argument index → 36 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 37 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 38 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 39 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 40 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 41 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 43 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 44 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 45 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 46 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 47 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 48 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 49 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x01" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x{10}" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "\x0A" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "DEBUG"] gives debug to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument pattern → "\u0041" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "\d{3}" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "verbose"] gives error to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument pattern → "\\x00" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_ENABLE_LOGGING": "all"] gives debug to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument pattern → "\\\\0" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument row → ["PACT_LOG_LEVEL": "off", "PACT_ENABLE_LOGGING": "all"] gives off to levelFromEnvironment(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?i)abc" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?-u)[a-z]" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?i-u:x)" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "(?P<name>a)" to patternWithoutNULIsNotFlagged(_:) started.
+􀟈  Test case passing 1 argument pattern → "\(?u\)" to patternWithoutNULIsNotFlagged(_:) started.
+􁁛  Test writeCodeTable(_:_:) with 4 test cases passed after 0.005 seconds.
+􀟈  Test coreQueueIsConfiguredAtDefaultQoS() started.
+􀟈  Test coreWorkersNeverRunBelowDefaultQoS() started.
+􀟈  Test shutdownWaitsForTheCore() started.
+􀟈  Test case passing 1 argument index → 8 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 16 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test case passing 1 argument index → 17 to bindsAnEphemeralLoopbackPort(_:) started.
+􀟈  Test deinitFallbackFreesServerAndHandle() started.
+􀟈  Test case passing 1 argument index → 42 to bindsAnEphemeralLoopbackPort(_:) started.
+􁁛  Test invalidRegexGivesNil() passed after 0.006 seconds.
+􁁛  Test errorsWithoutACodeHaveNone() passed after 0.006 seconds.
+􁁛  Test nulInPatternGivesNil() passed after 0.006 seconds.
+􁁛  Test nulPatternIsRejectedBeforeTheCore(_:) with 18 test cases passed after 0.006 seconds.
+􁁛  Test negatedClassGivesNil() passed after 0.007 seconds.
+􁁛  Test decodesMismatchJSON() passed after 0.007 seconds.
+􁁛  Test dotPatternGivesNil() passed after 0.006 seconds.
+􁁛  Test linksThePinnedPactCore() passed after 0.006 seconds.
+􁁛  Test levelFromEnvironment(_:) with 12 test cases passed after 0.006 seconds.
+􁁛  Test patternWithoutNULIsNotFlagged(_:) with 13 test cases passed after 0.006 seconds.
+􁁛  Test generatesAnExampleForARegex() passed after 0.007 seconds.
+􁁛  Test escapedBackslashReachesTheCore() passed after 0.006 seconds.
+􁁛  Test startCodeTable(_:_:) with 6 test cases passed after 0.006 seconds.
+􁁛  Test malformedMismatchJSONIsAnError() passed after 0.007 seconds.
+􁁛  Test bootstrapAttachesTheSink() passed after 0.007 seconds.
+􁁛  Test loggingBootstrapIsIdempotent() passed after 0.007 seconds.
+􁁛  Test tooManyConsumerFiltersAreRejected() passed after 0.008 seconds.
+􁁛  Test nulInAFileSourceIsRejected() passed after 0.008 seconds.
+2026-12-02T22:37:33.592028Z ERROR ThreadId(23) pact_verifier: Failed to load pact - \x1b[31mFailed to load pact '/nonexistent/pactswift-55DAAD58-739F-4351-BDBF-BFC44DC788CE.json' - No such file or directory (os error 2)\x1b[0m
+􁁛  Test interiorNULInAResponseHeaderLeavesNoInteraction() passed after 0.016 seconds.
+2026-12-02T22:37:33.600975Z ERROR ThreadId(01) pact_ffi::mock_server: Failed to write pact to file - File exists (os error 17)
+􁁛  Test writeFailureCarriesCode() passed after 0.019 seconds.
+2026-12-02T22:37:33.605953Z ERROR ThreadId(25) pact_verifier: No pacts found for provider 'P' matching the given consumer version selectors in pact broker 'http://127.0.0.1:1': IO Error - Failed to access pact broker path '' - error sending request for url (http://127.0.0.1:1/). URL: 'http://127.0.0.1:1'
+2026-12-02T22:37:33.605990Z ERROR ThreadId(25) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'P' matching the given consumer version selectors in pact broker 'http://127.0.0.1:1': IO Error - Failed to access pact broker path '' - error sending request for url (http://127.0.0.1:1/). URL: 'http://127.0.0.1:1'\x1b[0m
+􁁛  Test writesThePactFileWithMetadata() passed after 0.028 seconds.
+􁁛  Test unknownPactHandleRejectsTheInteraction() passed after 0.028 seconds.
+2026-12-02T22:37:33.613640Z ERROR ThreadId(01) pact_ffi::mock_server: Failed to parse 'not-an-address', 0 as an address
+􁁛  Test failedStartFreesTheHandle() passed after 0.031 seconds.
+2026-12-02T22:37:33.614073Z ERROR ThreadId(01) pact_ffi::mock_server: Failed to start mock server - Address already in use (os error 48)
+􁁛  Test startOnABoundPortFails() passed after 0.031 seconds.
+2026-12-02T22:37:33.623033Z ERROR ThreadId(01) pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1
+􁁛  Test invalidProviderStateParams() passed after 0.041 seconds.
+􁁛  Test nonASCIINamesRoundTrip() passed after 0.044 seconds.
+2026-12-02T22:37:33.628691Z ERROR ThreadId(01) pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1
+2026-12-02T22:37:33.628720Z ERROR ThreadId(01) pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1
+􁁛  Test writesByPort() passed after 0.046 seconds.
+􁁛  Test coreMessageIsReadOnce() passed after 0.046 seconds.
+􁁛  Test startHandsTheHandleToTheServer() passed after 0.046 seconds.
+􁁛  Test shutdownFreesServerAndHandle() passed after 0.048 seconds.
+2026-12-02T22:37:33.634451Z ERROR ThreadId(01) pact_ffi::mock_server: Failed to parse 'not-an-address', 0 as an address
+􁁛  Test startFailureCarriesCodeAndMessage() passed after 0.052 seconds.
+2026-12-02T22:37:33.635178Z ERROR ThreadId(01) pact_ffi::mock_server::handles: Parameters are not valid JSON: EOF while parsing an object at line 1 column 1
+2026-12-02T22:37:33.635214Z ERROR ThreadId(01) pact_ffi::mock_server: Failed to write pact to file - Not a directory (os error 20)
+􁁛  Test staleCoreMessageIsNotReported() passed after 0.052 seconds.
+PACTSWIFT_PORT 0 63784
+􁁛  Test duplicateDescriptionReplaces() passed after 0.054 seconds.
+􁁛  Test nilHeaderValueIsRejected() passed after 0.054 seconds.
+PACTSWIFT_PORT 2 63785
+PACTSWIFT_PORT 3 63786
+PACTSWIFT_PORT 5 63787
+PACTSWIFT_PORT 4 63788
+PACTSWIFT_PORT 6 63789
+PACTSWIFT_PORT 7 63790
+PACTSWIFT_PORT 9 63791
+PACTSWIFT_PORT 10 63792
+PACTSWIFT_PORT 11 63793
+PACTSWIFT_PORT 12 63794
+PACTSWIFT_PORT 14 63795
+PACTSWIFT_PORT 15 63796
+PACTSWIFT_PORT 13 63797
+􁁛  Test writeByUnknownPortFails() passed after 0.055 seconds.
+􁁛  Test rejectsInteriorNUL() passed after 0.055 seconds.
+PACTSWIFT_PORT 18 63798
+PACTSWIFT_PORT 19 63799
+PACTSWIFT_PORT 20 63800
+PACTSWIFT_PORT 21 63801
+PACTSWIFT_PORT 22 63802
+PACTSWIFT_PORT 23 63803
+PACTSWIFT_PORT 24 63804
+PACTSWIFT_PORT 25 63805
+PACTSWIFT_PORT 26 63806
+PACTSWIFT_PORT 27 63807
+PACTSWIFT_PORT 28 63808
+PACTSWIFT_PORT 29 63809
+PACTSWIFT_PORT 30 63810
+PACTSWIFT_PORT 31 63811
+PACTSWIFT_PORT 32 63812
+PACTSWIFT_PORT 1 63813
+PACTSWIFT_PORT 33 63814
+PACTSWIFT_PORT 34 63815
+PACTSWIFT_PORT 35 63816
+PACTSWIFT_PORT 36 63817
+PACTSWIFT_PORT 37 63818
+PACTSWIFT_PORT 38 63819
+PACTSWIFT_PORT 39 63820
+PACTSWIFT_PORT 40 63821
+PACTSWIFT_PORT 41 63822
+PACTSWIFT_PORT 43 63823
+PACTSWIFT_PORT 44 63824
+PACTSWIFT_PORT 46 63825
+PACTSWIFT_PORT 47 63826
+PACTSWIFT_PORT 48 63827
+PACTSWIFT_PORT 49 63828
+PACTSWIFT_PORT 45 63829
+PACTSWIFT_PORT 8 63831
+PACTSWIFT_PORT 16 63832
+PACTSWIFT_PORT 17 63833
+PACTSWIFT_PORT 42 63834
+􁁛  Test bindsAnEphemeralLoopbackPort(_:) with 50 test cases passed after 0.061 seconds.
+􁁛  Test shutdownWaitsForTheCore() passed after 0.057 seconds.
+􁁛  Test servesAndVerifiesIntegrationJSON() passed after 0.064 seconds.
+􁁛  Test coreWorkersNeverRunBelowDefaultQoS() passed after 0.076 seconds.
+􁁛  Test deinitFallbackFreesServerAndHandle() passed after 0.077 seconds.
+􁁛  Test servesOverHTTPS() passed after 0.085 seconds.
+􁁛  Test reportsParsedMismatches() passed after 0.093 seconds.
+􁁛  Test coreQueueIsConfiguredAtDefaultQoS() passed after 0.095 seconds.
+􁁛  Suite CoreExecutorTests passed after 0.102 seconds.
+􁁛  Test coreAbortsOnANULPatternWithoutTheCheck() passed after 0.144 seconds.
+
+Failures:
+
+1) Failed to load pact - Failed to load pact '/nonexistent/pactswift-55DAAD58-739F-4351-BDBF-BFC44DC788CE.json' - No such file or directory (os error 2)
+
+
+There were 1 pact failures
+
+􁁛  Test missingPactFileFails() passed after 0.448 seconds.
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'P' matching the given consumer version selectors in pact broker 'http://127.0.0.1:1': IO Error - Failed to access pact broker path '' - error sending request for url (http://127.0.0.1:1/). URL: 'http://127.0.0.1:1'
+
+
+There were 1 pact failures
+
+􁁛  Test emptyArraysAreAccepted() passed after 0.490 seconds.
+
+Verifying a pact between C and P
+
+  a request (0s loading, 13ms verification)
+      Request Failed - error sending request for url (http://127.0.0.1:1/x)
+
+
+Failures:
+
+1) Verifying a pact between C and P - a request - error sending request for url (http://127.0.0.1:1/x)
+
+
+There were 1 pact failures
+
+􁁛  Test outputHasNoEscapeCodes() passed after 0.501 seconds.
+􁁛  Test run with 49 tests in 1 suite passed after 0.502 seconds.
+Note: Some test targets reported failures:
+  - PactSwiftVerifierTests (Swift Testing)

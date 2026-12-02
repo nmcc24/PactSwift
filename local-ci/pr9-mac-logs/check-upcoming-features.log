@@ -1,0 +1,2 @@
+Features enabled in Swift 7: ExistentialAny, ImmutableWeakCaptures, InferIsolatedConformances, InternalImportsByDefault, MemberImportVisibility, NonisolatedNonsendingByDefault
+All of them are enabled in Package.swift, and every Swift target uses them.

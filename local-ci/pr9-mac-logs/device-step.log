@@ -1,0 +1,2 @@
+2026-12-02 22:32:57.968 xcodebuild[14181:15110406] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-02 22:32:58.047 xcodebuild[14181:15110406] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x75f818e440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.

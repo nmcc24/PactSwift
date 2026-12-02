@@ -1,0 +1,37 @@
+diff --git a/Tests/PactSwiftVerifierTests/ThreadingTests.swift b/Tests/PactSwiftVerifierTests/ThreadingTests.swift
+index aede704..90109b8 100644
+--- a/Tests/PactSwiftVerifierTests/ThreadingTests.swift
++++ b/Tests/PactSwiftVerifierTests/ThreadingTests.swift
+@@ -77,24 +77,30 @@ struct ThreadingTests {
+   }
+ 
+   /// Holds every caller of `arrive()` until `parties` callers have arrived, or until `release()`.
++  /// `everyoneArrived` is true only when all of them arrived before `release()`: callers after it pass at once and
++  /// would otherwise reach the count one after another.
+   private actor Rendezvous {
+     private let parties: Int
+     private let gate = Gate()
+     private var arrivals = 0
++    private var released = false
+     private(set) var everyoneArrived = false
+ 
+     init(parties: Int) { self.parties = parties }
+ 
+     func arrive() async {
+       arrivals += 1
+-      if arrivals == parties {
++      if arrivals == parties && !released {
+         everyoneArrived = true
+         await gate.open()
+       }
+       await gate.wait()
+     }
+ 
+-    func release() async { await gate.open() }
++    func release() async {
++      released = true
++      await gate.open()
++    }
+   }
+ 
+   @Test

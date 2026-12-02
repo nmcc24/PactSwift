@@ -1,0 +1,488 @@
+Building for debugging...
+[Provisioning 6 / 9]
+[1 / 1]
+Build complete! (0.58 secs)
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite "WIPPacts" started.
+􀟈  Suite "ProviderVerifierOptions" started.
+􀟈  Suite "Verification" started.
+􀟈  Suite "VersionSelector" started.
+􀟈  Suite "BrokerRequest" started.
+􀟈  Test "testWIPPactsInitializesWithDate" started.
+􀟈  Test "testArgsWhenPactSourceIsDirectories" started.
+􀟈  Test requestTimeoutDefaultsToFiveSeconds() started.
+􀟈  Suite "PactBroker" started.
+􀟈  Test "testArgsBrokerIncludeWIPPacts" started.
+􀟈  Test ruleFilterValuesAreNotEmpty() started.
+􀟈  Suite "VerificationReport" started.
+􀟈  Suite "ProviderVerifier" started.
+􀟈  Test rulePortOutOfRange() started.
+􀟈  Test ruleSchemeIsHTTP() started.
+􀟈  Test "testArgsPublishingVerificationWithoutTags" started.
+􀟈  Test ruleBrokerProviderName() started.
+􀟈  Test ruleSourcesAreNotEmpty() started.
+􀟈  Suite "VerificationThreading" started.
+􀟈  Test "testArgsWithFilterDescriptions" started.
+􀟈  Test "testArgsWithPactBrokerUsingToken" started.
+􀟈  Test ruleRequestTimeoutIsAtLeastOneMillisecond() started.
+􀟈  Test requestTimeoutIsInMilliseconds(_:_:) started.
+􀟈  Test "testArgsBrokerWithConsumerTags" started.
+􀟈  Test "testArgsWhenPactsSourceIsFiles" started.
+􀟈  Test "testArgsWithPactBrokerBasicAuth" started.
+􀟈  Test filterOneStateIsPassedAsGiven() started.
+􀟈  Test "testArgsWithStateChangeURL" started.
+􀟈  Test "testArgsWhenPactsSourceIsURLs" started.
+􀟈  Test publishingWithBranchAndBuildURL() started.
+􀟈  Test "testArgsWithConfiguredProvider" started.
+􀟈  Test "testArgsBrokerWithPendingPacts" started.
+􀟈  Test providerWithoutURL() started.
+􀟈  Test "testArgsBrokerDefaultsNotIncludePendingPacts" started.
+􀟈  Test "testArgsWithFilterStates" started.
+􀟈  Test providerURLWithABasePath() started.
+􀟈  Test emptyValuesTheCoreWouldDropAreRejected(_:_:) started.
+􀟈  Test wipDayUsesTheCalendarYear() started.
+􀟈  Test exactBrokerPlan() started.
+􀟈  Test "testArgsWithFilterProviderStates" started.
+􀟈  Test exactFilePlan() started.
+􀟈  Test bodyMismatchNamesThePath() started.
+􀟈  Test ruleDirectoryNeedsAProviderName() started.
+􀟈  Test ruleProviderVersionIsNotEmpty() started.
+􀟈  Test ruleHostQueryAndFragment() started.
+􀟈  Test "testArgsBrokerDefaltsNotIncludeWIPPacts" started.
+􀟈  Test ruleURLPortMatchesThePort() started.
+􀟈  Test brokerSendsTokenSelectorsPendingAndWIP() started.
+􀟈  Test filtersByDescriptions() started.
+􀟈  Test verifiesAPactFromAURL() started.
+􀟈  Test "testArgsWithFilterConsumers" started.
+􀟈  Test missingPactFileIsListed() started.
+􀟈  Test filtersByState() started.
+􀟈  Test filtersByStateAlternation() started.
+􀟈  Test postsProviderStateChanges() started.
+􀟈  Test emptyDirectoryFails() started.
+􀟈  Test filtersByConsumer() started.
+􀟈  Test filterThatSelectsNothingFails() started.
+􀟈  Test wrongProviderNameFails() started.
+􀟈  Test statusMismatchHasNoEscapeCodes() started.
+􀟈  Test "testVersionSelectorJSONString" started.
+􀟈  Test invalidStateRegexVerifiesNothing() started.
+􀟈  Test "testVersionSelectorSetsLatest" started.
+􀟈  Test brokerSendsBasicAuth() started.
+􀟈  Test encodingMatchesOneX() started.
+􀟈  Test "testVersionSelectorSetsFallbackTag" started.
+􀟈  Test "testArgsPublishingVerification" started.
+􀟈  Test verifiesADirectory() started.
+􀟈  Test "testVersionSelectorSetsConsumer" started.
+􀟈  Test "testVersionSelectorInitializes" started.
+􀟈  Test case passing 2 arguments timeout → 1.5 seconds, milliseconds → 1500 to requestTimeoutIsInMilliseconds(_:_:) started.
+􀟈  Test case passing 2 arguments timeout → 2.0 seconds, milliseconds → 2000 to requestTimeoutIsInMilliseconds(_:_:) started.
+􀟈  Test case passing 2 arguments timeout → 0.001 seconds, milliseconds → 1 to requestTimeoutIsInMilliseconds(_:_:) started.
+􀟈  Test case passing 2 arguments options → Options(provider: PactSwiftVerifier.ProviderVerifier.Provider(name: Optional(""), url: nil, port: 8080), pactsSource: PactSwiftVerifier.ProviderVerifier.Options.PactsSource.files(["/a.json"]), filter: nil, stateChangeURL: nil, requestTimeout: 5.0 seconds), reason → "the provider name is empty" to emptyValuesTheCoreWouldDropAreRejected(_:_:) started.
+􁁛  Test "testArgsWhenPactSourceIsDirectories" passed after 0.001 seconds.
+􀟈  Test "testSetsPublishVerificationResultsDetails" started.
+􀟈  Test "testDoesNotSetPublishVerificationResults" started.
+􀟈  Test "testPactBrokerSetsProviderTags" started.
+􀟈  Test decodesABodyMismatch() started.
+􀟈  Test "testUsernamePasswordAuthOption" started.
+􀟈  Test undecodableJSONKeepsTheCodesVerdict() started.
+􀟈  Test descriptionListsTheSourceFailure() started.
+􀟈  Test anUnknownErrorEntryDoesNotDiscardTheInteractions() started.
+􀟈  Test descriptionWithoutDetails() started.
+􀟈  Test missingJSONFallsBackToTheOutput() started.
+􀟈  Test decodesASourceFailure() started.
+􀟈  Test decodesAStatusMismatch() started.
+􀟈  Test descriptionListsTheFailedInteraction() started.
+􀟈  Test descriptionsOfTheOtherErrors() started.
+􀟈  Test decodesAPassingRun() started.
+􀟈  Test "testVerifyingProviderFailureTriggersCompletionBlock" started.
+􀟈  Test "testVerifyProviderReturnsError" started.
+􀟈  Test descriptionOfARunThatVerifiedNothing() started.
+􀟈  Test descriptionEndsWithTheVerifierOutput() started.
+􁁛  Test requestTimeoutDefaultsToFiveSeconds() passed after 0.001 seconds.
+􁁛  Test rulePortOutOfRange() passed after 0.001 seconds.
+􀟈  Test malformedJSONFallsBackToTheOutput() started.
+􀟈  Test cancelledBeforeStartThrowsCancelled() started.
+􁁛  Test ruleFilterValuesAreNotEmpty() passed after 0.001 seconds.
+􀟈  Test mockServersRunDuringAVerification() started.
+􀟈  Test aRunThatVerifiedNothingDidNotPass() started.
+􁁛  Test ruleSourcesAreNotEmpty() passed after 0.001 seconds.
+􁁛  Test ruleBrokerProviderName() passed after 0.001 seconds.
+􀟈  Test "testVerifyProviderReturnsSuccess" started.
+􀟈  Test parallelVerificationsAllPass() started.
+􁁛  Test "testArgsWithFilterDescriptions" passed after 0.001 seconds.
+􁁛  Test ruleSchemeIsHTTP() passed after 0.001 seconds.
+􁁛  Test "testArgsWithPactBrokerUsingToken" passed after 0.001 seconds.
+􀟈  Test slowProviderFailsAtTheRequestTimeout() started.
+􀟈  Test case passing 2 arguments options → Options(provider: PactSwiftVerifier.ProviderVerifier.Provider(name: nil, url: nil, port: 8080), pactsSource: PactSwiftVerifier.ProviderVerifier.Options.PactsSource.broker(PactSwiftVerifier.PactBroker(url: file:///broker, authentication: PactSwiftVerifier.PactBroker.Authentication.token(PactSwiftVerifier.PactBroker.APIToken(token: "t")), providerName: "P", consumerTags: nil, includePending: nil, includeWIP: nil, verificationResults: Optional(PactSwiftVerifier.PactBroker.VerificationResults(providerVersion: "1", providerTags: Optional(["", "x"]), providerBranch: nil, buildURL: nil)))), filter: nil, stateChangeURL: nil, requestTimeout: 5.0 seconds), reason → "a provider tag is empty" to emptyValuesTheCoreWouldDropAreRejected(_:_:) started.
+􁁛  Test ruleRequestTimeoutIsAtLeastOneMillisecond() passed after 0.001 seconds.
+􁁛  Test "testArgsPublishingVerificationWithoutTags" passed after 0.001 seconds.
+􁁛  Test filterOneStateIsPassedAsGiven() passed after 0.001 seconds.
+􁁛  Test "testArgsWithStateChangeURL" passed after 0.001 seconds.
+􁁛  Test "testArgsWhenPactsSourceIsURLs" passed after 0.001 seconds.
+􁁛  Test "testArgsWithPactBrokerBasicAuth" passed after 0.001 seconds.
+􁁛  Test "testArgsWhenPactsSourceIsFiles" passed after 0.001 seconds.
+􁁛  Test "testArgsWithConfiguredProvider" passed after 0.001 seconds.
+􀟈  Test case passing 2 arguments options → Options(provider: PactSwiftVerifier.ProviderVerifier.Provider(name: nil, url: nil, port: 8080), pactsSource: PactSwiftVerifier.ProviderVerifier.Options.PactsSource.broker(PactSwiftVerifier.PactBroker(url: file:///broker, authentication: PactSwiftVerifier.PactBroker.Authentication.token(PactSwiftVerifier.PactBroker.APIToken(token: "t")), providerName: "P", consumerTags: nil, includePending: nil, includeWIP: nil, verificationResults: Optional(PactSwiftVerifier.PactBroker.VerificationResults(providerVersion: "1", providerTags: nil, providerBranch: Optional(""), buildURL: nil)))), filter: nil, stateChangeURL: nil, requestTimeout: 5.0 seconds), reason → "the provider branch is empty" to emptyValuesTheCoreWouldDropAreRejected(_:_:) started.
+􁁛  Test requestTimeoutIsInMilliseconds(_:_:) with 3 test cases passed after 0.001 seconds.
+􁁛  Test "testArgsBrokerDefaultsNotIncludePendingPacts" passed after 0.001 seconds.
+􁁛  Test "testArgsBrokerWithConsumerTags" passed after 0.001 seconds.
+􁁛  Test providerWithoutURL() passed after 0.001 seconds.
+􁁛  Test "testArgsBrokerWithPendingPacts" passed after 0.001 seconds.
+􁁛  Test providerURLWithABasePath() passed after 0.001 seconds.
+􁁛  Test "testArgsWithFilterStates" passed after 0.001 seconds.
+􁁛  Test ruleDirectoryNeedsAProviderName() passed after 0.001 seconds.
+􁁛  Test "testArgsWithFilterProviderStates" passed after 0.001 seconds.
+􁁛  Test exactBrokerPlan() passed after 0.001 seconds.
+􁁛  Test "testArgsBrokerIncludeWIPPacts" passed after 0.002 seconds.
+􁁛  Test "testArgsBrokerDefaltsNotIncludeWIPPacts" passed after 0.001 seconds.
+􁁛  Test publishingWithBranchAndBuildURL() passed after 0.001 seconds.
+􁁛  Test exactFilePlan() passed after 0.001 seconds.
+􁁛  Test wipDayUsesTheCalendarYear() passed after 0.001 seconds.
+􁁛  Test "testWIPPactsInitializesWithDate" passed after 0.002 seconds.
+􁁛  Test ruleURLPortMatchesThePort() passed after 0.001 seconds.
+􁁛  Test emptyValuesTheCoreWouldDropAreRejected(_:_:) with 3 test cases passed after 0.001 seconds.
+􁁛  Test ruleProviderVersionIsNotEmpty() passed after 0.001 seconds.
+􁁛  Test "testArgsWithFilterConsumers" passed after 0.001 seconds.
+􁁛  Test ruleHostQueryAndFragment() passed after 0.003 seconds.
+􁁛  Test "testVersionSelectorJSONString" passed after 0.003 seconds.
+􁁛  Test "testVersionSelectorSetsFallbackTag" passed after 0.003 seconds.
+􁁛  Test "testVersionSelectorSetsLatest" passed after 0.003 seconds.
+􁁛  Test "testArgsPublishingVerification" passed after 0.003 seconds.
+􁁛  Test "testVersionSelectorInitializes" passed after 0.003 seconds.
+􁁛  Test "testVersionSelectorSetsConsumer" passed after 0.003 seconds.
+􁁛  Test encodingMatchesOneX() passed after 0.003 seconds.
+􁁛  Test "testSetsPublishVerificationResultsDetails" passed after 0.003 seconds.
+􁁛  Test "testDoesNotSetPublishVerificationResults" passed after 0.003 seconds.
+􁁛  Test "testPactBrokerSetsProviderTags" passed after 0.003 seconds.
+􁁛  Test "testUsernamePasswordAuthOption" passed after 0.003 seconds.
+􁁛  Test undecodableJSONKeepsTheCodesVerdict() passed after 0.003 seconds.
+􁁛  Test missingJSONFallsBackToTheOutput() passed after 0.002 seconds.
+􁁛  Test descriptionsOfTheOtherErrors() passed after 0.002 seconds.
+􁁛  Test descriptionWithoutDetails() passed after 0.003 seconds.
+􁁛  Test decodesAPassingRun() passed after 0.002 seconds.
+􁁛  Test decodesABodyMismatch() passed after 0.003 seconds.
+􁁛  Test descriptionOfARunThatVerifiedNothing() passed after 0.002 seconds.
+􁁛  Test descriptionListsTheFailedInteraction() passed after 0.003 seconds.
+􁁛  Test descriptionEndsWithTheVerifierOutput() passed after 0.003 seconds.
+􁁛  Test aRunThatVerifiedNothingDidNotPass() passed after 0.002 seconds.
+􁁛  Suite "WIPPacts" passed after 0.005 seconds.
+􁁛  Test decodesASourceFailure() passed after 0.003 seconds.
+􁁛  Suite "ProviderVerifierOptions" passed after 0.005 seconds.
+􁁛  Test malformedJSONFallsBackToTheOutput() passed after 0.002 seconds.
+􁁛  Test decodesAStatusMismatch() passed after 0.003 seconds.
+􁁛  Suite "VersionSelector" passed after 0.005 seconds.
+􁁛  Test descriptionListsTheSourceFailure() passed after 0.003 seconds.
+􁁛  Test anUnknownErrorEntryDoesNotDiscardTheInteractions() passed after 0.003 seconds.
+􁁛  Suite "PactBroker" passed after 0.004 seconds.
+􁁛  Test "testVerifyProviderReturnsError" passed after 0.003 seconds.
+􁁛  Suite "VerificationReport" passed after 0.005 seconds.
+􁁛  Test cancelledBeforeStartThrowsCancelled() passed after 0.005 seconds.
+2026-12-02T22:31:14.657463Z ERROR ThreadId(28) pact_verifier: Failed to load pact - \x1b[31mFailed to load pact '/var/folders/9s/9phcmhp972x2bjt9fyf5zfv80000gn/T/pactswift-F06E9FA9-48B6-4879-92CD-43D4F151570E/missing.json' - No such file or directory (os error 2)\x1b[0m
+2026-12-02T22:31:14.659214Z ERROR ThreadId(29) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56569': Link/Resource was not found - No pacts were found for this provider
+2026-12-02T22:31:14.659253Z ERROR ThreadId(29) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56569'\x1b[0m
+2026-12-02T22:31:14.659225Z ERROR ThreadId(30) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56557': Link/Resource was not found - No pacts were found for this provider
+2026-12-02T22:31:14.659295Z ERROR ThreadId(30) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56557'\x1b[0m
+
+􁁛  Test emptyDirectoryFails() passed after 0.099 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+
+􁁛  Test filterThatSelectsNothingFails() passed after 0.104 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+
+􁁛  Test invalidStateRegexVerifiesNothing() passed after 0.108 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 11ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 11ms verification)
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has status code 200
+           expected 200 but was 500
+
+There were 1 pact failures
+
+􁁛  Test "testVerifyingProviderFailureTriggersCompletionBlock" passed after 0.113 seconds.
+
+Verifying a pact between ConsumerA and VerifierTestProvider
+
+  a request for user 1 (0s loading, 14ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 12ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test filtersByState() passed after 0.118 seconds.
+􁁛  Test filtersByConsumer() passed after 0.118 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 14ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+􁁛  Test wrongProviderNameFails() passed after 0.119 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 16ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 19ms verification)
+     Given user 1 exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test postsProviderStateChanges() passed after 0.135 seconds.
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56569'
+
+
+There were 1 pact failures
+
+􁁛  Test brokerSendsBasicAuth() passed after 0.137 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (10ms loading, 9ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 13ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 18ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has a matching body
+           $.id -> Expected 'one' (String) to be an integer
+
+There were 1 pact failures
+
+􁁛  Test verifiesAPactFromAURL() passed after 0.140 seconds.
+􁁛  Test parallelVerificationsAllPass() passed after 0.139 seconds.
+􁁛  Test bodyMismatchNamesThePath() passed after 0.141 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 16ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Failed to load pact - Failed to load pact '/var/folders/9s/9phcmhp972x2bjt9fyf5zfv80000gn/T/pactswift-F06E9FA9-48B6-4879-92CD-43D4F151570E/missing.json' - No such file or directory (os error 2)
+
+
+There were 1 pact failures
+
+􁁛  Test missingPactFileIsListed() passed after 0.148 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 16ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test "testVerifyProviderReturnsSuccess" passed after 0.147 seconds.
+􁁛  Suite "ProviderVerifier" passed after 0.149 seconds.
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:56557'
+
+
+There were 1 pact failures
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 13ms verification)
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has status code 200
+           expected 200 but was 500
+
+There were 1 pact failures
+
+􁁛  Test brokerSendsTokenSelectorsPendingAndWIP() passed after 0.150 seconds.
+􁁛  Suite "BrokerRequest" passed after 0.150 seconds.
+􁁛  Test statusMismatchHasNoEscapeCodes() passed after 0.149 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 10ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 14ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 2 (0s loading, 5ms verification)
+     Given state B
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test mockServersRunDuringAVerification() passed after 0.154 seconds.
+􁁛  Test filtersByStateAlternation() passed after 0.156 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 12ms verification)
+     Given state A
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for user 3 (0s loading, 7ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 18ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test filtersByDescriptions() passed after 0.160 seconds.
+􁁛  Test verifiesADirectory() passed after 0.159 seconds.
+􁁛  Suite "Verification" passed after 0.160 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (0s loading, 1s 5ms verification)
+      Request Failed - error sending request for url (http://127.0.0.1:56577/users/1)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1 - error sending request for url (http://127.0.0.1:56577/users/1)
+
+
+There were 1 pact failures
+
+􁁛  Test slowProviderFailsAtTheRequestTimeout() passed after 1.081 seconds.
+􁁛  Suite "VerificationThreading" passed after 1.083 seconds.
+􁁛  Test run with 87 tests in 9 suites passed after 1.083 seconds.

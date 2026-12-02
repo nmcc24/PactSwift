@@ -1,0 +1,7 @@
+2026-12-02 22:32:20.040 xcodebuild[13426:15106617] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+Writing result bundle at path:
+	$TMP
+2026-12-02 22:32:34.898 xcodebuild[13426:15106617] [MT] IDETestOperationsObserverDebug: 14.765 elapsed -- Testing started completed.
+2026-12-02 22:32:34.898 xcodebuild[13426:15106617] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-02 22:32:34.898 xcodebuild[13426:15106617] [MT] IDETestOperationsObserverDebug: 14.765 sec, +14.765 sec -- end
+Testing started

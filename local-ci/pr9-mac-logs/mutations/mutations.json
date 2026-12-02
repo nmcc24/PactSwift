@@ -1,0 +1,292 @@
+[
+ {
+  "id": "M1",
+  "mutation": "enable_pending always 0",
+  "expected": [
+   "brokerSendsTokenSelectorsPendingAndWIP"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "brokerSendsTokenSelectorsPendingAndWIP"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.520 seconds with 1 issue.",
+   "Test run with 49 tests in 1 suite passed after 0.258 seconds."
+  ]
+ },
+ {
+  "id": "M2",
+  "mutation": "day text via DateFormatter YYYY-MM-dd",
+  "expected": [
+   "wipDayUsesTheCalendarYear"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "brokerSendsTokenSelectorsPendingAndWIP",
+   "brokerWithWIPPacts",
+   "exactBrokerPlan",
+   "wipDayUsesTheCalendarYear"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.262 seconds with 5 issues.",
+   "Test run with 49 tests in 1 suite passed after 0.295 seconds."
+  ]
+ },
+ {
+  "id": "M3",
+  "mutation": "setProviderState body: false",
+  "expected": [
+   "stateChangeURL",
+   "postsProviderStateChanges"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "exactBrokerPlan",
+   "postsProviderStateChanges",
+   "stateChangeURL"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.230 seconds with 3 issues.",
+   "Test run with 49 tests in 1 suite passed after 0.248 seconds."
+  ]
+ },
+ {
+  "id": "M4",
+  "mutation": "coloured output on, output not stripped",
+  "expected": [
+   "outputHasNoEscapeCodes",
+   "statusMismatchHasNoEscapeCodes"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "exactBrokerPlan",
+   "exactFilePlan",
+   "statusMismatchHasNoEscapeCodes"
+  ],
+  "missing_expected": [
+   "outputHasNoEscapeCodes"
+  ],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.235 seconds with 4 issues.",
+   "Test run with 49 tests in 1 suite passed after 0.148 seconds."
+  ]
+ },
+ {
+  "id": "M5",
+  "mutation": "VerifierExecutor runs on PactCoreActor.queue (precondition moved with it)",
+  "expected": [
+   "mockServersRunDuringAVerification"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "mockServersRunDuringAVerification"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 41.810 seconds with 1 issue.",
+   "Test run with 49 tests in 1 suite passed after 0.421 seconds."
+  ]
+ },
+ {
+  "id": "M6",
+  "mutation": "drop .sortedKeys",
+  "expected": [
+   "jsonString",
+   "brokerWithConsumerSelectors",
+   "exactBrokerPlan"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "brokerWithConsumerSelectors",
+   "encodingMatchesOneX",
+   "exactBrokerPlan",
+   "fallbackTag",
+   "jsonString"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.124 seconds with 5 issues.",
+   "Test run with 49 tests in 1 suite passed after 0.090 seconds."
+  ]
+ },
+ {
+  "id": "M7",
+  "mutation": "execute code 1 maps to success",
+  "expected": [
+   "failedVerificationThrowsWithTheMismatch",
+   "bodyMismatchNamesThePath"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "bodyMismatchNamesThePath",
+   "brokerSendsBasicAuth",
+   "brokerSendsTokenSelectorsPendingAndWIP",
+   "failedVerificationThrowsWithTheMismatch",
+   "missingPactFileIsListed",
+   "slowProviderFailsAtTheRequestTimeout",
+   "statusMismatchHasNoEscapeCodes"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.101 seconds with 7 issues.",
+   "Test run with 49 tests in 1 suite passed after 0.103 seconds."
+  ]
+ },
+ {
+  "id": "M8",
+  "mutation": "swap token and username in the broker call",
+  "expected": [
+   "brokerSendsTokenSelectorsPendingAndWIP"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "brokerSendsBasicAuth",
+   "brokerSendsTokenSelectorsPendingAndWIP"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.141 seconds with 6 issues.",
+   "Test run with 49 tests in 1 suite passed after 4.233 seconds."
+  ]
+ },
+ {
+  "id": "M9",
+  "mutation": "omit setConsumerFilters",
+  "expected": [
+   "filterConsumers",
+   "filtersByConsumer"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "exactBrokerPlan",
+   "filterConsumers",
+   "filtersByConsumer"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.560 seconds with 4 issues.",
+   "Test run with 49 tests in 1 suite passed after 0.502 seconds."
+  ]
+ },
+ {
+  "id": "M10",
+  "mutation": "NULL for empty arrays in withCStringArray",
+  "expected": [],
+  "exit": 0,
+  "failed_tests": [],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites passed after 1.115 seconds.",
+   "Test run with 49 tests in 1 suite passed after 0.107 seconds."
+  ]
+ },
+ {
+  "id": "M11",
+  "mutation": "remove the Task.isCancelled check",
+  "expected": [
+   "cancelledBeforeStartThrowsCancelled"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "cancelledBeforeStartThrowsCancelled"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.603 seconds with 2 issues.",
+   "Test run with 49 tests in 1 suite passed after 3.072 seconds."
+  ]
+ },
+ {
+  "id": "M13",
+  "mutation": "join filters with | without (?:)",
+  "expected": [
+   "filterStates"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "filterDescriptions",
+   "filterStates"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.293 seconds with 2 issues.",
+   "Test run with 49 tests in 1 suite passed after 16.796 seconds."
+  ]
+ },
+ {
+  "id": "M14",
+  "mutation": "plan() accepts port 0",
+  "expected": [
+   "invalidOptionsThrowBeforeTheCore"
+  ],
+  "exit": 1,
+  "failed_tests": [
+   "invalidOptionsThrowBeforeTheCore",
+   "rulePortOutOfRange"
+  ],
+  "missing_expected": [],
+  "build_failed": false,
+  "crashed": false,
+  "runs": [
+   "Test run with 87 tests in 9 suites failed after 1.467 seconds with 2 issues.",
+   "Test run with 49 tests in 1 suite passed after 4.778 seconds."
+  ]
+ },
+ {
+  "id": "Xa",
+  "mutation": "all verifications share one serial queue",
+  "expected": [
+   "parallelVerificationsAllPass"
+  ],
+  "exit": 1,
+  "failed_tests": [],
+  "missing_expected": [
+   "parallelVerificationsAllPass"
+  ],
+  "build_failed": true,
+  "crashed": false,
+  "runs": []
+ },
+ {
+  "id": "Xb",
+  "mutation": "remove the zero-interaction guard",
+  "expected": [
+   "wrongProviderNameFails"
+  ],
+  "exit": 1,
+  "failed_tests": [],
+  "missing_expected": [
+   "wrongProviderNameFails"
+  ],
+  "build_failed": true,
+  "crashed": false,
+  "runs": []
+ }
+]
