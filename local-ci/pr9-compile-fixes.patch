@@ -1,0 +1,167 @@
+diff --git a/Sources/PactFFI/CString.swift b/Sources/PactFFI/CString.swift
+index f7248c1..015d1d8 100644
+--- a/Sources/PactFFI/CString.swift
++++ b/Sources/PactFFI/CString.swift
+@@ -82,7 +82,7 @@ func withCStringArray<R>(
+ 
+   let copies = unsafe strings.map { (string) in unsafe strdup(string) }
+   defer {
+-    for copy in unsafe copies { unsafe free(copy) }
++    for unsafe copy in unsafe copies { unsafe free(copy) }
+   }
+   if unsafe copies.contains(where: { (copy) in unsafe copy == nil }) {
+     preconditionFailure("out of memory copying a C string")
+@@ -90,9 +90,9 @@ func withCStringArray<R>(
+   var pointers = unsafe copies.map { (copy) in unsafe UnsafePointer<CChar>(copy) }
+   unsafe pointers.append(nil)
+   let count = UInt16(strings.count)
+-  return try unsafe pointers.withUnsafeBufferPointer { (buffer) throws(FFIError) -> R in
++  return try pointers.withUnsafeBufferPointer { (buffer) throws(FFIError) -> R in
+     // The array always holds the NULL entry, so it is never empty.
+-    guard let base = unsafe buffer.baseAddress else { preconditionFailure("the pointer array is empty") }
++    guard let base = buffer.baseAddress else { preconditionFailure("the pointer array is empty") }
+     return try unsafe body(base, count)
+   }
+ }
+diff --git a/Sources/PactSwiftVerifier/Options+Plan.swift b/Sources/PactSwiftVerifier/Options+Plan.swift
+index e6dd706..07d7dd1 100644
+--- a/Sources/PactSwiftVerifier/Options+Plan.swift
++++ b/Sources/PactSwiftVerifier/Options+Plan.swift
+@@ -206,7 +206,13 @@ extension ProviderVerifier.Options {
+     calendar.timeZone = .current
+     let parts = calendar.dateComponents([.year, .month, .day], from: date)
+     guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
+-    return String(format: "%04ld-%02ld-%02ld", year, month, day)
++    return "\(zeroPadded(year, to: 4))-\(zeroPadded(month, to: 2))-\(zeroPadded(day, to: 2))"
++  }
++
++  /// `value` in decimal with leading zeros up to `width` digits. (Not `String(format:)`: strict memory safety rejects its C varargs.)
++  private static func zeroPadded(_ value: Int, to width: Int) -> String {
++    let digits = String(value)
++    return String(repeating: "0", count: max(0, width - digits.count)) + digits
+   }
+ 
+   /// Whole milliseconds, rounded down. A value that does not fit the core's unsigned long becomes its maximum.
+diff --git a/Tests/PactSwiftVerifierTests/OptionsPlanTests.swift b/Tests/PactSwiftVerifierTests/OptionsPlanTests.swift
+index 7c1d3c1..971927c 100644
+--- a/Tests/PactSwiftVerifierTests/OptionsPlanTests.swift
++++ b/Tests/PactSwiftVerifierTests/OptionsPlanTests.swift
+@@ -61,7 +61,7 @@ struct OptionsPlanTests {
+   @Test("testArgsWithConfiguredProvider")
+   func providerURLAndPort() throws {
+     let options = Options(
+-      provider: .init(name: "API Provider", url: try #require(URL(string: "https://localhost")), port: 1234),
++      provider: .init(name: "API Provider", url: try #require(URL(string: "https://localhost")) as URL, port: 1234),
+       pactsSource: directory)
+     let plan = try calls(options)
+     #expect(plan.contains(.setProviderInfo(name: "API Provider", scheme: "https", host: "localhost", port: 1234, path: nil)))
+@@ -95,7 +95,7 @@ struct OptionsPlanTests {
+   func stateChangeURL() throws {
+     let options = Options(
+       provider: namedProvider, pactsSource: directory,
+-      stateChangeURL: try #require(URL(string: "https://provider.url/stateChangeURL")))
++      stateChangeURL: try #require(URL(string: "https://provider.url/stateChangeURL")) as URL)
+     #expect(
+       try calls(options).contains(.setProviderState(url: "https://provider.url/stateChangeURL", teardown: false, body: true)))
+   }
+@@ -170,7 +170,7 @@ struct OptionsPlanTests {
+     let source = try broker(
+       publishResults: .init(
+         providerVersion: "1.2.3", providerTags: ["test"], providerBranch: "main",
+-        buildURL: try #require(URL(string: "https://ci/1"))))
++        buildURL: try #require(URL(string: "https://ci/1")) as URL))
+     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
+     #expect(plan.contains(.setPublishOptions(providerVersion: "1.2.3", buildURL: "https://ci/1", providerTags: ["test"], providerBranch: "main")))
+     #expect(plan.contains(brokerCall(token: "test-token", providerTags: ["test"], providerBranch: "main")))
+@@ -233,7 +233,7 @@ struct OptionsPlanTests {
+   @Test
+   func exactFilePlan() throws {
+     let options = Options(
+-      provider: .init(url: try #require(URL(string: "http://127.0.0.1")), port: 8080),
++      provider: .init(url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 8080),
+       pactsSource: .files(["/a.json", "/b.json"]))
+     #expect(
+       try calls(options) == [
+@@ -256,12 +256,12 @@ struct OptionsPlanTests {
+       includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)),
+       publishResults: .init(
+         providerVersion: "1.2.3", providerTags: ["test"], providerBranch: "main",
+-        buildURL: try #require(URL(string: "https://ci/1"))))
++        buildURL: try #require(URL(string: "https://ci/1")) as URL))
+     let options = Options(
+-      provider: .init(url: try #require(URL(string: "http://127.0.0.1")), port: 8080),
++      provider: .init(url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 8080),
+       pactsSource: .broker(source),
+       filter: .consumers(["Web"]),
+-      stateChangeURL: try #require(URL(string: "https://provider.url/stateChangeURL")))
++      stateChangeURL: try #require(URL(string: "https://provider.url/stateChangeURL")) as URL)
+     #expect(
+       try calls(options) == [
+         .setProviderInfo(name: "API Provider Name", scheme: "http", host: "127.0.0.1", port: 8080, path: nil),
+@@ -321,10 +321,10 @@ struct OptionsPlanTests {
+   @Test
+   func ruleSchemeIsHTTP() throws {
+     let ftp = Options(
+-      provider: .init(url: try #require(URL(string: "ftp://127.0.0.1")), port: 8080), pactsSource: .files(["/a.json"]))
++      provider: .init(url: try #require(URL(string: "ftp://127.0.0.1")) as URL, port: 8080), pactsSource: .files(["/a.json"]))
+     #expect(rejection(ftp) == "the provider URL must use http or https, not ftp")
+     let none = Options(
+-      provider: .init(url: try #require(URL(string: "127.0.0.1")), port: 8080), pactsSource: .files(["/a.json"]))
++      provider: .init(url: try #require(URL(string: "127.0.0.1")) as URL, port: 8080), pactsSource: .files(["/a.json"]))
+     #expect(rejection(none) == "the provider URL must use http or https, not no scheme")
+   }
+ 
+@@ -332,7 +332,7 @@ struct OptionsPlanTests {
+   func ruleHostQueryAndFragment() throws {
+     for text in ["http://[::1]", "http://127.0.0.1?x=1", "http://127.0.0.1#top"] {
+       let options = Options(
+-        provider: .init(url: try #require(URL(string: text)), port: 8080), pactsSource: .files(["/a.json"]))
++        provider: .init(url: try #require(URL(string: text)) as URL, port: 8080), pactsSource: .files(["/a.json"]))
+       #expect(
+         rejection(options) == "the provider URL needs a host name or IPv4 address and no query or fragment: \(text)")
+     }
+@@ -341,7 +341,7 @@ struct OptionsPlanTests {
+   @Test
+   func ruleURLPortMatchesThePort() throws {
+     let options = Options(
+-      provider: .init(url: try #require(URL(string: "http://127.0.0.1:9000")), port: 8080),
++      provider: .init(url: try #require(URL(string: "http://127.0.0.1:9000")) as URL, port: 8080),
+       pactsSource: .files(["/a.json"]))
+     #expect(rejection(options) == "the provider URL's port 9000 differs from the provider port 8080")
+   }
+diff --git a/Tests/PactSwiftVerifierTests/ThreadingTests.swift b/Tests/PactSwiftVerifierTests/ThreadingTests.swift
+index 99560e0..1610662 100644
+--- a/Tests/PactSwiftVerifierTests/ThreadingTests.swift
++++ b/Tests/PactSwiftVerifierTests/ThreadingTests.swift
+@@ -70,7 +70,7 @@ struct ThreadingTests {
+         }
+ 
+         #expect(reports.count == 4)
+-        #expect(reports.allSatisfy(\.passed))
++        #expect(reports.allSatisfy { $0.passed })
+         #expect(await server.requestLines() == Array(repeating: "GET /users/1", count: 4))
+       }
+     }
+diff --git a/Tests/PactSwiftVerifierTests/VerificationTests.swift b/Tests/PactSwiftVerifierTests/VerificationTests.swift
+index 7dfa1fe..c950439 100644
+--- a/Tests/PactSwiftVerifierTests/VerificationTests.swift
++++ b/Tests/PactSwiftVerifierTests/VerificationTests.swift
+@@ -37,7 +37,8 @@ struct VerificationTests {
+       try await withStubServer(Pacts.provider(status: 500)) { server in
+         let error = try #require(await failure(of: server.options(.files([path(file)]))))
+         #expect(!error.description.contains("\u{1B}["))
+-        #expect(!(error.failedReport?.output ?? "").contains("\u{1B}["))
++        let output = error.failedReport?.output ?? ""
++        #expect(!output.contains("\u{1B}["))
+       }
+     }
+   }
+@@ -145,7 +146,7 @@ struct VerificationTests {
+     try await withTemporaryDirectory { directory in
+       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
+       let options = ProviderVerifier.Options(
+-        provider: .init(name: Pacts.providerName, url: try #require(URL(string: "http://127.0.0.1")), port: 1),
++        provider: .init(name: Pacts.providerName, url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 1),
+         pactsSource: .files([path(file)]),
+         filter: .states(["("]))
+       let error = await failure(of: options)

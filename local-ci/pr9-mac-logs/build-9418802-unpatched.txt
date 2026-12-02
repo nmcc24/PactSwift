@@ -1,0 +1,4 @@
+$CHECKOUT/Sources/PactFFI/CString.swift:85:5: error: for-in loop uses unsafe constructs but is not marked with 'unsafe' [#StrictMemorySafety]
+$CHECKOUT/Sources/PactFFI/CString.swift:93:14: error: no unsafe operations occur within 'unsafe' expression [#UnnecessaryEffectMarker::UnnecessaryUnsafe]
+$CHECKOUT/Sources/PactFFI/CString.swift:95:22: error: no unsafe operations occur within 'unsafe' expression [#UnnecessaryEffectMarker::UnnecessaryUnsafe]
+error: Build failed

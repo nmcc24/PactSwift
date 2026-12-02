@@ -1,0 +1,14 @@
+Simulator tests (bundle): 440 passed, 1 failed
+Swift Testing run (PactFFITests, launch 1): 48 tests in 1 suites passed after 0.511 s
+Swift Testing run (PactSwiftTests, launch 1): 303 tests in 37 suites passed after 3.675 s
+Swift Testing run (PactSwiftVerifierTests, launch 1): 86 tests in 9 suites failed after 1.243 s with 1 issues
+Expected test targets: PactFFITests, PactSwiftTests, PactSwiftVerifierTests (all ran)
+Time to first test: 4.1 s (launched 22:17:31Z, XCTest 'All tests' started 22:17:35.1Z)
+Relaunches: 0
+Failed: VerificationTests.invalidStateRegexIsACoreFailure() (seen in result bundle, xcodebuild's Failing tests list, Swift Testing output)
+error: xcodebuild exited with status 65
+error: the bundle counts 1 failed test(s)
+error: xcodebuild's Failing tests list names 1 test(s)
+error: Swift Testing recorded 1 issue(s)
+error: Swift Testing reports a failed test run
+::error file=Tests/PactSwiftVerifierTests/VerificationTests.swift,line=154,title=VerificationTests.invalidStateRegexIsACoreFailure()::Issue recorded: expected coreFailure, got Optional(provider verification failed: the Pact core verified no interaction%0ACheck that the pact sources hold pacts, that Provider(name:) is the provider name in the pacts (a directory source verifies only that provider's pacts), and that the filter selects at least one interaction.%0A%0AVerifier output:%0A%0AVerifying a pact between VerifierTestConsumer and VerifierTestProvider%0A%0A)

@@ -1,0 +1,22 @@
+2026-12-02 22:17:32.862 xcodebuild[1663:15041020] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+Writing result bundle at path:
+	$TMP
+2026-12-02 22:17:33.444 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:36.383 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:36.383 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:36.385 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:36.650 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:41.966 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:41.966 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:41.967 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:42.231 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:43.615 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:43.616 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:17:43.617 xcodebuild[1663:15041020] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.1 (24A94425), error = invalidDigitCount(94425).
+2026-12-02 22:18:10.032 xcodebuild[1663:15041020] [MT] IDETestOperationsObserverDebug: 37.087 elapsed -- Testing started completed.
+2026-12-02 22:18:10.032 xcodebuild[1663:15041020] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-02 22:18:10.032 xcodebuild[1663:15041020] [MT] IDETestOperationsObserverDebug: 37.087 sec, +37.087 sec -- end
+Failing tests:
+	VerificationTests.invalidStateRegexIsACoreFailure()
+** TEST EXECUTE FAILED **
+Testing started
