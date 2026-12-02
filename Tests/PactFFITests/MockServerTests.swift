@@ -133,7 +133,6 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   let server = try handle.start(tls: false)
   let port = server.port
   let isTLS = server.tls
-  print("PACTSWIFT_PORT \(index) \(port)")
   #expect((49152...65535).contains(port), "port \(port) is outside the ephemeral range")
   #expect(!(4000...5999).contains(port))
   #expect(!isTLS)
