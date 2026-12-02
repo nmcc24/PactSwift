@@ -37,7 +37,8 @@ struct VerificationTests {
       try await withStubServer(Pacts.provider(status: 500)) { server in
         let error = try #require(await failure(of: server.options(.files([path(file)]))))
         #expect(!error.description.contains("\u{1B}["))
-        #expect(!(error.failedReport?.output ?? "").contains("\u{1B}["))
+        let output = error.failedReport?.output ?? ""
+        #expect(!output.contains("\u{1B}["))
       }
     }
   }
@@ -145,7 +146,7 @@ struct VerificationTests {
     try await withTemporaryDirectory { directory in
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       let options = ProviderVerifier.Options(
-        provider: .init(name: Pacts.providerName, url: try #require(URL(string: "http://127.0.0.1")), port: 1),
+        provider: .init(name: Pacts.providerName, url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 1),
         pactsSource: .files([path(file)]),
         filter: .states(["("]))
       let error = await failure(of: options)
