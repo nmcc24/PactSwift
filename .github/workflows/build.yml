@@ -130,9 +130,6 @@ jobs:
     name: "🍎 Build and test"
     runs-on: xcode-27
     timeout-minutes: 45
-    permissions:
-      contents: read
-      actions: read
     steps:
       - name: "🧑‍💻 Checkout repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -145,11 +142,6 @@ jobs:
 
       - name: "🔎 Check the upcoming features"
         run: Scripts/check-upcoming-features
-
-      - name: "⬇️ Fetch the Pact core"
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: Scripts/fetch-pact-ffi
 
       - name: "🏗 Build with SwiftPM"
         run: swift build --build-tests
