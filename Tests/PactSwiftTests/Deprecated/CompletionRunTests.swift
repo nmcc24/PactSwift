@@ -18,17 +18,8 @@ private struct Outbox<Value: Sendable>: Sendable {
 }
 
 /// Sends `GET url` on a URLSession callback thread and passes the status (nil on failure) to `completion` there.
-private func getInBackground(
-  _ url: URL,
-  timeout: TimeInterval? = nil,
-  then completion: @escaping @Sendable (_ status: Int?) -> Void
-) {
-  let configuration = URLSessionConfiguration.ephemeral
-  if let timeout {
-    configuration.timeoutIntervalForRequest = timeout
-    configuration.timeoutIntervalForResource = timeout
-  }
-  let session = URLSession(configuration: configuration)
+private func getInBackground(_ url: URL, then completion: @escaping @Sendable (_ status: Int?) -> Void) {
+  let session = URLSession(configuration: .ephemeral)
   session.dataTask(with: url) { _, response, _ in
     completion((response as? HTTPURLResponse)?.statusCode)
   }.resume()
@@ -155,12 +146,20 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
   @Test func missingDoneTimesOut() async throws {
     try await withTemporaryDirectory { directory in
       let clock = ContinuousClock()
-      let recorded = Outbox<URL>()
       var reference: Task<Void, Never>?
+      var watchTask: Task<CleanupWatch, Never>?
       let start = clock.now
       let error = await thrownPactError {
         try await makePact(directory).completionRun([getUser], timeout: 0.5) { baseURL, done in
-          recorded.send(baseURL)
+          // The watch is registered through a task on the core's queue. A task that is isolated to an actor is
+          // enqueued on its executor when it is created, and the run's own stop job is queued at least 0.5 s later,
+          // so the watch exists before the cleanup. If that order were ever broken, the report below would be missing
+          // and the test would fail loudly instead of passing by accident.
+          guard let port = baseURL.port.flatMap({ UInt16(exactly: $0) }) else {
+            Issue.record("the test function was not called with a base URL that has a port")
+            return
+          }
+          watchTask = Task { @PactCoreActor in CleanupWatch.watch(port: port) }
           // A reference at 10 times the timeout, on the same clock. If the run's timer were that slow, this `done()`
           // would win and the run would fail verification instead of timing out.
           reference = Task {
@@ -181,22 +180,20 @@ private func finish(_ run: () async throws(PactError) -> Void) async -> RunStep 
       #expect(elapsed >= .seconds(0.5))
       #expect(!pactFileExists(in: directory))
 
-      // The deterministic check: the core stopped the mock server and forgot it before run threw. The core closes
-      // the port asynchronously, so the request below may still connect. It asks for a path no interaction serves:
-      // it shows only that a late request neither hangs the test nor gets a 200, not whether the server answered.
-      let urls = await recorded.collected()
-      guard let baseURL = urls.first, let port = baseURL.port.flatMap({ UInt16(exactly: $0) }) else {
-        Issue.record("the test function was not called with a base URL that has a port")
+      // The deterministic check: the core stopped the mock server and forgot it before run threw, read in the
+      // cleanup's own job so that no other server can have taken the port or the handle yet. The core closes the port
+      // asynchronously, so this test does not claim that the port is closed.
+      guard let watch = await watchTask?.value else {
+        Issue.record("the test function was not called with a port")
         return
       }
-      let registered = await RunningServer.isRegistered(port: port)
-      #expect(!registered, "the core still knows the mock server after the run")
-
-      let afterwards = Outbox<Int?>()
-      getInBackground(baseURL.appending(path: "not-an-interaction"), timeout: 5) { afterwards.send($0) }
-      var statuses = afterwards.stream.makeAsyncIterator()
-      let status = await statuses.next() ?? nil
-      #expect(status != 200, "a request after the run was answered with 200")
+      let report = await watch.report
+      #expect(
+        report?.path == .shutdown,
+        "run did not stop its server itself before it threw: \(String(describing: report))"
+      )
+      #expect(report?.stillRegistered == false, "the core still knew the mock server after its cleanup")
+      #expect(report?.handleFreed == true, "the core still knew the pact handle after the cleanup")
     }
   }
 
