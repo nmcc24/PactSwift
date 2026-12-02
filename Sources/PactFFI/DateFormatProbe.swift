@@ -95,9 +95,4 @@ package enum DateFormatProbe {
     }
     return Outcome(parsed: true, exampleMatches: exampleMatches, generated: generated, generatedMatches: generatedMatches)
   }
-
-  /// Copies a string the caller owns and frees it with `pactffi_string_delete`.
-  @unsafe private static func takeOwnedConstCString(_ pointer: UnsafePointer<CChar>?) -> String? {
-    unsafe takeOwnedCString(UnsafeMutablePointer(mutating: pointer))
-  }
 }
