@@ -234,7 +234,8 @@ jobs:
           # results after a time-limit relaunch), prints the run's duration, and decides the step's status.
           python3 -I Scripts/simulator-test-report --status "$status" --bundle "$bundle" \
             --summary "$RUNNER_TEMP/summary.json" --log "$RUNNER_TEMP/xcodebuild-test.log" \
-            --diagnostics "$RUNNER_TEMP/simulator-diagnostics" --launched-at "$launched_at"
+            --diagnostics "$RUNNER_TEMP/simulator-diagnostics" --launched-at "$launched_at" \
+            --expect-target PactFFITests --expect-target PactSwiftTests --expect-target PactSwiftVerifierTests
 
       - name: "📦 Keep the simulator result bundle"
         if: failure()
