@@ -79,8 +79,6 @@ private func firstInteraction(_ pact: TestJSON) -> TestJSON? {
   let request = firstInteraction(written)?["request"]
   #expect(request?["generators"]?["path"]?["type"]?.string == "ProviderState")
   #expect(request?["generators"]?["path"]?["expression"]?.string == "/users/${id}")
-  // The path matching rule the core wrote is recorded in the pull request.
-  print("PACTSWIFT_SMOKE path matchingRules: \(String(describing: request?["matchingRules"]))")
 }
 
 @Test func plainTextBody() async throws {

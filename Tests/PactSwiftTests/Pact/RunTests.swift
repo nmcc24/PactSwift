@@ -81,7 +81,10 @@ private struct BodyFailure: Error {}
     let error = await thrownPactError {
       try await pact.run(failing) { _ in }
     }
-    #expect(error != nil)
+    guard case .verificationFailed? = error else {
+      Issue.record("unexpected result \(String(describing: error))")
+      return
+    }
     try await pact.run(passing) { server in
       _ = try await call(server, "/passing")
     }
@@ -100,18 +103,22 @@ private struct BodyFailure: Error {}
   }
 }
 
-@MainActor private var mainActorCounter = 0
+@MainActor private final class MainActorCounter {
+  var value = 0
+}
 
 @MainActor @Test func mainActorBody() async throws {
   // No closure in between: the body is the only closure that has to run on the main actor.
   let directory = FileManager.default.temporaryDirectory
     .appending(path: "pactswift-\(UUID().uuidString)", directoryHint: .isDirectory)
   defer { try? FileManager.default.removeItem(at: directory) }
+  let counter = MainActorCounter()
   try await makePact(directory).run(getUser) { server in
+    MainActor.assertIsolated("the body runs on the main actor")
     _ = try await call(server, "/users/1")
-    mainActorCounter += 1
+    counter.value += 1
   }
-  #expect(mainActorCounter == 1)
+  #expect(counter.value == 1)
 }
 
 private final class RunCounter {
@@ -200,7 +207,9 @@ private func failingRun() async throws {
   }
 }
 
-@Test func invalidInteractionStartsNoServerAndWritesNothing() async throws {
+// `run` checks every interaction before it starts a server; what is observable here is that the body never runs
+// and nothing is written.
+@Test func invalidInteractionRunsNoBodyAndWritesNothing() async throws {
   try await withTemporaryDirectory { directory in
     let noResponse = Interaction("no response").withRequest(method: .get, path: "/x")
     let ran = RunCounter()
