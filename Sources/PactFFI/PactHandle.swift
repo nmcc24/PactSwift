@@ -213,7 +213,7 @@ package struct PactHandle: ~Copyable {
   @PactCoreActor
   consuming func start(address: String, port: UInt16, transport: String) throws(FFIError) -> RunningServer {
     let raw = self.raw
-    let before = FFIError.coreMessage()
+    FFIError.clearCoreMessage()
     let result: Int32
     do throws(FFIError) {
       result = try unsafe withCString(address, argument: "address", transport, argument: "transport") {
@@ -227,7 +227,7 @@ package struct PactHandle: ~Copyable {
       throw error
     }
     guard result > 0, result <= Int32(UInt16.max) else {
-      let error = FFIError.startFailure(code: result, message: FFIError.newCoreMessage(since: before))
+      let error = FFIError.startFailure(code: result, message: FFIError.coreMessage())
       _ = consume self
       throw error
     }
@@ -321,7 +321,7 @@ package struct PactHandle: ~Copyable {
       try require(accepted, "pactffi_given", interaction: interaction)
       return
     }
-    let before = FFIError.coreMessage()
+    FFIError.clearCoreMessage()
     let code = try unsafe withCString(
       state.name, argument: "provider state",
       params, argument: "provider state parameters"
@@ -334,7 +334,7 @@ package struct PactHandle: ~Copyable {
     case 2:
       throw .invalidProviderStateParameters(
         interaction: interaction,
-        message: FFIError.compose("the parameters are not valid JSON", FFIError.newCoreMessage(since: before))
+        message: FFIError.compose("the parameters are not valid JSON", FFIError.coreMessage())
       )
     default:
       throw .interactionRejected(
@@ -342,7 +342,7 @@ package struct PactHandle: ~Copyable {
         interaction: interaction,
         message: FFIError.compose(
           code == 1 ? "the pact can no longer be modified" : "a string argument was invalid (code \(code))",
-          FFIError.newCoreMessage(since: before)
+          FFIError.coreMessage()
         )
       )
     }

@@ -87,32 +87,29 @@ extension FFIError {
     return "\(header): \(coreMessage)"
   }
 
-  /// The core's last error on this thread, or nil. The core never clears it, so a caller that
-  /// needs to know whether a call set it takes a snapshot before the call and uses
-  /// ``newCoreMessage(since:)`` after it. Read it in the same synchronous function as the failing
-  /// call: it is thread-local.
-  static func coreMessage() -> String? {
-    var capacity = 1024
-    for _ in 0..<2 {
-      var buffer = [CChar](repeating: 0, count: capacity)
-      let length = buffer.withUnsafeMutableBufferPointer { (pointer) -> Int32 in
-        unsafe pactffi_get_error_message(pointer.baseAddress, Int32(capacity))
-      }
-      if length == -2 {
-        capacity = 64 * 1024
-        continue
-      }
-      guard length > 0 else { return nil }
-      let bytes = buffer.prefix(while: { $0 != 0 }).map { UInt8(bitPattern: $0) }
-      let text = String(decoding: bytes, as: UTF8.self)
-      return text.isEmpty ? nil : text
-    }
-    return nil
+  /// Clears the core's last error on this thread. Call it right before a core call whose failure message
+  /// ``coreMessage()`` then reads: reading the slot empties it, but a call that fails without a message leaves
+  /// an older message in place.
+  static func clearCoreMessage() {
+    var byte: CChar = 0
+    _ = unsafe pactffi_get_error_message(&byte, 1)
   }
 
-  /// The core's last error if it differs from the snapshot taken before the call.
-  static func newCoreMessage(since snapshot: String?) -> String? {
-    let now = coreMessage()
-    return now == snapshot ? nil : now
+  /// Takes the core's last error on this thread, or nil. Reading empties the slot (`pactffi_get_error_message`
+  /// takes the message), so there is one read only, into a 64 KiB buffer; a longer message is lost, and the
+  /// result says so.
+  /// Read it in the same synchronous function as the failing call, after ``clearCoreMessage()`` before that call:
+  /// the slot is thread-local.
+  static func coreMessage() -> String? {
+    let capacity = 64 * 1024
+    var buffer = [CChar](repeating: 0, count: capacity)
+    let length = buffer.withUnsafeMutableBufferPointer { (pointer) -> Int32 in
+      unsafe pactffi_get_error_message(pointer.baseAddress, Int32(capacity))
+    }
+    if length == -2 { return "(the Pact core's message was longer than \(capacity) bytes)" }
+    guard length > 0 else { return nil }
+    let bytes = buffer.prefix(while: { $0 != 0 }).map { UInt8(bitPattern: $0) }
+    let text = String(decoding: bytes, as: UTF8.self)
+    return text.isEmpty ? nil : text
   }
 }

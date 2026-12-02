@@ -388,3 +388,49 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
     }
   }
 }
+
+// The core's last-error slot empties when it is read, so a message is read once, and an older message left in the
+// slot neither hides nor replaces the message of the failing call.
+@PactCoreActor @Test func coreMessageIsReadOnce() throws {
+  FFIProbe.leaveUnreadCoreError(invalidJSON: "{")
+  let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
+  let interaction = InteractionPayload(
+    description: "bad state",
+    providerStates: [ProviderStatePayload(name: "a user exists", paramsJSON: "{")],
+    request: RequestPayload(method: "GET", path: "/ping"),
+    response: ResponsePayload(status: 200)
+  )
+  do throws(FFIError) {
+    try handle.add(interaction)
+    Issue.record("invalid parameters JSON should be rejected")
+  } catch {
+    guard case .invalidProviderStateParameters(_, let message) = error else {
+      Issue.record("unexpected error \(error)")
+      return
+    }
+    // The same parse error as the stale message: it is still reported.
+    #expect(message.hasPrefix("the parameters are not valid JSON: "), "\(message)")
+  }
+  #expect(FFIError.coreMessage() == nil, "the failure read the slot, which empties it")
+}
+
+@PactCoreActor @Test func staleCoreMessageIsNotReported() async throws {
+  let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
+  try handle.add(simpleInteraction("a ping"))
+  let server = try handle.start(tls: false)
+  // No await between the stale message and the write: the slot is thread-local.
+  FFIProbe.leaveUnreadCoreError(invalidJSON: "{")
+  // A write to a directory that cannot be created fails with code 2, and the core sets no message for it.
+  do throws(FFIError) {
+    try RunningServer.writePact(port: server.port, to: "/dev/null/pacts", overwrite: true)
+    Issue.record("the write should fail")
+  } catch {
+    guard case .pactFileWriteFailed(let code, _, let message) = error else {
+      Issue.record("unexpected error \(error)")
+      return
+    }
+    #expect(code == 2)
+    #expect(message == "the pact file could not be written", "\(message)")
+  }
+  await server.shutdown()
+}

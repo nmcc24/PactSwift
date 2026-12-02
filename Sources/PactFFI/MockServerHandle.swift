@@ -50,12 +50,12 @@ package struct RunningServer: ~Copyable, Sendable {
   /// fails normally (code 2) is logged by the core and carries the header text only.
   @PactCoreActor
   package static func writePact(port: UInt16, to directory: String, overwrite: Bool) throws(FFIError) {
-    let before = FFIError.coreMessage()
+    FFIError.clearCoreMessage()
     let code = try unsafe withCString(directory, argument: "directory") { (d) throws(FFIError) -> Int32 in
       unsafe pactffi_write_pact_file(Int32(port), d, overwrite)
     }
     guard code == 0 else {
-      throw FFIError.writeFailure(code: code, message: FFIError.newCoreMessage(since: before))
+      throw FFIError.writeFailure(code: code, message: FFIError.coreMessage())
     }
   }
 
