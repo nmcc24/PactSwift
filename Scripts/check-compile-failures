@@ -2,7 +2,7 @@
 #
 # Swift has no compile-fail tests, so this script makes them. Each fixture starts with a line
 # `// expect-error: <ERE>` and holds code that must not compile. The script copies one fixture at a time into
-# a test target, runs `swift build --build-tests`, and fails unless the build fails with an error in that file
+# a test target, builds that target, and fails unless the build fails with an error in that file
 # whose text matches the pattern. One build per file, because a type-check error in one file hides the errors
 # of the others.
 #
@@ -46,10 +46,11 @@ check_fixtures() {
     copy="$target_dir/CompileFailure_${name}.swift"
     cp "$fixture" "$copy"
     built=0
-    # Only the fixture's target and what it depends on: a build of every test target lets a failure in this one
-    # stop another target mid-signing, which leaves a temporary file that breaks every later build in the package.
-    swift build --build-tests --package-path "$package_path" --target "$(basename "$target_dir")" >"$log" 2>&1 \
-      || built=$?
+    # Only the fixture's target and what it depends on, compiled without linking or signing a test bundle. A build of
+    # every test target (--build-tests) lets a failure in this one stop another bundle's CodeSign, which leaves a
+    # .cstemp file in that bundle that fails every later build of the package. SwiftPM refuses --target with
+    # --build-tests, and --target alone still compiles a test target.
+    swift build --package-path "$package_path" --target "$(basename "$target_dir")" >"$log" 2>&1 || built=$?
     rm -f "$copy"
 
     if [[ "$built" -eq 0 ]]; then
