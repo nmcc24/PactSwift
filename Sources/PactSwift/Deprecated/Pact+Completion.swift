@@ -11,7 +11,7 @@ extension Pact {
   /// This form is deprecated and will be removed in PactSwift 3.0. It stays in every 2.x release.
   ///
   /// Every failure is thrown, never recorded, so this works under XCTest and Swift Testing:
-  /// - `done` not called within `timeout` seconds: `CompletionTimeout`, whose `seconds` is `timeout`;
+  /// - `done` not called within `timeout` seconds: ``Pact/CompletionTimeout``, whose `seconds` is `timeout`;
   /// - `testFunction` throws: that error, unchanged;
   /// - the task is cancelled while waiting: `CancellationError`;
   /// - in these three cases, when the mock server had received a request that no interaction expects or that did not
@@ -124,16 +124,22 @@ extension Pact {
 /// What ended the wait for `done`.
 enum CompletionSignal: Sendable { case done, timedOut }
 
-/// `done` was not called in time. Thrown unchanged, or as the `bodyError` of ``PactError/verificationFailed(mismatches:bodyError:)``.
-package struct CompletionTimeout: Error, Sendable, CustomStringConvertible {
-  package let seconds: TimeInterval
+extension Pact {
+  /// The deprecated completion-handler `run` waited `seconds` for `done()`, and it was not called. The run throws it
+  /// unchanged, or as the `bodyError` of ``PactError/verificationFailed(mismatches:bodyError:)`` when the mock server
+  /// had received a wrong request first. It goes away with the completion-handler `run` in PactSwift 3.0.
+  public struct CompletionTimeout: Error, Sendable, Hashable, CustomStringConvertible, LocalizedError {
+    public let seconds: TimeInterval
 
-  package init(seconds: TimeInterval) {
-    self.seconds = seconds
-  }
+    package init(seconds: TimeInterval) {
+      self.seconds = seconds
+    }
 
-  package var description: String {
-    let shown = seconds == seconds.rounded() && seconds.magnitude < 1e9 ? String(Int(seconds)) : String(seconds)
-    return "done() was not called within \(shown) seconds; call done() when the test has finished"
+    public var description: String {
+      let shown = seconds == seconds.rounded() && seconds.magnitude < 1e9 ? String(Int(seconds)) : String(seconds)
+      return "done() was not called within \(shown) seconds; call done() when the test has finished"
+    }
+
+    public var errorDescription: String? { description }
   }
 }

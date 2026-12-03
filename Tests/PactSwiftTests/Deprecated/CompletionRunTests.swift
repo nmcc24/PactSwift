@@ -171,8 +171,8 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
       }
       let elapsed = clock.now - start
       reference?.cancel()
-      guard let timeout = error as? CompletionTimeout else {
-        Issue.record("expected a CompletionTimeout, got \(String(describing: error))")
+      guard let timeout = error as? Pact.CompletionTimeout else {
+        Issue.record("expected a Pact.CompletionTimeout, got \(String(describing: error))")
         return
       }
       #expect(timeout.seconds == 0.5)
@@ -198,8 +198,8 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
   }
 
   @Test func timeoutMessageNamesTheSeconds() {
-    #expect(CompletionTimeout(seconds: 10).description.contains("done() was not called within 10 seconds"))
-    #expect(CompletionTimeout(seconds: 0.5).description.contains("done() was not called within 0.5 seconds"))
+    #expect(Pact.CompletionTimeout(seconds: 10).description.contains("done() was not called within 10 seconds"))
+    #expect(Pact.CompletionTimeout(seconds: 0.5).description.contains("done() was not called within 0.5 seconds"))
   }
 
   @Test func lateDoneIsIgnored() async throws {
@@ -225,8 +225,8 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
           return
         }
         timer.fire()
-        guard case .runEnded(let error)? = await group.next(), error is CompletionTimeout else {
-          Issue.record("expected the run to end with a CompletionTimeout")
+        guard case .runEnded(let error)? = await group.next(), error is Pact.CompletionTimeout else {
+          Issue.record("expected the run to end with a Pact.CompletionTimeout")
           return
         }
       }
@@ -294,7 +294,7 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
         Issue.record("expected verificationFailed")
         return
       }
-      #expect((bodyError as? CompletionTimeout)?.seconds == 0.5)
+      #expect((bodyError as? Pact.CompletionTimeout)?.seconds == 0.5)
       #expect(mismatches.contains { $0.kind == .requestNotFound })
       #expect(!pactFileExists(in: directory))
     }
@@ -386,7 +386,7 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
       // A reference for how soon cancellation must end the wait: it fires the test's timer 10 s after the cancel, on
       // the same clock as the run. A run that ends through cancellation has already finished by then and ignores the
       // timer. If cancellation did not end the wait, only this reference would, and the run would throw
-      // `CompletionTimeout` instead of `CancellationError`: the test finishes red after about 10 s on any host,
+      // `Pact.CompletionTimeout` instead of `CancellationError`: the test finishes red after about 10 s on any host,
       // instead of waiting for the suite's limit.
       let reference = Task {
         _ = try? await Task.sleep(for: .seconds(10))
@@ -432,7 +432,7 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
           Issue.record("expected the run to end")
           return
         }
-        #expect((error as? CompletionTimeout)?.seconds == 0.5)
+        #expect((error as? Pact.CompletionTimeout)?.seconds == 0.5)
       }
       #expect(await events.collected() == [.fired, .ended])
       #expect(!pactFileExists(in: directory))
