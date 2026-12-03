@@ -89,7 +89,9 @@ struct BrokerAPI: Sendable {
     var request = URLRequest(url: try #require(components.url))
     request.httpMethod = method
     request.timeoutInterval = 30
-    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    // The tag and matrix resources only provide application/hal+json (the matrix also text/plain), and the broker
+    // answers 406 to an Accept header that names neither. The pact resource provides application/json as well.
+    request.setValue("application/hal+json, application/json", forHTTPHeaderField: "Accept")
     let credentials = Data("\(config.username):\(config.password)".utf8).base64EncodedString()
     request.setValue("Basic \(credentials)", forHTTPHeaderField: "Authorization")
     if let body {
@@ -99,7 +101,8 @@ struct BrokerAPI: Sendable {
     let (data, response) = try await URLSession.shared.data(for: request)
     guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
     guard (200..<300).contains(http.statusCode) else {
-      throw BrokerAPIError(method: method, path: path, status: http.statusCode, body: String(decoding: data, as: UTF8.self))
+      throw BrokerAPIError(
+        method: method, path: path, status: http.statusCode, body: String(decoding: data, as: UTF8.self))
     }
     return data
   }

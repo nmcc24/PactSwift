@@ -77,7 +77,8 @@ import UsersProvider
       providerName: names.provider,
       consumerTags: [VersionSelector(tag: names.tag, consumer: names.consumer)],
       publishResults: .init(
-        providerVersion: providerVersion, providerBranch: "main", buildURL: URL(string: "https://ci.example/broker-check")))
+        providerVersion: providerVersion, providerBranch: "main",
+        buildURL: URL(string: "https://ci.example/broker-check")))
     return ProviderVerifier.Options(
       provider: .init(name: names.provider, url: server.baseURL, port: Int(server.port)),
       pactsSource: .broker(source),
