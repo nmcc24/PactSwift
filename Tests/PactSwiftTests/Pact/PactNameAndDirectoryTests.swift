@@ -156,6 +156,30 @@ struct PactNameAndDirectoryTests {
     }
   }
 
+  // The early check skips a directory that does not exist; the write checks the names again once it exists.
+  @Test func aCollisionIsStillCheckedAtTheWrite() async throws {
+    try await withTemporaryDirectory { directory in
+      try await makePact(directory, consumer: "a-b", provider: "c").run(getUser) { server in
+        _ = try await call(server, "/users/1")
+      }
+      try FileManager.default.removeItem(at: directory)
+      let ran = RunCounter()
+      let error = await thrownPactError {
+        try await makePact(directory, consumer: "a", provider: "b-c", mode: .resetOnFirstWrite).run(getUser) { server in
+          _ = try await call(server, "/users/1")
+          ran.value += 1
+        }
+      }
+      guard case .invalidPact(let reason)? = error else {
+        Issue.record("unexpected result \(String(describing: error))")
+        return
+      }
+      #expect(reason.hasPrefix("another test in this process already wrote the pact of consumer 'a-b' and provider 'c'"))
+      #expect(ran.value == 1)
+      #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
+    }
+  }
+
   @Test func namesThatDifferOnlyInCaseThrow() async throws {
     try await withTemporaryDirectory { directory in
       try await makePact(directory, consumer: "Web").run(getUser) { server in
