@@ -60,7 +60,7 @@ public struct Pact: Sendable {
     isolation: isolated (any Actor)? = #isolation,
     _ body: (MockServer) async throws -> R
   ) async throws(PactError) -> R {
-    // 1. Everything that needs no core, so an invalid interaction never starts a server.
+    // 1. Everything that needs no Pact core call, so an invalid interaction never starts a server.
     guard !consumer.isEmpty else { throw .invalidPact(reason: "the consumer name is empty") }
     guard !provider.isEmpty else { throw .invalidPact(reason: "the provider name is empty") }
     guard !interactions.isEmpty else { throw .invalidPact(reason: "run needs at least one interaction") }
@@ -76,6 +76,8 @@ public struct Pact: Sendable {
       let payload = try interaction.payload(examples: examples)
       payloads.append(payload)
     }
+    // The pact file conflicts this process can see, before a server starts. The write checks again.
+    try await writer.check(directory: directory, consumer: consumer, provider: provider, interactions: interactions)
 
     // 2. The pact in the core, and the server, on the core's executor.
     let server = try await Self.startServer(payloads, consumer: consumer, provider: provider, tls: transport == .https)
