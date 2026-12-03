@@ -251,6 +251,8 @@ New in PR 6, with no 1.x test: payload validation, ordering and content type (`I
 - Failures are thrown as `PactError` at the test's own `try await`; the library no longer calls `XCTFail`.
 - The pact file is written on physical iOS devices too (1.x skipped the write there). Pass a writable `directory:` there, such as the temporary directory.
 - The pact directory is required: `Pact(consumer:provider:writer:directory:)`. `PACT_OUTPUT_DIR` is no longer read, and the 1.x defaults (`~/Documents` on macOS, `/tmp/pacts` on iOS) are gone, so the location is always the one the test names. The 1.x `MockServiceWithDirectoryPathTests` cases for the environment variable have nothing left to test (PR 8).
+- Within one process, an interaction without provider states and one with provider states cannot share a description in the same pact file, in either order; `run` throws before it starts a mock server. The same-description check of the previous bullets also runs before the server now. New tests: `Pact/PactFileConflictTests`, `Pact/PactFileMergeTests` (how the core merges, and a 72-interaction file with shared descriptions).
+- A consumer or provider name with `/` or NUL, and a `directory` that is not an absolute file URL, throw `PactError.invalidPact` (1.x wrote into a subdirectory, or relative to the working directory). New tests: `Pact/PactNameAndDirectoryTests`.
 
 ## Consumer suite (PR 8)
 

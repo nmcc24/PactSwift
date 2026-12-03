@@ -4,6 +4,8 @@
 * Built on Pact core 0.5.13.
 * Calls that start, query, write or stop mock servers run on one serial executor at default QoS, so many parallel `Pact.run`s do not hold up Swift's cooperative thread pool. A run's mock server is stopped and removed from the Pact core before `run` returns or throws.
 * Deprecated: the completion-handler `Pact.run(_:timeout:isolation:testFunction:)` (the 1.x `run { baseURL, done in }` body, async, with `baseURL` as a `URL`) is kept for the 2.x releases and will be removed in 3.0.
+* `Pact.run` throws `PactError.invalidInteraction` before it starts a mock server when, within one process, an interaction without provider states and one with provider states share a description in the same pact file, in either order. The Pact core's merge treats the one without provider states as the same as the other, so it replaced the stateful one; in the opposite order both were kept. That order worked before and now throws too, on purpose, because test order is not fixed. Give the interaction without provider states a description of its own.
+* `Pact.run` throws `PactError.invalidPact` for a consumer or provider name that contains `/` or NUL, and for a `directory` that is not an absolute file URL without a base URL (a URL relative to another directory is rejected too: use `base.appending(path:)`) or that names a host other than `localhost`.
 # 1.1.0 - v1.1.0
 * 8a30412 - Merge pull request #97 from huwr/huwr/sendable-done-function (Marko Justinek)
 * 34c8056 - Make the `done` function Sendable (Huw Rowlands)
