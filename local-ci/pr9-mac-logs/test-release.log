@@ -1,0 +1,19 @@
+ok - help and usage errors
+ok - prepare
+ok - prepare refusals
+ok - check
+ok - check with CI not green
+ok - draft
+ok - tag prints the commands and runs none
+ok - verify
+ok - start-dev
+ok - the full order of writes
+ok - a final release
+ok - the caller's checkout is untouched
+ok - the script never writes as the owner
+ok - the layout with the version in its own file
+ok - the commit trailer
+ok - start-dev repeats the tag checks
+ok - a final release with edits after the release commit
+ok - resuming after a partial failure
+all tests passed

@@ -1,0 +1,145 @@
+Fetching binary artifact https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache
+Fetched https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache (2.51s)
+Building for debugging...
+[Pre-planning 1 / 98]
+[Planning deferred tasks]
+[34 / 65]
+[35 / 66] PactFFI
+[45 / 112]
+[50 / 112]
+[54 / 112]
+[55 / 112]
+[59 / 112]
+[61 / 112]
+[64 / 112]
+[67 / 112]
+[69 / 112]
+[70 / 112]
+[81 / 112] PactFFI
+[82 / 112] PactFFI
+[88 / 113]
+[88 / 113] PactSwift
+[96 / 124] PactSwift
+[97 / 124] PactSwift
+[99 / 124] PactSwift
+[107 / 124] PactSwift
+[109 / 124] PactSwift
+[114 / 125] HarnessTests-product
+[127 / 163]
+[134 / 163]
+[138 / 163]
+[140 / 163]
+[143 / 163]
+[146 / 163]
+[147 / 163]
+[152 / 163] HarnessTests-product
+[157 / 163] HarnessTests-product
+[159 / 163] HarnessTests-product
+[161 / 163] HarnessTests-product
+Build complete! (9.82 secs)
+::group::swift session swift-1
+[1/16] Testing HarnessTests.XCTestWritersD/test1
+[2/16] Testing HarnessTests.XCTestWritersB/test4
+[3/16] Testing HarnessTests.XCTestWritersB/test2
+[4/16] Testing HarnessTests.XCTestWritersB/test3
+[5/16] Testing HarnessTests.XCTestWritersC/test4
+[6/16] Testing HarnessTests.XCTestWritersA/test4
+[7/16] Testing HarnessTests.XCTestWritersC/test3
+[8/16] Testing HarnessTests.XCTestWritersB/test1
+[9/16] Testing HarnessTests.XCTestWritersC/test2
+[10/16] Testing HarnessTests.XCTestWritersD/test2
+[11/16] Testing HarnessTests.XCTestWritersD/test3
+[12/16] Testing HarnessTests.XCTestWritersC/test1
+[13/16] Testing HarnessTests.XCTestWritersD/test4
+[14/16] Testing HarnessTests.XCTestWritersA/test3
+[15/16] Testing HarnessTests.XCTestWritersA/test2
+[16/16] Testing HarnessTests.XCTestWritersA/test1
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite SwiftTestingWriters started.
+􀟈  Test writer3() started.
+􀟈  Test writer1() started.
+􀟈  Test writer4() started.
+􀟈  Test writer2() started.
+􁁛  Test writer1() passed after 0.049 seconds.
+􁁛  Test writer3() passed after 0.052 seconds.
+􁁛  Test writer4() passed after 0.053 seconds.
+􁁛  Test writer2() passed after 0.054 seconds.
+􁁛  Suite SwiftTestingWriters passed after 0.054 seconds.
+􁁛  Test run with 4 tests in 1 suite passed after 0.054 seconds.
+::endgroup::
+session swift-1: 20 of 20 writers ran, in 17 processes (exactly 17 expected)
+session swift-1: at most 11 processes were writing at once (2 needed)
+harness-merge-api.json: 100 of 100 expected interactions
+::group::swift session swift-2
+[1/16] Testing HarnessTests.XCTestWritersD/test1
+[2/16] Testing HarnessTests.XCTestWritersD/test4
+[3/16] Testing HarnessTests.XCTestWritersB/test3
+[4/16] Testing HarnessTests.XCTestWritersC/test1
+[5/16] Testing HarnessTests.XCTestWritersA/test2
+[6/16] Testing HarnessTests.XCTestWritersA/test3
+[7/16] Testing HarnessTests.XCTestWritersB/test1
+[8/16] Testing HarnessTests.XCTestWritersD/test2
+[9/16] Testing HarnessTests.XCTestWritersA/test1
+[10/16] Testing HarnessTests.XCTestWritersD/test3
+[11/16] Testing HarnessTests.XCTestWritersC/test3
+[12/16] Testing HarnessTests.XCTestWritersC/test2
+[13/16] Testing HarnessTests.XCTestWritersB/test4
+[14/16] Testing HarnessTests.XCTestWritersC/test4
+[15/16] Testing HarnessTests.XCTestWritersA/test4
+[16/16] Testing HarnessTests.XCTestWritersB/test2
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite SwiftTestingWriters started.
+􀟈  Test writer2() started.
+􀟈  Test writer1() started.
+􀟈  Test writer4() started.
+􀟈  Test writer3() started.
+􁁛  Test writer4() passed after 0.069 seconds.
+􁁛  Test writer2() passed after 0.073 seconds.
+􁁛  Test writer1() passed after 0.075 seconds.
+􁁛  Test writer3() passed after 0.076 seconds.
+􁁛  Suite SwiftTestingWriters passed after 0.076 seconds.
+􁁛  Test run with 4 tests in 1 suite passed after 0.076 seconds.
+::endgroup::
+session swift-2: 20 of 20 writers ran, in 17 processes (exactly 17 expected)
+session swift-2: at most 14 processes were writing at once (2 needed)
+harness-merge-api.json: 200 of 200 expected interactions
+::group::swift session swift-3
+[1/16] Testing HarnessTests.XCTestWritersC/test2
+[2/16] Testing HarnessTests.XCTestWritersA/test1
+[3/16] Testing HarnessTests.XCTestWritersA/test2
+[4/16] Testing HarnessTests.XCTestWritersB/test1
+[5/16] Testing HarnessTests.XCTestWritersB/test3
+[6/16] Testing HarnessTests.XCTestWritersA/test3
+[7/16] Testing HarnessTests.XCTestWritersD/test1
+[8/16] Testing HarnessTests.XCTestWritersC/test3
+[9/16] Testing HarnessTests.XCTestWritersC/test4
+[10/16] Testing HarnessTests.XCTestWritersA/test4
+[11/16] Testing HarnessTests.XCTestWritersC/test1
+[12/16] Testing HarnessTests.XCTestWritersB/test4
+[13/16] Testing HarnessTests.XCTestWritersD/test4
+[14/16] Testing HarnessTests.XCTestWritersB/test2
+[15/16] Testing HarnessTests.XCTestWritersD/test2
+[16/16] Testing HarnessTests.XCTestWritersD/test3
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite SwiftTestingWriters started.
+􀟈  Test writer2() started.
+􀟈  Test writer1() started.
+􀟈  Test writer3() started.
+􀟈  Test writer4() started.
+􁁛  Test writer3() passed after 0.050 seconds.
+􁁛  Test writer4() passed after 0.053 seconds.
+􁁛  Test writer2() passed after 0.053 seconds.
+􁁛  Test writer1() passed after 0.053 seconds.
+􁁛  Suite SwiftTestingWriters passed after 0.053 seconds.
+􁁛  Test run with 4 tests in 1 suite passed after 0.053 seconds.
+::endgroup::
+session swift-3: 20 of 20 writers ran, in 17 processes (exactly 17 expected)
+session swift-3: at most 10 processes were writing at once (2 needed)
+harness-merge-api.json: 100 of 100 expected interactions
+check-parallel-processes (swift): every interaction of every process is in every pact file

@@ -1,0 +1,47 @@
+Fetching binary artifact https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache
+Fetched https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache (2.49s)
+Building for debugging...
+[Pre-planning 1 / 156]
+[Planning deferred tasks]
+[41 / 81]
+[43 / 83] UserClient
+[53 / 131]
+[58 / 131]
+[62 / 131]
+[63 / 131]
+[67 / 131]
+[69 / 131]
+[72 / 131]
+[75 / 131]
+[77 / 131]
+[78 / 131]
+[88 / 131] UserClient
+[93 / 131] UserClient
+[104 / 132]
+[104 / 132] PactFFI
+[112 / 143] PactSwift
+[113 / 143] PactSwift
+[115 / 143] PactSwift
+[125 / 143]
+[128 / 143] PactSwift
+[130 / 143] PactSwift
+[133 / 144] UserClientTests-product
+[134 / 149]
+[138 / 149] UserClientTests-product
+[143 / 149] UserClientTests-product
+[145 / 149] UserClientTests-product
+[148 / 149] UserClientTests-product
+Build complete! (7.17 secs)
+Test Suite 'All tests' started at 2026-12-03 13:58:12.063.
+Test Suite 'All tests' passed at 2026-12-03 13:58:12.064.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite UsersAPITests started.
+􀟈  Test fetchesAUser() started.
+􀟈  Test missingRequestFailsAndWritesNothing() started.
+􁁛  Test missingRequestFailsAndWritesNothing() passed after 0.010 seconds.
+􁁛  Test fetchesAUser() passed after 0.024 seconds.
+􁁛  Suite UsersAPITests passed after 0.024 seconds.
+􁁛  Test run with 2 tests in 1 suite passed after 0.024 seconds.

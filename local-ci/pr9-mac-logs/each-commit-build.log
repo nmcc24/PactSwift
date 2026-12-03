@@ -1,0 +1,33 @@
+Rebasing (2/16)Executing: swift build --build-tests 2>&1 | tail -3
+[89 / 93] PactSwiftTests-product
+[91 / 93] PactSwiftTests-product
+Build complete! (8.34 secs)
+Rebasing (3/16)Rebasing (4/16)Executing: swift build --build-tests 2>&1 | tail -3
+[80 / 84] PactSwiftTests-product
+[82 / 84] PactSwiftTests-product
+Build complete! (5.59 secs)
+Rebasing (5/16)Rebasing (6/16)Executing: swift build --build-tests 2>&1 | tail -3
+[41 / 45] PactSwiftVerifierTests-product
+[43 / 45] PactSwiftVerifierTests-product
+Build complete! (5.35 secs)
+Rebasing (7/16)Rebasing (8/16)Executing: swift build --build-tests 2>&1 | tail -3
+[28 / 34] PactSwiftVerifierTests-product
+[30 / 34] PactSwiftVerifierTests-product
+Build complete! (3.95 secs)
+Rebasing (9/16)Rebasing (10/16)Executing: swift build --build-tests 2>&1 | tail -3
+[12 / 23] PactSwiftVerifierTests-product
+[18 / 22] PactSwiftVerifierTests-product
+Build complete! (1.79 secs)
+Rebasing (11/16)Rebasing (12/16)Executing: swift build --build-tests 2>&1 | tail -3
+[17 / 23] PactSwiftVerifierTests-product
+[19 / 23] PactSwiftVerifierTests-product
+Build complete! (2.78 secs)
+Rebasing (13/16)Rebasing (14/16)Executing: swift build --build-tests 2>&1 | tail -3
+[Provisioning 9 / 9]
+[1 / 1]
+Build complete! (0.54 secs)
+Rebasing (15/16)Rebasing (16/16)Executing: swift build --build-tests 2>&1 | tail -3
+Building for debugging...
+[Using on-disk description]
+Build complete! (0.36 secs)
+Successfully rebased and updated refs/heads/rv8.
