@@ -84,7 +84,8 @@ private func handleState(
     await log.record(seeded: user)
     return .json(200, StateReply(id: user.id))
   case "two users exist":
-    for name in ["Mary", "Ann"] {
+    // Neither is Mary, so only the state `a user exists` and its `name` parameter can seed her.
+    for name in ["Ann", "Joe"] {
       await log.record(seeded: await store.add(name: name, email: "\(name.lowercased())@example.com"))
     }
     return .json(200, [String: String]())
