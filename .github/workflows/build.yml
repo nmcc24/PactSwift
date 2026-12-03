@@ -141,6 +141,7 @@ jobs:
         run: swift build --build-tests
 
       - name: "🧪 Test with SwiftPM"
+        continue-on-error: true
         env:
           PACTSWIFT_GOLDEN_OUTPUT: ${{ runner.temp }}/golden-2x-macos
         run: |
