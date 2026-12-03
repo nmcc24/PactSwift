@@ -480,10 +480,11 @@ jobs:
       # build-for-testing links the client's test bundles against PactSwift, PactSwiftVerifier and the core's device
       # slice, in release, at the client's iOS 17 floor. Nothing is signed: it never runs. A scheme without a test
       # action still exits 0 for a device and builds no test bundle, so the step looks for the bundles it expects.
+      # The package has two products, so the scheme that holds its test targets is UserClient-Package.
       - name: "📲 Build the client package for an iOS device"
         working-directory: Tests/ClientPackage
         run: |
-          xcodebuild build-for-testing -scheme UserClient -configuration Release -destination generic/platform=iOS \
+          xcodebuild build-for-testing -scheme UserClient-Package -configuration Release -destination generic/platform=iOS \
             -derivedDataPath "$RUNNER_TEMP/client-device" \
             CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
           for target in UserClientTests UsersProviderTests UsersRoundTripTests; do
@@ -516,11 +517,11 @@ jobs:
           rm -rf "$bundle" "$RUNNER_TEMP/client-simulator-diagnostics" "$RUNNER_TEMP/client-summary.json" \
             "$RUNNER_TEMP/client-simulator-tests.json" "$RUNNER_TEMP/client-simulator-status" \
             "$RUNNER_TEMP/client-simulator-launched-at" "$RUNNER_TEMP/client-xcodebuild-test.log"
-          (cd Tests/ClientPackage && xcodebuild build-for-testing -scheme UserClient -destination "id=$UDID" \
+          (cd Tests/ClientPackage && xcodebuild build-for-testing -scheme UserClient-Package -destination "id=$UDID" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet)
           date -u +%s >"$RUNNER_TEMP/client-simulator-launched-at"
           status=0
-          (cd Tests/ClientPackage && xcodebuild test-without-building -scheme UserClient -destination "id=$UDID" \
+          (cd Tests/ClientPackage && xcodebuild test-without-building -scheme UserClient-Package -destination "id=$UDID" \
             -resultBundlePath "$bundle" \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300 \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES) 2>&1 \
