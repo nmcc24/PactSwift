@@ -1,0 +1,322 @@
+diff --git a/Tests/ClientPackage/Sources/UsersProvider/UsersService.swift b/Tests/ClientPackage/Sources/UsersProvider/UsersService.swift
+index ccc4b06..877f3ba 100644
+--- a/Tests/ClientPackage/Sources/UsersProvider/UsersService.swift
++++ b/Tests/ClientPackage/Sources/UsersProvider/UsersService.swift
+@@ -44,7 +44,7 @@ public struct UsersService: Sendable {
+       return Self.failure(400, "the body must be a JSON object with a name")
+     }
+     let record = await store.add(name: new.name, email: "\(new.name.lowercased())@example.com")
+-    return .json(201, Body(record: record, release: release), headers: ["Location": "/users/\(record.id)"])
++    return .json(201, Body(record: record, release: release), headers: ["Location": "/people/\(record.id)"])
+   }
+ 
+   private static func failure(_ status: Int, _ message: String) -> HTTPResponse {
+
+Building for debugging...
+[Computing dependencies]
+[2 / 12] UsersProvider
+[4 / 14] UsersProvider
+[7 / 19] UsersProvider
+[11 / 13] UsersProviderTests-product
+[13 / 14] UsersRoundTripTests-product
+[15 / 17] UsersRoundTripTests-product
+Build complete! (1.87 secs)
+Test Suite 'All tests' started at 2026-12-03 15:41:51.869.
+Test Suite 'All tests' passed at 2026-12-03 15:41:51.870.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'All tests' started at 2026-12-03 15:41:51.982.
+Test Suite 'All tests' passed at 2026-12-03 15:41:51.983.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'All tests' started at 2026-12-03 15:41:52.135.
+Test Suite 'All tests' passed at 2026-12-03 15:41:52.138.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite BreakingChangeTests started.
+􀟈  Suite RoundTripTests started.
+􀟈  Test wrongStatusFailsWithTheStatus() started.
+􀟈  Test consumerPactVerifiesAgainstTheService() started.
+􀟈  Test renamedFieldFailsWithAUsefulMessage() started.
+􀟈  Test pactFileComesFromTheConsumer() started.
+􀟈  Test verifyingBeforeTheConsumerWroteFails() started.
+
+􁁛  Test verifyingBeforeTheConsumerWroteFails() passed after 0.009 seconds.
+􁁛  Test pactFileComesFromTheConsumer() passed after 0.060 seconds.
+
+Verifying a pact between user-client and users
+
+  a request for a missing user (0s loading, 17ms verification)
+     Given no users exist
+    returns a response which
+      has status code 404 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for a user (0s loading, 5ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+  a request for all users (0s loading, 9ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request to create a user (0s loading, 6ms verification)
+     Given no users exist
+    returns a response which
+      has status code 201 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+        "Location" with value "/users/1" (FAILED)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between user-client and users Given a user exists - a request for a user
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: id, name
+    1.2) has status code 200
+           expected 200 but was 404
+2) Verifying a pact between user-client and users Given no users exist - a request to create a user
+    2.1) includes header 'Location' with value '/users/1'
+           Mismatch with header 'Location': Expected '/people/42' to match '^/users/[0-9]+$'
+
+There were 2 pact failures
+
+
+Verifying a pact between user-client and users
+
+  a request for a missing user (0s loading, 5ms verification)
+     Given no users exist
+    returns a response which
+      has status code 404 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for a user (0s loading, 9ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for all users (0s loading, 7ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request to create a user (0s loading, 5ms verification)
+     Given no users exist
+    returns a response which
+      has status code 201 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+        "Location" with value "/users/1" (FAILED)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between user-client and users Given no users exist - a request to create a user
+    1.1) includes header 'Location' with value '/users/1'
+           Mismatch with header 'Location': Expected '/people/42' to match '^/users/[0-9]+$'
+
+There were 1 pact failures
+
+
+Verifying a pact between user-client and users
+
+  a request for a missing user (0s loading, 5ms verification)
+     Given no users exist
+    returns a response which
+      has status code 404 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for a user (0s loading, 10ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+  a request for all users (0s loading, 6ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+  a request to create a user (0s loading, 5ms verification)
+     Given no users exist
+    returns a response which
+      has status code 201 (OK)
+      includes headers
+        "Location" with value "/users/1" (FAILED)
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between user-client and users Given a user exists - a request for a user
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: name
+2) Verifying a pact between user-client and users Given two users exist - a request for all users
+    2.1) has a matching body
+           $[0] -> Actual map is missing the following keys: name
+           $[1] -> Actual map is missing the following keys: name
+3) Verifying a pact between user-client and users Given no users exist - a request to create a user
+    3.1) has a matching body
+           $ -> Actual map is missing the following keys: name
+    3.2) includes header 'Location' with value '/users/1'
+           Mismatch with header 'Location': Expected '/people/42' to match '^/users/[0-9]+$'
+
+There were 3 pact failures
+
+􀢄  Test wrongStatusFailsWithTheStatus() recorded an issue at BreakingChangeTests.swift:87:9: Expectation failed: report.interactions.filter { !$0.passed }.map(\.description) == ["a request for a user"]
+􀄵  report.interactions.filter { !$0.passed }.map(\.description) == ["a request for a user"] → false
+􀄵    report.interactions.filter { !$0.passed }.map(\.description) → ["a request for a user", "a request to create a user"]
+􀢄  Test renamedFieldFailsWithAUsefulMessage() recorded an issue at BreakingChangeTests.swift:39:9: Expectation failed: result("a request to create a user")?.mismatches == [Self.missingName]
+􀄵  result("a request to create a user")?.mismatches == [Self.missingName] → false
+􀄵    result("a request to create a user")?.mismatches → ["$ -> Actual map is missing the following keys: name", "Mismatch with header \'Location\': Expected \'/people/42\' to match \'^/users/[0-9]+$\'"]
+􀄵      some → ["$ -> Actual map is missing the following keys: name", "Mismatch with header \'Location\': Expected \'/people/42\' to match \'^/users/[0-9]+$\'"]
+􀄵    [Self.missingName] → ["$ -> Actual map is missing the following keys: name"]
+􀄵      some → ["$ -> Actual map is missing the following keys: name"]
+􀢄  Test wrongStatusFailsWithTheStatus() recorded an issue at BreakingChangeTests.swift:91:9: Expectation failed: errorLines.first == "provider verification failed: 1 of 4 interactions failed"
+􀄵  errorLines.first == "provider verification failed: 1 of 4 interactions failed" → false
+􀄵    errorLines.first → "provider verification failed: 2 of 4 interactions failed"
+􀄵      some → "provider verification failed: 2 of 4 interactions failed"
+􀄵      some → "provider verification failed: 1 of 4 interactions failed"
+􀢄  Test consumerPactVerifiesAgainstTheService() recorded an issue at RoundTripTests.swift:16:4: Caught error: provider verification failed: 1 of 4 interactions failed
+- user-client: a request to create a user (given no users exist): Mismatch with header 'Location': Expected '/people/42' to match '^/users/[0-9]+$'
+
+Verifier output:
+
+Verifying a pact between user-client and users
+
+  a request for a missing user (0s loading, 5ms verification)
+     Given no users exist
+    returns a response which
+      has status code 404 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for a user (0s loading, 9ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for all users (0s loading, 7ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request to create a user (0s loading, 5ms verification)
+     Given no users exist
+    returns a response which
+      has status code 201 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+        "Location" with value "/users/1" (FAILED)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between user-client and users Given no users exist - a request to create a user
+    1.1) includes header 'Location' with value '/users/1'
+           Mismatch with header 'Location': Expected '/people/42' to match '^/users/[0-9]+$'
+
+There were 1 pact failures
+
+􀢄  Test consumerPactVerifiesAgainstTheService() failed after 0.525 seconds with 1 issue.
+􀢄  Suite RoundTripTests failed after 0.525 seconds with 1 issue.
+􀄵  /// A pact that `UsersAPI` wrote through PactSwift, verified against the users service the way a provider's own test
+􀄵  /// would. Every test makes its own directory, store and server, so they run in parallel.
+􀢄  Test wrongStatusFailsWithTheStatus() failed after 0.525 seconds with 2 issues.
+􀢄  Test renamedFieldFailsWithAUsefulMessage() recorded an issue at BreakingChangeTests.swift:54:9: Expectation failed: rest.contains("- user-client: a request to create a user (given no users exist): \(Self.missingName)")
+􀄵  rest.contains("- user-client: a request to create a user (given no users exist): \(Self.missingName)") → false
+􀄵    rest → ["- user-client: a request for all users (given two users exist): $[0] -> Actual map is missing the following keys: name; $[1] -> Actual map is missing the following keys: name", "- user-client: a request to create a user (given no users exist): $ -> Actual map is missing the following keys: name; Mismatch with header \'Location\': Expected \'/people/42\' to match \'^/users/[0-9]+$\'", "", "Verifier output:", "", "Verifying a pact between user-client and users", "", "  a request for a missing user (0s loading, 5ms verification)", "     Given no users exist", "    returns a response which", "      has status code 404 (OK)", "      includes headers", "        \"Content-Type\" with value \"application/json\" (OK)", "      has a matching body (OK)", "", "  a request for a user (0s loading, 10ms verification)", "     Given a user exists", "    returns a response which", "      has status code 200 (OK)", "      includes headers", "        \"Content-Type\" with value \"application/json\" (OK)", "      has a matching body (FAILED)", "", "  a request for all users (0s loading, 6ms verification)", "     Given two users exist", "    returns a response which", "      has status code 200 (OK)", "      includes headers", "        \"Content-Type\" with value \"application/json\" (OK)", "      has a matching body (FAILED)", "", "  a request to create a user (0s loading, 5ms verification)", "     Given no users exist", "    returns a response which", "      has status code 201 (OK)", "      includes headers", "        \"Location\" with value \"/users/1\" (FAILED)", "        \"Content-Type\" with value \"application/json\" (OK)", "      has a matching body (FAILED)", "", "", "Failures:", "", "1) Verifying a pact between user-client and users Given a user exists - a request for a user", "    1.1) has a matching body", "           $ -> Actual map is missing the following keys: name", "2) Verifying a pact between user-client and users Given two users exist - a request for all users", "    2.1) has a matching body", "           $[0] -> Actual map is missing the following keys: name", "           $[1] -> Actual map is missing the following keys: name", "3) Verifying a pact between user-client and users Given no users exist - a request to create a user", "    3.1) has a matching body", "           $ -> Actual map is missing the following keys: name", "    3.2) includes header \'Location\' with value \'/users/1\'", "           Mismatch with header \'Location\': Expected \'/people/42\' to match \'^/users/[0-9]+$\'", "", "There were 3 pact failures", ""]
+􀄵    "- user-client: a request to create a user (given no users exist): \(Self.missingName)" → "- user-client: a request to create a user (given no users exist): $ -> Actual map is missing the following keys: name"
+􀢄  Test renamedFieldFailsWithAUsefulMessage() failed after 0.526 seconds with 2 issues.
+􀢄  Suite BreakingChangeTests failed after 0.526 seconds with 4 issues.
+􀄵  /// The same consumer pact against a provider that changed. The expected texts are the Pact core's own, so a core
+􀄵  /// that rewords them fails these tests on purpose.
+􀢄  Test run with 5 tests in 2 suites failed after 0.526 seconds with 5 issues.
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite UsersServiceTests started.
+􀟈  Test unknownRoutesAre404() started.
+􀟈  Test listsNoUsersAsAnEmptyArray() started.
+􀟈  Test malformedRequestLineIs400() started.
+􀟈  Test headOverOneMebibyteIs413() started.
+􀟈  Test undecodableBodyIs400() started.
+􀟈  Test missingUserIs404() started.
+􀟈  Test nonIntegerIdIs400() started.
+􀟈  Test listsUsersSortedById() started.
+􀟈  Test secondReleaseRenamesNameToFullName() started.
+􀟈  Test resetStartsTheIdsAgainAt42() started.
+􀟈  Test requestOverOneMebibyteIs413() started.
+􀟈  Test createsAUserWithALocation() started.
+􀟈  Test fetchesAUser() started.
+􁁛  Test resetStartsTheIdsAgainAt42() passed after 0.001 seconds.
+􁁛  Test malformedRequestLineIs400() passed after 0.011 seconds.
+􁁛  Test fetchesAUser() passed after 0.025 seconds.
+􁁛  Test nonIntegerIdIs400() passed after 0.026 seconds.
+􁁛  Test listsNoUsersAsAnEmptyArray() passed after 0.026 seconds.
+􁁛  Test missingUserIs404() passed after 0.026 seconds.
+􁁛  Test listsUsersSortedById() passed after 0.026 seconds.
+􁁛  Test requestOverOneMebibyteIs413() passed after 0.028 seconds.
+􀢄  Test createsAUserWithALocation() recorded an issue at UsersServiceTests.swift:114:7: Expectation failed: reply.response.value(forHTTPHeaderField: "Location") == "/users/42"
+􀄵  reply.response.value(forHTTPHeaderField: "Location") == "/users/42" → false
+􀄵    reply.response.value(forHTTPHeaderField: "Location") → "/people/42"
+􀄵      some → "/people/42"
+􀄵      some → "/users/42"
+􀢄  Test createsAUserWithALocation() failed after 0.030 seconds with 1 issue.
+􁁛  Test undecodableBodyIs400() passed after 0.031 seconds.
+􁁛  Test secondReleaseRenamesNameToFullName() passed after 0.032 seconds.
+􁁛  Test unknownRoutesAre404() passed after 0.035 seconds.
+􁁛  Test headOverOneMebibyteIs413() passed after 0.042 seconds.
+􀢄  Suite UsersServiceTests failed after 0.042 seconds with 1 issue.
+􀄵  /// The service over real HTTP: one server and one store for each test.
+􀢄  Test run with 13 tests in 1 suite failed after 0.042 seconds with 1 issue.
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite UsersAPITests started.
+􀟈  Test missingRequestFailsAndWritesNothing() started.
+􀟈  Test fetchesAUser() started.
+􁁛  Test missingRequestFailsAndWritesNothing() passed after 0.048 seconds.
+􁁛  Test fetchesAUser() passed after 0.078 seconds.
+􁁛  Suite UsersAPITests passed after 0.078 seconds.
+􁁛  Test run with 2 tests in 1 suite passed after 0.079 seconds.
+Note: Some test targets reported failures:
+  - UsersRoundTripTests (Swift Testing)
+  - UsersProviderTests (Swift Testing)

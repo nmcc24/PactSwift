@@ -1,0 +1,236 @@
+diff --git a/Tests/ClientPackage/Sources/UsersProvider/UsersService.swift b/Tests/ClientPackage/Sources/UsersProvider/UsersService.swift
+index ccc4b06..af0504b 100644
+--- a/Tests/ClientPackage/Sources/UsersProvider/UsersService.swift
++++ b/Tests/ClientPackage/Sources/UsersProvider/UsersService.swift
+@@ -73,7 +73,6 @@ public struct UsersService: Sendable {
+       case .v1: try container.encode(record.name, forKey: .name)
+       case .v2: try container.encode(record.name, forKey: .fullName)
+       }
+-      try container.encode(record.email, forKey: .email)
+     }
+   }
+ }
+
+Building for debugging...
+[Computing dependencies]
+[2 / 12] UsersProvider
+[4 / 14] UsersProvider
+[9 / 19] UsersProvider
+[11 / 17] UsersRoundTripTests-product
+[13 / 19] UsersProviderTests-product
+[18 / 21] UsersRoundTripTests-product
+[20 / 24] UsersRoundTripTests-product
+Build complete! (1.48 secs)
+Test Suite 'All tests' started at 2026-12-03 15:41:22.703.
+Test Suite 'All tests' passed at 2026-12-03 15:41:22.704.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'All tests' started at 2026-12-03 15:41:22.804.
+Test Suite 'All tests' passed at 2026-12-03 15:41:22.805.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'All tests' started at 2026-12-03 15:41:22.910.
+Test Suite 'All tests' passed at 2026-12-03 15:41:22.912.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite BreakingChangeTests started.
+􀟈  Suite RoundTripTests started.
+􀟈  Test renamedFieldFailsWithAUsefulMessage() started.
+􀟈  Test wrongStatusFailsWithTheStatus() started.
+􀟈  Test pactFileComesFromTheConsumer() started.
+􀟈  Test verifyingBeforeTheConsumerWroteFails() started.
+􀟈  Test consumerPactVerifiesAgainstTheService() started.
+
+􁁛  Test verifyingBeforeTheConsumerWroteFails() passed after 0.007 seconds.
+􁁛  Test pactFileComesFromTheConsumer() passed after 0.039 seconds.
+
+Verifying a pact between user-client and users
+
+  a request for a missing user (0s loading, 3ms verification)
+     Given no users exist
+    returns a response which
+      has status code 404 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for a user (0s loading, 2ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for all users (0s loading, 1ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request to create a user (0s loading, 3ms verification)
+     Given no users exist
+    returns a response which
+      has status code 201 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+        "Location" with value "/users/1" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between user-client and users
+
+  a request for a missing user (0s loading, 3ms verification)
+     Given no users exist
+    returns a response which
+      has status code 404 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for a user (0s loading, 2ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+  a request for all users (0s loading, 3ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request to create a user (0s loading, 4ms verification)
+     Given no users exist
+    returns a response which
+      has status code 201 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+        "Location" with value "/users/1" (OK)
+      has a matching body (OK)
+
+
+Failures:
+
+1) Verifying a pact between user-client and users Given a user exists - a request for a user
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: id, name
+    1.2) has status code 200
+           expected 200 but was 404
+
+There were 1 pact failures
+
+􁁛  Test wrongStatusFailsWithTheStatus() passed after 1.420 seconds.
+􁁛  Test consumerPactVerifiesAgainstTheService() passed after 1.420 seconds.
+􁁛  Suite RoundTripTests passed after 1.420 seconds.
+
+Verifying a pact between user-client and users
+
+  a request for a missing user (0s loading, 4ms verification)
+     Given no users exist
+    returns a response which
+      has status code 404 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for a user (0s loading, 2ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+  a request for all users (0s loading, 3ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+  a request to create a user (0s loading, 1ms verification)
+     Given no users exist
+    returns a response which
+      has status code 201 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+        "Location" with value "/users/1" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between user-client and users Given a user exists - a request for a user
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: name
+2) Verifying a pact between user-client and users Given two users exist - a request for all users
+    2.1) has a matching body
+           $[1] -> Actual map is missing the following keys: name
+           $[0] -> Actual map is missing the following keys: name
+3) Verifying a pact between user-client and users Given no users exist - a request to create a user
+    3.1) has a matching body
+           $ -> Actual map is missing the following keys: name
+
+There were 3 pact failures
+
+􁁛  Test renamedFieldFailsWithAUsefulMessage() passed after 2.572 seconds.
+􁁛  Suite BreakingChangeTests passed after 2.573 seconds.
+􁁛  Test run with 5 tests in 2 suites passed after 2.573 seconds.
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite UsersServiceTests started.
+􀟈  Test resetStartsTheIdsAgainAt42() started.
+􀟈  Test listsNoUsersAsAnEmptyArray() started.
+􀟈  Test undecodableBodyIs400() started.
+􀟈  Test createsAUserWithALocation() started.
+􀟈  Test fetchesAUser() started.
+􀟈  Test headOverOneMebibyteIs413() started.
+􀟈  Test malformedRequestLineIs400() started.
+􀟈  Test nonIntegerIdIs400() started.
+􀟈  Test requestOverOneMebibyteIs413() started.
+􀟈  Test listsUsersSortedById() started.
+􀟈  Test secondReleaseRenamesNameToFullName() started.
+􀟈  Test unknownRoutesAre404() started.
+􀟈  Test missingUserIs404() started.
+􁁛  Test resetStartsTheIdsAgainAt42() passed after 0.001 seconds.
+􁁛  Test malformedRequestLineIs400() passed after 0.010 seconds.
+􁁛  Test listsNoUsersAsAnEmptyArray() passed after 0.020 seconds.
+􀢄  Test fetchesAUser() recorded an issue at UsersServiceTests.swift:84:4: Caught error: DecodingError.keyNotFound: Key 'email' not found in keyed decoding container. Debug description: No value associated with key CodingKeys(stringValue: "email", intValue: nil) ("email").
+􀢄  Test secondReleaseRenamesNameToFullName() recorded an issue at UsersServiceTests.swift:140:4: Caught error: DecodingError.keyNotFound: Key 'email' not found in keyed decoding container. Debug description: No value associated with key CodingKeys(stringValue: "email", intValue: nil) ("email").
+􀢄  Test fetchesAUser() failed after 0.020 seconds with 1 issue.
+􀢄  Test secondReleaseRenamesNameToFullName() failed after 0.020 seconds with 1 issue.
+􁁛  Test missingUserIs404() passed after 0.020 seconds.
+􀢄  Test listsUsersSortedById() recorded an issue at UsersServiceTests.swift:60:4: Caught error: DecodingError.keyNotFound: Key 'email' not found in keyed decoding container. Path: [0]. Debug description: No value associated with key CodingKeys(stringValue: "email", intValue: nil) ("email").
+􀢄  Test listsUsersSortedById() failed after 0.021 seconds with 1 issue.
+􁁛  Test nonIntegerIdIs400() passed after 0.021 seconds.
+􀢄  Test createsAUserWithALocation() recorded an issue at UsersServiceTests.swift:110:4: Caught error: DecodingError.keyNotFound: Key 'email' not found in keyed decoding container. Debug description: No value associated with key CodingKeys(stringValue: "email", intValue: nil) ("email").
+􀢄  Test createsAUserWithALocation() failed after 0.022 seconds with 1 issue.
+􁁛  Test undecodableBodyIs400() passed after 0.022 seconds.
+􁁛  Test requestOverOneMebibyteIs413() passed after 0.022 seconds.
+􁁛  Test headOverOneMebibyteIs413() passed after 0.023 seconds.
+􁁛  Test unknownRoutesAre404() passed after 0.024 seconds.
+􀢄  Suite UsersServiceTests failed after 0.025 seconds with 4 issues.
+􀄵  /// The service over real HTTP: one server and one store for each test.
+􀢄  Test run with 13 tests in 1 suite failed after 0.025 seconds with 4 issues.
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite UsersAPITests started.
+􀟈  Test fetchesAUser() started.
+􀟈  Test missingRequestFailsAndWritesNothing() started.
+􁁛  Test missingRequestFailsAndWritesNothing() passed after 0.006 seconds.
+􁁛  Test fetchesAUser() passed after 0.020 seconds.
+􁁛  Suite UsersAPITests passed after 0.020 seconds.
+􁁛  Test run with 2 tests in 1 suite passed after 0.020 seconds.
+Note: Some test targets reported failures:
+  - UsersProviderTests (Swift Testing)

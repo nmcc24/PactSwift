@@ -1,0 +1,21 @@
+
+
+===== EXTRA='-skip-testing:UsersRoundTripTests' sim_step exit 1
+2026-12-03 15:41:27.903 xcodebuild[95733:17074574] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-03 15:41:31.576 xcodebuild[95852:17075101] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+Writing result bundle at path:
+	$TMP
+
+2026-12-03 15:41:34.422 xcodebuild[95852:17075101] [MT] IDETestOperationsObserverDebug: 2.717 elapsed -- Testing started completed.
+2026-12-03 15:41:34.422 xcodebuild[95852:17075101] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-03 15:41:34.422 xcodebuild[95852:17075101] [MT] IDETestOperationsObserverDebug: 2.717 sec, +2.717 sec -- end
+Testing started
+Exported 1 object to $TMP
+Simulator tests (bundle): 15 passed, 0 failed
+Swift Testing run (UserClientTests, launch 1): 2 tests in 1 suites passed after 0.042 s
+Swift Testing run (UsersProviderTests, launch 1): 13 tests in 1 suites passed after 0.107 s
+Expected test targets: UserClientTests, UsersProviderTests, UsersRoundTripTests (no run line for UsersRoundTripTests)
+Time to first test: 2.9 s (launched 15:41:30Z, XCTest 'All tests' started 15:41:32.9Z)
+Relaunches: 0
+error: the test output holds no Swift Testing run line for test target UsersRoundTripTests (was it left out of the scheme?)
+::error::the test output holds no Swift Testing run line for test target UsersRoundTripTests (was it left out of the scheme?)

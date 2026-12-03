@@ -1,0 +1,44 @@
+diff --git a/Tests/ClientPackage/Tests/UsersRoundTripTests/RoundTripTests.swift b/Tests/ClientPackage/Tests/UsersRoundTripTests/RoundTripTests.swift
+index cae6dc9..92f16cf 100644
+--- a/Tests/ClientPackage/Tests/UsersRoundTripTests/RoundTripTests.swift
++++ b/Tests/ClientPackage/Tests/UsersRoundTripTests/RoundTripTests.swift
+@@ -41,6 +41,7 @@ import UsersProvider
+     try await withTemporaryDirectory { directory in
+       let file = try PactFile(contentsOf: try await UsersContract.writePact(into: directory))
+       #expect(file.consumer.name == "user-client")
++      #expect(Bool(false), "deliberate failure")
+       #expect(file.provider.name == "users")
+       #expect(file.interactions.count == 4)
+       #expect(file.metadata.pactSpecification.version == "3.0.0")
+
+
+===== EXTRA='' sim_step exit 65
+2026-12-03 15:42:22.949 xcodebuild[96592:17079603] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-03 15:42:26.847 xcodebuild[96671:17079992] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+Writing result bundle at path:
+	$TMP
+
+2026-12-03 15:42:48.347 xcodebuild[96671:17079992] [MT] IDETestOperationsObserverDebug: 21.386 elapsed -- Testing started completed.
+2026-12-03 15:42:48.347 xcodebuild[96671:17079992] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-03 15:42:48.347 xcodebuild[96671:17079992] [MT] IDETestOperationsObserverDebug: 21.386 sec, +21.386 sec -- end
+Failing tests:
+	RoundTripTests.pactFileComesFromTheConsumer()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+Exported 1 object to $TMP
+Simulator tests (bundle): 19 passed, 1 failed
+Swift Testing run (UserClientTests, launch 1): 2 tests in 1 suites passed after 0.054 s
+Swift Testing run (UsersProviderTests, launch 1): 13 tests in 1 suites passed after 0.085 s
+Swift Testing run (UsersRoundTripTests, launch 1): 5 tests in 2 suites failed after 0.504 s with 1 issues
+Expected test targets: UserClientTests, UsersProviderTests, UsersRoundTripTests (all ran)
+Time to first test: 3.2 s (launched 15:42:25Z, XCTest 'All tests' started 15:42:28.1Z)
+Relaunches: 0
+Failed: RoundTripTests.pactFileComesFromTheConsumer() (seen in result bundle, xcodebuild's Failing tests list, Swift Testing output)
+error: xcodebuild exited with status 65
+error: the bundle counts 1 failed test(s)
+error: xcodebuild's Failing tests list names 1 test(s)
+error: Swift Testing recorded 1 issue(s)
+error: Swift Testing reports a failed test run
+::error file=Tests/ClientPackage/Tests/UsersRoundTripTests/RoundTripTests.swift,line=44,title=RoundTripTests.pactFileComesFromTheConsumer()::Expectation failed: Bool(false)%0Afalse → (): deliberate failure
