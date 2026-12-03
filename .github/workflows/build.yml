@@ -501,8 +501,9 @@ jobs:
             exit 1
           fi
 
-      # The client package's tests on the simulator, as the main package's run above. The xcodebuild calls run in a
-      # subshell in the package: the report reads `git ls-files`, so it runs from the repository root.
+      # The client package's tests on the simulator, as the main package's run above: no -quiet and the same test
+      # timeouts, so a hung test is named from its start line. The xcodebuild calls run in a subshell in the package:
+      # the scripts read `git ls-files`, so they run from the repository root.
       - name: "🧪 Test the client package on the iOS simulator"
         timeout-minutes: 10
         env:
@@ -510,24 +511,38 @@ jobs:
         run: |
           set -o pipefail
           bundle="$RUNNER_TEMP/client-simulator-tests.xcresult"
-          rm -rf "$bundle" "$RUNNER_TEMP/client-simulator-diagnostics" "$RUNNER_TEMP/client-summary.json"
+          rm -rf "$bundle" "$RUNNER_TEMP/client-simulator-diagnostics" "$RUNNER_TEMP/client-summary.json" \
+            "$RUNNER_TEMP/client-simulator-tests.json"
           (cd Tests/ClientPackage && xcodebuild build-for-testing -scheme UserClient -destination "id=$UDID" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet)
           launched_at="$(date -u +%s)"
           status=0
           (cd Tests/ClientPackage && xcodebuild test-without-building -scheme UserClient -destination "id=$UDID" \
-            -resultBundlePath "$bundle" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet) 2>&1 \
+            -resultBundlePath "$bundle" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300 \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES) 2>&1 \
             | tee "$RUNNER_TEMP/client-xcodebuild-test.log" || status=$?
+          python3 -I Scripts/unfinished-tests --names "$RUNNER_TEMP/client-xcodebuild-test.log" || true
           if [ -d "$bundle" ]; then
             xcrun xcresulttool get test-results summary --path "$bundle" --format json >"$RUNNER_TEMP/client-summary.json" \
               || echo "::warning::xcresulttool could not read the result bundle's summary"
             xcrun xcresulttool export diagnostics --path "$bundle" \
               --output-path "$RUNNER_TEMP/client-simulator-diagnostics" || echo "::warning::could not export the bundle's diagnostics"
+            xcrun xcresulttool get test-results tests --path "$bundle" --format json >"$RUNNER_TEMP/client-simulator-tests.json" \
+              || echo "::warning::xcresulttool could not list the tests' durations"
           fi
+          unfinished=0
+          python3 -I Scripts/unfinished-tests --fail --bundle-tests "$RUNNER_TEMP/client-simulator-tests.json" \
+            "$RUNNER_TEMP/client-xcodebuild-test.log" || unfinished=$?
+          report=0
           python3 -I Scripts/simulator-test-report --status "$status" --bundle "$bundle" \
             --summary "$RUNNER_TEMP/client-summary.json" --log "$RUNNER_TEMP/client-xcodebuild-test.log" \
             --diagnostics "$RUNNER_TEMP/client-simulator-diagnostics" --launched-at "$launched_at" \
-            --expect-target UserClientTests --expect-target UsersProviderTests --expect-target UsersRoundTripTests
+            --tests "$RUNNER_TEMP/client-simulator-tests.json" \
+            --expect-target UserClientTests --expect-target UsersProviderTests --expect-target UsersRoundTripTests \
+            || report=$?
+          if [ "$report" -ne 0 ]; then exit "$report"; fi
+          exit "$unfinished"
 
       - name: "📦 Keep the client simulator result bundle"
         if: failure()
