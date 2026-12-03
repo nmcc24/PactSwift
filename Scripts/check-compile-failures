@@ -46,7 +46,10 @@ check_fixtures() {
     copy="$target_dir/CompileFailure_${name}.swift"
     cp "$fixture" "$copy"
     built=0
-    swift build --build-tests --package-path "$package_path" >"$log" 2>&1 || built=$?
+    # Only the fixture's target and what it depends on: a build of every test target lets a failure in this one
+    # stop another target mid-signing, which leaves a temporary file that breaks every later build in the package.
+    swift build --build-tests --package-path "$package_path" --target "$(basename "$target_dir")" >"$log" 2>&1 \
+      || built=$?
     rm -f "$copy"
 
     if [[ "$built" -eq 0 ]]; then
