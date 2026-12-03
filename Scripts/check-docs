@@ -27,6 +27,10 @@ The files and what is checked:
      not a letter, digit, space, `-` or `_` dropped, spaces become `-`, and a repeated slug gets `-1`, `-2`. External
      links are not fetched. In the 2.x sections of CHANGELOG.md any relative link is an error, because those
      sections become the text of a GitHub release, where it would not resolve.
+  4. Changelog. In every section of CHANGELOG.md whose heading starts with `# 2.` (so it keeps working after a release
+     renames the heading), every bullet that starts with `* Breaking:` contains `See MIGRATION.md, "<heading>".`, and
+     `<heading>` is the text of a `##` or `###` heading of MIGRATION.md. A bullet may run over several lines; a bullet written `* **Breaking:**` is an error. The
+     success line counts these bullets.
 
 Known limits: a link written as HTML, or a heading made of HTML, is not read; a fenced block is recognised by the
 fence alone (a closing fence is at least as long as the opening one), so an unclosed fence hides the rest of its file
@@ -284,6 +288,58 @@ def check_links(root, errors):
                     )
 
 
+BREAKING_REFERENCE = re.compile(r'See MIGRATION\.md, "([^"]+)"\.')
+
+
+def migration_headings(root):
+    path = root / "MIGRATION.md"
+    found = set()
+    if not path.is_file():
+        return found
+    lines = read_lines(path)
+    for line, hidden in zip(lines, fence_mask(lines)):
+        match = None if hidden else re.match(r"^#{2,3}\s+(.*?)\s*#*\s*$", line)
+        if match:
+            found.add(match.group(1))
+    return found
+
+
+def check_changelog(root, errors):
+    """Checks the `Breaking:` bullets of the 2.x sections and returns their number."""
+    path = root / "CHANGELOG.md"
+    if not path.is_file():
+        return 0
+    headings = migration_headings(root)
+    lines = read_lines(path)
+    sections = changelog_2x_lines(lines)
+    bullets, current = [], None
+    for number, (line, hidden) in enumerate(zip(lines, fence_mask(lines)), 1):
+        if number not in sections or hidden:
+            current = None
+            continue
+        if re.match(r"^\* \*\*Breaking", line):
+            errors.append(f"CHANGELOG.md:{number}: write a Breaking bullet as `* Breaking:`, without bold, so that it is checked")
+        if line.startswith("* "):
+            current = [number, line]
+            bullets.append(current)
+        elif line.startswith("#") or not line.strip():
+            current = None
+        elif current is not None:
+            current[1] += " " + line.strip()
+    count = 0
+    for number, text in bullets:
+        if not text.startswith("* Breaking:"):
+            continue
+        count += 1
+        references = BREAKING_REFERENCE.findall(text)
+        if not references:
+            errors.append(f'CHANGELOG.md:{number}: a Breaking bullet must contain `See MIGRATION.md, "<heading>".`')
+        for heading in references:
+            if heading not in headings:
+                errors.append(f"CHANGELOG.md:{number}: MIGRATION.md has no `##` or `###` heading {heading!r}")
+    return count
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description="Check the docs against their compiled examples.")
     parser.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
@@ -292,7 +348,7 @@ def main(argv):
     regions = scan_regions(root, errors)
     compiled, not_compiled = check_blocks(root, regions, errors)
     check_links(root, errors)
-    breaking = 0
+    breaking = check_changelog(root, errors)
     for error in errors:
         print(error)
     if errors:
