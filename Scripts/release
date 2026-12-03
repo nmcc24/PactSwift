@@ -43,9 +43,6 @@ export LC_ALL=C
 # The tag naming ("v" + version) is decided by the release policy; every tag name is built from this.
 readonly TAG_PREFIX="v"
 
-readonly ATTRIBUTION_LINE='<!-- claude-projects-attribution: {"github_login":"nmcc24"} -->'
-readonly FOOTER_LINE='_Generated with [Claude Code](https://claude.com/claude-code)_'
-
 readonly RELEASE_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.([1-9][0-9]*))?$'
 readonly SOURCES_SPEC=':(top)Sources'
 readonly VERSION_LINE_RE='^  package static let current = "[^"]*"$'
@@ -656,11 +653,6 @@ freeze_sentence() {
   printf 'No other PR merges until `Scripts/release start-dev %s` has merged, except a fix that must be in this release (then re-run check with --sha <new commit>).' "$1"
 }
 
-# pr_body <summary lines file> ...: the PR body is built by the callers from these pieces.
-pr_footer() {
-  printf '\n---\n%s' "$FOOTER_LINE"
-}
-
 # ---------------------------------------------------------------------------------------------
 # Argument parsing
 
@@ -860,7 +852,6 @@ EOF
   notes="$(release_notes "$WT/CHANGELOG.md" "$version")"
   example="$notes"
   {
-    printf '%s\n' "$ATTRIBUTION_LINE"
     printf 'Prepares PactSwift %s.\n\n' "$version"
     printf '# 📝 Summary of Changes\n\n'
     printf -- '- `PactSwiftVersion.current` is `%s`, so pact files written from this commit say `%s`.\n' "$version" "$version"
@@ -871,7 +862,6 @@ EOF
     printf '# 🧐🗒 Reviewer Notes\n\n## 💁 Example\n\n'
     printf '%s\n\n' "$example"
     printf '## 🔨 How To Test\n\nCI on this PR; the release checklist runs on the merge commit.\n'
-    pr_footer
   } >"$TMP/body.md"
 
   ship "$branch" "chore(release): Prepare $version" "$TMP/body.md"
@@ -1186,7 +1176,6 @@ cmd_start_dev() {
   make_commit "$branch" "chore(release): Start $dev" "main labels pact files with a development version again after $version."
 
   {
-    printf '%s\n' "$ATTRIBUTION_LINE"
     printf 'Starts development of PactSwift %s after %s.\n\n' "$dev" "$version"
     printf '# 📝 Summary of Changes\n\n'
     printf -- '- `PactSwiftVersion.current` goes to `%s`.\n' "$dev"
@@ -1196,7 +1185,6 @@ cmd_start_dev() {
     printf '# 🧐🗒 Reviewer Notes\n\n## 💁 Example\n\n'
     printf 'Pact files written from `main` say `%s` again.\n\n' "$dev"
     printf '## 🔨 How To Test\n\nCI on this PR.\n'
-    pr_footer
   } >"$TMP/body.md"
 
   ship "$branch" "chore(release): Start $dev" "$TMP/body.md"
