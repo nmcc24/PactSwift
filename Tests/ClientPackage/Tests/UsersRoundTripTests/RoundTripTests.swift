@@ -20,7 +20,7 @@ import UsersProvider
         let report = try await ProviderVerifier().verify(options: options(for: server, directory: directory))
         #expect(report.passed)
         #expect(report.interactions.count == 4)
-        #expect(report.interactions.allSatisfy(\.passed))
+        #expect(report.interactions.allSatisfy { $0.passed })
         #expect(report.interactions.allSatisfy { $0.consumer == "user-client" })
         #expect(Set(report.interactions.map(\.description)) == Self.descriptions)
         let user = report.interactions.first { $0.description == "a request for a user" }
