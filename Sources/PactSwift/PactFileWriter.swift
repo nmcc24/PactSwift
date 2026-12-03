@@ -22,8 +22,13 @@ internal import PactFFI
 /// detects a reuse.
 ///
 /// The pact file is `<consumer>-<provider>.json`, so within one process `run` throws
-/// ``PactError/invalidPact(reason:)`` when two different pairs of names give the same file name, ignoring case
-/// (`a-b` with `c`, and `a` with `b-c`). Across processes nothing detects that either.
+/// ``PactError/invalidPact(reason:)`` when two different pairs of names give the same file name in the same
+/// directory (`a-b` with `c`, and `a` with `b-c`). Case is ignored on every volume, because the default macOS and
+/// iOS volumes ignore it, so `Web` and `web` collide, and a case-sensitive volume gets a false positive. The
+/// comparison lower-cases the file name; it is not full case folding, so a pair that a volume folds together
+/// anyway (`ſ` and `s`) is not caught. As for the conflicts above, `run` normally throws before it starts a mock
+/// server, and at the write, after the test body, when the pact directory was deleted or two runs overlap. Across
+/// processes nothing detects a collision.
 ///
 /// A pact file whose interactions were reordered by hand or by another tool, with several variants of one
 /// description (some with and some without provider states, or with different provider states), can make the
@@ -112,6 +117,11 @@ final class PactFileRegistry {
     let provider: String
   }
 
+  /// The path of a pact file as the errors show it.
+  private static func shownPath(directory: URL, fileName: String) -> String {
+    directory.path.utf8.last == UInt8(ascii: "/") ? directory.path + fileName : directory.path + "/" + fileName
+  }
+
   private static func ownerKey(directory: URL, fileName: String) -> String {
     key(directory: directory, fileName: fileName.lowercased())
   }
@@ -121,16 +131,17 @@ final class PactFileRegistry {
     directory: URL,
     consumer: String,
     provider: String,
-    fileName: String,
-    shownPath: String
+    fileName: String
   ) throws(PactError) {
     let names = PactNames(consumer: consumer, provider: provider)
     guard let owner = owners[Self.ownerKey(directory: directory, fileName: fileName)], owner != names else { return }
+    let ownerFile = "\(owner.consumer)-\(owner.provider).json"
+    let caseOnly = ownerFile == fileName ? "" : " (file names are compared without regard to case)"
     throw .invalidPact(
       reason: "another test in this process already wrote the pact of consumer '\(owner.consumer)' and provider "
-        + "'\(owner.provider)' to the file of \(shownPath), which the consumer '\(consumer)' and the provider "
-        + "'\(provider)' share, because the file is named <consumer>-<provider>.json and a file system can ignore "
-        + "case; change a name so that the file names differ"
+        + "'\(owner.provider)' to \(Self.shownPath(directory: directory, fileName: ownerFile)), which the consumer "
+        + "'\(consumer)' and the provider '\(provider)' share, because the file is named "
+        + "<consumer>-<provider>.json\(caseOnly); change a name so that the file names differ"
     )
   }
 
@@ -180,8 +191,8 @@ final class PactFileRegistry {
   func check(directory: URL, consumer: String, provider: String, interactions: [Interaction]) throws(PactError) {
     let fileName = "\(consumer)-\(provider).json"
     guard FileManager.default.fileExists(atPath: directory.path) else { return }
-    let shownPath = directory.path + "/" + fileName
-    try checkOwner(directory: directory, consumer: consumer, provider: provider, fileName: fileName, shownPath: shownPath)
+    let shownPath = Self.shownPath(directory: directory, fileName: fileName)
+    try checkOwner(directory: directory, consumer: consumer, provider: provider, fileName: fileName)
     let written = files[Self.key(directory: directory, fileName: fileName)] ?? [:]
     try Self.checkConflicts(interactions, against: written, shownPath: shownPath)
   }
@@ -194,7 +205,7 @@ final class PactFileRegistry {
     interactions: [Interaction]
   ) throws(PactError) {
     let fileName = "\(consumer)-\(provider).json"
-    let shownPath = directory.path + "/" + fileName
+    let shownPath = Self.shownPath(directory: directory, fileName: fileName)
 
     // 1. The directory first: the canonical path of a missing directory differs from the one of an existing one.
     do {
@@ -208,7 +219,7 @@ final class PactFileRegistry {
 
     // 3. A conflict with what this process already wrote to the file. It stays authoritative: it is atomic with the
     // write, so it also catches two runs that both passed the check before their server started.
-    try checkOwner(directory: directory, consumer: consumer, provider: provider, fileName: fileName, shownPath: shownPath)
+    try checkOwner(directory: directory, consumer: consumer, provider: provider, fileName: fileName)
     let written = files[key] ?? [:]
     try Self.checkConflicts(interactions, against: written, shownPath: shownPath)
 
