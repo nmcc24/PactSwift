@@ -1,0 +1,2 @@
+# <crate name> TAB <what is linked>. Build dependencies whose output is linked into the binary.
+lua-src	Lua C library

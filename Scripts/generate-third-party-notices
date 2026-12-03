@@ -1,0 +1,512 @@
+#!/usr/bin/env bash
+#
+# Writes THIRD_PARTY_NOTICES: the licences of the Rust crates (and of the Rust standard library and
+# the Lua C library) that the Pact core, PactFFI.xcframework, is built from.
+#
+#   Scripts/generate-third-party-notices              writes THIRD_PARTY_NOTICES
+#   Scripts/generate-third-party-notices --check      regenerates into a temp file; exit 1 with a diff if it differs
+#   Scripts/generate-third-party-notices --print-pins prints commit=<sha> and rust=<version> for the workflow
+#
+# Environment:
+#   PACT_REFERENCE_DIR   pact-reference checkout at PACT_FFI_COMMIT (default pact-reference)
+#   CARGO_ABOUT          the cargo-about binary (default cargo-about); it must be version 0.9.3
+#
+# Needs the network: `cargo fetch` and `cargo update --precise` (also with --check). Run offline, it
+# fails with cargo's error, which is not a drift report. Needs jq 1.7 and cargo-about 0.9.3
+# (cargo install cargo-about --locked --features cli --version 0.9.3).
+#
+# The notice is the union of two cargo-about runs, because the macOS slice builds with the upstream
+# lock file and the iOS slices after libc has been pinned (as Scripts/build-pact-ffi does). The
+# configuration and data files are in Scripts/third-party-notices/.
+#
+# Written for bash 3.2 (macOS): no associative arrays, no mapfile, no ${x,,}.
+
+set -euo pipefail
+export LC_ALL=C
+shopt -s nullglob nocaseglob
+
+readonly CARGO_ABOUT_EXPECTED="cargo-about 0.9.3"
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+mode="write"
+case "${1:-}" in
+  "") ;;
+  --check) mode="check" ;;
+  --print-pins) mode="pins" ;;
+  *) fail "usage: Scripts/generate-third-party-notices [--check | --print-pins]" ;;
+esac
+
+cd "$(git rev-parse --show-toplevel)"
+CONF="$PWD/Scripts/third-party-notices"
+TAB=$'\t'
+
+# ---- 1. The pins, from both places they live ---------------------------------------------------
+
+script_pin() {
+  sed -n "s/^$1=\"\${$1:-\(.*\)}\"\$/\1/p" Scripts/build-pact-ffi
+}
+workflow_pin() {
+  local found
+  found="$(sed -n "s/^  $1: \(.*\)\$/\1/p" .github/workflows/build_libpact_ffi.yml)"
+  [[ "$(printf '%s\n' "$found" | grep -c .)" -eq 1 ]] || fail "$1 must appear exactly once in .github/workflows/build_libpact_ffi.yml"
+  printf '%s\n' "$found"
+}
+
+PACT_FFI_TAG="$(script_pin PACT_FFI_TAG)"
+PACT_FFI_COMMIT="$(script_pin PACT_FFI_COMMIT)"
+RUST_VERSION="$(script_pin RUST_VERSION)"
+LIBC_VERSION="$(sed -n 's/^LIBC_VERSION_FOR_IOS="\(.*\)"$/\1/p' Scripts/build-pact-ffi)"
+for v in PACT_FFI_TAG PACT_FFI_COMMIT RUST_VERSION LIBC_VERSION; do
+  [[ -n "${!v}" ]] || fail "cannot read $v from Scripts/build-pact-ffi"
+done
+for v in PACT_FFI_TAG PACT_FFI_COMMIT RUST_VERSION; do
+  wf="$(workflow_pin "$v")"
+  [[ -n "$wf" ]] || fail "cannot read $v from .github/workflows/build_libpact_ffi.yml"
+  [[ "$wf" == "${!v}" ]] || fail "$v differs: Scripts/build-pact-ffi has ${!v}, build_libpact_ffi.yml has $wf"
+done
+
+# The targets and the cargo command are part of what the notice describes.
+# shellcheck disable=SC2016  # the $target below is text in build-pact-ffi, not ours
+grep -qxF 'readonly MACOS_TARGET="aarch64-apple-darwin"' Scripts/build-pact-ffi \
+  || fail "Scripts/build-pact-ffi no longer builds MACOS_TARGET aarch64-apple-darwin; update this generator"
+grep -qxF 'readonly IOS_TARGETS=("aarch64-apple-ios-sim" "aarch64-apple-ios")' Scripts/build-pact-ffi \
+  || fail "Scripts/build-pact-ffi no longer builds the iOS targets aarch64-apple-ios-sim and aarch64-apple-ios; update this generator"
+# shellcheck disable=SC2016
+grep -qxF '  cargo build --locked --release --package pact_ffi --target "$target" 2>&1 | tee "$log"' Scripts/build-pact-ffi \
+  || fail "the cargo build line of Scripts/build-pact-ffi changed (features?); update this generator"
+
+if [[ "$mode" == "pins" ]]; then
+  echo "commit=$PACT_FFI_COMMIT"
+  echo "rust=$RUST_VERSION"
+  exit 0
+fi
+
+# ---- 2. The checkout --------------------------------------------------------------------------
+
+REF="$(cd "${PACT_REFERENCE_DIR:-pact-reference}" 2>/dev/null && pwd -P)" || fail "pact-reference not found; set PACT_REFERENCE_DIR"
+[[ "$(git -C "$REF" rev-parse HEAD)" == "$PACT_FFI_COMMIT" ]] || fail "$REF is not at $PACT_FFI_COMMIT"
+git -C "$REF" diff --quiet -- rust/Cargo.lock || fail "rust/Cargo.lock in $REF has local changes"
+work="$(mktemp -d)"
+cleanup() {
+  git -C "$REF" checkout -q -- rust/Cargo.lock
+  rm -rf "$work"
+}
+trap cleanup EXIT
+mkdir "$work/f"
+
+# ---- 3. Tools ----------------------------------------------------------------------------------
+
+CARGO_ABOUT="${CARGO_ABOUT:-cargo-about}"
+export RUSTUP_TOOLCHAIN="$RUST_VERSION"
+[[ "$(cargo --version)" == "cargo $RUST_VERSION "* ]] || fail "cargo is not $RUST_VERSION ($(cargo --version))"
+[[ "$("$CARGO_ABOUT" --version 2>/dev/null || true)" == "$CARGO_ABOUT_EXPECTED" ]] \
+  || fail "need $CARGO_ABOUT_EXPECTED (set CARGO_ABOUT); found: $("$CARGO_ABOUT" --version 2>&1 || true)"
+[[ "$(jq --version)" == jq-1.7* ]] || fail "need jq 1.7 (found $(jq --version))"
+SYSROOT="$(rustc --print sysroot)"
+
+# ---- 4. cargo-about for the three targets ------------------------------------------------------
+
+about() {
+  local out="$1"
+  shift
+  "$CARGO_ABOUT" generate --format json --frozen --fail -c "$CONF/about.toml" \
+    -m "$REF/rust/pact_ffi/Cargo.toml" "$@" -o "$out"
+}
+# The crates that are linked into the binary: normal dependencies, no proc macros.
+linked_for() {
+  (cd "$REF/rust" && cargo tree --locked --offline -p pact_ffi --target "$1" -e normal,no-proc-macro --prefix none --format '{p}') \
+    | sed -n 's/^\([^ ]*\) v\([^ ]*\).*/\1 \2/p' >>"$work/linked.all"
+}
+
+: >"$work/linked.all"
+(cd "$REF/rust" && cargo fetch --locked >/dev/null)
+about "$work/macos.json" --target aarch64-apple-darwin
+linked_for aarch64-apple-darwin
+
+(cd "$REF/rust" && cargo update --quiet -p libc --precise "$LIBC_VERSION")
+[[ "$(git -C "$REF" diff --numstat -- rust/Cargo.lock)" == "2${TAB}2${TAB}rust/Cargo.lock" ]] \
+  || fail "pinning libc changed more of rust/Cargo.lock than libc's version and checksum"
+(cd "$REF/rust" && cargo fetch --locked >/dev/null)
+about "$work/ios.json" --target aarch64-apple-ios-sim --target aarch64-apple-ios
+linked_for aarch64-apple-ios-sim
+linked_for aarch64-apple-ios
+sort -u "$work/linked.all" >"$work/linked.txt"
+
+# ---- 5. The crate table ------------------------------------------------------------------------
+
+# <key> TAB <name> TAB <version> TAB <source or -> TAB <manifest path>
+jq -r -s '[.[].crates[].package | {k: "\(.name) \(.version)", name, version, source, manifest_path}]
+    | unique_by(.k) | .[] | [.k, .name, .version, (.source // "-"), .manifest_path] | @tsv' \
+  "$work/macos.json" "$work/ios.json" >"$work/crates.tsv"
+crate_count="$(wc -l <"$work/crates.tsv" | tr -d ' ')"
+
+crate_row() { # key -> its row
+  awk -F'\t' -v k="$1" '$1 == k' "$work/crates.tsv"
+}
+
+# Crates whose licence text cargo-about had to synthesise.
+jq -r -s '[.[].licenses[] | select(.source_path == null) | .used_by[].crate | "\(.name) \(.version)"] | unique[]' \
+  "$work/macos.json" "$work/ios.json" >"$work/synth.txt"
+
+# The label of a printed file: never a machine path.
+label_for() { # key file
+  local row name version source manifest dir root repo rev rel
+  row="$(crate_row "$1")"
+  IFS=$'\t' read -r _ name version source manifest <<<"$row"
+  dir="$(dirname "$manifest")"
+  case "$source" in
+    registry+*)
+      rel="${2#"$dir"/}"
+      echo "$name-$version/$rel" ;;
+    git+*)
+      root="$(echo "$manifest" | sed -n 's#^\(.*/git/checkouts/[^/]*/[^/]*\)/.*#\1#p')"
+      [[ -n "$root" ]] || fail "cannot find the git checkout root of $1"
+      repo="$(echo "${source#git+}" | sed -e 's/[?#].*//' -e 's#.*/##' -e 's/\.git$//')"
+      rev="$(echo "$source" | sed -n 's/.*#\(.......\).*/\1/p')"
+      echo "$repo@$rev/${2#"$root"/}" ;;
+    -)
+      [[ "$2" == "$REF"/* ]] || fail "the path crate $1 is not under $REF"
+      echo "pact-reference/${2#"$REF"/}" ;;
+    *) fail "unknown source of $1: $source" ;;
+  esac
+}
+
+# Every file the notice prints must look like a licence file (cargo-about reads source files with
+# licence headers as licence texts when a crate is not clarified in about.toml).
+check_basename() { # crate-description file
+  local base
+  base="$(basename "$2" | tr '[:upper:]' '[:lower:]')"
+  [[ "$base" =~ ^(licen[cs]e|copying|copyright|notice|unlicense) ]] \
+    || fail "$1: '$(basename "$2")' does not look like a licence file; add a [<crate>.clarify] block to Scripts/third-party-notices/about.toml"
+}
+
+jq -r -s '[.[].licenses[] | select(.source_path != null) | [.source_path, .used_by[0].crate.name]] | unique[] | @tsv' \
+  "$work/macos.json" "$work/ios.json" |
+  while IFS=$'\t' read -r path crate; do
+    check_basename "$crate" "$path"
+  done
+
+# ---- 6. Licence files for crates whose text was synthesised, and the extras --------------------
+
+file_no=0
+: >"$work/printed-files.txt"
+add_file() { # key label file
+  file_no=$((file_no + 1))
+  jq -n --arg k "$1" --arg l "$2" --rawfile t "$3" '{k: $k, label: $l, text: $t}' \
+    >"$work/f/$(printf '%04d' "$file_no").json"
+  echo "$3" >>"$work/printed-files.txt"
+}
+
+licence_files_in() { # dir -> licence-like files at the top of dir, sorted
+  local f
+  for f in "$1"/LICEN[CS]E* "$1"/COPYING* "$1"/COPYRIGHT* "$1"/NOTICE*; do
+    [[ -f "$f" ]] && printf '%s\n' "$f"
+  done | sort -u || true
+}
+
+manual_names_used=""
+manual_line() { # crate name -> its manual line
+  awk -F'\t' -v n="$1" '$1 == n' <(grep -v '^#' "$CONF/manual-licences.tsv")
+}
+
+while IFS=$'\t' read -r key name version source manifest; do
+  grep -qxF "$key" "$work/synth.txt" || continue
+  dir="$(dirname "$manifest")"
+  found="$(licence_files_in "$dir")"
+  if [[ -z "$found" ]]; then
+    case "$source" in
+      -) limit="$REF" ;;
+      git+*) limit="$(echo "$manifest" | sed -n 's#^\(.*/git/checkouts/[^/]*/[^/]*\)/.*#\1#p')" ;;
+      *) limit="" ;;
+    esac
+    if [[ -n "$limit" ]]; then
+      d="$dir"
+      while [[ -z "$found" && "$d" != "$limit" ]]; do
+        d="$(dirname "$d")"
+        found="$(licence_files_in "$d")"
+      done
+    fi
+  fi
+  if [[ -n "$found" ]]; then
+    while IFS= read -r f; do
+      check_basename "$key" "$f"
+      add_file "$key" "$(label_for "$key" "$f")" "$f"
+    done <<<"$found"
+    continue
+  fi
+  line="$(manual_line "$name")"
+  [[ -n "$line" ]] || fail "no licence file for $key (cargo-about synthesised its text). Add a line to Scripts/third-party-notices/manual-licences.tsv: $name${TAB}licences/<file>${TAB}<origin>"
+  manual_names_used="$manual_names_used $name "
+  IFS=$'\t' read -r _ msource _ <<<"$line"
+  case "$msource" in
+    licences/*)
+      [[ -f "$CONF/$msource" ]] || fail "manual licence file $msource of $name is missing"
+      add_file "$key" "licence text for $name (see its Source line)" "$CONF/$msource" ;;
+    crate:*)
+      okey="${msource#crate:}"
+      okey="${okey%%/*}"
+      opath="${msource#crate:*/}"
+      orow="$(crate_row "$okey")"
+      [[ -n "$orow" ]] || fail "manual entry for $name points to $okey, which is not in the graph"
+      IFS=$'\t' read -r _ _ _ _ omanifest <<<"$orow"
+      ofile="$(dirname "$omanifest")/$opath"
+      [[ -f "$ofile" ]] || fail "manual entry for $name: $okey has no file $opath"
+      check_basename "$name" "$ofile"
+      add_file "$key" "$(label_for "$okey" "$ofile")" "$ofile" ;;
+    *) fail "manual-licences.tsv: unknown source '$msource' for $name" ;;
+  esac
+done <"$work/crates.tsv"
+
+while IFS=$'\t' read -r mname _; do
+  [[ -z "$mname" ]] && continue
+  [[ "$manual_names_used" == *" $mname "* ]] \
+    || fail "manual-licences.tsv has an entry for $mname, which no longer needs one; remove it"
+done < <(grep -v '^#' "$CONF/manual-licences.tsv")
+
+# Extra files, printed for crates that cargo-about otherwise handles.
+while IFS=$'\t' read -r xname xpath; do
+  [[ -z "$xname" ]] && continue
+  hit=0
+  while IFS=$'\t' read -r key name _ _ manifest; do
+    [[ "$name" == "$xname" ]] || continue
+    hit=1
+    xfile="$(dirname "$manifest")/$xpath"
+    [[ -f "$xfile" ]] || fail "extra-licences.tsv: $key has no file $xpath"
+    check_basename "$key" "$xfile"
+    add_file "$key" "$(label_for "$key" "$xfile")" "$xfile"
+  done <"$work/crates.tsv"
+  [[ "$hit" -eq 1 ]] || fail "extra-licences.tsv names $xname, which is not in the graph"
+done < <(grep -v '^#' "$CONF/extra-licences.tsv")
+
+# ring: the ISC-licensed files carry copyright lines of other holders than Brian Smith (BoringSSL
+# code from Google and Intel, a few contributors). The clarify block in about.toml keeps those
+# files out of the notice, so their copyright lines are listed in licences/ring-isc-holders.txt,
+# and this check keeps that list equal to what ring's sources say.
+ringrow="$(awk -F'\t' '$2 == "ring"' "$work/crates.tsv")"
+[[ -n "$ringrow" ]] || fail "ring is not in the graph; update the ring handling of this generator"
+IFS=$'\t' read -r ringkey _ _ _ ringmanifest <<<"$ringrow"
+ring_list="$CONF/licences/ring-isc-holders.txt"
+grep -E '^(Portions )?Copyright' "$ring_list" | sort -u >"$work/ring-listed.txt"
+{
+  grep -rIl 'Permission to use, copy, modify' "$(dirname "$ringmanifest")" | grep -v '/LICEN' | sort |
+    while IFS= read -r f; do
+      grep -hE '^[[:space:]]*(//|/\*|\*|#|;)*[[:space:]]*(Portions )?Copyright( \(c\))? [0-9]' "$f" || true
+    done
+} | sed -E 's/^[[:space:]]*(\/\/|\/\*|\*|#|;)+[[:space:]]*//; s/[[:space:]]+$//' |
+  grep -v 'Brian Smith' | sort -u >"$work/ring-found.txt" || true
+if ! diff -u "$work/ring-listed.txt" "$work/ring-found.txt" >"$work/ring-diff.txt"; then
+  cat "$work/ring-diff.txt" >&2
+  fail "the copyright holders in ring's ISC-licensed files changed; update Scripts/third-party-notices/licences/ring-isc-holders.txt"
+fi
+add_file "$ringkey" "ring: copyright lines of other holders in its ISC-licensed files" "$ring_list"
+
+# ---- 7. Audit of nested licence files ----------------------------------------------------------
+
+jq -L "$CONF" -s 'include "lib"; [.[].licenses[] | select(.source_path != null) | .text | clean] | unique' \
+  "$work/macos.json" "$work/ios.json" >"$work/printed-texts.json"
+: >"$work/skips-used.txt"
+while IFS=$'\t' read -r key name _ _ manifest; do
+  dir="$(dirname "$manifest")"
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    rel="${f#"$dir"/}"
+    if grep -qxF "$f" "$work/printed-files.txt"; then continue; fi
+    if grep -v '^#' "$CONF/skipped-licences.tsv" | cut -f1,2 | grep -qxF "$name$TAB$rel"; then
+      echo "$name$TAB$rel" >>"$work/skips-used.txt"
+      continue
+    fi
+    if jq -L "$CONF" -e --rawfile t "$f" 'include "lib"; ($t | clean) as $c | any(.[]; . == $c)' "$work/printed-texts.json" >/dev/null; then
+      continue
+    fi
+    fail "$key has a licence-like file below its top level that is neither printed nor skipped: $rel (add it to extra-licences.tsv or skipped-licences.tsv)"
+  done < <(find "$dir" -mindepth 2 -type f \( -iname 'licen[cs]e*' -o -iname 'copying*' -o -iname 'copyright*' -o -iname 'notice*' -o -iname 'unlicense*' \) | sort)
+done <"$work/crates.tsv"
+while IFS=$'\t' read -r sname spath _; do
+  [[ -z "$sname" ]] && continue
+  grep -qxF "$sname$TAB$spath" "$work/skips-used.txt" || fail "skipped-licences.tsv: stale entry $sname $spath"
+done < <(grep -v '^#' "$CONF/skipped-licences.tsv")
+
+# ---- 8. Lua ------------------------------------------------------------------------------------
+
+luarow="$(awk -F'\t' '$2 == "lua-src"' "$work/crates.tsv")"
+[[ -n "$luarow" ]] || fail "lua-src is not in the graph; update the Lua handling of this generator"
+IFS=$'\t' read -r _ _ luaversion _ luamanifest <<<"$luarow"
+lua_h="$(echo "$(dirname "$luamanifest")"/lua-5.4.*/lua.h)"
+[[ -f "$lua_h" ]] || fail "lua-src $luaversion has no lua-5.4.x/lua.h"
+luacopy="$(sed -n 's/^#define LUA_COPYRIGHT.*  \(Copyright (C) .*\)"$/\1/p' "$lua_h")"
+[[ -n "$luacopy" ]] || fail "cannot read LUA_COPYRIGHT from $lua_h"
+grep -qxF "$luacopy." "$CONF/licences/lua.txt" || fail "licences/lua.txt does not carry '$luacopy.' (lua.h of lua-src $luaversion); update it"
+head -n 1 "$CONF/licences/lua.txt" | grep -q "^Source: lua-src $luaversion, " \
+  || fail "licences/lua.txt is not for lua-src $luaversion; update it"
+lua_dir="$(basename "$(dirname "$lua_h")")"
+grep -qF "$lua_dir/lua.h" "$CONF/licences/lua.txt" || fail "licences/lua.txt names another Lua version than $lua_h"
+lua_version="${lua_dir#lua-}"
+
+# ---- 9. The Rust standard library --------------------------------------------------------------
+
+html="$SYSROOT/share/doc/rust/COPYRIGHT-library.html"
+[[ -f "$html" ]] || fail "$html is missing (the rustc component of $RUST_VERSION ships it)"
+stdlist="$CONF/std-crates.txt"
+[[ "$(grep -v '^#' "$stdlist" | head -n 1)" == "rust $RUST_VERSION" ]] \
+  || fail "std-crates.txt is not for Rust $RUST_VERSION; remake it with the method in its header"
+
+unescape() {
+  sed -e 's/&#34;/"/g' -e "s/&#39;/'/g" -e 's/&#60;/</g' -e 's/&#62;/>/g' -e 's/&amp;/\&/g'
+}
+check_entities() { # description file
+  if sed -e 's/&#34;//g' -e 's/&#39;//g' -e 's/&#60;//g' -e 's/&#62;//g' -e 's/&amp;//g' "$2" | grep -Eq '&#?[A-Za-z0-9]+;'; then
+    fail "$1: COPYRIGHT-library.html has an HTML entity this generator does not unescape"
+  fi
+}
+rule="--------------------------------------------------------------------------------"
+
+: >"$work/std.txt"
+{
+  echo "$rule"
+  echo "Rust standard library $RUST_VERSION (linked into every slice)"
+  echo "$rule"
+  echo
+  echo "The notices below are those of the toolchain, from share/doc/rust/COPYRIGHT-library.html of"
+  echo "Rust $RUST_VERSION. For the crates that file has no block for at the linked version, the licence"
+  echo "files are copied from the crate or from the rust-src component; their Source lines say from where."
+  echo
+  echo "Files of the Rust project itself:"
+} >>"$work/std.txt"
+awk '
+  /<h2 id="in-tree-files">/ { on = 1; depth = 0; next }
+  /<h2 id="out-of-tree-dependencies">/ { on = 0 }
+  on == 0 { next }
+  /<div/ { depth++ }
+  /<b>/ { line = $0; gsub(/<[^>]*>/, "", line); sub(/^ +/, "", line)
+          pad = ""; for (i = 1; i < depth; i++) pad = pad "  "; print "  " pad line }
+  /<\/div>/ { depth-- }
+' "$html" >"$work/intree.raw"
+check_entities "in-tree files" "$work/intree.raw"
+[[ -s "$work/intree.raw" ]] || fail "found no in-tree notices in COPYRIGHT-library.html"
+unescape <"$work/intree.raw" >>"$work/std.txt"
+
+# Every licence the in-tree files name must have its text printed here, or be an exception that is
+# not compiled for the Apple targets. Apache-2.0: its text is printed with the crates that use it.
+printed_ids=" Apache-2.0 MIT Unicode-3.0 "
+not_compiled_ids=" BSD-2-Clause "   # library/std/src/sys/sync/mutex/fuchsia.rs, Fuchsia only
+for id in $(sed -n 's/^ *License: //p' "$work/intree.raw" | tr '()' '  '); do
+  case "$id" in AND | OR | WITH) continue ;; esac
+  [[ "$printed_ids$not_compiled_ids" == *" $id "* ]] \
+    || fail "COPYRIGHT-library.html names the licence $id for in-tree files; print its text (see the in-tree step of this generator)"
+done
+rust_mit="$CONF/licences/rust-project-mit.txt"
+head -n 1 "$rust_mit" | grep -q "/rust-lang/rust/blob/$RUST_VERSION/LICENSE-MIT " \
+  || fail "licences/rust-project-mit.txt is not the LICENSE-MIT of rust-lang/rust at tag $RUST_VERSION; vendor it again"
+unicode_txt="$SYSROOT/share/doc/rust/licenses/Unicode-3.0.txt"
+[[ -f "$unicode_txt" ]] || fail "$unicode_txt is missing (the rustc component of $RUST_VERSION ships it)"
+{
+  echo
+  echo "== Licence of the Rust project's own code (Apache-2.0 OR MIT, used under MIT; also the licence of"
+  echo "== library/backtrace and library/std/src/sync/mpmc)"
+  echo
+  tr -d '\r' <"$rust_mit"
+  echo
+  echo "== Unicode-3.0 (library/core/src/unicode), from share/doc/rust/licenses/Unicode-3.0.txt of the toolchain"
+  echo
+  tr -d '\r' <"$unicode_txt"
+} >>"$work/std.txt"
+
+vendored_seen=""
+while IFS=$'\t' read -r nv declared authors; do
+  [[ "$nv" == "rust $RUST_VERSION" ]] && continue
+  name="${nv% *}"
+  version="${nv#* }"
+  {
+    echo
+    echo "$rule"
+    echo "$name $version (std dependency): $declared; authors: $authors"
+    echo "$rule"
+    echo
+  } >>"$work/std.txt"
+  vfile="$CONF/licences/std-$name.txt"
+  if grep -qF "<h3>📦 $name-$version</h3>" "$html"; then
+    [[ ! -f "$vfile" ]] || fail "$vfile exists, but COPYRIGHT-library.html has a block for $name $version; remove the vendored file"
+    awk -v want="<h3>📦 $name-$version</h3>" '
+      index($0, "<h3>") { inb = (index($0, want) > 0); next }
+      inb == 0 { next }
+      inpre == 0 && match($0, /<summary><code>[^<]*<\/code><\/summary>/) {
+        print "== " substr($0, RSTART + 15, RLENGTH - 32); next }
+      inpre == 0 && (p = index($0, "<pre>")) > 0 {
+        rest = substr($0, p + 5); inpre = 1
+        if ((q = index(rest, "</pre>")) > 0) { print substr(rest, 1, q - 1); print ""; inpre = 0 }
+        else if (rest != "") print rest
+        next }
+      inpre == 1 {
+        if ((q = index($0, "</pre>")) > 0) { print substr($0, 1, q - 1); print ""; inpre = 0 }
+        else print
+        next }
+    ' "$html" >"$work/std-crate.raw"
+    [[ -s "$work/std-crate.raw" ]] || fail "$name $version has a block in COPYRIGHT-library.html but no notice files"
+    check_entities "$name $version" "$work/std-crate.raw"
+    unescape <"$work/std-crate.raw" | tr -d '\r' >>"$work/std.txt"
+  else
+    [[ -f "$vfile" ]] || fail "COPYRIGHT-library.html has no block for $name $version and $vfile does not exist; vendor its licence file there"
+    vendored_seen="$vendored_seen $name "
+    tr -d '\r' <"$vfile" >>"$work/std.txt"
+  fi
+done < <(grep -v '^#' "$stdlist")
+for v in "$CONF"/licences/std-*.txt; do
+  n="$(basename "$v" .txt)"
+  n="${n#std-}"
+  [[ "$vendored_seen" == *" $n "* ]] || fail "$v is not used (the crate is not listed in std-crates.txt, or the toolchain has its block)"
+done
+
+# ---- 10. Render --------------------------------------------------------------------------------
+
+{
+  cat <<EOF
+Third-party software in PactFFI.xcframework
+
+PactSwift links the Pact core (pact_ffi, from pact-reference) as PactFFI.xcframework. The core is
+built from the Rust crates listed below for aarch64-apple-darwin, aarch64-apple-ios and
+aarch64-apple-ios-sim. For each crate this file names the licence it is used under (for a crate
+offered under several, the first of MIT, Apache-2.0, ... that it offers), its authors from its
+Cargo.toml, and reproduces the licence texts with their copyright notices. Where a crate's own
+licence file has no copyright line, none is invented: the authors line is the attribution.
+
+pact-reference: $PACT_FFI_TAG ($PACT_FFI_COMMIT)
+libc for the iOS slices: $LIBC_VERSION
+Rust: $RUST_VERSION
+Generated by Scripts/generate-third-party-notices with $CARGO_ABOUT_EXPECTED. Do not edit by hand.
+
+Crates marked compile time only run during the build (build scripts, proc macros) and are not part
+of the binary; they are listed because they are part of the build graph. The luajit-src build
+dependency compiles LuaJIT, which is not linked: Lua $lua_version is. The Rust standard library, which is
+linked into every slice and is not a crate of the graph, has its own section at the end.
+EOF
+} >"$work/header.txt"
+
+jq -R -n '[inputs]' "$work/linked.txt" >"$work/linked.json"
+jq -R -n '[inputs | select(startswith("#") | not) | select(length > 0) | split("\t") | {(.[0]): .[1]}] | add // {}' \
+  "$CONF/linked-build-outputs.tsv" >"$work/buildlinked.json"
+while IFS=$'\t' read -r bname _; do
+  grep -q "^$bname " "$work/crates.tsv" || fail "linked-build-outputs.tsv names $bname, which is not in the graph"
+done < <(grep -v '^#' "$CONF/linked-build-outputs.tsv")
+jq -R -n '[inputs]' "$work/synth.txt" >"$work/synth.json"
+jq -s 'group_by(.k) | map({key: .[0].k, value: map({label, text})}) | from_entries' "$work/f"/*.json >"$work/files.json"
+jq -n --rawfile header "$work/header.txt" --arg luaversion "$lua_version" --rawfile lua "$CONF/licences/lua.txt" --rawfile std "$work/std.txt" \
+  --slurpfile files "$work/files.json" --slurpfile linked "$work/linked.json" \
+  --slurpfile bl "$work/buildlinked.json" --slurpfile synth "$work/synth.json" \
+  '{header: $header, luaversion: $luaversion, lua: $lua, std: $std, files: $files[0], linked: $linked[0], buildlinked: $bl[0], synth: $synth[0]}' \
+  >"$work/extra.json"
+
+jq -L "$CONF" -r -s -f "$CONF/notice.jq" "$work/macos.json" "$work/ios.json" "$work/extra.json" >"$work/notice.txt"
+echo "$crate_count crates, $(wc -c <"$work/notice.txt" | tr -d ' ') bytes" >&2
+
+if [[ "$mode" == "check" ]]; then
+  if ! diff -u THIRD_PARTY_NOTICES "$work/notice.txt" >"$work/diff.txt"; then
+    head -n 80 "$work/diff.txt" >&2
+    fail "THIRD_PARTY_NOTICES is out of date; run Scripts/generate-third-party-notices and commit the result"
+  fi
+else
+  cp "$work/notice.txt" THIRD_PARTY_NOTICES
+fi
