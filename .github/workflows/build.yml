@@ -72,7 +72,8 @@ jobs:
       - name: "🔎 Compile the Python scripts"
         run: |
           python3 -I -m py_compile Scripts/compare-golden-runs Scripts/pact-diff Scripts/test-pact-diff \
-            Scripts/simulator-test-report Scripts/test-simulator-test-report
+            Scripts/simulator-test-report Scripts/test-simulator-test-report \
+            Scripts/vm-runner-job-guard Scripts/test-vm-runner-job-guard
 
       - name: "🧪 Test pact-diff"
         run: python3 -I Scripts/test-pact-diff
@@ -90,6 +91,9 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/w" -w /w bash:3.2@sha256:2556c2da19c32c1614d318645c73a7bf64d38be21cf69e98e3ca51f053983719 \
             sh -c 'apk add --no-cache git jq >/dev/null && bash --version | head -n 1 && git --version && bash Scripts/test-release'
+
+      - name: "🧪 Test vm-runner-job-guard"
+        run: python3 -I Scripts/test-vm-runner-job-guard
 
       - name: "🔎 Check unsafe code stays in PactFFI"
         run: Scripts/check-unsafe
@@ -128,19 +132,82 @@ jobs:
 
   apple:
     name: "🍎 Build and test"
-    runs-on: xcode-27
+    # Owner decision D8. While the repository variable USE_VM_RUNNER is "true", the owner's pactswift-vm runner (a
+    # Tart VM that Tartelet creates for one job and deletes after it) runs this job for pushes to main, manual runs
+    # by the owner, and pull requests from branches of this repository. Everything else, every pull request from a
+    # fork included, runs on the hosted xcode-27 runner. Set USE_VM_RUNNER to "false" when the VM is offline: a job
+    # waits in the queue for its runner, and GitHub never falls back to another one.
+    # This expression only routes. A fork's pull request runs the fork's copy of this file, so the refusal is the
+    # VM's job-started hook (Scripts/vm-runner-job-guard.sh) plus the approval of every outside contributor's run.
+    # The hook refuses and then stops the job's process and the VM: a plain non-zero exit would only fail the job,
+    # and steps with always() would still run.
+    # All continuation lines share one indentation, so YAML folds them into one line.
+    runs-on: >-
+      ${{ (vars.USE_VM_RUNNER == 'true'
+      && ((github.event_name == 'push' && github.ref == 'refs/heads/main')
+      || (github.event_name == 'workflow_dispatch' && github.triggering_actor == github.repository_owner)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)))
+      && fromJSON('["self-hosted", "macOS", "ARM64", "pactswift-vm"]')
+      || 'xcode-27' }}
     timeout-minutes: 45
     steps:
       - name: "🧑‍💻 Checkout repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # No step pushes or fetches with the token, so it is not left in .git/config for the test code to read.
+          persist-credentials: false
+
+      # Names the machine in the log ("self-hosted" with the VM's runner name, or "github-hosted"), with its size. A
+      # fresh VM shows an uptime of minutes. On the VM, two configuration tripwires (not security boundaries: a fork's
+      # copy of this file can drop them; the hook and the approval setting are the boundary):
+      # - the job-started hook (Scripts/vm-runner-job-guard.sh) must be configured, or the job fails; a hook that
+      #   differs from the copy in this commit is reported as a warning (reinstall it);
+      # - the owner accepted one host directory, Tartelet's Tart cache, shared as "cache" (Tart mounts every --dir
+      #   share as a folder of /Volumes/My Shared Files). Any other automounted host share fails the job. (A share
+      #   added with a custom tag is not automounted and is not seen here: this check is not complete.)
+      - name: "🖥 Show the runner"
+        run: |
+          echo "Runner: $RUNNER_ENVIRONMENT, $RUNNER_NAME, $RUNNER_OS $RUNNER_ARCH; event $GITHUB_EVENT_NAME"
+          echo "Size: $(sysctl -n hw.ncpu) CPUs, $(sysctl -n hw.memsize) bytes of memory"
+          uptime
+          if [[ "$RUNNER_ENVIRONMENT" == "self-hosted" ]]; then
+            hook="${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}"
+            if [[ -z "$hook" || ! -x "$hook" ]]; then
+              echo "::error::the VM's job-started hook (vm-runner-job-guard) is not configured: see the owner steps of D8"
+              exit 1
+            fi
+            echo "Job-started hook: $hook"
+            # The fixed install directory of the owner steps, not "$hook".
+            for f in vm-runner-job-guard vm-runner-job-guard.sh; do
+              cmp -s "Scripts/$f" "/usr/local/libexec/$f" \
+                || echo "::warning::/usr/local/libexec/$f differs from Scripts/$f at this commit: reinstall it (D8 owner step O5)"
+            done
+            echo "::group::mounts"; mount; echo "::endgroup::"
+            shares="/Volumes/My Shared Files"
+            other_mounts="$(mount | grep -i virtiofs | grep -vF " on $shares (" || true)"
+            if [[ -e "$shares" && ! -r "$shares" ]]; then
+              echo "::error::cannot read $shares"
+              exit 1
+            fi
+            other_shares="$(find "$shares" -mindepth 1 -maxdepth 1 ! -name cache 2>/dev/null || true)"
+            if [[ -n "$other_mounts" || -n "$other_shares" ]]; then
+              printf '%s\n' "$other_mounts" "$other_shares"
+              echo "::error::a host share other than Tart's cache is mounted in the VM (D8, owner decision of 07:04Z)"
+              exit 1
+            fi
+            if [[ -d "$shares/cache" ]]; then echo "::notice::Tart's cache share is mounted (accepted by the owner)"; fi
+          fi
 
       - name: "🏭 Use Xcode 27.2"
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
-          xcodebuild -version
+          version="$(xcodebuild -version)"
+          echo "$version"
           swift --version
+          # A VM image with another Xcode behind this path must fail here, not later in a test.
+          [[ "$(head -n 1 <<<"$version")" == "Xcode 27.2" ]] \
+            || { echo "::error::expected Xcode 27.2, got: $(head -n 1 <<<"$version")"; exit 1; }
 
       - name: "🔎 Check the upcoming features"
         run: Scripts/check-upcoming-features

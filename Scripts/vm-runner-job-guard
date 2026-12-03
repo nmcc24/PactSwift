@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Job-started hook of the pactswift-vm self-hosted runner (owner decision D8).
+
+The runner starts this (through the wrapper vm-runner-job-guard.sh) before every job, from the runner's own
+environment, which no workflow or pull request can change. It refuses any job that may not run on the VM: only a
+push to main, a manual run by the repository owner, or a pull request whose head branch is in this repository may
+use it. It reads the event payload for every event, so a payload that carries a pull request from a fork is refused
+whatever the event name says. Any workflow can name the VM's label, and a pull request from a fork runs the fork's
+copy of the workflow, so the runs-on expression in build.yml only routes; this refuses.
+
+A hook that exits non-zero only fails the job: steps whose condition is always(), and the pre: steps of actions,
+still run afterwards. So this script only decides. The wrapper vm-runner-job-guard.sh acts on a refusal: it kills
+the runner's worker process, waits a few seconds so the runner can report the failed job, and halts the VM. It
+never returns. (The runner downloads the actions a workflow names before the hook runs, but executes nothing,
+unless a person with write access attaches the runner's debugger.)
+
+Install: copy this file and vm-runner-job-guard.sh into /usr/local/libexec of the VM image (the runner picks a
+hook's interpreter by its extension, so the .sh wrapper is the hook), and set ACTIONS_RUNNER_HOOK_JOB_STARTED to
+the wrapper's path.
+Tests: python3 -I Scripts/test-vm-runner-job-guard
+"""
+
+import json
+import os
+import sys
+
+REPOSITORY = "nmcc24/PactSwift"
+OWNER = REPOSITORY.split("/")[0]
+
+
+def same(a, b):
+    """GitHub owner and repository names ignore case."""
+    return isinstance(a, str) and isinstance(b, str) and a.lower() == b.lower()
+
+
+def load_event(path):
+    """The event payload the runner wrote before the job."""
+    with open(path, encoding="utf-8") as handle:
+        event = json.load(handle)
+    if not isinstance(event, dict):
+        raise ValueError("the event payload is not a JSON object")
+    return event
+
+
+def full_name(value):
+    return value.get("full_name") if isinstance(value, dict) else None
+
+
+def pull_request_repos(event):
+    """The head and base repositories' full names, or None for any that is missing."""
+    pull_request = event.get("pull_request")
+    if not isinstance(pull_request, dict):
+        return None, None
+    sides = [pull_request.get(side) for side in ("head", "base")]
+    return tuple(full_name(side.get("repo")) if isinstance(side, dict) else None for side in sides)
+
+
+def decide(env):
+    """Returns (allowed, reason) for the job described by the runner's environment and event payload."""
+    repository = env.get("GITHUB_REPOSITORY", "")
+    if not same(repository, REPOSITORY):
+        return False, f"the repository is {repository!r}, not {REPOSITORY}"
+    path = env.get("GITHUB_EVENT_PATH", "")
+    try:
+        event = load_event(path)
+    except (OSError, ValueError) as error:
+        return False, f"cannot read the event file {path!r}: {error}"
+    # Whatever the event's name says, a payload that carries a pull request must come from a branch of this repository.
+    if "pull_request" in event:
+        head, base = pull_request_repos(event)
+        if not (same(head, REPOSITORY) and same(base, REPOSITORY)):
+            return False, (f"a pull request from {head!r} into {base!r}: "
+                           f"only branches of {REPOSITORY} may use this runner")
+    event_name = env.get("GITHUB_EVENT_NAME", "")
+    if event_name == "push":
+        ref = env.get("GITHUB_REF", "")
+        if ref == "refs/heads/main" and event.get("ref") == "refs/heads/main":
+            return True, "a push to main"
+        return False, f"a push to {ref!r} (payload {event.get('ref')!r}), not refs/heads/main"
+    if event_name == "workflow_dispatch":
+        actor = env.get("GITHUB_TRIGGERING_ACTOR", "")
+        if same(actor, OWNER):
+            return True, f"a manual run by {OWNER}"
+        return False, f"a manual run by {actor!r}, not {OWNER}"
+    if event_name == "pull_request":
+        if "pull_request" in event:
+            return True, f"a pull request from a branch of {REPOSITORY}"
+        return False, "a pull_request event without a pull request in its payload"
+    return False, f"the event {event_name!r} may not use this runner"
+
+
+def main():
+    try:
+        allowed, reason = decide(os.environ)
+    except Exception as error:  # noqa: BLE001 - any surprise must refuse, with a readable line
+        allowed, reason = False, f"the guard failed: {error!r}"
+    if allowed:
+        print(f"vm-runner-job-guard: allowed, {reason}.")
+        return 0
+    print(f"::error::vm-runner-job-guard: refused, {reason}.")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
