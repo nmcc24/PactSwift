@@ -1,0 +1,112 @@
+Building the tests
+Fetching binary artifact https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache
+Fetched https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache (2.49s)
+Building for debugging...
+[Constructing description]
+[Planning deferred tasks]
+[51 / 107] BrokerCheckTests-product
+[52 / 107]
+[55 / 110] UserClient
+[64 / 166]
+[67 / 166]
+[73 / 166]
+[76 / 166]
+[79 / 166]
+[80 / 166]
+[82 / 166]
+[86 / 166]
+[90 / 166]
+[92 / 166]
+[93 / 166]
+[104 / 166] PactFFI
+[106 / 166] UserClient
+[119 / 166] UsersProvider
+[120 / 166] UsersProvider
+[127 / 166] PactSwiftVerifier
+[129 / 166]
+[130 / 167]
+[131 / 168] PactSwiftVerifier
+[134 / 178] PactSwift
+[144 / 189] PactSwiftVerifier
+[154 / 189] UsersProvider
+[169 / 189] PactSwiftVerifier
+[174 / 189] PactSwift
+[176 / 189] PactSwift
+[179 / 190] BrokerCheckTests-product
+[180 / 197]
+[186 / 197] BrokerCheckTests-product
+[191 / 197] BrokerCheckTests-product
+[193 / 197] BrokerCheckTests-product
+[195 / 197] BrokerCheckTests-product
+Build complete! (9.10 secs)
+Pulling pactfoundation/pact-broker:2.143.0-pactbroker2.121.0@sha256:d840224e034a61142561c45d222ba69675338dccbdf4a63fb199976ea3fb5bf1
+Starting the broker as pact-broker-check-63565-7496
+Waiting for the broker's heartbeat
+Test Suite 'All tests' started at 2026-12-03 17:42:39.450.
+Test Suite 'All tests' passed at 2026-12-03 17:42:39.453.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite BrokerRoundTripTests started.
+􀟈  Test brokerVerifiesAndPublishes() started.
+The pact at http://127.0.0.1:9292/pacts/provider/users-4025040d/consumer/user-client-4025040d/pact-version/152251badced61d8135f8b6d0e5f8074a205bb20 is being verified because the pact content belongs to the consumer version matching the following criterion:
+    * latest version of user-client-4025040d tagged 'rt-4025040d' (rt-4025040d)
+
+Verifying a pact between user-client-4025040d and users-4025040d
+
+  a request for a user (23ms loading, 9ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for all users (23ms loading, 1ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+The pact at http://127.0.0.1:9292/pacts/provider/users-4025040d/consumer/user-client-4025040d/pact-version/152251badced61d8135f8b6d0e5f8074a205bb20 is being verified because the pact content belongs to the consumer version matching the following criterion:
+    * latest version of user-client-4025040d tagged 'rt-4025040d' (rt-4025040d)
+
+Verifying a pact between user-client-4025040d and users-4025040d
+
+  a request for a user (24ms loading, 5ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+  a request for all users (24ms loading, 2ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between user-client-4025040d and users-4025040d Given a user exists - a request for a user
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: name
+2) Verifying a pact between user-client-4025040d and users-4025040d Given two users exist - a request for all users
+    2.1) has a matching body
+           $[0] -> Actual map is missing the following keys: name
+           $[1] -> Actual map is missing the following keys: name
+
+There were 2 pact failures
+
+􁁛  Test brokerVerifiesAndPublishes() passed after 3.730 seconds.
+􁁛  Suite BrokerRoundTripTests passed after 3.730 seconds.
+􁁛  Test run with 1 test in 1 suite passed after 3.730 seconds.
+Broker check passed against 2.143.0-pactbroker2.121.0

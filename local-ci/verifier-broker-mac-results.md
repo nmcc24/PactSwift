@@ -72,7 +72,36 @@ logged (`mutA.log`). Nothing in `PactSwiftVerifier`'s API can observe a failed p
 
 ## Step 2: real broker
 
-Not run. It needs Docker Desktop started and the `pact-broker` image pulled, which waits for the owner's OK.
+Run with the owner's OK, on `local-ci/verifier-broker-v2` at 805b62e, plus fixup d176641. Docker Desktop 4.100.0
+(engine 29.9.3, arm64), image `pactfoundation/pact-broker:2.143.0-pactbroker2.121.0` pinned by digest. Logs are in
+`local-ci/verifier-broker-mac/real-broker/`.
+
+- **First attempt at 805b62e:** exit 64, before Docker was used.
+  - The script ran `swift build --build-tests … --disable-testable-imports`, and `swift build` has no such option
+    (only `swift test` does).
+  - Nothing in Tests/BrokerCheck uses `@testable`, so **fixup d176641** (fixup of 7c63200) drops the flag from the
+    build and from the `swift test --skip-build` run, which then use the same flags.
+- **`Scripts/broker-check` on macOS:** exit 0, "Broker check passed against 2.143.0-pactbroker2.121.0"
+  (`broker-check-macos.log`). `brokerVerifiesAndPublishes` passed in 3.7 s:
+  - the pact was written and published, and the consumer version tagged;
+  - release v1 verified both interactions from the broker, with the result published (branch `main`, build URL),
+    and the matrix row for pv-1 has `success == true`;
+  - release v2 (the breaking `.v2` expectation) failed both interactions with "Actual map is missing the following
+    keys: name", as `verificationFailed`, and the matrix row for pv-2 has `success == false`.
+- **`Scripts/broker-check --simulator <iOS 27.2 sim>`:** exit 0. The xcodebuild test passed, the result bundle has
+  1 passed and 0 failed, and the test took 1.9 s (`broker-check-simulator.log`).
+- **Docker not running** (checked before this step, at dc3eadd):
+  - the script says "error: Docker is not running; start Docker Desktop first, wait until its engine runs, and run
+    this again" and exits 1, with or without `--simulator`;
+  - a bad argument prints the usage line and exits 2.
+- **Cleanup:** every run removed its container (`docker ps -a` was empty after each one, the failing mutation run
+  included).
+  - Docker Desktop was then quit. Quitting it by AppleScript stopped the VM, but the app reported "the Docker
+    Desktop VM stopped unexpectedly", opened its error dialog (Quit / Reset to factory defaults) and stayed open.
+    `docker desktop stop` hung too.
+  - The app's processes were ended with SIGTERM (Reset was not touched), and so was the `docker-agent` the start
+    had left behind. No Docker process is left.
+  - The pulled image (946 MB) stays in Docker's storage.
 
 ## Step 3: mutations
 
@@ -80,7 +109,9 @@ Not run. It needs Docker Desktop started and the `pact-broker` image pulled, whi
   The POST is still logged by the stub, and the core swallows the 404, so the test can't tell. Making it red would
   need the verifier to surface publish failures, which the core does not report through the FFI. The real check
   (BrokerCheck reading the broker's matrix) is the only test that would catch a result the broker refused.
-- **(b) `publishResults` off in the real check:** not run (needs Docker).
+- **(b) `publishResults` off in the real check** (throwaway, `publishResults: nil`): caught. broker-check exits 1,
+  and both matrix assertions fail (`verificationResult?.success → nil` for pv-1 and pv-2). The matrix still has
+  one row each, without a verification result (`mutation-b-publish-results-off.log`).
 - **(c) Back to scheme `UserClient` in the client steps:** caught by both.
   - Device step: exit 1, "the client package's device build made no UserClientTests bundle" (`mutC-device.log`).
   - Simulator step: exit 66. The report fails on all three expected targets and on "the bundle counts no passed

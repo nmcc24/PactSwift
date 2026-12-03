@@ -1,0 +1,228 @@
+Building the tests
+Building for debugging...
+[Provisioning 1 / 11]
+[1 / 5]
+[2 / 6] BrokerCheckTests-product
+[4 / 8] BrokerCheckTests-product
+[9 / 11] BrokerCheckTests-product
+[11 / 11] BrokerCheckTests-product
+Build complete! (1.96 secs)
+Pulling pactfoundation/pact-broker:2.143.0-pactbroker2.121.0@sha256:d840224e034a61142561c45d222ba69675338dccbdf4a63fb199976ea3fb5bf1
+Starting the broker as pact-broker-check-64483-28801
+Waiting for the broker's heartbeat
+Test Suite 'All tests' started at 2026-12-03 17:43:45.718.
+Test Suite 'All tests' passed at 2026-12-03 17:43:45.719.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite BrokerRoundTripTests started.
+􀟈  Test brokerVerifiesAndPublishes() started.
+The pact at http://127.0.0.1:9292/pacts/provider/users-b6ff3845/consumer/user-client-b6ff3845/pact-version/152251badced61d8135f8b6d0e5f8074a205bb20 is being verified because the pact content belongs to the consumer version matching the following criterion:
+    * latest version of user-client-b6ff3845 tagged 'rt-b6ff3845' (rt-b6ff3845)
+
+Verifying a pact between user-client-b6ff3845 and users-b6ff3845
+
+  a request for a user (25ms loading, 3ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for all users (25ms loading, 2ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􀢄  Test brokerVerifiesAndPublishes() recorded an issue at BrokerRoundTripTests.swift:51:5: Expectation failed: good.first?.verificationResult?.success == true
+􀄵  good.first?.verificationResult?.success == true → false
+􀄵    good.first?.verificationResult?.success → nil
+􀄵      some → true
+The pact at http://127.0.0.1:9292/pacts/provider/users-b6ff3845/consumer/user-client-b6ff3845/pact-version/152251badced61d8135f8b6d0e5f8074a205bb20 is being verified because the pact content belongs to the consumer version matching the following criterion:
+    * latest version of user-client-b6ff3845 tagged 'rt-b6ff3845' (rt-b6ff3845)
+
+Verifying a pact between user-client-b6ff3845 and users-b6ff3845
+
+  a request for a user (43ms loading, 5ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+  a request for all users (43ms loading, 2ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between user-client-b6ff3845 and users-b6ff3845 Given a user exists - a request for a user
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: name
+2) Verifying a pact between user-client-b6ff3845 and users-b6ff3845 Given two users exist - a request for all users
+    2.1) has a matching body
+           $[1] -> Actual map is missing the following keys: name
+           $[0] -> Actual map is missing the following keys: name
+
+There were 2 pact failures
+
+􀢄  Test brokerVerifiesAndPublishes() recorded an issue at BrokerRoundTripTests.swift:68:5: Expectation failed: bad.first?.verificationResult?.success == false
+􀄵  bad.first?.verificationResult?.success == false → false
+􀄵    bad.first?.verificationResult?.success → nil
+􀄵      some → false
+􀢄  Test brokerVerifiesAndPublishes() failed after 1.001 seconds with 2 issues.
+􀢄  Suite BrokerRoundTripTests failed after 1.001 seconds with 2 issues.
+􀄵  /// A pact written by PactSwift, published to a real Pact Broker, verified from the broker with the results published
+􀄵  /// back, and the results read from the broker's matrix. Scripts/broker-check starts the broker and runs this.
+􀢄  Test run with 1 test in 1 suite failed after 1.001 seconds with 2 issues.
+Note: Some test targets reported failures:
+  - BrokerCheckTests (Swift Testing)
+error: the broker check's tests failed
+--- the broker's log ---
+Puma starting in single mode...
+* Puma version: 7.2.1 ("On The Corner")
+* Ruby version: ruby 3.4.10 (2026-06-30 revision 2b0b7728dc) +PRISM [aarch64-linux-musl]
+*  Min threads: 0
+*  Max threads: 5
+*  Environment: production
+*          PID: 8
+2026-12-03 17:43:40.204398 I [8:1512] pact-broker -- Connecting to database: -- {adapter: "sqlite", host: "", database: "/tmp/pact_broker.sqlite3", encoding: "utf8", sql_log_level: :none, enable_caller_logging: false, log_warn_duration: 5.0, pool_timeout: 5, connect_max_retries: 0, password: "*****"}
+2026-12-03 17:43:40.219427 I [8:1512] pact-broker -- Connected to database /tmp/pact_broker.sqlite3
+2026-12-03 17:43:40.221686 I [8:1512] PactBroker::App -- Database schema version is 0
+2026-12-03 17:43:40.221744 W [8:1512] PactBroker::DB::AdvisoryLock -- Executing block without lock as this is not a Postgres database
+2026-12-03 17:43:40.248420 I [8:1512] PactBroker::App -- Migrating database schema
+2026-12-03 17:43:41.214868 I [8:1512] PactBroker::App -- Database schema version is now 20260217
+2026-12-03 17:43:41.214921 W [8:1512] PactBroker::DB::AdvisoryLock -- Executing block without lock as this is not a Postgres database
+2026-12-03 17:43:41.214926 I [8:1512] PactBroker::App -- Migrating data
+2026-12-03 17:43:41.457890 I [8:1512] PactBroker::App -- Seeding example data
+2026-12-03 17:43:41.565483 I [8:1512] PactBroker -- Creating branch version time: 2026-12-03 17:43:41 +0000
+2026-12-03 17:43:41.567162 I [8:1512] PactBroker::Pacticipants::Service -- Setting Example App main_branch to 'main' (because the Example App main_branch was nil and auto_detect_main_branch=true)
+2026-12-03 17:43:41.612207 I [8:1512] (0.091ms) PactBroker::Pacts::GenerateSha -- Sorting content -- {length: 676}
+2026-12-03 17:43:41.612303 I [8:1512] (0.021ms) PactBroker::Pacts::GenerateSha -- Generating SHA1 hexdigest for pact -- {length: 353}
+2026-12-03 17:43:41.652359 I [8:1512] PactBroker -- Creating branch version time: 2026-12-03 17:43:41 +0000
+2026-12-03 17:43:41.653627 I [8:1512] PactBroker::Pacticipants::Service -- Setting Example API main_branch to 'main' (because the Example API main_branch was nil and auto_detect_main_branch=true)
+2026-12-03 17:43:41.692206 I [8:1512] PactBroker -- Creating branch version time: 2026-12-03 17:43:41 +0000
+2026-12-03 17:43:41.730436 I [8:1512] PactBroker -- Creating branch version time: 2026-12-03 17:43:41 +0000
+2026-12-03 17:43:41.752051 I [8:1512] (0.053ms) PactBroker::Pacts::GenerateSha -- Sorting content -- {length: 781}
+2026-12-03 17:43:41.752124 I [8:1512] (0.012ms) PactBroker::Pacts::GenerateSha -- Generating SHA1 hexdigest for pact -- {length: 402}
+2026-12-03 17:43:41.781720 I [8:1512] PactBroker -- Creating branch version time: 2026-12-03 17:43:41 +0000
+2026-12-03 17:43:41.805396 I [8:1512] (0.052ms) PactBroker::Pacts::GenerateSha -- Sorting content -- {length: 781}
+2026-12-03 17:43:41.805449 I [8:1512] (0.008ms) PactBroker::Pacts::GenerateSha -- Generating SHA1 hexdigest for pact -- {length: 402}
+2026-12-03 17:43:41.826267 I [8:1512] PactBroker -- Creating branch version time: 2026-12-03 17:43:41 +0000
+2026-12-03 17:43:41.858655 I [8:1512] (0.069ms) PactBroker::Pacts::GenerateSha -- Sorting content -- {length: 1637}
+2026-12-03 17:43:41.858759 I [8:1512] (0.009ms) PactBroker::Pacts::GenerateSha -- Generating SHA1 hexdigest for pact -- {length: 943}
+2026-12-03 17:43:41.882548 I [8:1512] PactBroker -- Creating branch version time: 2026-12-03 17:43:41 +0000
+2026-12-03 17:43:41.921209 I [8:1512] PactBroker -- Creating branch version time: 2026-12-03 17:43:41 +0000
+2026-12-03 17:43:41.963466 I [8:1512] PactBroker::App -- Marking seed as done
+2026-12-03 17:43:41.967790 I [8:1512] pact-broker -- ------------------------------------------------------------------------
+2026-12-03 17:43:41.967807 I [8:1512] pact-broker -- PACT BROKER CONFIGURATION:
+2026-12-03 17:43:41.968219 I [8:1512] pact-broker -- allow_dangerous_contract_modification=false source={type: :defaults}
+2026-12-03 17:43:41.968232 I [8:1512] pact-broker -- allow_missing_migration_files=true source={type: :defaults}
+2026-12-03 17:43:41.968236 I [8:1512] pact-broker -- allow_public_read=false source={type: :defaults}
+2026-12-03 17:43:41.968240 I [8:1512] pact-broker -- auto_detect_main_branch=true source={type: :defaults}
+2026-12-03 17:43:41.968243 I [8:1512] pact-broker -- auto_migrate_db=true source={type: :defaults}
+2026-12-03 17:43:41.968247 I [8:1512] pact-broker -- auto_migrate_db_data=true source={type: :defaults}
+2026-12-03 17:43:41.968257 I [8:1512] pact-broker -- badge_default_cache_setting="max-age=30" source={type: :defaults}
+2026-12-03 17:43:41.968262 I [8:1512] pact-broker -- badge_provider_mode=:redirect source={type: :defaults}
+2026-12-03 17:43:41.968267 I [8:1512] pact-broker -- base_equality_only_on_content_that_affects_verification_results=true source={type: :defaults}
+2026-12-03 17:43:41.968275 I [8:1512] pact-broker -- base_urls=["http://127.0.0.1:9292"] source={type: :defaults}
+2026-12-03 17:43:41.968281 I [8:1512] pact-broker -- basic_auth_enabled=true source={type: :accessor, called_from: "config.ru:6"}
+2026-12-03 17:43:41.968293 I [8:1512] pact-broker -- basic_auth_password=***** source={type: :env, key: "PACT_BROKER_BASIC_AUTH_PASSWORD"}
+2026-12-03 17:43:41.968298 I [8:1512] pact-broker -- basic_auth_read_only_password= source={type: :defaults}
+2026-12-03 17:43:41.968303 I [8:1512] pact-broker -- basic_auth_read_only_username=nil source={type: :defaults}
+2026-12-03 17:43:41.968307 I [8:1512] pact-broker -- basic_auth_username="pact" source={type: :env, key: "PACT_BROKER_BASIC_AUTH_USERNAME"}
+2026-12-03 17:43:41.968312 I [8:1512] pact-broker -- check_for_potential_duplicate_pacticipant_names=true source={type: :defaults}
+2026-12-03 17:43:41.968315 I [8:1512] pact-broker -- create_deployed_versions_for_tags=true source={type: :defaults}
+2026-12-03 17:43:41.968321 I [8:1512] pact-broker -- database_adapter="sqlite" source={type: :env, key: "PACT_BROKER_DATABASE_ADAPTER"}
+2026-12-03 17:43:41.968325 I [8:1512] pact-broker -- database_connect_max_retries=0 source={type: :defaults}
+2026-12-03 17:43:41.968330 I [8:1512] pact-broker -- database_connection_validation_timeout=nil source={type: :defaults}
+2026-12-03 17:43:41.968333 I [8:1512] pact-broker -- database_host=nil source={type: :defaults}
+2026-12-03 17:43:41.968337 I [8:1512] pact-broker -- database_max_connections=nil source={type: :defaults}
+2026-12-03 17:43:41.968340 I [8:1512] pact-broker -- database_name=nil source={type: :defaults}
+2026-12-03 17:43:41.968344 I [8:1512] pact-broker -- database_password= source={type: :defaults}
+2026-12-03 17:43:41.968347 I [8:1512] pact-broker -- database_pool_timeout=5 source={type: :defaults}
+2026-12-03 17:43:41.968351 I [8:1512] pact-broker -- database_port=nil source={type: :defaults}
+2026-12-03 17:43:41.968354 I [8:1512] pact-broker -- database_sslmode=nil source={type: :defaults}
+2026-12-03 17:43:41.968358 I [8:1512] pact-broker -- database_statement_timeout=15 source={type: :defaults}
+2026-12-03 17:43:41.968448 I [8:1512] pact-broker -- database_url=sqlite:////tmp/pact_broker.sqlite3 source={type: :env, key: "PACT_BROKER_DATABASE_URL"}
+2026-12-03 17:43:41.968457 I [8:1512] pact-broker -- database_username=nil source={type: :defaults}
+2026-12-03 17:43:41.968461 I [8:1512] pact-broker -- disable_ssl_verification=false source={type: :defaults}
+2026-12-03 17:43:41.968465 I [8:1512] pact-broker -- enable_diagnostic_endpoints=true source={type: :defaults}
+2026-12-03 17:43:41.968469 I [8:1512] pact-broker -- enable_public_badge_access=true source={type: :defaults}
+2026-12-03 17:43:41.968472 I [8:1512] pact-broker -- features={} source={}
+2026-12-03 17:43:41.968476 I [8:1512] pact-broker -- hide_pactflow_messages=false source={type: :defaults}
+2026-12-03 17:43:41.968480 I [8:1512] pact-broker -- http_debug_logging_enabled=false source={type: :defaults}
+2026-12-03 17:43:41.968484 I [8:1512] pact-broker -- log_configuration_on_startup=true source={type: :defaults}
+2026-12-03 17:43:41.968488 I [8:1512] pact-broker -- log_dir="/pact_broker/log" source={type: :defaults}
+2026-12-03 17:43:41.968492 I [8:1512] pact-broker -- log_format=nil source={type: :defaults}
+2026-12-03 17:43:41.968496 I [8:1512] pact-broker -- log_level=:info source={type: :defaults}
+2026-12-03 17:43:41.968501 I [8:1512] pact-broker -- log_otel_enabled=:auto source={type: :defaults}
+2026-12-03 17:43:41.968506 I [8:1512] pact-broker -- log_stream=:stdout source={type: :defaults}
+2026-12-03 17:43:41.968511 I [8:1512] pact-broker -- main_branch_candidates=["develop", "main", "master"] source={type: :defaults}
+2026-12-03 17:43:41.968515 I [8:1512] pact-broker -- metrics_sql_statement_timeout=30 source={type: :defaults}
+2026-12-03 17:43:41.968519 I [8:1512] pact-broker -- network_diagram_max_pacticipants=150 source={type: :defaults}
+2026-12-03 17:43:41.968523 I [8:1512] pact-broker -- order_versions_by_date=true source={type: :defaults}
+2026-12-03 17:43:41.968526 I [8:1512] pact-broker -- pact_content_diff_timeout=15 source={type: :defaults}
+2026-12-03 17:43:41.968530 I [8:1512] pact-broker -- port=9292 source={type: :defaults}
+2026-12-03 17:43:41.968534 I [8:1512] pact-broker -- public_heartbeat=true source={type: :env, key: "PACT_BROKER_PUBLIC_HEARTBEAT"}
+2026-12-03 17:43:41.968538 I [8:1512] pact-broker -- puma_persistent_timeout=nil source={type: :defaults}
+2026-12-03 17:43:41.968544 I [8:1512] pact-broker -- rack_protection_except=[:path_traversal, :remote_token, :session_hijacking, :http_origin] source={type: :defaults}
+2026-12-03 17:43:41.968548 I [8:1512] pact-broker -- rack_protection_use=nil source={type: :defaults}
+2026-12-03 17:43:41.968552 I [8:1512] pact-broker -- seed_example_data=true source={type: :defaults}
+2026-12-03 17:43:41.968556 I [8:1512] pact-broker -- semver_formats=["%M.%m.%p%s%d", "%M.%m", "%M"] source={type: :defaults}
+2026-12-03 17:43:41.968560 I [8:1512] pact-broker -- shields_io_base_url="https://img.shields.io" source={type: :defaults}
+2026-12-03 17:43:41.968564 I [8:1512] pact-broker -- sql_enable_caller_logging=false source={type: :defaults}
+2026-12-03 17:43:41.968568 I [8:1512] pact-broker -- sql_log_level=:none source={type: :defaults}
+2026-12-03 17:43:41.968574 I [8:1512] pact-broker -- sql_log_warn_duration=5.0 source={type: :defaults}
+2026-12-03 17:43:41.968578 I [8:1512] pact-broker -- use_case_sensitive_resource_names=true source={type: :defaults}
+2026-12-03 17:43:41.968581 I [8:1512] pact-broker -- use_first_tag_as_branch=true source={type: :defaults}
+2026-12-03 17:43:41.968585 I [8:1512] pact-broker -- use_first_tag_as_branch_time_limit=10 source={type: :defaults}
+2026-12-03 17:43:41.968589 I [8:1512] pact-broker -- use_hal_browser=true source={type: :defaults}
+2026-12-03 17:43:41.968593 I [8:1512] pact-broker -- use_rack_protection=true source={type: :defaults}
+2026-12-03 17:43:41.968597 I [8:1512] pact-broker -- user_agent="Pact Broker v2.121.0" source={type: :defaults}
+2026-12-03 17:43:41.968601 I [8:1512] pact-broker -- validate_database_connection_config=true source={type: :defaults}
+2026-12-03 17:43:41.968606 I [8:1512] pact-broker -- warning_error_class_names=["Sequel::ForeignKeyConstraintViolation"] source={type: :defaults}
+2026-12-03 17:43:41.968609 I [8:1512] pact-broker -- webhook_certificates=[] source={type: :defaults}
+2026-12-03 17:43:41.968612 I [8:1512] pact-broker -- webhook_host_whitelist=[] source={type: :defaults}
+2026-12-03 17:43:41.968617 I [8:1512] pact-broker -- webhook_http_code_success=[200, 201, 202, 203, 204, 205, 206] source={type: :defaults}
+2026-12-03 17:43:41.968621 I [8:1512] pact-broker -- webhook_http_method_whitelist=["POST"] source={type: :defaults}
+2026-12-03 17:43:41.968624 I [8:1512] pact-broker -- webhook_redact_sensitive_data=true source={type: :defaults}
+2026-12-03 17:43:41.968628 I [8:1512] pact-broker -- webhook_retry_schedule=[10, 60, 120, 300, 600, 1200] source={type: :defaults}
+2026-12-03 17:43:41.968633 I [8:1512] pact-broker -- webhook_scheme_whitelist=["https"] source={type: :defaults}
+2026-12-03 17:43:41.968640 I [8:1512] pact-broker -- ------------------------------------------------------------------------
+2026-12-03 17:43:41.968648 I [8:1512] PactBroker::App -- 
+
+********************************************************************************
+
+Want someone to manage your Pact Broker for you? Check out https://pactflow.io/oss for a hardened, fully supported SaaS version of the Pact Broker with an improved UI + more.
+
+********************************************************************************
+
+* Listening on http://0.0.0.0:9292
+Use Ctrl-C to stop
+2026-12-03 17:43:42.897276 I [8:puma srv tp 001] PactBroker::App -- Configuring basic auth
+2026-12-03 17:43:42.897382 I [8:puma srv tp 001] PactBroker::App -- Configuring Rack::Protection -- {logger: #<SemanticLogger::Logger:0x0000ffff8e264f10 @filter=nil, @name="PactBroker::App", @instance_tags=[], @instance_named_tags={}, @level_index=nil, @level=nil>, except: [:path_traversal, :remote_token, :session_hijacking, :http_origin]}
+2026-12-03 17:43:42.898876 I [8:puma srv tp 001] PactBroker::App -- Mounting HAL browser
+2026-12-03 17:43:42.898885 I [8:puma srv tp 001] PactBroker::App -- Mounting UI
+2026-12-03 17:43:42.949022 I [8:puma srv tp 001] Padrino -- Padrino has been configured with SemanticLogger
+/pact_broker/vendor/bundle/ruby/3.4.0/gems/webmachine-2.0.1/lib/webmachine/trace/pstore_trace_store.rb:1: warning: pstore was loaded from the standard library, but will no longer be part of the default gems starting from Ruby 4.0.0.
+You can add pstore to your Gemfile or gemspec to silence this warning.
+2026-12-03 17:43:43.062811 I [8:puma srv tp 001] PactBroker::App -- Mounting PactBroker::API
+2026-12-03 17:43:45.872888 I [8:puma srv tp 001] (0.081ms) PactBroker::Pacts::GenerateSha -- Sorting content -- {length: 1246}
+2026-12-03 17:43:45.872977 I [8:puma srv tp 001] (0.010ms) PactBroker::Pacts::GenerateSha -- Generating SHA1 hexdigest for pact -- {length: 1047}
+2026-12-03 17:43:45.895247 I [8:puma srv tp 001] PactBroker::Versions::Service -- Adding user-client-b6ff3845 version rt-b6ff3845 to branch 'rt-b6ff3845' (from first tag, because use_first_tag_as_branch=true)
+2026-12-03 17:43:45.895830 I [8:puma srv tp 001] PactBroker -- Creating branch version time: 2026-12-03 17:43:45 +0000
+2026-12-03 17:43:46.481020 I [8:puma srv tp 001] PactBroker::Matrix::Service -- Querying matrix -- {selectors: [{pacticipant_name: "user-client-b6ff3845", pacticipant_version_number: "rt-b6ff3845"}, {pacticipant_name: "users-b6ff3845", pacticipant_version_number: "pv-1"}], options: {limit: "100", ignore_selectors: []}}
+2026-12-03 17:43:46.801418 I [8:puma srv tp 001] PactBroker::Matrix::Service -- Querying matrix -- {selectors: [{pacticipant_name: "user-client-b6ff3845", pacticipant_version_number: "rt-b6ff3845"}, {pacticipant_name: "users-b6ff3845", pacticipant_version_number: "pv-2"}], options: {limit: "100", ignore_selectors: []}}

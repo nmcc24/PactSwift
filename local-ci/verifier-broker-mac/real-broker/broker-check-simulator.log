@@ -1,0 +1,105 @@
+Building the tests
+2026-12-03 17:43:03.901 xcodebuild[64212:17411006] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+Pulling pactfoundation/pact-broker:2.143.0-pactbroker2.121.0@sha256:d840224e034a61142561c45d222ba69675338dccbdf4a63fb199976ea3fb5bf1
+Starting the broker as pact-broker-check-64184-23155
+Waiting for the broker's heartbeat
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -scheme BrokerCheck-Package -destination id=87C0DFAE-740C-4639-A0BF-5AFA240631EF -resultBundlePath $TMP SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES
+
+Build settings from command line:
+    GCC_TREAT_WARNINGS_AS_ERRORS = YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+
+Resolve Package Graph
+2026-12-03 17:43:18.918 xcodebuild[64401:17412408] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  BrokerCheck: $CHECKOUT/Tests/BrokerCheck
+  PactSwift: $CHECKOUT @ local
+  UserClient: $CHECKOUT/Tests/ClientPackage @ local
+
+Writing result bundle at path:
+	$TMP
+
+Test Suite 'All tests' started at 2026-12-03 17:43:24.272.
+Test Suite 'All tests' passed at 2026-12-03 17:43:24.276.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.004) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite BrokerRoundTripTests started.
+◇ Test brokerVerifiesAndPublishes() started.
+2026-12-03 17:43:24.568678+0000 xctest[64431:17412736] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+The pact at http://127.0.0.1:9292/pacts/provider/users-6352f457/consumer/user-client-6352f457/pact-version/152251badced61d8135f8b6d0e5f8074a205bb20 is being verified because the pact content belongs to the consumer version matching the following criterion:
+    * latest version of user-client-6352f457 tagged 'rt-6352f457' (rt-6352f457)
+
+Verifying a pact between user-client-6352f457 and users-6352f457
+
+  a request for a user (27ms loading, 7ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for all users (27ms loading, 3ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+2026-12-03 17:43:25.713363+0000 xctest[64431:17412742] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+The pact at http://127.0.0.1:9292/pacts/provider/users-6352f457/consumer/user-client-6352f457/pact-version/152251badced61d8135f8b6d0e5f8074a205bb20 is being verified because the pact content belongs to the consumer version matching the following criterion:
+    * latest version of user-client-6352f457 tagged 'rt-6352f457' (rt-6352f457)
+
+Verifying a pact between user-client-6352f457 and users-6352f457
+
+  a request for a user (23ms loading, 5ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+  a request for all users (23ms loading, 3ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between user-client-6352f457 and users-6352f457 Given a user exists - a request for a user
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: name
+2) Verifying a pact between user-client-6352f457 and users-6352f457 Given two users exist - a request for all users
+    2.1) has a matching body
+           $[0] -> Actual map is missing the following keys: name
+           $[1] -> Actual map is missing the following keys: name
+
+There were 2 pact failures
+
+✔ Test brokerVerifiesAndPublishes() passed after 1.874 seconds.
+✔ Suite BrokerRoundTripTests passed after 1.875 seconds.
+✔ Test run with 1 test in 1 suite passed after 1.880 seconds.
+2026-12-03 17:43:26.447 xcodebuild[64401:17412408] [MT] IDETestOperationsObserverDebug: 7.410 elapsed -- Testing started completed.
+2026-12-03 17:43:26.447 xcodebuild[64401:17412408] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-03 17:43:26.447 xcodebuild[64401:17412408] [MT] IDETestOperationsObserverDebug: 7.410 sec, +7.410 sec -- end
+
+Test session results, code coverage, and logs:
+	$TMP
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+result bundle: 1 passed, 0 failed
+Broker check passed against 2.143.0-pactbroker2.121.0
