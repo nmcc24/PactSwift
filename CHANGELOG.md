@@ -3,6 +3,7 @@
 * Requires Xcode 27, iOS 17 or macOS 14 and arm64.
 * Built on Pact core 0.5.13.
 * Calls that start, query, write or stop mock servers run on one serial executor at default QoS, so many parallel `Pact.run`s do not hold up Swift's cooperative thread pool. A run's mock server is stopped and removed from the Pact core before `run` returns or throws.
+* Pact files always merge: `WriteMode.resetOnFirstWrite` is removed. It replaced the file once per test process, so whenever a test run used more than one process it deleted what the other processes had written. That includes every `swift test` run with both XCTest and Swift Testing tests, which run in separate processes, and every run with parallel testing. To start from an empty pact file, delete the pact directory before the test run, in a CI step or a scheme pre-action (README, "Pact files and parallel test runs"). On the iOS simulator, build the pact directory from `#filePath`: the simulator's temporary directory does not survive the run.
 * Deprecated: the completion-handler `Pact.run(_:timeout:isolation:testFunction:)` (the 1.x `run { baseURL, done in }` body, async, with `baseURL` as a `URL`) is kept for the 2.x releases and will be removed in 3.0.
 # 1.1.0 - v1.1.0
 * 8a30412 - Merge pull request #97 from huwr/huwr/sendable-done-function (Marko Justinek)
