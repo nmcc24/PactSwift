@@ -1,0 +1,49 @@
+diff --git a/Tests/ClientPackage/Package.swift b/Tests/ClientPackage/Package.swift
+index bcaeae1..78ac821 100644
+--- a/Tests/ClientPackage/Package.swift
++++ b/Tests/ClientPackage/Package.swift
+@@ -16,6 +16,12 @@ let package = Package(
+       name: "UserClientTests",
+       dependencies: ["UserClient", .product(name: "PactSwift", package: "PactSwift")]
+     ),
++    .target(name: "UsersProvider"),
++    .testTarget(name: "UsersProviderTests", dependencies: ["UsersProvider"]),
++    .testTarget(
++      name: "UsersRoundTripTests",
++      dependencies: ["UserClient", "UsersProvider", .product(name: "PactSwiftVerifier", package: "PactSwift")]
++    ),
+   ],
+   swiftLanguageModes: [.v6]
+ )
+diff --git a/Tests/ClientPackage/Sources/UsersProvider/UsersProvider.swift b/Tests/ClientPackage/Sources/UsersProvider/UsersProvider.swift
+new file mode 100644
+index 0000000..5547349
+--- /dev/null
++++ b/Tests/ClientPackage/Sources/UsersProvider/UsersProvider.swift
+@@ -0,0 +1 @@
++public struct UsersService { public init() {} }
+diff --git a/Tests/ClientPackage/Tests/UsersProviderTests/UsersProviderTests.swift b/Tests/ClientPackage/Tests/UsersProviderTests/UsersProviderTests.swift
+new file mode 100644
+index 0000000..c79b518
+--- /dev/null
++++ b/Tests/ClientPackage/Tests/UsersProviderTests/UsersProviderTests.swift
+@@ -0,0 +1,4 @@
++import Testing
++import UsersProvider
++
++@Test func links() { _ = UsersService() }
+diff --git a/Tests/ClientPackage/Tests/UsersRoundTripTests/RoundTripTests.swift b/Tests/ClientPackage/Tests/UsersRoundTripTests/RoundTripTests.swift
+new file mode 100644
+index 0000000..3671b72
+--- /dev/null
++++ b/Tests/ClientPackage/Tests/UsersRoundTripTests/RoundTripTests.swift
+@@ -0,0 +1,9 @@
++import PactSwiftVerifier
++import Testing
++import UserClient
++import UsersProvider
++
++@Test func linksBoth() {
++  _ = UsersService()
++  _ = ProviderVerifier()
++}
