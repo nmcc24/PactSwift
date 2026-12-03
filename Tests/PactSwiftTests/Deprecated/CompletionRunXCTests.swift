@@ -72,3 +72,28 @@ func completionRunSignaturesCompile(_ pact: Pact) async throws {
   try await pact.run(getUser, getUser, timeout: 1) { _, done in done() }  // two interactions
   try await pact.run(getUser) { _, _ in throw URLError(.badURL) }  // a throwing body
 }
+
+/// Never called: the public completion-handler `run` from an actor, whose test function touches the actor's state.
+@available(*, deprecated, message: "Exercises the deprecated completion-handler run.")
+private actor CompletionCaller {
+  var calls = 0
+
+  func runBoth(_ pact: Pact) async throws {
+    try await pact.run(getUser, timeout: 1) { _, done in
+      calls += 1
+      done()
+    }
+    try await pact.run([getUser], testFunction: { _, done in
+      calls += 1
+      done()
+    })
+  }
+}
+
+/// Never called: the same from the main actor.
+@available(*, deprecated, message: "Exercises the deprecated completion-handler run.")
+@MainActor
+func completionRunSignaturesCompileOnTheMainActor(_ pact: Pact) async throws {
+  try await pact.run(getUser) { _, done in done() }
+  try await pact.run([getUser], testFunction: { _, done in done() })
+}

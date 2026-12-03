@@ -343,7 +343,7 @@ New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/Pac
 
 ## Deprecated completion-handler run (PR 10)
 
-`Pact.run(_:timeout:isolation:testFunction:)` keeps the 1.x `run { baseURL, done in }` body through the 2.x releases. It is deprecated in favour of `run(_:isolation:_:)` and will be removed in 3.0 (never in a 2.x release; tracked in the 2.0 CHANGELOG).
+`Pact.run(_:timeout:testFunction:)` keeps the 1.x `run { baseURL, done in }` body through the 2.x releases. It is deprecated in favour of `run(_:body:)` and will be removed in 3.0 (never in a 2.x release; tracked in the 2.0 CHANGELOG).
 
 | 1.x | 2.0 |
 |---|---|
@@ -357,7 +357,7 @@ New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/Pac
 | a sync test, so the body ran on the main thread | mark the test `@MainActor` if the body uses main-actor state; the body then runs on the main actor |
 | `run(timeout:)` with any value | `timeout` must be finite and in `0 < timeout ≤ 86400`, else `PactError.invalidPact` |
 
-New tests, with no 1.x test: `Deprecated/CompletionRunTests` (17 tests, on the non-deprecated `completionRun`) and `Deprecated/CompletionRunXCTests` (2 tests, on the public deprecated overloads).
+New tests, with no 1.x test: `Deprecated/CompletionRunTests` (18 tests, on the non-deprecated `completionRun`) and `Deprecated/CompletionRunXCTests` (2 tests, on the public deprecated overloads).
 
 ### Changed behaviour (PR 10)
 
@@ -515,3 +515,4 @@ The failure path is a thrown error, so no XCTest file is added; `Pact/XCTestRunT
 The public symbol listing in the E2 pull request is the 2.0 API that nmcc24 signed off before beta.1.
 
 - `PactError`, `Mismatch.Kind`, `Transport`, `HTTPMethod`, `UUIDFormat` and `GeneratorVerification` are `@nonexhaustive`. A test that switches over one of them adds `@unknown default:`. Inside PactSwift's own package the attribute has no effect, so `Tests/ClientPackage/CompileFailures` checks it from another package (`Scripts/check-compile-failures`), and `Tests/ClientPackage/Tests/UserClientTests/PublicEnumSwitches.swift` shows the switches a client writes. The same goes for PactSwiftVerifier's `ProviderVerifier.VerificationError`, `ProviderVerifier.Options.PactsSource`, `ProviderVerifier.Options.FilterPacts` and `PactBroker.Authentication` (`VerifierEnumSwitches.swift`), so the client package's tests also depend on the `PactSwiftVerifier` product.
+- `run` has no `isolation:` parameter, and its body is labelled `body:` (the completion-handler `run` has no `isolation:` either). New tests: `Pact/RunIsolationTests` (actor callers of both overloads, and `@MainActor` and nonisolated callers of the array overload; `RunTests.mainActorBody` and `nonSendableCapture` cover the variadic overload there), compile-only callers in the client package (`RunIsolationCallers.swift`, from the main actor and an actor, without PactSwift's upcoming-feature flags), `CompletionRunTests.actorTestFunctionRunsOnTheActor`, and compile pins for the public completion overloads from an actor and the main actor.

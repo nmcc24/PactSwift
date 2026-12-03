@@ -6,7 +6,7 @@ extension Pact {
   /// `testFunction` is called once, in the caller's isolation, with the mock server's base URL
   /// (`http(s)://127.0.0.1:<port>`, no path) and a `done` function. Call `done` from any thread when the
   /// test has finished its requests. `run` waits for it, without blocking a thread, then verifies the
-  /// interactions and writes the pact file, the same as ``run(_:isolation:_:)-(Interaction...,_,_)``.
+  /// interactions and writes the pact file, the same as ``run(_:body:)-(Interaction...,_)``.
   ///
   /// This form is deprecated and will be removed in PactSwift 3.0. It stays in every 2.x release.
   ///
@@ -54,25 +54,23 @@ extension Pact {
   ///   - interactions: the interactions to serve and verify.
   ///   - timeout: seconds to wait for `done`; 10 by default, as in 1.x.
   ///   - testFunction: the test body. It must call `done` when it has finished.
-  @available(*, deprecated, message: "Use run(_:isolation:_:) with an async body that takes the MockServer. This completion-handler form will be removed in PactSwift 3.0.")
+  @available(*, deprecated, message: "Use run(_:body:) with an async body that takes the MockServer. This completion-handler form will be removed in PactSwift 3.0.")
   public func run(
     _ interactions: Interaction...,
     timeout: TimeInterval = 10,
-    isolation: isolated (any Actor)? = #isolation,
     testFunction: (_ baseURL: URL, _ done: @escaping @Sendable () -> Void) throws -> Void
   ) async throws {
-    try await completionRun(interactions, timeout: timeout, isolation: isolation, testFunction: testFunction)
+    try await completionRun(interactions, timeout: timeout, testFunction: testFunction)
   }
 
   /// The same as the variadic completion-handler `run`, for interactions in an array.
-  @available(*, deprecated, message: "Use run(_:isolation:_:) with an async body that takes the MockServer. This completion-handler form will be removed in PactSwift 3.0.")
+  @available(*, deprecated, message: "Use run(_:body:) with an async body that takes the MockServer. This completion-handler form will be removed in PactSwift 3.0.")
   public func run(
     _ interactions: [Interaction],
     timeout: TimeInterval = 10,
-    isolation: isolated (any Actor)? = #isolation,
     testFunction: (_ baseURL: URL, _ done: @escaping @Sendable () -> Void) throws -> Void
   ) async throws {
-    try await completionRun(interactions, timeout: timeout, isolation: isolation, testFunction: testFunction)
+    try await completionRun(interactions, timeout: timeout, testFunction: testFunction)
   }
 
   /// The completion run's timer: returns after `duration`, or early when its task is cancelled.
@@ -88,14 +86,13 @@ extension Pact {
   package func completionRun(
     _ interactions: [Interaction],
     timeout: TimeInterval = 10,
-    isolation: isolated (any Actor)? = #isolation,
     timerSleep: @escaping @Sendable (Duration) async -> Void = { await Pact.completionSleep($0) },
     testFunction: (_ baseURL: URL, _ done: @escaping @Sendable () -> Void) throws -> Void
   ) async throws {
     guard timeout.isFinite, timeout > 0, timeout <= 86_400 else {
       throw PactError.invalidPact(reason: "the timeout must be more than 0 and at most 86400 seconds, got \(timeout)")
     }
-    try await run(interactions, isolation: isolation) { server in
+    try await run(interactions) { server in
       let (signals, continuation) = AsyncStream<CompletionSignal>.makeStream()
       let timer = Task {
         await timerSleep(.seconds(timeout))

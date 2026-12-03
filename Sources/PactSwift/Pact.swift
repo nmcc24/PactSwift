@@ -5,7 +5,7 @@ internal import PactFFI
 /// interactions from a mock server for the scope of a test body, verifies them, and writes the pact file.
 ///
 /// The library never records a test failure by itself. Every failure is thrown at the test's own `try await`: a
-/// ``PactError`` for the pact, or the test body's own error (see ``run(_:isolation:_:)-(Interaction...,_,_)``), so it
+/// ``PactError`` for the pact, or the test body's own error (see ``run(_:body:)-(Interaction...,_)``), so it
 /// reports the same way under XCTest and Swift Testing.
 public struct Pact: Sendable {
   let consumer: String
@@ -44,9 +44,11 @@ public struct Pact: Sendable {
   /// Serves `interactions`, runs `body` against the mock server, verifies that exactly the expected requests
   /// arrived, and writes the pact file. Nothing is written when the verification fails or `body` throws.
   ///
-  /// `body` runs in the caller's isolation, so a `@MainActor` test can touch main-actor state in it. Calls that
-  /// start, query, write or stop mock servers run on an executor of their own, never on the caller's thread or
-  /// Swift's cooperative thread pool, so many parallel runs do not hold up other tasks.
+  /// `body` runs in the caller's isolation: a `@MainActor` test can touch main-actor state in it, and an actor's method
+  /// can touch the actor's state. `run` needs no `isolation:` parameter for that, because PactSwift is built with
+  /// `NonisolatedNonsendingByDefault`, so `run` stays on its caller's actor. Calls that start, query, write or stop mock
+  /// servers run on an executor of their own, never on the caller's thread or Swift's cooperative thread pool, so many
+  /// parallel runs do not hold up other tasks.
   ///
   /// When `body` throws, `run` rethrows that error unchanged, so `XCTSkip`, `XCTUnwrap`, `#require`,
   /// `Test.cancel()`, cancellation and `#expect(throws:)` work in the body as they do outside `run`. One exception:
@@ -66,18 +68,16 @@ public struct Pact: Sendable {
   @discardableResult
   public func run<R>(
     _ interactions: Interaction...,
-    isolation: isolated (any Actor)? = #isolation,
-    _ body: (MockServer) async throws -> R
+    body: (MockServer) async throws -> R
   ) async throws -> R {
-    try await run(interactions, isolation: isolation, body)
+    try await run(interactions, body: body)
   }
 
   /// The same as the variadic `run`, for interactions in an array.
   @discardableResult
   public func run<R>(
     _ interactions: [Interaction],
-    isolation: isolated (any Actor)? = #isolation,
-    _ body: (MockServer) async throws -> R
+    body: (MockServer) async throws -> R
   ) async throws -> R {
     // 1.–2. Everything before the body. Its failures are PactError.
     let server = try await prepare(interactions)
@@ -85,7 +85,7 @@ public struct Pact: Sendable {
     // 3.–5. The body, the verdict and the write, while the server is alive.
     let outcome: Result<R, any Error>
     do {
-      outcome = .success(try await serve(server, interactions, isolation: isolation, body))
+      outcome = .success(try await serve(server, interactions, body))
     } catch {
       outcome = .failure(error)
     }
@@ -143,7 +143,6 @@ public struct Pact: Sendable {
   private func serve<R>(
     _ server: borrowing RunningServer,
     _ interactions: [Interaction],
-    isolation: isolated (any Actor)?,
     _ body: (MockServer) async throws -> R
   ) async throws -> R {
     // 3. The body.

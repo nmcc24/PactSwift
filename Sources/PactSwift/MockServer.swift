@@ -41,11 +41,11 @@ extension MockServer {
   /// self-signed certificate for each server, and no certificate authority signs it, so there is nothing to check it
   /// against. So what it trusts is whatever answers TLS on `127.0.0.1` at this port, not this server alone; a proxy
   /// that carries loopback traffic would be trusted too. Use it in tests only, and only inside the body of
-  /// ``Pact/run(_:isolation:_:)``: after `run` returns, the port may belong to another process, so do not keep a
+  /// ``Pact/run(_:body:)-(Interaction...,_)``: after `run` returns, the port may belong to another process, so do not keep a
   /// session or delegate made with this server.
   ///
   /// The completion-handler `Pact.run` gives its body only a `URL`, so it cannot call this method. With `.https`,
-  /// move to ``Pact/run(_:isolation:_:)``, or keep a delegate of your own that trusts `127.0.0.1` on that port.
+  /// move to ``Pact/run(_:body:)-(Interaction...,_)``, or keep a delegate of your own that trusts `127.0.0.1` on that port.
   ///
   /// A client module whose default isolation is `MainActor` has to declare its own delegate `nonisolated`.
   ///
@@ -75,7 +75,7 @@ extension MockServer {
 
 /// A `URLSessionDelegate` that accepts the certificate of whatever answers at `127.0.0.1` on one https mock server's
 /// port, without evaluating it, and gives every other challenge the system's default handling. A proxy that carries
-/// loopback traffic would be trusted too. Use it only inside the body of ``Pact/run(_:isolation:_:)``: after `run`
+/// loopback traffic would be trusted too. Use it only inside the body of ``Pact/run(_:body:)-(Interaction...,_)``: after `run`
 /// returns, the port may belong to another process. To combine the check with a delegate of your own, call
 /// ``MockServer/trustCredential(for:)`` from it instead.
 ///
