@@ -3,10 +3,10 @@ internal import PactFFI
 
 /// How `Pact.run` writes the pact file: it always merges with the file on disk.
 ///
-/// The Pact core merges by description and provider-state names (an interaction without provider states matches
-/// any provider states; see below), and the newer interaction replaces the older one without a conflict (V4 merge).
-/// `merge` therefore keeps the other interactions on disk and replaces the ones with the same description and
-/// provider-state names.
+/// The Pact core merges by description and provider-state names (a newer interaction without provider states
+/// matches any older interaction with its description; see below), and the newer interaction replaces the older
+/// one without a conflict (V4 merge). `merge` therefore keeps the other interactions on disk and replaces the
+/// ones with the same description and provider-state names.
 ///
 /// Within one process, `Pact.run` throws ``PactError/invalidInteraction(description:reason:)`` when a different
 /// interaction reuses the description and provider-state names that an earlier run wrote to the same file. The
@@ -14,10 +14,21 @@ internal import PactFFI
 /// interaction without provider states cannot share its description with one that has provider states: the
 /// core's merge treats an interaction without provider states as the same as any interaction with its
 /// description, so one of them would be lost depending on test order. `run` throws
-/// ``PactError/invalidInteraction(description:reason:)`` for it in either order, before it starts a mock server.
+/// ``PactError/invalidInteraction(description:reason:)`` for it in either order. It does so before it starts a mock
+/// server, except when the pact directory was deleted since the earlier write or two runs overlap: those throw when
+/// the write runs, after the test body.
 /// Examples count too: an interaction built with an example made per call, such as `.like(UUID().uuidString)`,
 /// differs on every call, so use a generator (`randomUUID()`) or a fixed example there. Across processes nothing
 /// detects a reuse.
+///
+/// The pact file is `<consumer>-<provider>.json`, so within one process `run` throws
+/// ``PactError/invalidPact(reason:)`` when two different pairs of names give the same file name, ignoring case
+/// (`a-b` with `c`, and `a` with `b-c`). Across processes nothing detects that either.
+///
+/// A pact file whose interactions were reordered by hand or by another tool, with several variants of one
+/// description (some with and some without provider states, or with different provider states), can make the
+/// Pact core panic while it sorts the interactions to merge. The process's later mock servers then fail to start.
+/// Delete such a file before the test run.
 ///
 /// Several test processes can write one pact file at once: the Pact core locks the file for each write and merges,
 /// so no process loses what another wrote. `swift test` always runs XCTest and Swift Testing in separate
@@ -91,6 +102,38 @@ final class PactFileRegistry {
   /// Per canonical pact file path, in this process.
   private var files: [String: [InteractionKey: Interaction]] = [:]
 
+  /// The consumer and provider that wrote each pact file, per canonical path with the file name in lower case: two
+  /// pairs whose `<consumer>-<provider>.json` names are the same (`a-b` and `c`, or `a` and `b-c`) or differ only in
+  /// case (the default file systems of macOS and iOS ignore case) would share one file.
+  private var owners: [String: PactNames] = [:]
+
+  private struct PactNames: Equatable {
+    let consumer: String
+    let provider: String
+  }
+
+  private static func ownerKey(directory: URL, fileName: String) -> String {
+    key(directory: directory, fileName: fileName.lowercased())
+  }
+
+  /// Throws when another consumer and provider already wrote to the file that these two name.
+  private func checkOwner(
+    directory: URL,
+    consumer: String,
+    provider: String,
+    fileName: String,
+    shownPath: String
+  ) throws(PactError) {
+    let names = PactNames(consumer: consumer, provider: provider)
+    guard let owner = owners[Self.ownerKey(directory: directory, fileName: fileName)], owner != names else { return }
+    throw .invalidPact(
+      reason: "another test in this process already wrote the pact of consumer '\(owner.consumer)' and provider "
+        + "'\(owner.provider)' to the file of \(shownPath), which the consumer '\(consumer)' and the provider "
+        + "'\(provider)' share, because the file is named <consumer>-<provider>.json and a file system can ignore "
+        + "case; change a name so that the file names differ"
+    )
+  }
+
   /// The canonical key of a pact file.
   private static func key(directory: URL, fileName: String) -> String {
     directory.standardizedFileURL.resolvingSymlinksInPath().path + "/" + fileName
@@ -137,8 +180,10 @@ final class PactFileRegistry {
   func check(directory: URL, consumer: String, provider: String, interactions: [Interaction]) throws(PactError) {
     let fileName = "\(consumer)-\(provider).json"
     guard FileManager.default.fileExists(atPath: directory.path) else { return }
+    let shownPath = directory.path + "/" + fileName
+    try checkOwner(directory: directory, consumer: consumer, provider: provider, fileName: fileName, shownPath: shownPath)
     let written = files[Self.key(directory: directory, fileName: fileName)] ?? [:]
-    try Self.checkConflicts(interactions, against: written, shownPath: directory.path + "/" + fileName)
+    try Self.checkConflicts(interactions, against: written, shownPath: shownPath)
   }
 
   func write(
@@ -163,6 +208,7 @@ final class PactFileRegistry {
 
     // 3. A conflict with what this process already wrote to the file. It stays authoritative: it is atomic with the
     // write, so it also catches two runs that both passed the check before their server started.
+    try checkOwner(directory: directory, consumer: consumer, provider: provider, fileName: fileName, shownPath: shownPath)
     let written = files[key] ?? [:]
     try Self.checkConflicts(interactions, against: written, shownPath: shownPath)
 
@@ -177,5 +223,6 @@ final class PactFileRegistry {
     var recorded = written
     for interaction in interactions { recorded[InteractionKey(interaction)] = interaction }
     files[key] = recorded
+    owners[Self.ownerKey(directory: directory, fileName: fileName)] = PactNames(consumer: consumer, provider: provider)
   }
 }

@@ -186,7 +186,7 @@ private func failingRun() async throws {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
-    #expect(reason == "consumer contains a NUL character")
+    #expect(reason == "the consumer name contains a NUL character")
   }
 }
 

@@ -52,7 +52,7 @@ struct PactNameAndDirectoryTests {
     try await withTemporaryDirectory { directory in
       let ran = RunCounter()
       let reason = await invalidPactReason(makePact(directory, provider: "us\0ers"), ran: ran)
-      #expect(reason == "provider contains a NUL character")
+      #expect(reason == "the provider name contains a NUL character")
       #expect(ran.value == 0)
       try expectNothingWritten(in: directory)
     }
@@ -65,7 +65,7 @@ struct PactNameAndDirectoryTests {
       let ran = RunCounter()
       let relative = URL(fileURLWithPath: "pacts", isDirectory: true)
       let reason = await invalidPactReason(makePact(relative), ran: ran)
-      #expect(reason?.hasPrefix("the directory must be an absolute file URL, got '") == true)
+      #expect(reason?.hasPrefix("the directory is relative to a base URL ('") == true)
       #expect(reason?.contains("pacts") == true)
       #expect(ran.value == 0)
       #expect(!FileManager.default.fileExists(atPath: "pacts"))
@@ -77,7 +77,7 @@ struct PactNameAndDirectoryTests {
     try await withTemporaryDirectory { directory in
       let ran = RunCounter()
       let reason = await invalidPactReason(makePact(URL(filePath: "pacts")), ran: ran)
-      #expect(reason?.hasPrefix("the directory must be an absolute file URL") == true)
+      #expect(reason?.hasPrefix("the directory is relative to a base URL") == true)
       #expect(ran.value == 0)
       #expect(!FileManager.default.fileExists(atPath: "pacts"))
       try expectNothingWritten(in: directory)
@@ -89,7 +89,7 @@ struct PactNameAndDirectoryTests {
       let ran = RunCounter()
       let url = try #require(URL(string: "https://example.com/pacts"))
       let reason = await invalidPactReason(makePact(url), ran: ran)
-      #expect(reason?.hasSuffix("got 'https://example.com/pacts'") == true)
+      #expect(reason == "the directory must be a file URL, got the scheme 'https'")
       #expect(ran.value == 0)
       try expectNothingWritten(in: directory)
     }
@@ -100,7 +100,7 @@ struct PactNameAndDirectoryTests {
       let ran = RunCounter()
       let url = try #require(URL(string: "file:pacts"))
       let reason = await invalidPactReason(makePact(url), ran: ran)
-      #expect(reason != nil)
+      #expect(reason?.hasPrefix("the directory must be an absolute file URL, got the path '") == true)
       #expect(ran.value == 0)
       #expect(!FileManager.default.fileExists(atPath: "pacts"))
       try expectNothingWritten(in: directory)
@@ -112,9 +112,70 @@ struct PactNameAndDirectoryTests {
       let ran = RunCounter()
       let url = try #require(URL(string: "file://server/tmp/pacts"))
       let reason = await invalidPactReason(makePact(url), ran: ran)
-      #expect(reason?.hasPrefix("the directory must be an absolute file URL") == true)
+      #expect(reason?.hasPrefix("the directory has the host 'server'") == true)
       #expect(ran.value == 0)
       try expectNothingWritten(in: directory)
+    }
+  }
+
+  // A '/' followed by a combining mark or a joiner is one Character, but still a path separator for the core.
+  @Test func slashFollowedByACombiningMark() async throws {
+    try await withTemporaryDirectory { directory in
+      let ran = RunCounter()
+      let reason = await invalidPactReason(makePact(directory, consumer: "../\u{301}x"), ran: ran)
+      #expect(reason == "the consumer name contains '/', which would put the pact file in another directory")
+      #expect(ran.value == 0)
+      try expectNothingWritten(in: directory)
+    }
+  }
+
+  @Test func slashFollowedByAZeroWidthJoiner() async throws {
+    try await withTemporaryDirectory { directory in
+      let ran = RunCounter()
+      let reason = await invalidPactReason(makePact(directory, provider: "sub/\u{200D}x"), ran: ran)
+      #expect(reason == "the provider name contains '/', which would put the pact file in another directory")
+      #expect(ran.value == 0)
+      try expectNothingWritten(in: directory)
+    }
+  }
+
+  @Test func differentNamesForOneFileThrow() async throws {
+    try await withTemporaryDirectory { directory in
+      let first = RunCounter()
+      try await makePact(directory, consumer: "a-b", provider: "c").run(getUser) { server in
+        _ = try await call(server, "/users/1")
+        first.value += 1
+      }
+      #expect(first.value == 1)
+
+      let ran = RunCounter()
+      let reason = await invalidPactReason(makePact(directory, consumer: "a", provider: "b-c"), ran: ran)
+      #expect(reason?.hasPrefix("another test in this process already wrote the pact of consumer 'a-b' and provider 'c'") == true)
+      #expect(ran.value == 0)
+      #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["a-b-c.json"])
+    }
+  }
+
+  @Test func namesThatDifferOnlyInCaseThrow() async throws {
+    try await withTemporaryDirectory { directory in
+      try await makePact(directory, consumer: "Web").run(getUser) { server in
+        _ = try await call(server, "/users/1")
+      }
+      let ran = RunCounter()
+      let reason = await invalidPactReason(makePact(directory, consumer: "web"), ran: ran)
+      #expect(reason?.hasPrefix("another test in this process already wrote the pact of consumer 'Web'") == true)
+      #expect(ran.value == 0)
+    }
+  }
+
+  @Test func theSameNamesAgainAreFine() async throws {
+    try await withTemporaryDirectory { directory in
+      for _ in 0..<2 {
+        try await makePact(directory, consumer: "a-b", provider: "c").run(getUser) { server in
+          _ = try await call(server, "/users/1")
+        }
+      }
+      #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["a-b-c.json"])
     }
   }
 
