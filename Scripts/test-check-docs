@@ -259,6 +259,68 @@ class CheckDocsTests(unittest.TestCase):
         self.tree.write("CHANGELOG.md", "# 2.0.0-beta.1\n\n* See [it](https://example.invalid/).\n")
         self.expect_ok()
 
+    # Changelog
+
+    def changelog(self, text, migration="## Steps\n\n### Sub heading\n"):
+        self.tree.write("CHANGELOG.md", text)
+        if migration is not None:
+            self.tree.write("MIGRATION.md", migration)
+
+    def test_a_breaking_bullet_with_its_reference_passes_and_is_counted(self):
+        self.changelog('# 2.0.0 (unreleased)\n* Breaking: It changed. See MIGRATION.md, "Steps".\n* Plain.\n')
+        self.expect_ok("0 not compiled, 1 breaking changes")
+
+    def test_a_breaking_bullet_without_the_reference_fails(self):
+        self.changelog("# 2.0.0 (unreleased)\n* Breaking: It changed.\n")
+        self.expect_failure('CHANGELOG.md:2: a Breaking bullet must contain `See MIGRATION.md, "<heading>".`')
+
+    def test_a_breaking_bullet_naming_a_missing_heading_fails(self):
+        self.changelog('# 2.0.0 (unreleased)\n* Breaking: It changed. See MIGRATION.md, "Nowhere".\n')
+        self.expect_failure("CHANGELOG.md:2: MIGRATION.md has no `##` or `###` heading 'Nowhere'")
+
+    def test_a_breaking_bullet_naming_a_third_level_heading_passes(self):
+        self.changelog('# 2.0.0 (unreleased)\n* Breaking: It changed. See MIGRATION.md, "Sub heading".\n')
+        self.expect_ok()
+
+    def test_a_first_level_heading_is_not_a_target(self):
+        self.changelog('# 2.0.0 (unreleased)\n* Breaking: It changed. See MIGRATION.md, "Title".\n', migration="# Title\n")
+        self.expect_failure("heading 'Title'")
+
+    def test_a_heading_inside_a_code_block_is_not_a_target(self):
+        self.changelog(
+            '# 2.0.0 (unreleased)\n* Breaking: It changed. See MIGRATION.md, "Fake".\n',
+            migration="## Steps\n\n```sh\n## Fake\n```\n",
+        )
+        self.expect_failure("heading 'Fake'")
+
+    def test_a_missing_migration_file_fails_a_breaking_bullet(self):
+        self.changelog('# 2.0.0 (unreleased)\n* Breaking: It changed. See MIGRATION.md, "Steps".\n', migration=None)
+        self.expect_failure("heading 'Steps'")
+
+    def test_a_bullet_that_runs_over_two_lines_is_read_whole(self):
+        self.changelog('# 2.0.0 (unreleased)\n* Breaking: It changed\n  and went on. See MIGRATION.md, "Steps".\n')
+        self.expect_ok("1 breaking changes")
+
+    def test_a_bold_breaking_bullet_is_an_error(self):
+        self.changelog("# 2.0.0 (unreleased)\n* **Breaking:** It changed.\n")
+        self.expect_failure("CHANGELOG.md:2: write a Breaking bullet as `* Breaking:`")
+
+    def test_a_breaking_line_inside_a_fence_is_not_a_bullet(self):
+        self.changelog("# 2.0.0 (unreleased)\n* Plain.\n```sh\n* Breaking: example\n```\n")
+        self.expect_ok("0 breaking changes")
+
+    def test_a_1x_section_with_breaking_text_is_ignored(self):
+        self.changelog("# 2.0.0 (unreleased)\n* Plain.\n# 1.1.0 - v1.1.0\n* Breaking: old.\n")
+        self.expect_ok("0 breaking changes")
+
+    def test_a_beta_section_is_checked(self):
+        self.changelog("# 2.0.0-beta.1\n* Breaking: It changed.\n")
+        self.expect_failure("CHANGELOG.md:2:")
+
+    def test_a_breaking_bullet_in_a_section_after_a_1x_section_is_ignored(self):
+        self.changelog("# 1.0.0\n* Breaking: old.\n")
+        self.expect_ok()
+
 
 if __name__ == "__main__":
     unittest.main()
