@@ -10,22 +10,31 @@
 
 Provider verification is the `PactSwiftVerifier` product, separate from `PactSwift`, so an app that only writes consumer pacts never builds it. Add it to your provider test target and verify pacts from a Swift Testing (or XCTest) test:
 
+<!-- compiled: verifier-quick-start -->
 ```swift
 import Foundation
 import PactSwiftVerifier
 import Testing
 
-@Test func verifiesTheUsersProvider() async throws {
-  let options = ProviderVerifier.Options(
-    provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: 8080),
-    pactsSource: .directories(["/path/to/pacts"])
-  )
-  // Throws a VerificationError, which fails the test, when the provider does not honour the pacts.
-  try await ProviderVerifier().verify(options: options)
+/// Runs where the provider runs: set USERS_PROVIDER_PORT to its port on 127.0.0.1.
+@Suite(
+  .enabled(if: ProcessInfo.processInfo.environment["USERS_PROVIDER_PORT"] != nil),
+  .timeLimit(.minutes(5))
+)
+struct UsersProviderVerificationTests {
+  @Test func verifiesTheUsersProvider() async throws {
+    let port = try #require(ProcessInfo.processInfo.environment["USERS_PROVIDER_PORT"].flatMap { Int($0) })
+    let options = ProviderVerifier.Options(
+      provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: port),
+      pactsSource: .directories(["/path/to/pacts"])
+    )
+    // Throws a VerificationError, which fails the test, when the provider does not honour the pacts.
+    try await ProviderVerifier().verify(options: options)
+  }
 }
 ```
 
-A run that verifies no interaction (an empty directory, a provider name that no pact has, a filter that selects nothing) fails too. `Provider(name:)` is the provider's name as written in the pacts, and a directory source requires it.
+A run that verifies no interaction (an empty directory, a provider name that no pact has, a filter that selects nothing) fails too. `Provider(name:)` is the provider's name as written in the pacts, and a directory source requires it. Without `USERS_PROVIDER_PORT` the test is skipped.
 
 ## Pact files and parallel test runs
 
@@ -37,6 +46,7 @@ Because every run merges, an interaction that a test renames or removes stays in
 
 Build the directory from the test file's path, with `#filePath`, so it is the same on every run and on the iOS simulator (see below). Here it is a `Pacts` folder next to the test file:
 
+<!-- compiled: pact-directory -->
 ```swift
 let pactDirectory = URL(filePath: #filePath)
   .deletingLastPathComponent()

@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""Tests Scripts/check-docs. Usage: python3 -I Scripts/test-check-docs
+
+Every test builds a small repository in a temporary folder and runs the script on it as a subprocess.
+"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent / "check-docs"
+EXAMPLES = "Tests/ClientPackage/Tests/UserClientTests/DocExamples"
+
+REGION = """import Foundation
+
+// docs: begin {id}
+{body}
+// docs: end {id}
+"""
+
+BLOCK = """Some text.
+
+<!-- compiled: {id} -->
+```swift
+{body}
+```
+"""
+
+
+class Tree:
+    def __init__(self, test):
+        self.dir = tempfile.TemporaryDirectory()
+        test.addCleanup(self.dir.cleanup)
+        self.root = Path(self.dir.name)
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def region(self, name, text):
+        return self.write(f"{EXAMPLES}/{name}", text)
+
+    def run(self):
+        done = subprocess.run(
+            [sys.executable, "-I", str(SCRIPT), "--root", str(self.root)], capture_output=True, text=True
+        )
+        return done.returncode, done.stdout + done.stderr
+
+
+class CheckDocsTests(unittest.TestCase):
+    def setUp(self):
+        self.tree = Tree(self)
+
+    def expect_ok(self, fragment="docs ok"):
+        status, output = self.tree.run()
+        self.assertEqual(status, 0, output)
+        self.assertIn(fragment, output)
+
+    def expect_failure(self, fragment):
+        status, output = self.tree.run()
+        self.assertEqual(status, 1, output)
+        self.assertIn(fragment, output)
+        return output
+
+    def one_example(self, region_body="let a = 1\nlet b = 2", block_body="let a = 1\nlet b = 2"):
+        self.tree.region("A.swift", REGION.format(id="one", body=region_body))
+        self.tree.write("README.md", BLOCK.format(id="one", body=block_body))
+
+    # Blocks
+
+    def test_a_matching_block_passes(self):
+        self.one_example()
+        self.expect_ok("docs ok: 1 compiled examples, 0 not compiled, 0 breaking changes")
+
+    def test_the_indentation_of_the_region_does_not_matter(self):
+        self.one_example(region_body="    let a = 1\n    let b = 2")
+        self.expect_ok()
+
+    def test_trailing_whitespace_and_blank_lines_at_the_ends_do_not_matter(self):
+        self.one_example(region_body="\nlet a = 1   \nlet b = 2\n\n", block_body="let a = 1\nlet b = 2  ")
+        self.expect_ok()
+
+    def test_one_changed_character_fails_with_a_diff(self):
+        self.one_example(block_body="let a = 1\nlet b = 3")
+        output = self.expect_failure("README.md:4: the block differs from region one")
+        self.assertIn("-let b = 2", output)
+        self.assertIn("+let b = 3", output)
+
+    def test_a_swift_block_without_a_marker_fails(self):
+        self.tree.write("README.md", "```swift\nlet a = 1\n```\n")
+        self.expect_failure("README.md:1: a Swift block needs")
+
+    def test_a_swift_block_in_capitals_without_a_marker_fails(self):
+        self.tree.write("README.md", "```Swift\nlet a = 1\n```\n")
+        self.expect_failure("README.md:1: a Swift block needs")
+
+    def test_a_block_with_no_info_string_fails(self):
+        self.tree.write("README.md", "```\nlet a = 1\n```\n")
+        self.expect_failure("README.md:1: a fenced block needs an info string")
+
+    def test_a_tilde_fence_with_no_info_string_fails(self):
+        self.tree.write("MIGRATION.md", "~~~\nlet a = 1\n~~~\n")
+        self.expect_failure("MIGRATION.md:1: a fenced block needs an info string")
+
+    def test_a_shell_block_without_a_marker_passes(self):
+        self.tree.write("README.md", "```sh\nswift test\n```\n")
+        self.expect_ok()
+
+    def test_not_compiled_passes_and_is_counted(self):
+        self.tree.write("README.md", "<!-- not compiled: 1.x -->\n```swift\nlet a = 1\n```\n")
+        self.expect_ok("docs ok: 0 compiled examples, 1 not compiled, 0 breaking changes")
+
+    def test_not_compiled_needs_a_reason(self):
+        self.tree.write("README.md", "<!-- not compiled: -->\n```swift\nlet a = 1\n```\n")
+        self.expect_failure("`not compiled:` needs a reason")
+
+    def test_a_marker_on_the_previous_non_blank_line_counts(self):
+        self.tree.write("README.md", "<!-- not compiled: manifest -->\n\n\n```swift\nlet a = 1\n```\n")
+        self.expect_ok()
+
+    def test_a_marker_two_paragraphs_up_does_not_count(self):
+        self.tree.write("README.md", "<!-- not compiled: manifest -->\n\nText.\n\n```swift\nlet a = 1\n```\n")
+        self.expect_failure("README.md:5: a Swift block needs")
+
+    def test_an_indented_block_in_a_list_is_found(self):
+        self.tree.region("A.swift", REGION.format(id="one", body="let a = 1"))
+        self.tree.write("README.md", "1. Step\n\n   <!-- compiled: one -->\n   ```swift\n   let a = 1\n   ```\n")
+        self.expect_ok()
+
+    def test_an_unknown_id_fails(self):
+        self.tree.write("README.md", BLOCK.format(id="nowhere", body="let a = 1"))
+        self.expect_failure("README.md:4: no region nowhere")
+
+    def test_a_missing_migration_file_is_skipped(self):
+        self.one_example()
+        self.assertFalse((self.tree.root / "MIGRATION.md").exists())
+        self.expect_ok()
+
+    def test_a_missing_examples_folder_counts_as_no_regions(self):
+        self.tree.write("README.md", "Text.\n")
+        self.expect_ok("docs ok: 0 compiled examples")
+
+    # Regions
+
+    def test_an_unused_region_fails(self):
+        self.tree.region("A.swift", REGION.format(id="lonely", body="let a = 1"))
+        self.tree.write("README.md", "Text.\n")
+        self.expect_failure("A.swift:3: region lonely is used by no doc")
+
+    def test_a_duplicate_id_fails(self):
+        self.tree.region("A.swift", REGION.format(id="one", body="let a = 1"))
+        self.tree.region("B.swift", REGION.format(id="one", body="let a = 1"))
+        self.tree.write("README.md", BLOCK.format(id="one", body="let a = 1"))
+        self.expect_failure("duplicate region id one")
+
+    def test_a_nested_region_fails(self):
+        self.tree.region("A.swift", "// docs: begin outer\n// docs: begin inner\nlet a = 1\n// docs: end inner\n// docs: end outer\n")
+        self.tree.write("README.md", "Text.\n")
+        self.expect_failure("region inner begins inside region outer")
+
+    def test_overlapping_regions_fail(self):
+        self.tree.region("A.swift", "// docs: begin a\nlet x = 1\n// docs: end b\n")
+        self.tree.write("README.md", "Text.\n")
+        self.expect_failure("`end b` closes region a")
+
+    def test_a_begin_without_an_end_fails(self):
+        self.tree.region("A.swift", "// docs: begin a\nlet x = 1\n")
+        self.tree.write("README.md", "Text.\n")
+        self.expect_failure("region a has no `end`")
+
+    def test_an_end_without_a_begin_fails(self):
+        self.tree.region("A.swift", "let x = 1\n// docs: end a\n")
+        self.tree.write("README.md", "Text.\n")
+        self.expect_failure("`end a` without a `begin`")
+
+    def test_an_id_that_is_not_lower_case_words_fails(self):
+        self.tree.region("A.swift", "// docs: begin Bad_Id\nlet x = 1\n// docs: end Bad_Id\n")
+        self.tree.write("README.md", "Text.\n")
+        self.expect_failure("region id 'Bad_Id' is not lower-case words")
+
+    def test_an_if_line_in_the_examples_fails(self):
+        self.tree.region("A.swift", "#if DEBUG\nlet x = 1\n#endif\n")
+        self.tree.write("README.md", "Text.\n")
+        self.expect_failure("A.swift:1: `#if` is not allowed")
+
+    # Links
+
+    def test_a_shorter_fence_inside_a_longer_one_does_not_close_it(self):
+        self.tree.write("README.md", "````text\n```\n[a](NOPE.md)\n```\n````\n\n[b](#after)\n\n## After\n")
+        self.expect_ok()
+
+    def test_a_heading_inside_a_longer_fence_is_no_anchor(self):
+        self.tree.write("README.md", "````text\n```\n## Fake\n```\n````\n\n[b](#fake)\n")
+        self.expect_failure("#fake")
+
+    def test_a_heading_line_inside_a_fence_of_the_2x_changelog_is_no_section(self):
+        self.tree.write("README.md", "Text.\n")
+        self.tree.write("CHANGELOG.md", "# 2.0.0 (unreleased)\n```sh\n# 1.0.0 comment\n```\n* See [it](README.md).\n")
+        self.expect_failure("CHANGELOG.md:5: a relative link in a 2.x changelog section")
+
+
+    def test_a_link_to_a_missing_file_fails(self):
+        self.tree.write("README.md", "See [it](NOPE.md).\n")
+        self.expect_failure("README.md:1: the link NOPE.md points at NOPE.md, which does not exist")
+
+    def test_a_reference_definition_to_a_missing_file_fails(self):
+        self.tree.write("CONTRIBUTING.md", "See [it].\n\n[it]: NOPE.md\n")
+        self.expect_failure("CONTRIBUTING.md:3: the link NOPE.md")
+
+    def test_a_reference_definition_to_an_existing_file_passes(self):
+        self.tree.write("CONTRIBUTING.md", "See [it].\n\n[it]: README.md\n")
+        self.tree.write("README.md", "Text.\n")
+        self.expect_ok()
+
+    def test_a_link_to_a_missing_anchor_fails(self):
+        self.tree.write("README.md", "# Title\n\nSee [it](#elsewhere).\n")
+        self.expect_failure("README.md:3: the link #elsewhere has no matching heading in README.md")
+
+    def test_a_link_to_a_heading_with_punctuation_passes(self):
+        self.tree.write(
+            "README.md",
+            "## Pact files and parallel test runs\n\n## What's new\n\n## Dates, times (and `zones`)\n\n"
+            "[a](#pact-files-and-parallel-test-runs) [b](#whats-new) [c](#dates-times-and-zones)\n",
+        )
+        self.expect_ok()
+
+    def test_a_repeated_heading_gets_a_number(self):
+        self.tree.write("README.md", "## Same\n\n## Same\n\n[a](#same) [b](#same-1) [c](#same-2)\n")
+        self.expect_failure("#same-2")
+
+    def test_an_anchor_in_another_file_is_checked(self):
+        self.tree.write("MIGRATION.md", "## Steps\n")
+        self.tree.write("README.md", "[a](MIGRATION.md#steps) [b](MIGRATION.md#missing)\n")
+        output = self.expect_failure("MIGRATION.md#missing")
+        self.assertNotIn("MIGRATION.md#steps", output)
+
+    def test_links_with_a_scheme_are_not_fetched(self):
+        self.tree.write("README.md", "[a](https://example.invalid/x#y) [b](mailto:a@example.invalid)\n")
+        self.expect_ok()
+
+    def test_links_in_code_are_ignored(self):
+        self.tree.write("README.md", "Use `[a](NOPE.md)`.\n\n```text\n[b](NOPE.md)\n```\n")
+        self.expect_ok()
+
+    def test_a_relative_link_in_a_2x_changelog_section_fails(self):
+        self.tree.write("README.md", "Text.\n")
+        self.tree.write("CHANGELOG.md", "# 2.0.0 (unreleased)\n\n* See [it](README.md).\n\n# 1.0.0\n\n* [x](NOPE.md)\n")
+        output = self.expect_failure("CHANGELOG.md:3: a relative link in a 2.x changelog section")
+        self.assertNotIn("CHANGELOG.md:7", output)
+
+    def test_an_external_link_in_a_2x_changelog_section_passes(self):
+        self.tree.write("CHANGELOG.md", "# 2.0.0-beta.1\n\n* See [it](https://example.invalid/).\n")
+        self.expect_ok()
+
+
+if __name__ == "__main__":
+    unittest.main()
