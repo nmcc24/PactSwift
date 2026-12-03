@@ -194,9 +194,8 @@ import UsersProvider
     let connection = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
     defer { connection.cancel() }
     let (chunks, continuation) = AsyncThrowingStream.makeStream(of: Data.self)
-    connection.stateUpdateHandler = { state in
-      if case .failed(let error) = state { continuation.finish(throwing: error) }
-    }
+    // No state handler: once both sides have closed, the connection goes to `failed` (Network is down), sometimes
+    // before the reply is read. A connection that really fails also fails the pending receive.
     @Sendable func read() {
       connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, isComplete, error in
         if let data { continuation.yield(data) }
