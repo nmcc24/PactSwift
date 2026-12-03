@@ -206,7 +206,10 @@ private func failingRun() async throws {
       return
     }
     #expect(description == "nul regex")
-    #expect(reason.contains("patterns that can produce NUL"))
+    #expect(
+      reason
+        == #"response body: randomString(regex:): the pattern '[\x00-\x1F]' can produce a NUL character, which would abort the Pact core"#
+    )
   }
 }
 

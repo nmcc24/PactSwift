@@ -138,7 +138,7 @@ private enum Scenarios {
           body: .eachLike([
             "id": .regex(
               "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-              example: "1234abcd-1234-abcf-12ab-abcdef1234567")
+              example: "1234abcd-1234-abcf-12ab-abcdef123456")
           ]))
     ],
     send: { server in try await expectOK(server, "/roles") },

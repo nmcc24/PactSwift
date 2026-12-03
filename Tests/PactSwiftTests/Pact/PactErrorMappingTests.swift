@@ -131,12 +131,25 @@ private let mappingCases: [MappingCase] = [
   MappingCase(
     name: "encoding: regexExampleUnavailable",
     make: {
-      PactError(encodingFailure: .regexExampleUnavailable(pattern: ".+"), description: "d", location: "response body")
+      PactError(
+        encodingFailure: .regexExampleUnavailable(pattern: ".+", reason: "core says no"), description: "d",
+        location: "response body")
     },
     check: {
       if case .invalidInteraction(_, let reason) = $0 {
-        reason.hasPrefix("response body: the Pact core could not generate an example for regex .+; ")
-          && reason.contains("ASCII patterns without '.'")
+        reason
+          == #"response body: the Pact core could not generate an example for regex .+ (it generates examples only for ASCII patterns without '.', \S, \W, \D or negated classes): core says no"#
+      } else { false }
+    }
+  ),
+  MappingCase(
+    name: "encoding: regexExampleNeedsCore",
+    make: {
+      PactError(encodingFailure: .regexExampleNeedsCore(pattern: ".+"), description: "d", location: "response body")
+    },
+    check: {
+      if case .invalidInteraction(_, let reason) = $0 {
+        reason == "response body: no example for regex .+: this example source has no Pact core"
       } else { false }
     }
   ),

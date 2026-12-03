@@ -18,7 +18,7 @@ enum SourceKind: Sendable, CaseIterable, CustomTestStringConvertible {
   var source: ExampleSource {
     switch self {
     case .fixed: return fixedSource()
-    case .system: return ExampleSource(regexExample: { [#"\d{3}"#: "123"][$0] })
+    case .system: return ExampleSource(regexExample: { pattern in [#"\d{3}"#: "123"][pattern].map { .success($0) } ?? .failure(.noCore) })
     }
   }
 
