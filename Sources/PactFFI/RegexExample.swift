@@ -5,36 +5,58 @@ internal import CPactFFI
 /// Limits of the core, which `randomString(regex:)` inherits:
 /// - It starts parsing with Unicode off and UTF-8 mode on, so it generates examples only for ASCII patterns
 ///   without `.`, `\S`, `\W`, `\D` or negated classes. `".+"` and `"[^/]+"` fail. An inline flag group can
-///   switch Unicode back on (`(?u)`), which `generate(matching:)` rejects.
+///   switch Unicode back on (`(?u)`), which `example(matching:)` rejects.
 /// - A pattern that can produce a NUL character (`\x00`, `[\x00-\x1F]`) panics inside a core function
-///   that has no panic guard, which aborts the process. `generate(matching:)` rejects the patterns that
+///   that has no panic guard, which aborts the process. `example(matching:)` rejects the patterns that
 ///   spell NUL out (see `mayProduceNUL(_:)`) before it calls the core; that check is best effort, not a
 ///   regex parser.
+/// - A pattern that reaches NUL only through a negated class, such as `[^\x01-\x7F]` or `[^[:^cntrl:]]`, is
+///   rejected by the core's parser itself ("pattern can match invalid UTF-8"), without an abort. That follows from
+///   how the parser works, not from a list of samples: with Unicode off and UTF-8 on, a byte class can hold only
+///   ASCII before it is negated, and `regex-syntax` checks every negated class (bracketed, POSIX, `\D`, `\S`,
+///   `\W`) for ASCII, and refuses `.`. So a negated class always contains `0x80-0xFF` and is always refused. A core
+///   bump must re-run `RegexGeneratorRejectionTests`, starting with `swift test --filter noNegatedClassPatternAbortsTheProcess`.
 package enum RegexExample {
-  /// An example the core generates for `pattern`, or nil when the pattern contains NUL, may produce NUL,
-  /// or the core fails.
+  /// Why the core gave no example.
+  package enum Failure: Error, Sendable, Equatable {
+    /// The pattern contains NUL. The core is not called.
+    case containsNUL
+    /// The pattern can produce NUL, which aborts the core (see `mayProduceNUL(_:)`). The core is not called.
+    case mayProduceNUL
+    /// The core refused the pattern. `message` is the core's.
+    case rejected(message: String)
+  }
+
+  /// An example the core generates for `pattern`, or why there is none.
+  package static func example(matching pattern: String) -> Result<String, Failure> {
+    if mayProduceNUL(pattern) { return .failure(.mayProduceNUL) }
+    return coreExample(matching: pattern)
+  }
+
+  /// An example the core generates for `pattern`, or nil when the pattern contains NUL, may produce NUL, or the core
+  /// fails. Tests use it; `Pact.run` uses `example(matching:)`, which keeps the core's message.
   package static func generate(matching pattern: String) -> String? {
-    if mayProduceNUL(pattern) {
-      PactLogging.error("regex pattern '\(pattern)' can produce a NUL character, which aborts the Pact core")
-      return nil
-    }
-    return generateWithoutNULCheck(matching: pattern)
+    try? example(matching: pattern).get()
   }
 
   /// Calls the core directly. A pattern that can produce NUL aborts the process: only tests call this.
   static func generateWithoutNULCheck(matching pattern: String) -> String? {
-    let generated = try? unsafe withCString(pattern, argument: "regex pattern") {
+    try? coreExample(matching: pattern).get()
+  }
+
+  private static func coreExample(matching pattern: String) -> Result<String, Failure> {
+    let called = try? unsafe withCString(pattern, argument: "regex pattern") {
       (p) throws(FFIError) -> StringResult in
       unsafe pactffi_generate_regex_value(p)
     }
-    guard let result = unsafe generated else { return nil }
+    guard let generated = unsafe called else { return .failure(.containsNUL) }
     // `ok` and `failed` share storage in a union: read and free exactly the one the tag names.
-    if unsafe result.tag == StringResult_Ok {
-      return unsafe takeOwnedCString(result.ok)
+    if unsafe generated.tag == StringResult_Ok {
+      if let text = unsafe takeOwnedCString(generated.ok) { return .success(text) }
+      return .failure(.rejected(message: "no message"))
     }
-    let message = unsafe takeOwnedCString(result.failed) ?? "no message"
-    PactLogging.error("pactffi_generate_regex_value failed for '\(pattern)': \(message)")
-    return nil
+    let message = unsafe takeOwnedCString(generated.failed) ?? "no message"
+    return .failure(.rejected(message: message))
   }
 
   /// Whether `pattern` may produce a NUL character, as far as a scan without a regex parser can tell:

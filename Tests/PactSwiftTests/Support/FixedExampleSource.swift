@@ -9,7 +9,9 @@ func fixedSource(regexExamples: [String: String] = [#"\d{3}"#: "123"]) -> Exampl
     uuid: { UUID(uuidString: "E621E1F8-C36C-495A-93FC-0C247A3E6E5F") ?? UUID() },
     now: { Date(timeIntervalSince1970: 1_600_000_000) },
     timeZone: TimeZone(secondsFromGMT: 0) ?? .gmt,
-    regexExample: { regexExamples[$0] })
+    regexExample: { pattern in
+      regexExamples[pattern].map { .success($0) } ?? .failure(.unavailable(reason: "no fixed example for \(pattern)"))
+    })
 }
 
 /// The fixed source and the system source: shape assertions run against both.

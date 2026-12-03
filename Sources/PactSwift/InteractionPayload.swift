@@ -122,10 +122,12 @@ private struct PayloadBuilder {
     return ProviderStatePayload(name: state.name, paramsJSON: json)
   }
 
-  func parameterText(_ value: PactValue, at kind: ParameterLocation, location: String) throws(PactError) -> String {
+  func parameterText(
+    _ value: PactValue, at kind: ParameterLocation, location: String, headerName: String? = nil
+  ) throws(PactError) -> String {
     if case .string(let plain) = value.kind { try noNUL(plain, location) }
     let text = try encoded(location) { () throws(IntegrationJSONError) -> String? in
-      try IntegrationJSON.parameter(value, at: kind, examples: examples)
+      try IntegrationJSON.parameter(value, at: kind, examples: examples, headerName: headerName)
     }
     guard let text else { throw failure("\(location): a value is required") }
     return text
@@ -236,7 +238,7 @@ private struct PayloadBuilder {
     var payloads: [ParameterPayload] = []
     for name in sortedKeys(of: normalized) {
       guard let value = normalized[name] else { continue }
-      let text = try parameterText(value, at: .header, location: "\(part) header '\(name)'")
+      let text = try parameterText(value, at: .header, location: "\(part) header '\(name)'", headerName: name)
       payloads.append(ParameterPayload(name: name, values: [text]))
     }
     return (payloads, bodyPayload)

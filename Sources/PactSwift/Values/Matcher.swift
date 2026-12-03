@@ -97,6 +97,17 @@ extension PactValue {
 
   /// Matches strings that match the regular expression `pattern`, with `example` as the example.
   /// 1.x: `RegexLike`.
+  ///
+  /// The whole value must match, as if the pattern were anchored at both ends: `\d+` does not match `a1`. That is
+  /// how the Pact core's matcher (Oniguruma) and Pact JVM providers read it; 1.x only checked that the example
+  /// contained a match. In a header the core first trims the value, and for its multi-value headers (`Accept`,
+  /// `Accept-Encoding`, `Accept-Language`, `Allow`, `Cache-Control`, `If-Match`, `If-None-Match`, `Vary` and
+  /// `Access-Control-Allow-Headers`, `-Allow-Methods`, `-Expose-Headers` and `-Request-Headers`) splits it on commas
+  /// and matches each trimmed element, so `.regex("[a-z]+/[a-z]+", example: "text/html, text/plain")` is valid on
+  /// `Accept`; the check does the same.
+  ///
+  /// `Pact.run` checks the pattern and the example with the core before the mock server starts: an invalid pattern, or an example the pattern does not match, throws
+  /// ``PactError/invalidInteraction(description:reason:)``.
   public static func regex(_ pattern: String, example: String) -> PactValue {
     PactValue(.matched(Matcher(kind: .regex(pattern: pattern, example: example))))
   }
@@ -171,6 +182,7 @@ extension ValueEncoder {
       return .object([matcherTypeKey: .string("null"), "value": .null])
 
     case .regex(let pattern, let example):
+      try checkRegexMatcher(pattern: pattern, example: example, constructor: "regex(_:example:)")
       return .object([matcherTypeKey: .string("regex"), "regex": .string(pattern), "value": .string(example)])
 
     case .includes(let values, let combine, let generate):
@@ -183,6 +195,11 @@ extension ValueEncoder {
         return .object([matcherTypeKey: includeAllMatcherType(values), "value": example])
       case .or:
         let alternatives = values.map { IntegrationJSON.escapeRegex($0) }.joined(separator: "|")
+        if generate != nil {
+          try checkRegexMatcher(
+            pattern: ".*(" + alternatives + ").*", example: generate ?? "",
+            constructor: "includes(_:combine:generate:)")
+        }
         return .object([matcherTypeKey: .string("regex"), "regex": .string(".*(" + alternatives + ").*"), "value": example])
       }
 
@@ -315,6 +332,49 @@ extension ValueEncoder {
       return number.description
     case .bool(let flag): return flag ? "true" : "false"
     default: throw .invalidArgument("oneOf(_:): the values must be strings, numbers or booleans, got \(value)")
+    }
+  }
+}
+
+/// The names of the headers that the Pact core splits on commas, in `pact_models/src/headers.rs` of core 0.5.13
+/// (`MULTI_VALUE_HEADERS`), lowercased.
+private let listHeaders: Set<String> = [
+  "accept", "accept-encoding", "accept-language", "access-control-allow-headers", "access-control-allow-methods",
+  "access-control-expose-headers", "access-control-request-headers", "allow", "cache-control", "if-match",
+  "if-none-match", "vary",
+]
+
+extension ValueEncoder {
+  /// The texts the Pact core's matcher is applied to for `example`. Elsewhere that is the example itself. In a
+  /// header the core trims the value first, and for a list header (`Accept`, `Vary`, …) splits it on commas and
+  /// trims each element, as `pact_models::headers::parse_header` does. `isList` is true for a list header.
+  func regexTexts(of example: String) -> (texts: [String], isList: Bool) {
+    guard let headerName else { return ([example], false) }
+    guard listHeaders.contains(headerName.lowercased()) else {
+      return ([Self.coreTrimmed(example.unicodeScalars[...])], false)
+    }
+    let elements = example.unicodeScalars.split(separator: ",", omittingEmptySubsequences: false)
+    return (elements.map { Self.coreTrimmed($0) }, true)
+  }
+
+  /// Rust's `str::trim`: removes Unicode `White_Space` scalars from both ends. It works on scalars, as the core does.
+  private static func coreTrimmed(_ scalars: Substring.UnicodeScalarView) -> String {
+    var view = scalars
+    while let first = view.first, first.properties.isWhitespace { view.removeFirst() }
+    while let last = view.last, last.properties.isWhitespace { view.removeLast() }
+    return String(view)
+  }
+
+  /// Checks a regex matcher with the core, on each text the core will match. The reason names the element of a
+  /// list header.
+  func checkRegexMatcher(
+    pattern: String, example: String, constructor: String
+  ) throws(IntegrationJSONError) {
+    let (texts, isList) = regexTexts(of: example)
+    for text in texts {
+      guard let problem = examples.regexMatcherCheck(pattern, text) else { continue }
+      let element = isList && texts.count > 1 ? "element '\(text)' of the comma-separated header value: " : ""
+      throw .invalidArgument("\(constructor): " + element + problem)
     }
   }
 }
