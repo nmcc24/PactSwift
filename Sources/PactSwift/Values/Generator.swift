@@ -1,13 +1,10 @@
 public import Foundation
 
-/// A generator. Build one with the constructors on ``PactValue``, such as ``PactValue/randomInt(min:max:verification:)``.
+/// A generator, as a ``PactValue`` stores it. Clients build generators with the constructors on ``PactValue``.
 ///
 /// A generator stores its parameters only. The example value is produced when the pact is encoded, so a
 /// generator stays deterministic and `Hashable`.
-///
-/// By default the Pact core verifies a generated value by type. Pass `verification: .exactExample` to pin the
-/// example as 1.x did: the matcher becomes `equality`, and the generator type and its attributes are kept.
-public struct Generator: Sendable, Hashable {
+struct Generator: Sendable, Hashable {
   internal enum Kind: Sendable, Hashable {
     case randomInt(min: Int32, max: Int32)
     case randomDecimal(digits: Int)
