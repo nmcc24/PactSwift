@@ -88,9 +88,21 @@ enum Pacts {
   /// Where the core posts the result of a verification of the pact `publishingBroker` serves.
   static let verificationResultsPath = "\(consumerVersionPath)/verification-results"
 
+  /// Where the core puts the provider's version on a branch, and its tags, before it posts a result.
+  static let providerPath = "/pacticipants/\(providerName)"
+  static func providerBranchVersionPath(branch: String, version: String) -> String {
+    "\(providerPath)/branches/\(branch)/versions/\(version)"
+  }
+  static func providerVersionTagPath(version: String, tag: String) -> String {
+    "\(providerPath)/versions/\(version)/tags/\(tag)"
+  }
+
   /// A Pact Broker with one pact to verify, which also accepts the verification result. The core GETs the index, GETs
   /// and then POSTs the for-verification resource, GETs the pact the POST names, and posts the result to the
   /// `pb:publish-verification-results` link in that pact's `_links`. The result's POST gets `201 {}`.
+  /// With a provider branch or tags, the core first GETs the provider at the pact's `pb:provider` link, then PUTs the
+  /// version on the branch at its `pb:branch-version` link and each tag at its `pb:version-tag` link (GETting the
+  /// provider again before the tags); each PUT gets `200 {}`.
   static func publishingBroker(pact: String) -> @Sendable (StubRequest) async -> StubResponse {
     { request in
       let host = request.headers["host"] ?? "127.0.0.1"
@@ -114,11 +126,22 @@ enum Pacts {
         // The pact's own JSON object, with the broker's links as its first key.
         let links = #"""
           "_links": {"self": {"href": "http://\#(host)\#(consumerVersionPath)"},
+            "pb:provider": {"href": "http://\#(host)\#(providerPath)"},
             "pb:publish-verification-results": {"href": "http://\#(host)\#(verificationResultsPath)"}},
           """#
         return .json(200, "{" + links + String(pact.dropFirst()), contentType: "application/hal+json")
       case "POST" where request.path == verificationResultsPath:
         return .json(201, "{}", contentType: "application/hal+json")
+      case "GET" where request.path == providerPath:
+        return .json(200, #"""
+          {"name": "\#(providerName)", "_links": {"self": {"href": "http://\#(host)\#(providerPath)"},
+            "pb:branch-version":
+              {"href": "http://\#(host)\#(providerPath)/branches/{branch}/versions/{version}", "templated": true},
+            "pb:version-tag":
+              {"href": "http://\#(host)\#(providerPath)/versions/{version}/tags/{tag}", "templated": true}}}
+          """#, contentType: "application/hal+json")
+      case "PUT" where request.path.hasPrefix(providerPath + "/"):
+        return .json(200, "{}", contentType: "application/hal+json")
       default:
         return .json(404, "{}")
       }

@@ -167,6 +167,39 @@ struct BrokerRequestTests {
   }
 
   @Test
+  func publishesTheProviderBranchAndTags() async throws {
+    try await withStubServer(Pacts.publishingBroker(pact: Pacts.user())) { broker in
+      try await withStubServer(Pacts.provider()) { provider in
+        let source = PactBroker(
+          url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName,
+          publishResults: .init(providerVersion: "1.2.3", providerTags: ["prod", "ios"], providerBranch: "main"))
+        let report = try await ProviderVerifier().verify(options: provider.options(.broker(source), providerName: nil))
+        #expect(report.passed)
+
+        let requests = await broker.log.requests
+        let puts = requests.filter { $0.method == "PUT" }
+        #expect(
+          puts.map(\.path) == [
+            Pacts.providerBranchVersionPath(branch: "main", version: "1.2.3"),
+            Pacts.providerVersionTagPath(version: "1.2.3", tag: "prod"),
+            Pacts.providerVersionTagPath(version: "1.2.3", tag: "ios"),
+          ])
+        for put in puts {
+          #expect(put.headers["authorization"] == "Bearer test-token")
+        }
+        // The version is on its branch and tagged before the result that names it is posted.
+        let last = try #require(requests.last)
+        #expect("\(last.method) \(last.path)" == "POST \(Pacts.verificationResultsPath)")
+        let (result, keys) = try await publishedResult(at: broker)
+        #expect(result.providerApplicationVersion == "1.2.3")
+        // The core sends the branch and the tags only in the PUTs above, not in the result.
+        #expect(
+          keys.isDisjoint(with: ["providerVersionBranch", "providerBranch", "branch", "tags", "providerVersionTags"]))
+      }
+    }
+  }
+
+  @Test
   func publishesNothingWithoutPublishResults() async throws {
     try await withStubServer(Pacts.publishingBroker(pact: Pacts.user())) { broker in
       try await withStubServer(Pacts.provider()) { provider in
@@ -174,8 +207,9 @@ struct BrokerRequestTests {
           url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName)
         let report = try await ProviderVerifier().verify(options: provider.options(.broker(source), providerName: nil))
         #expect(report.passed)
-        let posts = await broker.log.requests.filter { $0.path == Pacts.verificationResultsPath }
-        #expect(posts.isEmpty)
+        let requests = await broker.log.requests
+        #expect(!requests.contains { $0.path == Pacts.verificationResultsPath })
+        #expect(!requests.contains { $0.method == "PUT" })
       }
     }
   }
