@@ -11,14 +11,16 @@
 #
 # What it needs: macOS with Docker Desktop installed and running (it does not start Docker Desktop itself), and
 # Xcode with the toolchain the package needs. With --simulator, an already booted simulator whose UDID you give runs
-# the tests with xcodebuild instead of swift test.
+# the tests with xcodebuild instead of swift test. The --simulator mode has not been run by the author of this script
+# yet, and its scheme name (BrokerCheck-Package, see below) is unverified: if it fails, the script prints the output
+# of xcodebuild -list for Tests/BrokerCheck.
 #
 # CI does not run it: the macOS runners cannot run containers. Run it on your Mac before a release, and after a
 # change to the verifier's broker support.
 
 set -euo pipefail
 
-# The image, by tag and by the digest of its multi-platform index (linux/amd64 and linux/arm64).
+# The image, by tag and by the digest of its multi-platform index (linux/amd64, linux/arm64, linux/arm/v7).
 readonly IMAGE_TAG="2.143.0-pactbroker2.121.0"
 readonly IMAGE_DIGEST="sha256:d840224e034a61142561c45d222ba69675338dccbdf4a63fb199976ea3fb5bf1"
 readonly IMAGE="pactfoundation/pact-broker:${IMAGE_TAG}@${IMAGE_DIGEST}"
@@ -50,10 +52,19 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
+if curl --silent --output /dev/null --max-time 2 "$BROKER_URL"; then
+  echo "error: port ${BROKER_PORT} is in use: something answers at ${BROKER_URL}" >&2
+  echo "Stop it first. A container from an earlier run may still be there; see:" >&2
+  echo "  docker ps --all --filter name=pact-broker-check-" >&2
+  echo "  docker ps --filter publish=${BROKER_PORT}" >&2
+  exit 1
+fi
+
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 name="pact-broker-check-$$-${RANDOM}"
 password="$(uuidgen | tr -d '-' | tr 'A-F' 'a-f')"
 log="$(mktemp -t broker-check)"
+bundle_dir="$(mktemp -d -t broker-check-bundle)"
 
 cleanup() {
   code=$?
@@ -64,10 +75,33 @@ cleanup() {
     fi
     docker rm --force "$name" >/dev/null 2>&1 || true
   fi
-  rm -f "$log"
+  rm -rf "$log" "$bundle_dir"
   exit "$code"
 }
 trap cleanup EXIT
+
+# xcodebuild takes its scheme from the package: Xcode names it <package>-Package when a package has several products
+# and may name it after the package alone when it has none (BrokerCheck has only a test target). The name below is
+# verified on the Mac, not here; on a failure the script lists the schemes xcodebuild sees.
+scheme="BrokerCheck-Package"
+list_schemes() {
+  echo "--- xcodebuild -list (Tests/BrokerCheck) ---" >&2
+  (cd "$root/Tests/BrokerCheck" && xcodebuild -list) >&2 || true
+}
+
+# Build first: a compile failure then shows up without a broker running, and the broker only lives for the tests.
+cd "$root"
+echo "Building the tests"
+if [[ -z "$simulator" ]]; then
+  swift build --build-tests --package-path Tests/BrokerCheck --disable-testable-imports -Xswiftc -warnings-as-errors
+else
+  if ! (cd Tests/BrokerCheck && xcodebuild build-for-testing -scheme "$scheme" -destination "id=${simulator}" \
+    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet); then
+    list_schemes
+    echo "error: the broker check's tests did not build" >&2
+    exit 1
+  fi
+fi
 
 echo "Pulling ${IMAGE}"
 docker pull --quiet "$IMAGE" >/dev/null
@@ -90,6 +124,10 @@ for _ in $(seq 1 60); do
     ready=1
     break
   fi
+  if [[ "$(docker inspect --format '{{.State.Running}}' "$name" 2>/dev/null)" != "true" ]]; then
+    echo "error: the broker's container exited before it answered" >&2
+    exit 1
+  fi
   sleep 1
 done
 if [[ $ready -ne 1 ]]; then
@@ -101,29 +139,50 @@ export PACT_BROKER_BASE_URL="$BROKER_URL"
 export PACT_BROKER_USERNAME="pact"
 export PACT_BROKER_PASSWORD="$password"
 
-cd "$root"
 status=0
 if [[ -z "$simulator" ]]; then
-  swift test --package-path Tests/BrokerCheck --disable-testable-imports -Xswiftc -warnings-as-errors 2>&1 \
+  swift test --skip-build --package-path Tests/BrokerCheck --disable-testable-imports -Xswiftc -warnings-as-errors 2>&1 \
     | tee "$log" || status=$?
 else
   # xcodebuild hands variables that start with TEST_RUNNER_ to the test process, without the prefix.
   export TEST_RUNNER_PACT_BROKER_BASE_URL="$BROKER_URL"
   export TEST_RUNNER_PACT_BROKER_USERNAME="pact"
   export TEST_RUNNER_PACT_BROKER_PASSWORD="$password"
-  (cd Tests/BrokerCheck && xcodebuild test -scheme BrokerCheck-Package -destination "id=${simulator}" \
-    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet) 2>&1 \
+  # No -quiet: the console log keeps the test process's Swift Testing lines. The result bundle is how CI checks the run.
+  bundle="${bundle_dir}/broker-check.xcresult"
+  (cd Tests/BrokerCheck && xcodebuild test-without-building -scheme "$scheme" -destination "id=${simulator}" \
+    -resultBundlePath "$bundle" \
+    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES) 2>&1 \
     | tee "$log" || status=$?
 fi
 if [[ $status -ne 0 ]]; then
+  if [[ -n "$simulator" ]]; then list_schemes; fi
   echo "error: the broker check's tests failed" >&2
   exit "$status"
 fi
 
-# swift test exits 0 when no test ran: require a passing run and no failed one. xcodebuild -quiet prints the same
-# Swift Testing summary.
-if ! grep -Eq 'Test run with [1-9][0-9]* tests? .*passed' "$log" || grep -Eq 'Test run with .*failed' "$log"; then
-  echo "error: the broker check's tests did not all run and pass" >&2
-  exit 1
+# Both runners can exit 0 when no test ran: require at least one passed test and no failed one.
+if [[ -z "$simulator" ]]; then
+  if ! grep -Eq 'Test run with [1-9][0-9]* tests? .*passed' "$log" || grep -Eq 'Test run with .*failed' "$log"; then
+    echo "error: the broker check's tests did not all run and pass" >&2
+    exit 1
+  fi
+else
+  if ! xcrun xcresulttool get test-results summary --path "$bundle" --format json >"${bundle_dir}/summary.json"; then
+    echo "error: xcresulttool could not read the result bundle's summary" >&2
+    exit 1
+  fi
+  if ! python3 -I - "${bundle_dir}/summary.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+passed, failed = data.get("passedTests"), data.get("failedTests")
+ok = isinstance(passed, int) and isinstance(failed, int) and passed > 0 and failed == 0
+print("result bundle: %s passed, %s failed" % (passed, failed))
+sys.exit(0 if ok else 1)
+PY
+  then
+    echo "error: the broker check's tests did not all run and pass" >&2
+    exit 1
+  fi
 fi
 echo "Broker check passed against ${IMAGE_TAG}"
