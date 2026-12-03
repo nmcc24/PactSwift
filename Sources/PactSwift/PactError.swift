@@ -5,6 +5,9 @@ package import PactFFI
 /// `Pact.run`: the library never records an issue by itself, so it reports the same way under XCTest and
 /// Swift Testing. An error thrown by the test body is not wrapped: `run` rethrows it unchanged, or carries it in
 /// ``verificationFailed(mismatches:bodyError:)`` when the mock server had received a wrong request first.
+///
+/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
+@nonexhaustive
 public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError {
   /// The consumer or provider name, or the directory, is not usable, two different pairs of names give one pact
   /// file name, or the run has no interactions.

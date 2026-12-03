@@ -2,6 +2,10 @@
 ///
 /// `HTTPMethod` is a common name (Alamofire has one). A client that imports both modules writes
 /// `PactSwift.HTTPMethod`. In 1.x this type was `PactHTTPMethod`.
+///
+/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`, and
+/// `allCases` may grow.
+@nonexhaustive
 public enum HTTPMethod: String, Sendable, Hashable, CaseIterable {
   case get = "GET", head = "HEAD", post = "POST", put = "PUT", patch = "PATCH"
   case delete = "DELETE", trace = "TRACE", connect = "CONNECT", options = "OPTIONS"

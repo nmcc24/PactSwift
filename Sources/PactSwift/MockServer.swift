@@ -1,6 +1,9 @@
 public import Foundation
 
 /// How the mock server speaks.
+///
+/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
+@nonexhaustive
 public enum Transport: Sendable, Hashable {
   case http
   /// TLS, with a self-signed certificate that the Pact core makes for each mock server. The certificate names

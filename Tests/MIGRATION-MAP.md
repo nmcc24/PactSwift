@@ -509,3 +509,9 @@ The failure path is a thrown error, so no XCTest file is added; `Pact/XCTestRunT
 - Publishing with an empty provider version throws; 1.x skipped publishing silently.
 - Several `.states` or `.descriptions` values are one regular-expression alternation (`(?:a)|(?:b)`): an interaction is verified when any of them matches. Each value matches anywhere in the text, as on the 1.x command line.
 - Options are validated before the core runs: see the reasons in the DocC of `Options`. New rejections include an empty provider name, provider tag or provider branch, which the core would drop or rewrite silently, and an IPv6 provider host.
+
+## Public API before beta.1 (E2)
+
+The public symbol listing in the E2 pull request is the 2.0 API that nmcc24 signed off before beta.1.
+
+- `PactError`, `Mismatch.Kind`, `Transport`, `HTTPMethod`, `UUIDFormat` and `GeneratorVerification` are `@nonexhaustive`. A test that switches over one of them adds `@unknown default:`. Inside PactSwift's own package the attribute has no effect, so `Tests/ClientPackage/CompileFailures` checks it from another package (`Scripts/check-compile-failures`), and `Tests/ClientPackage/Tests/UserClientTests/PublicEnumSwitches.swift` shows the switches a client writes. The same goes for PactSwiftVerifier's `ProviderVerifier.VerificationError`, `ProviderVerifier.Options.PactsSource`, `ProviderVerifier.Options.FilterPacts` and `PactBroker.Authentication` (`VerifierEnumSwitches.swift`), so the client package's tests also depend on the `PactSwiftVerifier` product.

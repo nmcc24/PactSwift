@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 #
-# Swift has no compile-fail tests, so this script makes them. Each file in
-# Tests/CompileFailures starts with a line `// expect-error: <ERE>` and holds code that
-# must not compile. The script copies one file at a time into the PactFFITests target, runs
-# `swift build --build-tests`, and fails unless the build fails with an error in that file
-# whose text matches the pattern. One build per file, because a type-check error in one file
-# hides the ownership errors of the others.
+# Swift has no compile-fail tests, so this script makes them. Each fixture starts with a line
+# `// expect-error: <ERE>` and holds code that must not compile. The script copies one fixture at a time into
+# a test target, runs `swift build --build-tests`, and fails unless the build fails with an error in that file
+# whose text matches the pattern. One build per file, because a type-check error in one file hides the errors
+# of the others.
+#
+# There are two fixture folders, each built in its own test target:
+# - Tests/CompileFailures, in PactFFITests: the ownership and executor rules of the package itself;
+# - Tests/ClientPackage/CompileFailures, in UserClientTests of Tests/ClientPackage: what a client in another
+#   package sees. SE-0487's @nonexhaustive is enforced only across packages, so these fixtures cannot be built
+#   inside PactSwift's own package.
 #
 # Usage: Scripts/check-compile-failures
 # Needs the Pact core like any build: PACTSWIFT_FFI_PATH is inherited when set.
@@ -15,46 +20,56 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 log="$(mktemp)"
-copy="Tests/PactFFITests/CompileFailure_unset.swift"
+copy="Tests/PactFFITests/CompileFailure_unset.swift"  # global: the EXIT trap reads it
 trap 'rm -f "$copy" "$log"' EXIT
 
-fixtures=(Tests/CompileFailures/*.swift)
-if [[ ! -e "${fixtures[0]}" ]]; then
-  echo "error: no fixtures in Tests/CompileFailures" >&2
-  exit 1
-fi
-
 status=0
-for fixture in "${fixtures[@]}"; do
-  name="$(basename "$fixture" .swift)"
-  first="$(head -n 1 "$fixture")"
-  if [[ "$first" != "// expect-error: "* ]]; then
-    echo "error: $fixture must start with '// expect-error: <pattern>'" >&2
+
+# check_fixtures <fixture directory> <test target directory> <package path>
+check_fixtures() {
+  local fixture_dir="$1" target_dir="$2" package_path="$3"
+  local fixtures=("$fixture_dir"/*.swift)
+  if [[ ! -e "${fixtures[0]}" ]]; then
+    echo "error: no fixtures in $fixture_dir" >&2
     exit 1
   fi
-  pattern="${first#// expect-error: }"
+  local fixture name first pattern built found
+  for fixture in "${fixtures[@]}"; do
+    name="$(basename "$fixture" .swift)"
+    first="$(head -n 1 "$fixture")"
+    if [[ "$first" != "// expect-error: "* ]]; then
+      echo "error: $fixture must start with '// expect-error: <pattern>'" >&2
+      exit 1
+    fi
+    pattern="${first#// expect-error: }"
 
-  copy="Tests/PactFFITests/CompileFailure_${name}.swift"
-  cp "$fixture" "$copy"
-  built=0
-  swift build --build-tests >"$log" 2>&1 || built=$?
-  rm -f "$copy"
+    copy="$target_dir/CompileFailure_${name}.swift"
+    cp "$fixture" "$copy"
+    built=0
+    swift build --build-tests --package-path "$package_path" >"$log" 2>&1 || built=$?
+    rm -f "$copy"
 
-  if [[ "$built" -eq 0 ]]; then
-    echo "error: $name compiled, but it must not" >&2
-    status=1
-    continue
-  fi
-  # The compiler colours its diagnostics when run by CI; strip the escape codes first.
-  found="$(sed $'s/\x1b\\[[0-9;]*m//g' "$log" \
-    | grep -E "CompileFailure_${name}\.swift:[0-9]+:[0-9]+: error: .*(${pattern})" | head -n 1 || true)"
-  if [[ -z "$found" ]]; then
-    echo "error: $name failed to build, but not with an error matching '$pattern'. Build output:" >&2
-    tail -n 60 "$log" >&2
-    status=1
-    continue
-  fi
-  echo "ok: $name does not compile: $found"
-done
+    if [[ "$built" -eq 0 ]]; then
+      echo "error: $name compiled, but it must not" >&2
+      status=1
+      continue
+    fi
+    # The compiler colours its diagnostics when run by CI; strip the escape codes first.
+    found="$(sed $'s/\x1b\\[[0-9;]*m//g' "$log" \
+      | grep -E "CompileFailure_${name}\.swift:[0-9]+:[0-9]+: error: .*(${pattern})" | head -n 1 || true)"
+    if [[ -z "$found" ]]; then
+      echo "error: $name failed to build, but not with an error matching '$pattern'. Build output:" >&2
+      tail -n 60 "$log" >&2
+      status=1
+      continue
+    fi
+    echo "ok: $name does not compile: $found"
+  done
+}
+
+# Rules inside the package: PactFFI's ownership and executor checks.
+check_fixtures Tests/CompileFailures Tests/PactFFITests .
+# What a client in another package sees (see the header).
+check_fixtures Tests/ClientPackage/CompileFailures Tests/ClientPackage/Tests/UserClientTests Tests/ClientPackage
 
 exit "$status"
