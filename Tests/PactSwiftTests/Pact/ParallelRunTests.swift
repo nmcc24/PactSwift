@@ -48,13 +48,13 @@ struct ParallelRunTests {
   }
 
   @Test(.timeLimit(.minutes(2)))
-  func twoHundredParallelRunsResetOnce() async throws {
+  func twoHundredParallelRunsKeepTheStaleInteraction() async throws {
     try await withTemporaryDirectory { directory in
       try await seedPact(in: directory, consumer: "web", provider: "users", description: "stale")
-      try await runAll(makePact(directory, mode: .resetOnFirstWrite))
+      try await runAll(makePact(directory))
       let written = try readPact(at: directory.appending(path: "web-users.json"))
-      #expect(written.interactionDescriptions.count == runs)
-      #expect(!written.interactionDescriptions.contains("stale"))
+      #expect(written.interactionDescriptions.count == runs + 1)
+      #expect(written.interactionDescriptions.contains("stale"))
     }
   }
 }

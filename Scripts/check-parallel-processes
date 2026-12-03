@@ -1,0 +1,214 @@
+#!/usr/bin/env bash
+#
+# Several test processes writing one pact file. Runs Tests/ProcessHarness three times in a row, with one runner:
+#   1. after deleting the output: every expected pact file holds exactly session 1's interactions;
+#   2. without deleting it: sessions 1 and 2, so no process of session 2 removed session 1's;
+#   3. after the clear step the README gives (delete the pact directory): exactly session 3's.
+# The harness has 20 writers (4 XCTest classes x 4 tests, and 4 Swift Testing tests), each making 5 runs per write
+# mode, so each session adds 100 interactions to each mode's file.
+#
+# What it guards. The writes of the processes are serialised by the Pact core, which locks the pact file and holds the
+# lock from the read through the merged write (pact_models 1.3.17 or later; libpact_ffi 0.5.13 pins 1.3.18, 0.5.12 has
+# 1.3.16 and loses updates). PactSwift must not reset the file in any process, and the core must not lose an update.
+# Each writer records when it started and finished writing. The check counts the PROCESSES that have a writer active
+# at the same time (the Swift Testing writers share one process, so they say nothing about the lock), prints the most,
+# and fails below a floor per runner, so a run without overlap is red and not a silent pass. The interval runs from
+# before a writer's first Pact.run to after its last, so this shows that processes were running their writes in the
+# same period, not that two write_pact calls met at the lock. That is the most a check outside the core can show.
+#
+# Usage: Scripts/check-parallel-processes swift              (CI) swift test --parallel --num-workers 16: exactly
+#                                                            17 processes (16 XCTest tests, one process each, and one
+#                                                            for Swift Testing), at least 2 processes writing at once
+#        Scripts/check-parallel-processes xcodebuild         (Mac) macOS, parallel testing, 4 workers: at least 2
+#                                                            processes, 2 of them writing at once
+#        Scripts/check-parallel-processes simulator <udid>   (Mac) iOS simulator, parallel testing: at least 1 process.
+#                                                            Xcode does not always start a second simulator clone, so
+#                                                            this leg proves the files are complete, not overlap.
+# Needs the Pact core like any build: PACTSWIFT_FFI_PATH is inherited when set. The clone's directory must be named
+# PactSwift (SwiftPM names a path dependency after its directory). Time limits: every session is stopped after 10
+# minutes; xcodebuild also gets test timeouts. SwiftPM has no per-test limit, and the build has none: on CI the
+# step's limit guards both.
+
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+if [[ "$(basename "$root" | tr '[:upper:]' '[:lower:]')" != pactswift ]]; then
+  echo "error: the clone's directory is named '$(basename "$root")'; it must be named PactSwift, because SwiftPM names a path dependency after its directory" >&2
+  exit 2
+fi
+
+runner="${1:-}"
+package="Tests/ProcessHarness"
+output="$package/output"
+pacts="$output/pacts"
+derived="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/process-harness-derived-data"
+scheme="ProcessHarness-Package"  # the scheme Xcode makes for the package; `xcodebuild -list` in Tests/ProcessHarness names it
+session_limit=600  # seconds
+
+case "$runner" in
+  swift) processes="exactly derived"; overlap=2 ;;  # the count comes from the writer list below
+  xcodebuild) destination="platform=macOS"; processes="at-least 2"; overlap=2 ;;
+  simulator) destination="id=${2:?usage: $0 simulator <udid>}"; processes="at-least 1"; overlap=1 ;;
+  *) echo "usage: $0 swift | xcodebuild | simulator <udid>" >&2; exit 2 ;;
+esac
+
+build() {
+  if [[ "$runner" == swift ]]; then
+    swift build --build-tests --package-path "$package" -Xswiftc -warnings-as-errors
+  else
+    (cd "$package" && xcodebuild build-for-testing -scheme "$scheme" -destination "$destination" \
+      -derivedDataPath "$derived" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet)
+  fi
+}
+
+# kill_tree <pid>: stops the process and everything it started, children first.
+kill_tree() {
+  local child
+  for child in $(pgrep -P "$1" || true); do kill_tree "$child"; done
+  kill "$1" 2>/dev/null || true
+}
+
+# with_timeout <seconds> <command>...: stops the command and the processes it started when it runs longer.
+with_timeout() {
+  local limit="$1" status=0
+  shift
+  "$@" &
+  local pid=$!
+  # The message goes to stdout. The subshell's stderr is silenced: the subshell reports its killed `sleep` there.
+  (
+    trap 'kill "$timer" 2>/dev/null; exit 0' TERM
+    sleep "$limit" &
+    timer=$!
+    wait "$timer"
+    echo "::error::stopped after $limit seconds"
+    kill_tree "$pid"
+  ) 2>/dev/null &
+  local watchdog=$!
+  wait "$pid" || status=$?
+  kill "$watchdog" 2>/dev/null || true
+  wait "$watchdog" 2>/dev/null || true
+  return "$status"
+}
+
+swift_session() {
+  PACTSWIFT_HARNESS_SESSION="$1" swift test --skip-build --parallel --num-workers 16 --package-path "$package"
+}
+
+xcodebuild_session() {
+  # xcodebuild passes TEST_RUNNER_* to the tests without the prefix.
+  (cd "$package" && TEST_RUNNER_PACTSWIFT_HARNESS_SESSION="$1" xcodebuild test-without-building \
+    -scheme "$scheme" -destination "$destination" -derivedDataPath "$derived" \
+    -parallel-testing-enabled YES -parallel-testing-worker-count 4 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 120 \
+    -quiet)
+}
+
+run_session() {
+  local session="$1" status=0
+  echo "::group::$runner session $session"
+  if [[ "$runner" == swift ]]; then
+    with_timeout "$session_limit" swift_session "$session" || status=$?
+  else
+    with_timeout "$session_limit" xcodebuild_session "$session" || status=$?
+  fi
+  echo "::endgroup::"
+  return "$status"
+}
+
+# check <session whose markers to check> <every session whose interactions the files must hold>...
+check() {
+  python3 -I - "$pacts" "$output/runs" "$processes" "$overlap" "$@" <<'PY'
+import json, os, sys
+
+pacts, runs, processes, overlap_floor, latest, *sessions = sys.argv[1:]
+overlap_floor = int(overlap_floor)
+# Keep in step with Tests/ProcessHarness/Tests/HarnessTests: the consumer names in Harness.consumer(for:) for every
+# mode in Harness.everyMode (provider "api"), the writers in XCTestWriters.swift and SwiftTestingWriters.swift, and
+# Harness.runsPerWriter.
+expected_files = ["harness-merge-api.json"]
+writers = [f"xc-{c}-{t}" for c in "abcd" for t in range(1, 5)] + [f"st-{t}" for t in range(1, 5)]
+runs_per_writer = 5
+failed = False
+
+def fail(message):
+    global failed
+    failed = True
+    print(f"::error::{message}", flush=True)
+
+marker_dir = os.path.join(runs, latest)
+markers = [m for m in os.listdir(marker_dir) if not m.startswith(".")] if os.path.isdir(marker_dir) else []
+ran = {m.rsplit(".", 1)[0] for m in markers}
+pids = {m.rsplit(".", 1)[1] for m in markers}
+kind = processes.split(" ")[0]
+count = 0 if kind == "exactly" else int(processes.split(" ")[-1])
+if kind == "exactly":
+    # `swift test --parallel` runs each XCTest test in a process of its own, and Swift Testing in one more.
+    count = sum(1 for w in writers if w.startswith("xc-")) + 1
+shown = f"exactly {count}" if kind == "exactly" else f"at least {count}"
+print(f"session {latest}: {len(ran)} of {len(writers)} writers ran, in {len(pids)} processes ({shown} expected)")
+if ran != set(writers):
+    fail(f"writers that did not run: {sorted(set(writers) - ran)}")
+if (kind == "exactly" and len(pids) != count) or (kind != "exactly" and len(pids) < count):
+    fail(f"expected {shown} processes, got {len(pids)}")
+
+# Each marker holds the start and the end of the writer's writes; its name ends with the process id. Count the
+# processes that have a writer active at the same time.
+intervals = []
+for m in markers:
+    try:
+        with open(os.path.join(marker_dir, m)) as f:
+            start, end = (float(x) for x in f.read().split())
+    except ValueError:
+        fail(f"the marker {m} does not hold a start and an end time")
+        continue
+    intervals.append((start, end, m.rsplit(".", 1)[1]))
+# At equal times an end sorts before a start, so intervals that only touch do not count.
+events = sorted([(a, 1, p) for a, _, p in intervals] + [(b, -1, p) for _, b, p in intervals], key=lambda e: (e[0], e[1]))
+active, most = {}, 0
+for _, step, pid in events:
+    active[pid] = active.get(pid, 0) + step
+    most = max(most, sum(1 for n in active.values() if n > 0))
+print(f"session {latest}: at most {most} processes were writing at once ({overlap_floor} needed)")
+if most < overlap_floor:
+    fail(f"at most {most} processes were writing at once, so the core's lock was not contended; {overlap_floor} needed")
+
+expected = {f"{s} {w} run {r}" for s in sessions for w in writers for r in range(1, runs_per_writer + 1)}
+found_files = sorted(f for f in os.listdir(pacts) if f.endswith(".json")) if os.path.isdir(pacts) else []
+if found_files != sorted(expected_files):
+    fail(f"expected the pact files {sorted(expected_files)}, found {found_files}")
+for name in sorted(set(found_files) & set(expected_files)):
+    with open(os.path.join(pacts, name)) as f:
+        descriptions = [i.get("description") for i in json.load(f).get("interactions", [])]
+    found = set(descriptions)
+    duplicates = len(descriptions) - len(found)
+    missing, extra = expected - found, found - expected
+    print(f"{name}: {len(found & expected)} of {len(expected)} expected interactions")
+    if missing or extra or duplicates:
+        fail(f"{name}: {len(missing)} missing, {len(extra)} unexpected, {duplicates} duplicated")
+        for d in sorted(missing)[:10]:
+            print(f"  missing: {d}")
+        for d in sorted(extra)[:10]:
+            print(f"  unexpected: {d}")
+sys.exit(1 if failed else 0)
+PY
+}
+
+cleanup() {
+  rm -rf "$derived"
+}
+trap cleanup EXIT
+
+rm -rf "$derived"
+build
+rm -rf "$output"
+run_session "$runner-1"
+check "$runner-1" "$runner-1"
+run_session "$runner-2"
+check "$runner-2" "$runner-1" "$runner-2"
+# The clear step the README gives: delete the pact directory before the test run.
+rm -rf "$pacts"
+run_session "$runner-3"
+check "$runner-3" "$runner-3"
+rm -rf "$output"
+echo "check-parallel-processes ($runner): every interaction of every process is in every pact file"

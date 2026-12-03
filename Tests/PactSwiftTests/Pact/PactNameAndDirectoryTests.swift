@@ -187,7 +187,7 @@ struct PactNameAndDirectoryTests {
       try FileManager.default.removeItem(at: directory)
       let ran = RunCounter()
       let error = await thrownPactError {
-        try await makePact(directory, consumer: "a", provider: "b-c", mode: .resetOnFirstWrite).run(getUser) { server in
+        try await makePact(directory, consumer: "a", provider: "b-c").run(getUser) { server in
           _ = try await call(server, "/users/1")
           ran.value += 1
         }

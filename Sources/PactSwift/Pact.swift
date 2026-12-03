@@ -21,8 +21,9 @@ public struct Pact: Sendable {
   ///     environment variable (1.x read `PACT_OUTPUT_DIR` and fell back to `~/Documents` or `/tmp/pacts`), so the
   ///     location is always the one the test names. It must be an absolute file URL with no base URL and no host
   ///     (`localhost` aside); for a path under another directory use `base.appending(path:)`. Build it for
-  ///     example from `#filePath` or `FileManager.default.temporaryDirectory`. On a physical iOS device the
-  ///     directory must be writable by the app, such as the temporary directory, or the write throws
+  ///     example from `#filePath`. On the iOS simulator, do not use the temporary directory: it does not survive
+  ///     to the next test run, and with parallel testing not even to the end of the run. On a physical iOS device
+  ///     the directory must be writable by the app, such as the temporary directory, or the write throws
   ///     ``PactError/pactFileWriteFailed(path:code:message:)``.
   ///
   /// `run` checks these and throws ``PactError/invalidPact(reason:)``.
