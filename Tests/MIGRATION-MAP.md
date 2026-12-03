@@ -257,7 +257,7 @@ New in PR 6, with no 1.x test: payload validation, ordering and content type (`I
 ### Changed behaviour (PR 6)
 
 - `PactHTTPMethod` is `HTTPMethod`, and the raw values are upper case, as in the golden files. A client that imports Alamofire as well writes `PactSwift.HTTPMethod`.
-- The write mode is required: `PactFileWriter(mode: .merge)` or `.resetOnFirstWrite`.
+- The write mode is required: `PactFileWriter(mode: .merge)`, the only mode (PR D removed `.resetOnFirstWrite`).
 - A failing or throwing run writes nothing. In 1.x a failed test could still leave its interaction in the file.
 - An object key that starts with `pact:` in a body or in provider-state parameters is rejected, because the core would read it as integration JSON.
 - Only one value of a query parameter can carry a matcher or generator.
@@ -334,7 +334,7 @@ New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/Pac
 - `run` has no `timeout:`. Use the test framework's limit (`.timeLimit` in Swift Testing, `executionTimeAllowance` in XCTest) or cancel the task. A cancelled body throws `CancellationError` and writes nothing.
 - There is no start retry: a start failure throws `serverStartFailed` once.
 - The `errorReporter:` / `ErrorCapture` injection is gone. Failures are thrown, and tests assert on `Mismatch` fields instead of message text.
-- 1.x shared one `MockService` across a test class and wrote one file. In 2.0 each test calls `Pact.run`, and runs that use the same consumer, provider and directory merge into one file (`.merge`, or `.resetOnFirstWrite` for 1.x `merge: false`).
+- 1.x shared one `MockService` across a test class and wrote one file. In 2.0 each test calls `Pact.run`, and runs that use the same consumer, provider and directory merge into one file (`.merge`). 1.x `merge: false` has no equivalent; delete the pact directory before the test run instead.
 - The 1.x `PactContractTests` wrote two different interactions under "a request for animals with children" with the same state. 2.0 rejects that within one process (PR 6), so the first interaction of the two-interaction test is renamed "..., first of two".
 - A request with a body should set its `Content-Type`. Without one, `URLSession` on Apple platforms sends `application/x-www-form-urlencoded`, and the core reports `BodyTypeMismatch` instead of comparing the bodies. `failsWhenBodyMismatch` therefore sends `application/json`, where 1.x sent no header.
 - 1.x `["key": EachKeyLike(x)]` is `.eachKeyLike(["key": x])`.
@@ -391,3 +391,13 @@ New tests, with no 1.x test: `PactFFITests/CoreExecutorTests` (4), `Pact/CoreExe
 - The deprecated completion-handler `run` throws `Pact.CompletionTimeout` for a missed `done()`, matched by type, and a plain `CancellationError` when cancelled.
 
 New tests, with no 1.x test: `Pact/BodyErrorTests` (Swift Testing: rethrow, `#expect(throws:)`, cancellation, `#require` issue counts, the wrong-request cases), `Pact/XCTestBodyErrorTests` (`XCTSkip` reaches XCTest unchanged), `PactErrorMappingTests.verificationFailureNamesTheBodyError`, `CompletionRunTests.timeoutAfterAWrongRequestIsVerificationFailed`. `RunTests.bodyErrorCarriesMismatchesAndWritesNothing` is now `bodyErrorAfterAWrongRequestIsVerificationFailed`, and `CompletionRunTests.throwingTestFunctionIsABodyError` is now `throwingTestFunctionErrorIsRethrown`. How each framework reports a skip, a cancel, `XCTUnwrap` and `#require` was checked on macOS 27.2 with Xcode 27.2 against this change (spike S3, `swift test` and xcodebuild); a skipped or cancelled test cannot be part of the suite.
+
+## Parallel test processes (PR D)
+
+- `.resetOnFirstWrite` is removed; every run merges. It reset the file once per process, so a run with more than one process lost interactions: S2 measured it under `swift test` (XCTest and Swift Testing run in separate processes), `swift test --parallel` and xcodebuild's parallel testing.
+- `PactFileWriterTests`: `resetOnFirstWriteReplacesThenMerges` is deleted (the merge is covered by `mergeKeepsExistingInteractions`); `resetOnFirstWriteIntoAMissingDirectory` is `mergeIntoAMissingDirectory`; `failedFirstResetStillResets` is `aFailedWriteRecordsNothing`.
+- `ParallelRunTests.twoHundredParallelRunsResetOnce` is `twoHundredParallelRunsKeepTheStaleInteraction`: merging keeps an interaction from an earlier run.
+- `PactFileConflictTests.mixedStatesThrowWithResetOnFirstWrite` is deleted; `statelessAfterStatefulThrowsBeforeTheBody` covers the rule.
+- `PactContractTests` writes with `.merge`. Every scenario writes into a fresh directory, so its files are unchanged.
+- New: `Tests/ProcessHarness`, run by `Scripts/check-parallel-processes`: in CI with `swift test --parallel --num-workers 16` (20 writers in 17 processes, at least 2 processes writing at once), and on the Mac with xcodebuild's parallel testing on macOS (at least 2 processes) and the iOS simulator (at least 1 process: Xcode does not always start a second clone, so that leg proves the files are complete, not overlap). 5 runs per writer, over three sessions: each session's 100 interactions are all in the file, a second session keeps the first's, and deleting the directory starts the file again.
+- A description reused with a different interaction is detected within one process only; across processes it is not (deferred to 2.x).
