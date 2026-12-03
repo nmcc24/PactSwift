@@ -224,11 +224,12 @@ struct BrokerRequestTests {
 
   /// This test fixes the behaviour that `PactBroker`'s documentation states for `verificationResults`: the core
   /// only logs a refused publish, so the verification still passes and the report shows no failure. Recorded with the
-  /// stub broker on a Mac: without a branch or tags the core sends one POST, and a 404 there is only logged. If a
-  /// core upgrade changes this, change the note in `PactBroker.init` with this test.
+  /// stub broker on a Mac: without a branch or tags the core sends one POST, and a 404 there is only logged. A 5xx is
+  /// retried (8 POSTs over about two minutes) before it too is only logged, so the stub answers 404. If a core upgrade
+  /// changes this, change the note in `PactBroker.init` with this test.
   @Test
   func aRefusedPublishDoesNotFailTheVerification() async throws {
-    try await withStubServer(Pacts.publishingBroker(pact: Pacts.user(), resultsStatus: 500)) { broker in
+    try await withStubServer(Pacts.publishingBroker(pact: Pacts.user(), resultsStatus: 404)) { broker in
       try await withStubServer(Pacts.provider()) { provider in
         let source = PactBroker(
           url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName,
