@@ -1,0 +1,7 @@
+Simulator tests (bundle): 442 passed, 0 failed
+Swift Testing run (PactFFITests, launch 1): 48 tests in 1 suites passed after 0.187 s
+Swift Testing run (PactSwiftTests, launch 1): 303 tests in 37 suites passed after 3.420 s
+Swift Testing run (PactSwiftVerifierTests, launch 1): 87 tests in 9 suites passed after 1.260 s
+Expected test targets: PactFFITests, PactSwiftTests, PactSwiftVerifierTests (all ran)
+Time to first test: 7.2 s (launched 06:44:47Z, XCTest 'All tests' started 06:44:54.2Z)
+Relaunches: 0
