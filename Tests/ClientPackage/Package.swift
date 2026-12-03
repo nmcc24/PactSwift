@@ -4,7 +4,8 @@ import PackageDescription
 // A client of PactSwift, built in CI the way an app or a library uses it. It depends on PactSwift by path here; the
 // release checklist resolves it by URL. It sets no Swift settings (the language mode is the tools' default), which
 // shows that PactSwift needs none from a client. CI adds warnings as errors from the command line.
-// The package holds a consumer (UserClient) and the provider it talks to (UsersProvider).
+// The package holds a consumer (UserClient) and the provider it talks to (UsersProvider), and UsersRoundTripTests
+// checks one against the other through a pact file.
 // The explicit name keeps the product lookup working in a clone whose folder is not named PactSwift.
 let package = Package(
   name: "UserClient",
@@ -19,6 +20,14 @@ let package = Package(
       dependencies: ["UserClient", .product(name: "PactSwift", package: "PactSwift")]
     ),
     .testTarget(name: "UsersProviderTests", dependencies: ["UsersProvider"]),
+    .testTarget(
+      name: "UsersRoundTripTests",
+      dependencies: [
+        "UserClient", "UsersProvider",
+        .product(name: "PactSwift", package: "PactSwift"),
+        .product(name: "PactSwiftVerifier", package: "PactSwift"),
+      ]
+    ),
   ],
   swiftLanguageModes: [.v6]
 )
