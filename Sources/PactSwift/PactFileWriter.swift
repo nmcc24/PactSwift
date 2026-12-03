@@ -209,7 +209,6 @@ final class PactFileRegistry {
 
     // 3. A conflict with what this process already wrote to the file. It stays authoritative: it is atomic with the
     // write, so it also catches two runs that both passed the check before their server started.
-    try checkOwner(directory: directory, consumer: consumer, provider: provider, fileName: fileName, shownPath: shownPath)
     let written = files[key] ?? [:]
     try Self.checkConflicts(interactions, against: written, shownPath: shownPath)
 
