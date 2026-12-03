@@ -3,6 +3,11 @@ import PactSwift
 
 /// The writers' shared code. Each writer is one test function, and each makes `runsPerWriter` runs per write mode,
 /// each with an interaction of its own, into one pact file per mode.
+///
+/// What keeps the processes from losing each other's interactions is the Pact core: it locks the pact file from the
+/// read through the merged write (`pact_models` 1.3.17 or later; `libpact_ffi` 0.5.13 pins 1.3.18, and 0.5.12 has
+/// 1.3.16, which loses updates). Scripts/check-parallel-processes fails if an interaction is lost, and if the writers
+/// did not overlap.
 enum Harness {
   static let runsPerWriter = 5
 
@@ -43,18 +48,20 @@ enum Harness {
     return session
   }
 
-  /// Leaves `output/runs/<session>/<writer>.<pid>`, so the script can check that every writer ran and how many
-  /// processes they ran in.
-  static func mark(_ writer: String, session: String) throws {
+  /// Leaves `output/runs/<session>/<writer>.<pid>`, with the time the writer started and finished writing (seconds
+  /// since 1970), so the script can check that every writer ran, how many processes they ran in, and how many wrote
+  /// at the same time.
+  static func mark(_ writer: String, session: String, from start: Date, to end: Date) throws {
     let runs = output.appending(path: "runs/\(session)", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: runs, withIntermediateDirectories: true)
     let marker = runs.appending(path: "\(writer).\(ProcessInfo.processInfo.processIdentifier)")
-    try Data().write(to: marker)
+    let times = "\(start.timeIntervalSince1970) \(end.timeIntervalSince1970)"
+    try Data(times.utf8).write(to: marker)
   }
 
   static func write(_ writer: String) async throws {
     let current = try session()
-    try mark(writer, session: current)
+    let start = Date()
     for mode in everyMode {
       let modePact = pact(for: mode)
       for run in 1...runsPerWriter {
@@ -68,5 +75,6 @@ enum Harness {
         }
       }
     }
+    try mark(writer, session: current, from: start, to: Date())
   }
 }
