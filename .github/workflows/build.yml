@@ -156,6 +156,13 @@ jobs:
       - name: "🔎 Check the compile failures"
         run: Scripts/check-compile-failures
 
+      # Several test processes write one pact file. `swift test` runs XCTest and Swift Testing in separate processes,
+      # and --parallel runs each XCTest test in a process of its own (17 here). Every interaction of every process must
+      # be in the file, over three sessions. The xcodebuild and simulator runners are Mac checks.
+      - name: "🧪 Write one pact file from parallel processes"
+        timeout-minutes: 15
+        run: Scripts/check-parallel-processes swift
+
       - name: "📱 Find an iOS 27.2 simulator"
         id: simulator
         run: |

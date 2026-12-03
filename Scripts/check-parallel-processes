@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+#
+# Several test processes writing one pact file. Runs Tests/ProcessHarness three times in a row, with one runner:
+#   1. after deleting the output: every expected pact file holds exactly session 1's interactions;
+#   2. without deleting it: sessions 1 and 2, so no process of session 2 removed session 1's;
+#   3. after the clear step the README gives (delete the pact directory): exactly session 3's.
+# The harness has 20 writers (4 XCTest classes x 4 tests, and 4 Swift Testing tests), each making 5 runs per write
+# mode, so each session adds 100 interactions to each mode's file.
+#
+# Usage: Scripts/check-parallel-processes swift              (CI) swift test --parallel: exactly 17 processes
+#        Scripts/check-parallel-processes xcodebuild         (Mac) macOS, parallel testing, 4 workers
+#        Scripts/check-parallel-processes simulator <udid>   (Mac) iOS simulator, parallel testing, 4 workers
+# Needs the Pact core like any build: PACTSWIFT_FFI_PATH is inherited when set.
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+runner="${1:-}"
+package="Tests/ProcessHarness"
+output="$package/output"
+pacts="$output/pacts"
+derived="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/process-harness-derived-data"
+scheme="ProcessHarness"  # the auto-generated scheme; `xcodebuild -list` in Tests/ProcessHarness names it
+
+case "$runner" in
+  swift) processes="exactly 17" ;;
+  xcodebuild) destination="platform=macOS"; processes="at least 2" ;;
+  simulator) destination="id=${2:?usage: $0 simulator <udid>}"; processes="at least 2" ;;
+  *) echo "usage: $0 swift | xcodebuild | simulator <udid>" >&2; exit 2 ;;
+esac
+
+build() {
+  if [[ "$runner" == swift ]]; then
+    swift build --build-tests --package-path "$package" -Xswiftc -warnings-as-errors
+  else
+    (cd "$package" && xcodebuild build-for-testing -scheme "$scheme" -destination "$destination" \
+      -derivedDataPath "$derived" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet)
+  fi
+}
+
+run_session() {
+  local session="$1" status=0
+  echo "::group::$runner session $session"
+  if [[ "$runner" == swift ]]; then
+    PACTSWIFT_HARNESS_SESSION="$session" swift test --skip-build --parallel --package-path "$package" || status=$?
+  else
+    # xcodebuild passes TEST_RUNNER_* to the tests without the prefix.
+    (cd "$package" && TEST_RUNNER_PACTSWIFT_HARNESS_SESSION="$session" xcodebuild test-without-building \
+      -scheme "$scheme" -destination "$destination" -derivedDataPath "$derived" \
+      -parallel-testing-enabled YES -parallel-testing-worker-count 4 -quiet) || status=$?
+  fi
+  echo "::endgroup::"
+  return "$status"
+}
+
+# check <session whose markers to check> <every session whose interactions the files must hold>...
+check() {
+  python3 -I - "$pacts" "$output/runs" "$processes" "$@" <<'PY'
+import json, os, sys
+
+pacts, runs, processes, latest, *sessions = sys.argv[1:]
+# Keep in step with Tests/ProcessHarness/Tests/HarnessTests: the consumer names in Harness.consumer(for:) for every
+# mode in Harness.everyMode (provider "api"), the writers in XCTestWriters.swift and SwiftTestingWriters.swift, and
+# Harness.runsPerWriter.
+expected_files = ["harness-merge-api.json", "harness-reset-api.json"]
+writers = [f"xc-{c}-{t}" for c in "abcd" for t in range(1, 5)] + [f"st-{t}" for t in range(1, 5)]
+runs_per_writer = 5
+failed = False
+
+def fail(message):
+    global failed
+    failed = True
+    print(f"error: {message}", file=sys.stderr)
+
+marker_dir = os.path.join(runs, latest)
+markers = os.listdir(marker_dir) if os.path.isdir(marker_dir) else []
+ran = {m.rsplit(".", 1)[0] for m in markers}
+pids = {m.rsplit(".", 1)[1] for m in markers}
+print(f"session {latest}: {len(ran)} of {len(writers)} writers ran, in {len(pids)} processes ({processes} expected)")
+if ran != set(writers):
+    fail(f"writers that did not run: {sorted(set(writers) - ran)}")
+kind, count = processes.split(" ")[0], int(processes.split(" ")[-1])
+if (kind == "exactly" and len(pids) != count) or (kind == "at" and len(pids) < count):
+    fail(f"expected {processes} processes, got {len(pids)}")
+
+expected = {f"{s} {w} run {r}" for s in sessions for w in writers for r in range(1, runs_per_writer + 1)}
+found_files = sorted(f for f in os.listdir(pacts) if f.endswith(".json")) if os.path.isdir(pacts) else []
+if found_files != sorted(expected_files):
+    fail(f"expected the pact files {sorted(expected_files)}, found {found_files}")
+for name in sorted(set(found_files) & set(expected_files)):
+    with open(os.path.join(pacts, name)) as f:
+        descriptions = [i.get("description") for i in json.load(f).get("interactions", [])]
+    found = set(descriptions)
+    duplicates = len(descriptions) - len(found)
+    missing, extra = expected - found, found - expected
+    print(f"{name}: {len(found & expected)} of {len(expected)} expected interactions")
+    if missing or extra or duplicates:
+        fail(f"{name}: {len(missing)} missing, {len(extra)} unexpected, {duplicates} duplicated")
+        for d in sorted(missing)[:10]:
+            print(f"  missing: {d}", file=sys.stderr)
+        for d in sorted(extra)[:10]:
+            print(f"  unexpected: {d}", file=sys.stderr)
+sys.exit(1 if failed else 0)
+PY
+}
+
+build
+rm -rf "$output"
+run_session "$runner-1"
+check "$runner-1" "$runner-1"
+run_session "$runner-2"
+check "$runner-2" "$runner-1" "$runner-2"
+# The clear step the README gives: delete the pact directory before the test run.
+rm -rf "$pacts"
+run_session "$runner-3"
+check "$runner-3" "$runner-3"
+rm -rf "$output"
+echo "check-parallel-processes ($runner): every interaction of every process is in every pact file"
