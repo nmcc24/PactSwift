@@ -52,8 +52,8 @@ enum UsersContract {
       do {
         _ = try await UsersAPI(baseURL: server.baseURL).user(id: 99)
         return nil
-      } catch {
-        return error as? UsersAPIError
+      } catch let error as UsersAPIError {
+        return error
       }
     }
     #expect(missingError == UsersAPIError.notFound(id: 99))
