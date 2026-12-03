@@ -105,12 +105,16 @@ private func runEnding(_ ending: RunEnding, pact: Pact, seen: Seen) async throws
   /// running, so after it returns nothing from this queue runs until `resume()`.
   ///
   /// The test cannot run against the code before the queue existed, and it cannot prove that every run has parked
-  /// before the unrelated tasks start: the short sleep is a pause and not a bound, and the whole process's core work
-  /// stalls for it. A run that blocked its thread would take it from the cooperative pool, which has about one thread
-  /// per core, with more than that many runs, so the unrelated tasks could not finish. That holds only because the
-  /// runs and the unrelated tasks have the same priority: the pool lets higher-priority work through blocked
-  /// lower-priority threads. The watchdog releases the queue only if the unrelated tasks do not finish, so the failure
-  /// is reported instead of hanging the other tests that share the queue.
+  /// before the unrelated tasks start: the short sleep, which starts once every run has started, is a pause and not a
+  /// bound, and the whole process's core work stalls for it. A run that blocked its thread would take it from the
+  /// cooperative pool, which has about one thread per core, with more than that many runs, so the unrelated tasks
+  /// could not finish. That holds only because the runs and the unrelated tasks have the same priority: the pool lets
+  /// higher-priority work through blocked lower-priority threads. A run that holds a thread can also stop the other
+  /// runs from starting; the watchdog reports both. The watchdog releases the queue only if the unrelated tasks have
+  /// not finished 90 s in, 30 s before the test's time limit. Runs that hold threads stop the unrelated tasks for
+  /// good, not for a while, so any bound finds them, and this one fails the test only within 30 s of where its time
+  /// limit would. It runs on the main queue, not the cooperative pool, and it is cancelled when the test ends. The
+  /// failure is reported instead of hanging the other tests that share the queue.
   @MainActor @Test(.timeLimit(.minutes(2)))
   func runsWaitForTheCoreWithoutHoldingThreads() async throws {
     let log = EventLog()
@@ -118,22 +122,38 @@ private func runEnding(_ ending: RunEnding, pact: Pact, seen: Seen) async throws
     let width = max(8, 2 * ProcessInfo.processInfo.activeProcessorCount)
     // Both kinds of task get this priority, so that blocked runs cannot be bypassed by higher-priority tasks.
     let priority = Task.currentPriority
+    let (started, startedSink) = AsyncStream<Void>.makeStream()
 
     gate.hold()
-    defer { gate.release(byWatchdog: false) }
-    DispatchQueue.global().asyncAfter(deadline: .now() + 20) {
-      Task { @MainActor in gate.release(byWatchdog: true) }
+    // Fires 30 s before the test's time limit, leaving the released runs time to finish. It is scheduled on the main
+    // queue, not a global one: runs that hold their threads can use up the default-QoS threads a global queue needs
+    // (on the simulator they did, and the watchdog never ran), while the main thread stays free while the test waits.
+    // The closure is @Sendable, so it does not take the test's main-actor isolation by inference; it states it.
+    let watchdog = DispatchWorkItem { @Sendable in
+      MainActor.assumeIsolated { gate.release(byWatchdog: true) }
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(90), execute: watchdog)
+    defer {
+      watchdog.cancel()
+      gate.release(byWatchdog: false)
     }
 
     let runs = (0..<width).map { index in
       Task.detached(priority: priority) {
-        try await withTemporaryDirectory { directory in
+        startedSink.yield()
+        return try await withTemporaryDirectory { directory in
           try await makePact(directory, consumer: "web-\(index)").run(getUser) { server in
             await log.record(.bodyEntered)
             _ = try await call(server, "/users/1")
           }
         }
       }
+    }
+    // Waits until every run has started, however slow the machine is.
+    var startedRuns = 0
+    for await _ in started {
+      startedRuns += 1
+      if startedRuns == width { break }
     }
     // Gives the runs time to reach the queue. A pause, not a bound: nothing here waits for it to be enough.
     try await Task.sleep(for: .milliseconds(500))
