@@ -143,7 +143,12 @@ struct BrokerRequestTests {
         #expect(result.success)
         #expect(result.providerApplicationVersion == "1.2.3")
         #expect(result.buildUrl == "https://ci.example/run/1")
-        #expect(keys.isSuperset(of: ["success", "providerApplicationVersion", "buildUrl", "testResults"]))
+        #expect(
+          keys.isSuperset(
+            of: ["success", "providerApplicationVersion", "buildUrl", "testResults", "verifiedBy"]))
+        let post = try #require(await broker.log.requests.last)
+        #expect(post.method == "POST")
+        #expect(post.headers["authorization"] == "Bearer test-token")
       }
     }
   }
@@ -208,8 +213,35 @@ struct BrokerRequestTests {
         let report = try await ProviderVerifier().verify(options: provider.options(.broker(source), providerName: nil))
         #expect(report.passed)
         let requests = await broker.log.requests
+        // The stub served the pact, so "no POST" is not just a broker that was never asked.
+        #expect(report.interactions.count == 1)
+        #expect(requests.contains { $0.method == "GET" && $0.path == Pacts.consumerVersionPath })
         #expect(!requests.contains { $0.path == Pacts.verificationResultsPath })
         #expect(!requests.contains { $0.method == "PUT" })
+      }
+    }
+  }
+
+  /// This test fixes the behaviour that `PactBroker`'s documentation states for `verificationResults`: the core
+  /// only logs a refused publish, so the verification still passes and the report shows no failure. Recorded with the
+  /// stub broker on a Mac: without a branch or tags the core sends one POST, and a 404 there is only logged. If a
+  /// core upgrade changes this, change the note in `PactBroker.init` with this test.
+  @Test
+  func aRefusedPublishDoesNotFailTheVerification() async throws {
+    try await withStubServer(Pacts.publishingBroker(pact: Pacts.user(), resultsStatus: 500)) { broker in
+      try await withStubServer(Pacts.provider()) { provider in
+        let source = PactBroker(
+          url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName,
+          publishResults: .init(providerVersion: "1.2.3"))
+        let report = try await ProviderVerifier().verify(options: provider.options(.broker(source), providerName: nil))
+        #expect(report.passed)
+        #expect(report.interactions.count == 1)
+        #expect(report.sourceFailures.isEmpty)
+
+        let posts = await broker.log.requests.filter {
+          $0.method == "POST" && $0.path == Pacts.verificationResultsPath
+        }
+        #expect(posts.count == 1)
       }
     }
   }

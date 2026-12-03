@@ -99,12 +99,17 @@ enum Pacts {
 
   /// A Pact Broker with one pact to verify, which also accepts the verification result. The core GETs the index, GETs
   /// and then POSTs the for-verification resource, GETs the pact the POST names, and posts the result to the
-  /// `pb:publish-verification-results` link in that pact's `_links`. The result's POST gets `201 {}`.
+  /// `pb:publish-verification-results` link in that pact's `_links`. The result's POST gets `resultsStatus` (201 by
+  /// default) and `{}`.
   /// With a provider branch or tags, the core first GETs the provider at the pact's `pb:provider` link, then PUTs the
   /// version on the branch at its `pb:branch-version` link and each tag at its `pb:version-tag` link (GETting the
   /// provider again before the tags); each PUT gets `200 {}`.
-  static func publishingBroker(pact: String) -> @Sendable (StubRequest) async -> StubResponse {
-    { request in
+  static func publishingBroker(
+    pact: String, resultsStatus: Int = 201
+  ) -> @Sendable (StubRequest) async -> StubResponse {
+    // The pact's text becomes the body of the pact resource, with the broker's links spliced in as its first key.
+    precondition(pact.first == "{", "the pact must be a JSON object")
+    return { request in
       let host = request.headers["host"] ?? "127.0.0.1"
       switch request.method {
       case "GET" where request.path == "/":
@@ -131,7 +136,7 @@ enum Pacts {
           """#
         return .json(200, "{" + links + String(pact.dropFirst()), contentType: "application/hal+json")
       case "POST" where request.path == verificationResultsPath:
-        return .json(201, "{}", contentType: "application/hal+json")
+        return .json(resultsStatus, "{}", contentType: "application/hal+json")
       case "GET" where request.path == providerPath:
         return .json(200, #"""
           {"name": "\#(providerName)", "_links": {"self": {"href": "http://\#(host)\#(providerPath)"},
