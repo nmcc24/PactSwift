@@ -6,7 +6,7 @@
 
 > **2.0 is in beta.** Depend on an exact beta version (see Installation). PactSwift 1.x is maintained upstream at [surpher/PactSwift](https://github.com/surpher/PactSwift); this repository does not maintain it.
 
-PactSwift writes [Pact](https://docs.pact.io) contract files from Swift tests on Apple platforms, with the Pact core's mock server running in the test process, and verifies providers against pact files. It writes Pact specification V3.
+PactSwift writes [Pact](https://docs.pact.io) contract files from Swift tests on Apple platforms, with the Pact core's mock server running in the test process, and verifies providers against pact files. It writes Pact specification V3. Moving from 1.x? See [MIGRATION.md](MIGRATION.md).
 
 ## Requirements
 
@@ -385,6 +385,10 @@ The Pact core logs to standard error. Set `PACT_LOG_LEVEL` to `trace`, `debug`, 
 PactSwift follows semantic versioning. In 2.x releases the deployment targets stay iOS 17 and macOS 14 and the architecture stays arm64: raising them waits for 3.0. A 2.x minor release may require a newer Xcode, or raise the package's `swift-tools-version`; the changelog announces such a change one release ahead. Enums marked `@nonexhaustive` may gain cases in a minor release, so a `switch` over one needs `@unknown default:`. The deprecated completion-handler `run` stays in every 2.x release and is removed in 3.0. From 2.0.0 on, CI compares each change with the public API of the latest 2.x release.
 
 Support covers the latest 2.x release only (see [SECURITY.md](SECURITY.md)). 1.x is upstream's.
+
+## Migrating from 1.x
+
+PactSwift 2.0 is a rewrite, and a test written for 1.x needs changes. [MIGRATION.md](MIGRATION.md) lists every change that you have to act on, with 1.x and 2.0 side by side, and the steps to follow.
 
 ## Contributing
 
