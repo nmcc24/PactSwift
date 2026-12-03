@@ -93,7 +93,7 @@ list_schemes() {
 cd "$root"
 echo "Building the tests"
 if [[ -z "$simulator" ]]; then
-  swift build --build-tests --package-path Tests/BrokerCheck --disable-testable-imports -Xswiftc -warnings-as-errors
+  swift build --build-tests --package-path Tests/BrokerCheck -Xswiftc -warnings-as-errors
 else
   if ! (cd Tests/BrokerCheck && xcodebuild build-for-testing -scheme "$scheme" -destination "id=${simulator}" \
     SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet); then
@@ -141,7 +141,7 @@ export PACT_BROKER_PASSWORD="$password"
 
 status=0
 if [[ -z "$simulator" ]]; then
-  swift test --skip-build --package-path Tests/BrokerCheck --disable-testable-imports -Xswiftc -warnings-as-errors 2>&1 \
+  swift test --skip-build --package-path Tests/BrokerCheck -Xswiftc -warnings-as-errors 2>&1 \
     | tee "$log" || status=$?
 else
   # xcodebuild hands variables that start with TEST_RUNNER_ to the test process, without the prefix.
