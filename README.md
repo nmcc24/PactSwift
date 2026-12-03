@@ -24,11 +24,13 @@ It pins libc for iOS, checks the header's SHA-256, the exported symbol count and
 
 ## Pact files and parallel test runs
 
-Every `Pact.run` merges its interactions into the pact file, `<consumer>-<provider>.json` in the directory you pass. Several test processes can write the same file at the same time: the Pact core locks the file for each write, so no process loses another's interactions. This matters even without parallel testing: `swift test` runs XCTest and Swift Testing in separate processes.
+Every `Pact.run` merges its interactions into the pact file, `<consumer>-<provider>.json` in the directory you pass. Several test processes can write the same file at the same time: the Pact core locks the file for each write, so no write is lost to a concurrent one. This matters even without parallel testing: `swift test` runs XCTest and Swift Testing in separate processes.
+
+Give each interaction a description of its own. The checks for a reused description run within one process only. Across processes, the later write replaces an interaction with the same description and provider-state names, and an interaction without provider states replaces one with states and the same description, and nothing reports it. `swift test --parallel` runs every XCTest test in a process of its own, so there nothing detects a reuse.
 
 Because every run merges, an interaction that a test renames or removes stays in the file. To start a test run from an empty file, delete the pact directory **before** the run, outside the tests. A test cannot do it, because it cannot tell whether another process of the same run has already written.
 
-Pick the directory from the test file's path, with `#filePath`. Here it is a `Pacts` folder next to the test file:
+Build the directory from the test file's path, with `#filePath`, so it is the same on every run and on the iOS simulator (see below). Here it is a `Pacts` folder next to the test file.:
 
 ```swift
 let pactDirectory = URL(filePath: #filePath)
@@ -37,7 +39,7 @@ let pactDirectory = URL(filePath: #filePath)
 let pact = Pact(consumer: "my-app", provider: "users", writer: PactFileWriter(mode: .merge), directory: pactDirectory)
 ```
 
-The examples below assume that folder is `Tests/MyAppTests/Pacts` in a Swift package, or `MyAppTests/Pacts` in an app project.
+The examples below assume that folder is `Tests/MyAppTests/Pacts` in a Swift package, or `MyAppTests/Pacts` in an app project. Add it to `.gitignore`, or the file of an earlier run is committed, and deleting the folder shows up as a change.
 
 In CI, delete it in a step before the tests:
 
@@ -51,16 +53,21 @@ In CI, delete it in a step before the tests:
 In Xcode, delete it in a pre-action of the scheme's Test action: **Product › Scheme › Edit Scheme… › Test › Pre-actions › + › New Run Script Action**. Under **Provide build settings from**, pick the test target, so `SRCROOT` is set. In an app project, `SRCROOT` is the folder that holds the `.xcodeproj`:
 
 ```sh
-rm -rf "${SRCROOT:?}/MyAppTests/Pacts" >"${TMPDIR:-/tmp}/pact-clean.log" 2>&1
+exec >"${TMPDIR:-/tmp}/pact-clean.log" 2>&1
+date
+rm -rf "${SRCROOT:?}/MyAppTests/Pacts"
+echo "deleted ${SRCROOT}/MyAppTests/Pacts"
 ```
 
-`${SRCROOT:?}` stops the script when no build settings were picked, instead of deleting `/MyAppTests/Pacts`. A pre-action shows no output and its failure does not stop the tests, so the log is the place to look; check once that the folder is gone after a run.
+`${SRCROOT:?}` stops the script when no build settings were picked, instead of deleting `/MyAppTests/Pacts`. A pre-action shows no output and its failure does not stop the tests, so the log is the place to look: it ends with `deleted …` when the folder was deleted. Check once that the folder is gone after a run. A run from an `.xctestrun` file (`xcodebuild test-without-building -xctestrun`) runs no pre-action, so use the CI step there.
 
 In a Swift package, use the CI step, or a script you run before testing.
 
-On the iOS simulator, a directory built from `#filePath` is the only kind that keeps the file: the simulator's temporary directory does not survive to the next test run, and with parallel testing not even to the end of the run. On a physical device, use the temporary directory, the only writable place, and copy the file off the device after the run.
+On the iOS simulator, do not use the temporary directory: it does not survive to the next test run, and with parallel testing not even to the end of the run. A directory built from `#filePath` is a path on the Mac, and keeps the file. That needs the tests to run where they were built, with the source tree writable: a macOS test host with App Sandbox cannot write there (use its container's temporary directory, which survives on macOS), and a build on one machine that is tested on another has no such path. On a physical device, use a directory the app can write, such as the temporary directory, and copy the file off the device after the run.
 
-Read or upload the pact files only after the test run has finished. During a write, the file can briefly be empty.
+Running one test from Xcode runs the pre-action and then writes only that test's interactions, so the file is complete only after a full run.
+
+Read or upload the pact files only after the test run has finished. During a write, the file can briefly be empty. A run that is killed during a write can leave an empty file, and the next write then starts from nothing, or a partial file, and every later write to it fails with `PactError.pactFileWriteFailed` until the directory is deleted.
 
 ## Golden files
 
