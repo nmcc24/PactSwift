@@ -2,8 +2,6 @@ import Foundation
 @testable import PactFFI
 import Testing
 
-@PactCoreActor private func queueQoS() -> UInt32 { qos_class_self().rawValue }
-
 @PactCoreActor private func startPing() throws -> RunningServer {
   let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
   try handle.add(simpleInteraction("a ping"))
@@ -15,14 +13,16 @@ import Testing
   /// below that. The queue waits on the core's workers, which run at default QoS, during cleanup, and a higher QoS
   /// would make that wait a priority inversion. The floor is measured from inside the queue, from a caller whose
   /// priority is checked to be background (a child task that is awaited would be raised to the awaiter's priority).
+  /// The caller's first job runs on the queue itself, so the measurement does not wait for a background-QoS thread.
   /// The ceiling is the configured QoS, read and not measured: dispatch can raise the queue's thread for a
   /// higher-priority caller, which this test does not check. It checks the queue, not the core's threads.
   @Test func coreQueueIsConfiguredAtDefaultQoS() async {
     let (results, sink) = AsyncStream<(caller: TaskPriority, onQueue: UInt32)>.makeStream()
-    Task.detached(priority: .background) {
-      let caller = Task.currentPriority
-      let onQueue = await queueQoS()
-      sink.yield((caller, onQueue))
+    // The operation is isolated to the core's actor, so the standard library enqueues the task's first job on the
+    // core's queue, with the task's background priority. No thread of the background band has to run, so a busy
+    // machine, which can starve that band for minutes, cannot stall the test.
+    Task.detached(priority: .background) { @PactCoreActor in
+      sink.yield((Task.currentPriority, qos_class_self().rawValue))
       sink.finish()
     }
     var iterator = results.makeAsyncIterator()
