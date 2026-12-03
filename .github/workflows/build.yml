@@ -465,8 +465,8 @@ jobs:
           xcodebuild build -scheme PactSwift -configuration Release -destination 'generic/platform=iOS Simulator' \
             ARCHS=arm64 SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
 
-      # build-for-testing links the client's test bundle against PactSwift and the core's device slice, in release,
-      # at the client's iOS 17 floor. Nothing is signed: it never runs.
+      # build-for-testing links the client's test bundle against PactSwift, PactSwiftVerifier and the core's device
+      # slice, in release, at the client's iOS 17 floor. Nothing is signed: it never runs.
       - name: "📲 Build the client package for an iOS device"
         working-directory: Tests/ClientPackage
         run: |

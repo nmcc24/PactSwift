@@ -2,6 +2,13 @@ package import PactFFI
 
 /// One request problem that the mock server found while the test ran.
 public struct Mismatch: Sendable, Hashable, CustomStringConvertible {
+  /// What kind of problem the mock server found.
+  ///
+  /// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
+  /// `unknown` holds a kind that this version of PactSwift does not name. `Pact.run` treats every kind except
+  /// `missingRequest`, a new case included, as a request the mock server received but could not match: when the test
+  /// body throws after such a request, `run` throws ``PactError/verificationFailed(mismatches:bodyError:)``.
+  @nonexhaustive
   public enum Kind: Sendable, Hashable {
     /// An expected request never arrived.
     case missingRequest

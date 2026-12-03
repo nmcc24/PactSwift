@@ -80,6 +80,9 @@ extension PactValue {
 }
 
 /// How the Pact core checks a generated value during provider verification.
+///
+/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
+@nonexhaustive
 public enum GeneratorVerification: Sendable, Hashable {
   /// The provider's value only has to match the type of the example (the default).
   case byType
@@ -88,6 +91,9 @@ public enum GeneratorVerification: Sendable, Hashable {
 }
 
 /// The format of a generated UUID.
+///
+/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
+@nonexhaustive
 public enum UUIDFormat: String, Sendable, Hashable {
   case simple
   case lowercaseHyphenated = "lower-case-hyphenated"
