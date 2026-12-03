@@ -41,11 +41,11 @@ final class CompletionRunXCTests: XCTestCase {
           }
         )
         XCTFail("the run should have thrown")
-      } catch let timeout as CompletionTimeout {
+      } catch let timeout as Pact.CompletionTimeout {
         XCTAssertEqual(timeout.seconds, 0.5)
         XCTAssertTrue(timeout.description.contains("done() was not called within 0.5 seconds"))
       } catch {
-        XCTFail("expected a CompletionTimeout, got \(error)")
+        XCTFail("expected a Pact.CompletionTimeout, got \(error)")
       }
       XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
     }
