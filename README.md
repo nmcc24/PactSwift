@@ -4,37 +4,242 @@
 
 # PactSwift
 
-> **Rewrite in progress.** `main` is PactSwift 2.0 (Swift 6, Xcode 27, iOS 17 / macOS 14, arm64 only) and has no released API yet. For 1.x use upstream [`surpher/PactSwift`](https://github.com/surpher/PactSwift).
+> **2.0 is in beta.** Depend on an exact beta version (see Installation). PactSwift 1.x is maintained upstream at [surpher/PactSwift](https://github.com/surpher/PactSwift); this repository does not maintain it.
 
-## Provider verification
+PactSwift writes [Pact](https://docs.pact.io) contract files from Swift tests on Apple platforms, with the Pact core's mock server running in the test process, and verifies providers against pact files. It writes Pact specification V3.
 
-Provider verification is the `PactSwiftVerifier` product, separate from `PactSwift`, so an app that only writes consumer pacts never builds it. Add it to your provider test target and verify pacts from a Swift Testing (or XCTest) test:
+## Requirements
 
-<!-- compiled: verifier-quick-start -->
+- Xcode 27.2 or later, the version CI tests with. The package manifest is `swift-tools-version:6.4`, and an Xcode whose Swift is older than 6.4 cannot read it.
+- Deployment targets iOS 17 and macOS 14 or later.
+- arm64 only: Apple silicon Macs, the arm64 iOS simulator and iOS devices.
+- Not supported: Intel Macs, x86_64 simulators, Linux, tvOS, watchOS, visionOS and Mac Catalyst. The Pact core is an xcframework with `macos-arm64`, `ios-arm64` and `ios-arm64-simulator` slices only.
+
+A simulator build that includes x86_64, such as a Release build for `generic/platform=iOS Simulator`, fails to link. Build with `ARCHS=arm64`, or set `EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64`.
+
+What is tested: CI builds and tests on macOS with Xcode 27.2 and on an iOS 27.2 simulator, builds for an iOS device, and compiles a client package at the iOS 17 and macOS 14 floors. Each final release is also run once on an iOS 17 simulator. macOS 14 itself cannot run Xcode 27, so the macOS floor is checked by compiling only.
+
+Use PactSwift in test targets.
+
+## Installation
+
+PactSwift is a Swift package, and SwiftPM is the only way to get it. In your `Package.swift`, depend on an exact version and add the products to a test target:
+
+<!-- not compiled: manifest -->
+```swift
+dependencies: [
+  .package(url: "https://github.com/nmcc24/PactSwift.git", exact: "2.0.0-beta.1"),
+],
+targets: [
+  .testTarget(
+    name: "MyAppTests",
+    dependencies: [
+      .product(name: "PactSwift", package: "PactSwift"),
+      .product(name: "PactSwiftVerifier", package: "PactSwift"),  // only if you verify a provider
+    ]
+  ),
+]
+```
+
+SwiftPM resolves a prerelease only when the requirement names one, so `from: "2.0.0"` does not pick a beta. Change `2.0.0-beta.1` to the latest beta, which is on the [Releases page](https://github.com/nmcc24/PactSwift/releases).
+
+In Xcode, choose File › Add Package Dependencies…, enter the package URL, choose "Exact Version", and add the products to the test target only.
+
+### Package identity
+
+SwiftPM names a package by the last part of its URL. This package and upstream's 1.x are both `pactswift`, so one dependency graph cannot hold both. Remove a 1.x dependency, yours or one that another package brings in, before you add 2.0.
+
+`Package.swift` reads the environment variable `PACTSWIFT_FFI_PATH` in whatever build resolves it, yours included. It is for PactSwift's maintainers (see [CONTRIBUTING.md](CONTRIBUTING.md)). Leave it unset, or your build links that local Pact core instead of the released, checksummed one.
+
+## Quick start
+
+An interaction describes one request and the response that the provider gives to it. `Pact.run` serves the interactions from a mock server for the length of the body you pass, checks that exactly the expected requests arrived, and writes the pact file. `pactDirectory` is where the pact file goes; choose it as shown in [Pact files and parallel test runs](#pact-files-and-parallel-test-runs) below.
+
+### Swift Testing
+
+<!-- compiled: quick-start-swift-testing -->
 ```swift
 import Foundation
-import PactSwiftVerifier
+import PactSwift
 import Testing
 
-/// Runs where the provider runs: set USERS_PROVIDER_PORT to its port on 127.0.0.1.
-@Suite(
-  .enabled(if: ProcessInfo.processInfo.environment["USERS_PROVIDER_PORT"] != nil),
-  .timeLimit(.minutes(5))
-)
-struct UsersProviderVerificationTests {
-  @Test func verifiesTheUsersProvider() async throws {
-    let port = try #require(ProcessInfo.processInfo.environment["USERS_PROVIDER_PORT"].flatMap { Int($0) })
-    let options = ProviderVerifier.Options(
-      provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: port),
-      pactsSource: .directories(["/path/to/pacts"])
-    )
-    // Throws a VerificationError, which fails the test, when the provider does not honour the pacts.
-    try await ProviderVerifier().verify(options: options)
+@Suite(.timeLimit(.minutes(1)))
+struct UserPactTests {
+  struct User: Decodable {
+    let id: Int
+    let name: String
+  }
+
+  @Test func fetchesAUser() async throws {
+    let interaction = Interaction("a request for user 1")
+      .given("user 1 exists")
+      .withRequest(method: .get, path: "/users/1")
+      .willRespondWith(
+        status: 200,
+        headers: ["Content-Type": "application/json"],
+        body: ["id": .integerLike(1), "name": .like("Mary")]
+      )
+    let pact = Pact(consumer: "my-app", provider: "users", directory: pactDirectory)
+
+    try await pact.run(interaction) { server in
+      let (data, _) = try await URLSession.shared.data(from: server.baseURL.appending(path: "users/1"))
+      let user = try JSONDecoder().decode(User.self, from: data)
+      #expect(user.id == 1)
+      #expect(user.name == "Mary")
+    }
   }
 }
 ```
 
-A run that verifies no interaction (an empty directory, a provider name that no pact has, a filter that selects nothing) fails too. `Provider(name:)` is the provider's name as written in the pacts, and a directory source requires it. Without `USERS_PROVIDER_PORT` the test is skipped.
+In a real app the request goes through your API client, not through `URLSession` directly.
+
+### XCTest
+
+<!-- compiled: quick-start-xctest -->
+```swift
+import Foundation
+import PactSwift
+import XCTest
+
+final class UserPactXCTests: XCTestCase {
+  struct User: Decodable {
+    let id: Int
+    let name: String
+  }
+
+  override func setUp() {
+    super.setUp()
+    executionTimeAllowance = 60
+  }
+
+  func testFetchesAUser() async throws {
+    let interaction = Interaction("a request for user 2")
+      .given("user 2 exists")
+      .withRequest(method: .get, path: "/users/2")
+      .willRespondWith(
+        status: 200,
+        headers: ["Content-Type": "application/json"],
+        body: ["id": .integerLike(2), "name": .like("Joe")]
+      )
+    let pact = Pact(consumer: "my-app", provider: "users", directory: pactDirectory)
+
+    try await pact.run(interaction) { server in
+      let (data, _) = try await URLSession.shared.data(from: server.baseURL.appending(path: "users/2"))
+      let user = try JSONDecoder().decode(User.self, from: data)
+      XCTAssertEqual(user.id, 2)
+      XCTAssertEqual(user.name, "Joe")
+    }
+  }
+}
+```
+
+Failures are thrown at `try await`, so they are reported the same way under both frameworks. PactSwift never calls `XCTFail`.
+
+`run` returns what the body returns, writes the pact file before it returns, and stops the mock server on every path.
+
+## Interactions
+
+`Interaction` is a value. Build one with `given(_:_:)`, `withRequest(method:path:query:headers:body:)` and `willRespondWith(status:headers:body:)`, and keep the result: each builder returns a changed copy. Nothing throws until you pass the interactions to `run`, which throws `PactError.invalidInteraction` naming the problem. Pass several interactions to one `run` as `run(a, b)` or `run([a, b])`.
+
+### Matchers and generators
+
+A value in a request or response is a `PactValue`. Plain values are literals (`"text"`, `1`, `true`, arrays, dictionaries) or `.string(_:)`, `.int(_:)`, `.double(_:)`, `.decimal(_:)`, `.bool(_:)`, `.array(_:)`, `.object(_:)` and `.null`. Matchers and generators are static functions on `PactValue` that nest anywhere inside them:
+
+| Function | What it does |
+|---|---|
+| `like(_:)` | Matches by type, with the argument as the example. |
+| `eachLike(_:min:max:count:)` | Matches an array whose elements all look like the argument. |
+| `integerLike(_:)` | Matches any integer. |
+| `decimalLike(_:)` | Matches any decimal number. Takes a `Decimal`, an `Int` or a `Double`. |
+| `equalTo(_:)` | Matches only a value equal to the argument. |
+| `matchNull()` | Matches `null`. |
+| `regex(_:example:)` | Matches a string against a pattern. The whole value must match. |
+| `includes(_:combine:generate:)` | Matches a string that contains the given substrings: all of them (`.and`) or any of them (`.or`). |
+| `oneOf(_:)` | Matches one of the given strings, numbers or booleans. |
+| `eachKeyLike(_:)` | Matches an object whose values all look like the entries of the map. |
+| `fromProviderState(_:example:)` | Takes the value from a provider state parameter, such as `${userId}`. |
+| `randomInt(min:max:verification:)` | A random integer. `min` and `max` are `Int32`. |
+| `randomDecimal(digits:)`, `randomHexadecimal(digits:)` | A random decimal or hexadecimal number with the given number of digits. |
+| `randomString(size:)`, `randomString(regex:)` | A random string of a size, or one that matches a pattern. |
+| `randomUUID(format:)`, `randomBool()` | A random UUID in one of four formats, or a random boolean. |
+| `randomDate(format:)`, `randomTime(format:)`, `randomDateTime(format:)` | A random date, time, or date and time. |
+| `dateTime(format:example:)`, `dateTimeExpression(_:format:)` | A date and time with a fixed example, or one from an expression such as `today + 1 day`. |
+
+Every generator also takes `verification:`. Here are several of them in one interaction:
+
+<!-- compiled: matchers-example -->
+```swift
+let order: PactValue = [
+  "id": .randomUUID(),
+  "reference": .regex("[A-Z]{3}-[0-9]{4}", example: "ABC-1234"),
+  "status": .oneOf(["new", "paid", "shipped"]),
+  "note": .includes(["paid"], generate: "Order is paid"),
+  "quantity": .integerLike(2),
+  "total": .decimalLike(12.5),
+  "items": .eachLike(["sku": .like("A-100"), "price": .decimalLike(4.25)], min: 1),
+  "createdAt": .randomDateTime(format: "yyyy-MM-dd'T'HH:mm:ssXXX"),
+  "customerId": .fromProviderState("${customerId}", example: 100),
+  "discount": .matchNull(),
+  "labels": .eachKeyLike(["colour": "red"]),
+  "express": .randomBool(),
+]
+let interaction = Interaction("a request for order 17")
+  .given("order 17 exists")
+  .withRequest(method: .get, path: "/orders/17")
+  .willRespondWith(status: 200, headers: ["Content-Type": "application/json"], body: order)
+```
+
+A generator makes the provider return a value of the example's type, not the example itself. Pass `verification: .exactExample` to make the provider return the example exactly, as 1.x did. A `.regex` is checked against its example with the Pact core's own matcher before the server starts, as a whole-value match. The documentation comment of each function gives its limits.
+
+### Request and response bodies
+
+A plain `Content-Type` header decides how a body is sent. A JSON type (`application/json`, `application/*+json` or `application/graphql`) takes any value, and the Pact core reads matchers in it. Any other type needs a plain string body, which is sent as written, and matchers do not apply. Without a `Content-Type`, a body is JSON, and PactSwift writes `Content-Type: application/json` for it.
+
+Send a `Content-Type` with every request that has a body. Without one, `URLSession` sends `application/x-www-form-urlencoded`, and the Pact core reports a body type mismatch.
+
+Known limit: the Pact core reads an XML or form-urlencoded body whose text looks like JSON as JSON, so it can change it. 2.x does not fix this, because a fix would change the pact files that existing tests write. Keep such bodies out of pacts, or use `text/plain` where the provider accepts it. PactSwift does not test XML bodies.
+
+### Dates and times
+
+The date and time generators accept a subset of the date-format letters. The documentation comments of `randomDate(format:)`, `randomTime(format:)` and `randomDateTime(format:)` list them, and any other letter or width throws `invalidInteraction` naming it.
+
+The example written into the pact file is formatted in UTC, so the file is the same on every machine. At run time the Pact core generates the value in the time zone of the machine that runs the test (the simulator uses the Mac's), so your client receives local times. Use an offset letter (`XXX`, `XXXXX` or `Z`) when the client needs an instant: a literal `'Z'` in the format only labels a local time as UTC.
+
+The core reads offsets only up to 11 hours. On a machine at UTC+12 or more, for example New Zealand in summer, a generated value with `Z`, `X` or `x` fails the core's own matcher, and so the test fails.
+
+`dateTime(format:example:)` keeps the example in the file, and the core still generates the current time at run time, as in 1.x.
+
+## Errors
+
+Every failure is thrown from `run`. A failure of the pact is a `PactError`: `invalidPact`, `invalidInteraction`, `serverStartFailed`, `verificationFailed(mismatches:bodyError:)`, `pactFileWriteFailed` or `coreFailure`. An error that the body throws comes back unchanged, so `#require`, `XCTSkip`, `XCTUnwrap` and `#expect(throws:)` work in the body.
+
+There is one exception. When the mock server received a request that no interaction expects, or that did not match, `run` throws `verificationFailed` carrying the body's error and the mismatches, because that request is usually the cause. Nothing is written when `run` throws.
+
+`PactError` may gain cases in 2.x, so a `switch` over it needs `@unknown default:`:
+
+<!-- compiled: pact-error-switch -->
+```swift
+private func explain(_ error: PactError) -> String {
+  switch error {
+  case .invalidPact(let reason):
+    "invalid pact: \(reason)"
+  case .invalidInteraction(let description, let reason):
+    "invalid interaction '\(description)': \(reason)"
+  case .serverStartFailed(let code, let message):
+    "the mock server did not start (\(code)): \(message)"
+  case .verificationFailed(let mismatches, let bodyError):
+    "\(mismatches.count) mismatches; the body threw \(bodyError.map { "\($0)" } ?? "nothing")"
+  case .pactFileWriteFailed(let path, _, let message):
+    "the pact file \(path) was not written: \(message)"
+  case .coreFailure(let message):
+    "the Pact core failed: \(message)"
+  @unknown default:
+    "a failure that this version does not know: \(error)"
+  }
+}
+```
+
+`run` has no time limit of its own: use `.timeLimit` or `executionTimeAllowance`. For the Pact core's log, see Logging below.
 
 ## Pact files and parallel test runs
 
@@ -95,6 +300,96 @@ Running one test from Xcode runs the pre-action and then writes only that test's
 
 Read or upload the pact files only after the test run has finished. During a write, the file can briefly be empty. A run that is killed during a write can leave an empty file, from which the next write starts again, or a partial file, to which every later write fails with `PactError.pactFileWriteFailed` until the directory is deleted.
 
+## HTTPS mock servers
+
+Pass `transport: .https` to `Pact`. The Pact core makes a self-signed certificate for each mock server. It names `localhost`, and no certificate authority signs it, so no client trusts it by default. Send requests to `server.baseURL`, which uses `127.0.0.1`, and trust the certificate with `MockServerTrustDelegate(server:)` in a session made with `URLSession(configuration:delegate:delegateQueue:)`. If you have a delegate of your own, call `server.trustCredential(for:)` from it. Use them only inside the body: after `run` returns, the port may belong to another process.
+
+<!-- compiled: https-trust -->
+```swift
+@Test func fetchesAUserOverHTTPS() async throws {
+  let interaction = Interaction("a request for user 3")
+    .given("user 3 exists")
+    .withRequest(method: .get, path: "/users/3")
+    .willRespondWith(status: 200, headers: ["Content-Type": "application/json"], body: ["id": .integerLike(3)])
+  let pact = Pact(consumer: "my-app", provider: "users", directory: pactDirectory, transport: .https)
+
+  try await pact.run(interaction) { server in
+    let session = URLSession(
+      configuration: .ephemeral,
+      delegate: MockServerTrustDelegate(server: server),
+      delegateQueue: nil
+    )
+    defer { session.finishTasksAndInvalidate() }
+    let (_, response) = try await session.data(from: server.baseURL.appending(path: "users/3"))
+    #expect((response as? HTTPURLResponse)?.statusCode == 200)
+  }
+}
+```
+
+A session holds its delegate strongly, so the example ends the session with `finishTasksAndInvalidate()`; do the same when you copy it. The deprecated completion-handler `run` gives only a `URL`, so it cannot use these: use `run(_:body:)` for an https mock server.
+
+## Provider verification
+
+Provider verification is the `PactSwiftVerifier` product, separate from `PactSwift`, so an app that only writes consumer pacts never builds it. Add it to your provider test target and verify pacts from a Swift Testing (or XCTest) test:
+
+<!-- compiled: verifier-quick-start -->
+```swift
+import Foundation
+import PactSwiftVerifier
+import Testing
+
+/// Runs where the provider runs: set USERS_PROVIDER_PORT to its port on 127.0.0.1.
+@Suite(
+  .enabled(if: ProcessInfo.processInfo.environment["USERS_PROVIDER_PORT"] != nil),
+  .timeLimit(.minutes(5))
+)
+struct UsersProviderVerificationTests {
+  @Test func verifiesTheUsersProvider() async throws {
+    let port = try #require(ProcessInfo.processInfo.environment["USERS_PROVIDER_PORT"].flatMap { Int($0) })
+    let options = ProviderVerifier.Options(
+      provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: port),
+      pactsSource: .directories(["/path/to/pacts"])
+    )
+    // Throws a VerificationError, which fails the test, when the provider does not honour the pacts.
+    try await ProviderVerifier().verify(options: options)
+  }
+}
+```
+
+A run that verifies no interaction (an empty directory, a provider name that no pact has, a filter that selects nothing) fails too. `Provider(name:)` is the provider's name as written in the pacts, and a directory source requires it. Without `USERS_PROVIDER_PORT` the test is skipped.
+
+A Pact broker is a pacts source too: `PactBroker(url:auth:providerName:…)`, with `.token(PactBroker.APIToken(…))` or `.auth(PactBroker.SimpleAuth(…))`. Give it `publishResults: PactBroker.VerificationResults(providerVersion:…)` to publish the outcome.
+
+<!-- compiled: verifier-broker -->
+```swift
+let broker = PactBroker(
+  url: URL(string: "https://broker.example.com")!,
+  auth: .token(PactBroker.APIToken("a-broker-token")),
+  providerName: "Users API",
+  publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3", providerBranch: "main")
+)
+let options = ProviderVerifier.Options(
+  provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: 8080),
+  pactsSource: .broker(broker)
+)
+```
+
+`verify(options:)` throws a `ProviderVerifier.VerificationError`: `invalidOptions`, `verificationFailed(VerificationReport)`, `coreFailure` or `cancelled`.
+
+## Logging
+
+The Pact core logs to standard error. Set `PACT_LOG_LEVEL` to `trace`, `debug`, `info`, `warn`, `error` (the default) or `off`, in the scheme's Test environment or in the shell. The variable that 1.x used, `PACT_ENABLE_LOGGING=all`, still means `debug`. The verifier also prints its own text to standard output during a run.
+
+## Versioning and support
+
+PactSwift follows semantic versioning. In 2.x releases the deployment targets stay iOS 17 and macOS 14 and the architecture stays arm64: raising them waits for 3.0. A 2.x minor release may require a newer Xcode, or raise the package's `swift-tools-version`; the changelog announces such a change one release ahead. Enums marked `@nonexhaustive` may gain cases in a minor release, so a `switch` over one needs `@unknown default:`. The deprecated completion-handler `run` stays in every 2.x release and is removed in 3.0. From 2.0.0 on, CI compares each change with the public API of the latest 2.x release.
+
+Support covers the latest 2.x release only (see [SECURITY.md](SECURITY.md)). 1.x is upstream's.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
 ## License
 
-See [LICENSE.md](LICENSE.md). The Pact core binary that PactSwift links is built from third-party Rust crates; [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) lists them with their licences.
+See [LICENSE.md](LICENSE.md). The Pact core binary that PactSwift links is built from third-party Rust crates; [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) lists them with their licences. PactSwift 2.0 is a rewrite of [PactSwift](https://github.com/surpher/PactSwift) 1.x, from which it keeps the logo.
