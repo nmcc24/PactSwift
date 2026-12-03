@@ -1,0 +1,98 @@
+name: Third-party notices
+
+# Regenerates THIRD_PARTY_NOTICES from the pinned Pact core and fails when the committed file
+# differs. Runs when the notice, its generator or a Pact core pin changes. No Mac needed: the
+# crate graph is computed for the three Apple targets on any host.
+# Never make this a required check while it is path-filtered: a required workflow that does
+# not run on a PR (no matching path) leaves that PR blocked forever.
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/third_party_notices.yml"
+      - ".github/workflows/build_libpact_ffi.yml"
+      - "Scripts/build-pact-ffi"
+      - "Scripts/generate-third-party-notices"
+      - "Scripts/third-party-notices/**"
+      - "THIRD_PARTY_NOTICES"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/third_party_notices.yml"
+      - ".github/workflows/build_libpact_ffi.yml"
+      - "Scripts/build-pact-ffi"
+      - "Scripts/generate-third-party-notices"
+      - "Scripts/third-party-notices/**"
+      - "THIRD_PARTY_NOTICES"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notices-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_ABOUT_VERSION: "0.9.3"
+  CARGO_ABOUT_SHA256: "3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4"
+  # The runner image's jq changes over time (1.8.1 now); the generator wants the jq 1.7 that
+  # CONTRIBUTING names, so the notice is the same on a Mac and here.
+  JQ_VERSION: "1.7.1"
+  JQ_SHA256: "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5"
+
+jobs:
+  notice:
+    name: "📜 Check the third-party notice"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: "Check out PactSwift"
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "📌 Read the Pact core pins"
+        id: pins
+        timeout-minutes: 5
+        run: Scripts/generate-third-party-notices --print-pins >>"$GITHUB_OUTPUT"
+
+      - name: "Check out the Pact core"
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pact-foundation/pact-reference
+          ref: ${{ steps.pins.outputs.commit }}
+          path: pact-reference
+          persist-credentials: false
+
+      - name: "🦀 Install the Rust toolchain"
+        timeout-minutes: 5
+        env:
+          RUST: ${{ steps.pins.outputs.rust }}
+        run: rustup toolchain install "$RUST" --profile minimal
+
+      - name: "📥 Install cargo-about"
+        timeout-minutes: 5
+        run: |
+          name="cargo-about-${CARGO_ABOUT_VERSION}-x86_64-unknown-linux-musl"
+          curl --retry 3 --retry-all-errors -fsSL -o "$RUNNER_TEMP/cargo-about.tar.gz" \
+            "https://github.com/EmbarkStudios/cargo-about/releases/download/${CARGO_ABOUT_VERSION}/${name}.tar.gz"
+          echo "${CARGO_ABOUT_SHA256}  $RUNNER_TEMP/cargo-about.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/cargo-about.tar.gz" -C "$RUNNER_TEMP" "${name}/cargo-about"
+          echo "CARGO_ABOUT=$RUNNER_TEMP/${name}/cargo-about" >>"$GITHUB_ENV"
+
+      - name: "📥 Install jq"
+        timeout-minutes: 5
+        run: |
+          mkdir "$RUNNER_TEMP/jq"
+          curl --retry 3 --retry-all-errors -fsSL -o "$RUNNER_TEMP/jq/jq" \
+            "https://github.com/jqlang/jq/releases/download/jq-${JQ_VERSION}/jq-linux-amd64"
+          echo "${JQ_SHA256}  $RUNNER_TEMP/jq/jq" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/jq/jq"
+          echo "$RUNNER_TEMP/jq" >>"$GITHUB_PATH"
+
+      - name: "📜 Regenerate and compare"
+        timeout-minutes: 15
+        run: Scripts/generate-third-party-notices --check
