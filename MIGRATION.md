@@ -1,0 +1,390 @@
+# Moving from PactSwift 1.x to 2.0
+
+PactSwift 2.0 is a rewrite. It keeps what a Pact test does, and changes how you write it: the mock service is a `Pact` value, interactions are values, matchers and generators are functions on `PactValue`, and every failure is thrown instead of reported with `XCTFail`. This guide lists every change that you have to act on. The [README](README.md) describes 2.0 itself.
+
+## Steps
+
+1. Raise the toolchain and the deployment targets: Xcode 27.2 or later, iOS 17 and macOS 14, arm64 only (see "Requirements").
+2. Replace the package: remove the 1.x dependency and depend on `https://github.com/nmcc24/PactSwift` (see "Installation and products").
+3. Replace `MockService` with `Pact` (see "From MockService to Pact").
+4. Rewrite the interactions and their values: `Interaction`, `PactValue` and the matcher and generator functions (see "Interactions" and "Matchers and generators").
+5. Replace `mockService.run { baseURL, done in }` with `try await pact.run(interaction) { server in }`, or keep the deprecated form for now (see "Running a test" and "The completion-handler run").
+6. Delete the pact directory before each test run (see "Pact files").
+7. Run the tests and fix each `invalidInteraction` with the table in "New checks before a run".
+8. Compare the new pact files with the old ones. "What the pact file holds" lists what changes.
+
+## Requirements
+
+- Xcode 27.2 or later, and Swift 6.4 tools. 1.x used `swift-tools-version:5.3` and Swift 5 mode.
+- Deployment targets iOS 17 and macOS 14. 1.x supported iOS 12, macOS 10.13 and tvOS 12. A package that depends on PactSwift must declare at least these platforms.
+- arm64 only. Intel Macs and x86_64 simulators are not supported; build for the simulator with `ARCHS=arm64`. The [README](README.md#requirements) has the details.
+- Linux and tvOS are not supported. 1.x built on Linux with a separate `libpact_ffi.so`.
+
+## Installation and products
+
+- PactSwift is a Swift package, and SwiftPM is the only way to get it. The Xcode project, Carthage (`Scripts/carthage`) and the XCFramework distribution are gone.
+- The package URL is `https://github.com/nmcc24/PactSwift`. SwiftPM names a package by the last part of its URL, so it clashes with upstream's 1.x: remove the 1.x dependency first (see [Package identity](README.md#package-identity)).
+- 1.x depended on `PactSwiftServer` (the `PactSwiftMockServer` product). 2.0 depends on no package. It downloads its Pact core, version 0.5.13, as a binary target from a release of this repository.
+- Provider verification is the separate product `PactSwiftVerifier`, with `import PactSwiftVerifier`. In 1.x it was part of `PactSwift`. Add the product to the test targets that verify a provider, and only to those.
+
+## From MockService to Pact
+
+| 1.x | 2.0 |
+|---|---|
+| `MockService(consumer:provider:scheme:writePactTo:merge:)` | `Pact(consumer:provider:directory:transport:)` |
+| `writePactTo:` (optional) | `directory:` (required, an absolute file URL) |
+| the `PACT_OUTPUT_DIR` variable, then `~/Documents` on macOS (a sandboxed app always used its container's Documents folder), or `/tmp/pacts` on iOS and tvOS | none: the directory is always the one you pass |
+| `merge: true` (the default) | always merged |
+| `merge: false` | no equivalent: delete the pact directory before the run |
+| `scheme: .standard` and `.secure` (`TransferProtocol`) | `transport: .http` and `.https` (`Transport`) |
+| `static var mockService`, shared by the tests of a class, collecting interactions with `uponReceiving` | a `Pact` value per test or per suite; the interactions go to `run` |
+
+`PACT_OUTPUT_DIR` is not read any more, and the defaults are gone, so the location of the pact file is always the one the test names. Each `run` writes its interactions. Runs with the same consumer, provider and directory merge into one file.
+
+<!-- not compiled: 1.x -->
+```swift
+static var mockService = MockService(consumer: "Example-iOS-app", provider: "some-api-service")
+```
+
+In 2.0:
+
+<!-- compiled: migration-pact -->
+```swift
+let pact = Pact(
+  consumer: "Example-iOS-app",
+  provider: "some-api-service",
+  directory: pactDirectory,
+  transport: .http
+)
+```
+
+## Interactions
+
+- `mockService.uponReceiving("…")` becomes `Interaction("…")`, a value. Each builder returns a changed copy, and nothing keeps track of it. 1.x code often discarded the result of `mockService.uponReceiving(…).given(…).withRequest(…).willRespondWith(…)`, because `MockService` remembered the current interaction. In 2.0, store the result and pass it to `run`. A discarded builder result is an unused-result warning, which is an error when you build with warnings as errors.
+- `given("…")` compiles as before. It now takes optional parameters: `given(_ state: String, _ params: [String: PactValue] = [:])`. `given(ProviderState...)` and `given([ProviderState])` stay.
+- `ProviderState(description:params: [String: String])` becomes `ProviderState(_ name:params: [String: PactValue])`. The parameters are plain values: a matcher or a generator throws.
+- `PactHTTPMethod` (`.GET`) becomes `HTTPMethod` (`.get`). The raw value is the upper-case method. If you import Alamofire, which has its own `HTTPMethod`, write `PactSwift.HTTPMethod`.
+- `withRequest(method:path: PactPathParameter, query: [String: [Any]]?, headers: [String: Any]?, body: Any?)` becomes `withRequest(method:path: PactValue, query: [String: [PactValue]] = [:], headers: [String: PactValue] = [:], body: PactValue? = nil)`. `headers: nil` is left out. `willRespondWith(status:headers:body:)` changes the same way. `PactPathParameter` is gone: a path is a `PactValue`, either a string or a matcher or generator.
+
+<!-- not compiled: 1.x -->
+```swift
+PassingTestsExample.mockService
+  .uponReceiving("A request for a list of users")
+  .given(ProviderState(description: "users exist", params: ["first_name": "John", "last_name": "Tester"]))
+  .withRequest(
+    method: .GET,
+    path: "/api/users"
+  )
+  .willRespondWith(
+    status: 200,
+    headers: nil,
+    body: [
+      "page": Matcher.SomethingLike(1),
+      "per_page": Matcher.SomethingLike(20),
+      "total": ExampleGenerator.RandomInt(min: 20, max: 500),
+      "total_pages": Matcher.SomethingLike(3),
+      "data": Matcher.EachLike(
+        [
+          "id": ExampleGenerator.RandomUUID(),
+          "first_name": Matcher.SomethingLike("John"),
+          "last_name": Matcher.SomethingLike("Tester"),
+          "renumeration": Matcher.DecimalLike(125_000.00)
+        ]
+      )
+    ]
+  )
+```
+
+In 2.0:
+
+<!-- compiled: migration-interaction -->
+```swift
+let getUsers = Interaction("A request for a list of users")
+  .given("users exist", ["first_name": "John", "last_name": "Tester"])
+  .withRequest(method: .get, path: "/api/users")
+  .willRespondWith(
+    status: 200,
+    body: [
+      "page": .like(1),
+      "per_page": .like(20),
+      "total": .randomInt(min: 20, max: 500),
+      "total_pages": .like(3),
+      "data": .eachLike([
+        "id": .randomUUID(),
+        "first_name": .like("John"),
+        "last_name": .like("Tester"),
+        "renumeration": .decimalLike(125_000.00),
+      ]),
+    ]
+  )
+```
+
+## Running a test
+
+- Both 1.x forms, `run(_ file:line:verify:timeout:testFunction:)` with a `done` callback and the async `run(…testFunction: (String) async throws -> Void)`, become `try await pact.run(_ interactions..., body:)` or `run(_ interactions: [Interaction], body:)`. The body receives a `MockServer` (`baseURL: URL`, `port: UInt16`, `transport`) instead of a `String`. `run` returns what the body returns.
+- `verify:` is gone: pass the interactions to `run`. `file:` and `line:` are gone, because failures are thrown at the call. `timeout:` is gone: use `.timeLimit` (Swift Testing) or `executionTimeAllowance` (XCTest), or cancel the task. A cancelled body throws `CancellationError`, and nothing is written.
+- The body runs in the caller's isolation. A `@MainActor` test can touch main-actor state in it, and there is no `isolation:` parameter. A body that you pass as an argument needs the label `body:`.
+- There is no start retry. A start failure throws `serverStartFailed` once.
+
+<!-- not compiled: 1.x -->
+```swift
+PassingTestsExample.mockService.run(timeout: 1) { mockServiceURL, done in
+  apiClient.baseUrl = mockServiceURL
+  apiClient.getUsers() { users in
+    XCTAssertEqual(users.count, 20)
+    done()
+  }
+}
+```
+
+In 2.0, the test is `async throws` and needs neither `done` nor a timeout. The client here is any type that fetches the users from a base URL:
+
+<!-- compiled: migration-run -->
+```swift
+let getUsers = Interaction("A request for the users of the first page")
+  .given("users exist", ["first_name": "John", "last_name": "Tester"])
+  .withRequest(method: .get, path: "/api/users")
+  .willRespondWith(
+    status: 200,
+    body: [
+      "page": .like(1),
+      "data": .eachLike([
+        "first_name": .like("John"),
+        "last_name": .like("Tester"),
+      ]),
+    ]
+  )
+
+@Test func getsTheUsers() async throws {
+  let pact = Pact(consumer: "Example-iOS-app", provider: "some-api-service", directory: pactDirectory)
+
+  let users = try await pact.run(getUsers) { server in
+    try await UsersClient(baseURL: server.baseURL).getUsers()
+  }
+  #expect(users.first?.firstName == "John")
+  #expect(users.first?.lastName == "Tester")
+}
+```
+
+## The completion-handler run
+
+`run(_:timeout:testFunction:)` with the 1.x body `{ baseURL, done in }` is deprecated. It stays in every 2.x release and is removed in 3.0. It differs from 1.x in these ways:
+
+- It is `async`, so the test is `async throws`.
+- `baseURL` is a `URL`, not a `String`.
+- When `done()` is not called within `timeout` (10 seconds by default, and `0 < timeout ≤ 86400`), `run` throws `Pact.CompletionTimeout`, whose `seconds` is the timeout.
+- A cancelled test throws `CancellationError`.
+- An error thrown by the test function is rethrown, and nothing calls `XCTFail`.
+- Calling `done()` twice has no effect.
+- Mark the test `@MainActor` if the body uses main-actor state.
+- Calling it is a deprecation warning, which is an error when you build with warnings as errors. Mark the test `@available(*, deprecated)` to keep the call while you migrate.
+
+<!-- compiled: migration-completion -->
+```swift
+func testGetUsersWithACompletionHandler() async throws {
+  let pact = Pact(consumer: "Example-iOS-app", provider: "some-api-service", directory: pactDirectory)
+
+  try await pact.run(getUsers, timeout: 5) { baseURL, done in
+    let session = URLSession(configuration: .ephemeral)
+    session.dataTask(with: baseURL.appending(path: "api/users")) { _, response, error in
+      XCTAssertNil(error)
+      XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+      done()
+    }.resume()
+    session.finishTasksAndInvalidate()
+  }
+}
+```
+
+## Errors and failures
+
+- 1.x reported failures with `XCTFail`, through `ErrorReportable`. `ErrorReportable` and `FileString` are gone. 2.0 throws: a `PactError` for the pact, the body's own error unchanged, and `verificationFailed(mismatches:bodyError:)` when the mock server saw a wrong request. After a wrong request, an `XCTSkip` or a `Test.cancel()` in the body is reported as that failure, because the wrong request is usually the cause. `run` has untyped `throws`.
+- Assert on the fields of `Mismatch` (`kind`, `method`, `path` and `details`), not on message text.
+- A failing or throwing run writes nothing. 1.x could still write the interaction.
+
+## Matchers and generators
+
+The 1.x types `Matcher.*` and `ExampleGenerator.*` become static functions on `PactValue`. They are no longer types that your code names.
+
+| 1.x | 2.0 | Note |
+|---|---|---|
+| `Matcher.SomethingLike(x)` | `.like(x)` | An array of two or more elements that holds matchers throws. |
+| `Matcher.EachLike(x, min:max:count:)` | `.eachLike(x, min:max:count:)` | `min` above `max` throws (1.x swapped them). More than 1000 example elements throw. |
+| `Matcher.IntegerLike(Int)` | `.integerLike(Int)` | |
+| `Matcher.DecimalLike(Decimal)` | `.decimalLike(Decimal)`, `(Int)` or `(Double)` | The example always has a fractional part. |
+| `Matcher.EqualTo(x)` | `.equalTo(x)` | As `like` for arrays that hold matchers. |
+| `Matcher.MatchNull()` | `.matchNull()` | |
+| `Matcher.RegexLike(value:pattern:)` and `(_:term:)` | `.regex(pattern, example:)` | The pattern comes first now. |
+| `Matcher.IncludesLike(_ values: String..., combine: .AND, generate:)` | `.includes([String], combine: .and, generate:)` | An array, not variadic. `.or` becomes one regular expression. |
+| `Matcher.OneOf(values: [AnyHashable])` | `.oneOf([PactValue])` | The regular expression escapes special characters (`100\.15`, `mid\-day`). |
+| `["key": Matcher.EachKeyLike(x)]` | `.eachKeyLike(["key": x])` | The argument is the whole map. An empty map throws. |
+| `Matcher.FromProviderState(parameter:value:)` | `.fromProviderState(expression, example:)` | `value:` was a `Matcher.FromProviderState.ParameterType` (`.bool`, `.double`, `.float`, `.int`, `.string` or `.decimal`). The example is any `PactValue`. |
+| `ExampleGenerator.RandomBool()` | `.randomBool()` | |
+| `ExampleGenerator.RandomDate(format:)`, `RandomTime`, `RandomDateTime` | `.randomDate(format:)`, `.randomTime(format:)`, `.randomDateTime(format:)` | See "Dates and times". |
+| `ExampleGenerator.RandomDecimal(digits:)` | `.randomDecimal(digits:)` | More than 9 digits throw (1.x capped them at 9). |
+| `ExampleGenerator.RandomHexadecimal(digits: UInt8)` | `.randomHexadecimal(digits: Int)` | 1 to 65535. |
+| `ExampleGenerator.RandomInt(min: Int, max: Int)` | `.randomInt(min: Int32, max: Int32)` | The core's range. |
+| `ExampleGenerator.RandomString(size:)` and `(regex:)` | `.randomString(size:)` and `.randomString(regex:)` | Size 0 to 65535. |
+| `ExampleGenerator.RandomUUID(format: .uppercaseHyphenated)` | `.randomUUID(format: .uppercaseHyphenated)` | `ExampleGenerator.RandomUUID.Format` is now `UUIDFormat`. |
+| `ExampleGenerator.DateTime(format:use:)` | `.dateTime(format:example:)` | |
+| `ExampleGenerator.DateTimeExpression(expression:format:)` | `.dateTimeExpression(_:format:)` | |
+
+Values are `PactValue`, not `Any`: literals, `.string(_:)`, `.int(_:)`, `.double(_:)`, `.decimal(_:)`, `.bool(_:)`, `.null`, `.array(_:)` and `.object(_:)`. A `Float` becomes a `Double`. `PactValue` is a struct, so you cannot `switch` over it. The response body of the 1.x example above, in 2.0:
+
+<!-- compiled: migration-values -->
+```swift
+let body: PactValue = [
+  "page": .like(1),
+  "per_page": .like(20),
+  "total": .randomInt(min: 20, max: 500),
+  "total_pages": .like(3),
+  "data": .eachLike([
+    "id": .randomUUID(),
+    "first_name": .like("John"),
+    "last_name": .like("Tester"),
+    "renumeration": .decimalLike(125_000.00),
+  ]),
+]
+```
+
+## Generators verify by type
+
+1.x generators pinned the example: the provider had to return it. 2.0 generators match by type by default, so the provider may return any value of that type. Pass `verification: .exactExample` for 1.x's behaviour. The pact then has an `equality` matcher beside the generator.
+
+Inside `eachLike`, 1.x effectively verified a generated value by type, so `.exactExample` there is stricter than 1.x was.
+
+## Dates and times
+
+- The format letters and widths are limited to what the Pact core 0.5.13 reads and generates. `D`, `w`, `k` and `K` are rejected. `randomDate` takes date letters only, and `randomTime` takes time letters and offsets. The documentation comments of the three functions list them.
+- A `format` key is always written. 1.x wrote none for the defaults, which are `yyyy-MM-dd`, `HH:mm:ssXXX` and `yyyy-MM-dd'T'HH:mm:ssXXX`.
+- 1.x's `YYYY-MM-DD` meant a week-based year and the day of the year. Write `yyyy-MM-dd`.
+- The examples in the pact file are in UTC, and the values generated at run time are local. The [README](README.md#dates-and-times) explains both, and the limit at UTC+12 and more.
+
+## New checks before a run
+
+2.0 checks an interaction before it starts the mock server, and `run` throws `PactError.invalidPact` or `invalidInteraction` naming the problem. 1.x added none of these checks in PactSwift (the exceptions are in the table), so a test that passed before can throw now. The date-format checks are under "Dates and times".
+
+| Check | What throws | What 1.x did | The fix |
+|---|---|---|---|
+| Regex examples | A `.regex` whose example the pattern does not match as a whole, or a pattern that the core rejects. The same for the example of `randomString(regex:)` and of `includes(.or, generate:)`. In a header, the value is trimmed, and multi-value headers are checked per element. | It checked that the example contained a match, with Foundation, and `RandomString(regex:)` crashed when it could not generate a string. | Make the example match the whole pattern. |
+| `eachLike` bounds | `min` above `max`, `min` below 0, `max` below 1, a negative `count`, or an example of more than 1000 elements. | It swapped `min` and `max`. No other check. | Pass the bounds in order, not negative, with `max` at least 1. |
+| Generator ranges | `randomDecimal(digits:)` below 1 or above 9. `randomInt` with `min` above `max`, or `min` equal to `Int32.max`. `randomString(size:)` and `randomHexadecimal(digits:)` outside their ranges. | It capped `digits` at 9. `randomDecimal` with fewer than 1 digit, `randomInt` with `min` above `max` and a negative string size crashed. | Stay within the ranges in "Matchers and generators". |
+| Empty lists and maps | `includes([])`, `oneOf([])` and `eachKeyLike([:])`. A `oneOf` value that is not a string, a number or a boolean. | No check. | Give at least one value. |
+| Arrays holding matchers | `like`, `equalTo`, `fromProviderState`, or an `eachKeyLike` entry, holding an array of two or more elements with matchers. | It wrote per-index rules, which the Pact core cannot express. | Use `eachLike`, or a plain array. |
+| Interaction shape | An empty description, no request, no response, or a status outside 100 to 599. | No check. | Complete the interaction. |
+| Empty or repeated names | An empty provider state name. An empty query parameter name, or an empty list of values for one (use `[.null]`). An empty header name, or a header name repeated with other letter case. | No check. | Name every state, parameter and header once. |
+| NUL | A NUL character in any text that goes to the core. | No check. | Remove it. |
+| Path | A plain path that is not a string starting with `/`, or a matcher or generator whose example does not. A `fromProviderState` expression with `${` must start with `/` or `${`. | The path was sent as text, unchecked. | Start the path with `/`. |
+| Header and query values | An array or an object as a header or query value, or a matcher or generator that holds one. A plain `null`, or a matcher that holds `null`, outside a query. A matcher or generator on more than one value of a query parameter. | No check. | Use one plain value, or a matcher, per value. |
+| `Content-Type` and bodies | A `Content-Type` matcher or generator with a non-JSON example when there is a body. A plain `Content-Type` that is not a string. A non-JSON `Content-Type` with a body that is not a plain string. | The body was sent as JSON, and the value as text. | Give a JSON example (for `includes`, pass `generate:`), or a plain string `Content-Type`. Use a string body for a non-JSON type. |
+| Reserved keys and state parameters | An object key that starts with `pact:` in a body or in provider state parameters. A matcher or generator in provider state parameters. | Keys were written as given. State parameters were `[String: String]`. | Rename the key. Use plain parameter values. |
+| Descriptions | The same interaction twice in one `run`. Within one process: a different interaction that reuses a description and the provider state names of another one in the same pact file, or a stateless and a stateful interaction that share a description, in either order. | The core kept the last one silently, or replaced the stateful one. | Give each interaction its own description. |
+| Names and directory | An empty consumer or provider name, or one with `/` or NUL. A file name over 255 bytes. A `directory` that is not an absolute file URL, has a base URL or names a host other than `localhost`. Two pairs of names that give one file name in a directory, ignoring letter case. | It wrote elsewhere, or relative to the working directory. | Fix the names. Build the URL with `base.appending(path:)`. |
+| No interactions | `run` with none. | It used the last `uponReceiving`. | Pass at least one. |
+| Completion timeout | The deprecated `run`'s `timeout` is not finite or outside `0 < timeout ≤ 86400`. | Any value. | Pass a timeout in that range, or move to `run(_:body:)` and the test framework's time limit. |
+
+## Pact files
+
+- Every run merges into the file, and a run with `merge: false` has no equivalent. Delete the pact directory before the test run, in a scheme pre-action or a CI step, never from a test. The README explains why and how: [Pact files and parallel test runs](README.md#pact-files-and-parallel-test-runs).
+- Several processes can write one file. A description that is reused across processes is not detected.
+- The file is written on physical iOS devices too. 1.x skipped the write there. Pass a directory that the app can write.
+- The file is written before `run` returns. Nothing is written when `run` throws.
+
+### What the pact file holds
+
+For the same test, a 2.0 pact differs from a 1.x pact in these ways:
+
+- `eachKeyLike` writes a `values` matcher at the map.
+- `verification: .exactExample` adds an `equality` matcher beside the generator.
+- Date and time generators always write `format`.
+- `includes` with `.or` is one regular expression.
+- A JSON body gets `Content-Type: application/json` where 1.x wrote no header.
+- An array of matchers that 1.x wrapped in `somethingLike` is a plain array, without the array-level `type` rule, because `like` rejects such an array.
+- `oneOf` escapes `-` and the other special characters of a regular expression.
+- A key that is not a plain identifier is written in bracket form, for example `['3rd_level_nested']`. It is the same location.
+- A query integer is written as `42`, not as `"[42]"`, which was a 1.x bug.
+- A request and a response of one interaction get different random examples, where 1.x wrote one. This is not a difference in the contract.
+- `metadata.pactSwift.version` names the 2.0 version.
+
+A provider that verifies these pacts sees the same contract, except where a bullet says otherwise: `.exactExample` inside `eachLike` is stricter than 1.x was.
+
+## HTTPS mock servers
+
+- `scheme: .secure` becomes `transport: .https`.
+- Trust the mock server's certificate with `MockServerTrustDelegate`, or call `MockServer.trustCredential(for:)` from your own delegate. It trusts only `127.0.0.1` and the server's port. Send requests to `baseURL`, which uses `127.0.0.1`, not `localhost`. See [HTTPS mock servers](README.md#https-mock-servers).
+- With the completion-handler `run`, move to `run(_:body:)`, or keep a delegate of your own.
+
+## Logging
+
+1.x logged through `os_log` when `PACT_ENABLE_LOGGING=all`. 2.0 routes the Pact core's log to standard error, at the level of `PACT_LOG_LEVEL`. `PACT_ENABLE_LOGGING=all` still means `debug`. See [Logging](README.md#logging).
+
+## Provider verification
+
+- Provider verification is the product `PactSwiftVerifier`, with its own import.
+- `ProviderVerifier` is a struct. `verify(options:)` is `async throws(VerificationError)` and returns a `VerificationReport`. The `file:`, `line:` and `completionBlock:` parameters and the `Result<Bool, VerificationError>` return value are gone, and nothing calls `XCTFail`.
+- `VerificationError.error(String)` becomes `invalidOptions(reason:)`, `verificationFailed(VerificationReport)`, `coreFailure(code:message:)` and `cancelled`.
+- A run that verifies no interaction fails with `verificationFailed`. That includes a directory with no pact for the provider, and a filter that matches nothing or is not a valid regular expression.
+- `Provider(url:port:)` becomes `Provider(name:url:port:)`. A `.directories` source needs `name`. The URL is split into scheme, host and base path. A URL with another port, a query or a fragment is rejected.
+- `Options(logLevel:)` and `Options.LogLevel` are gone: set `PACT_LOG_LEVEL`. `Options(requestTimeout:)` is new, with a default of 5 seconds.
+- `PactBroker.Either<SimpleAuth, APIToken>` becomes `PactBroker.Authentication`. The cases `.auth` and `.token` are unchanged.
+- `PactBroker.VerificationResults(providerVersion:providerTags:providerBranch:buildURL:)` has two new parameters, `providerBranch` and `buildURL`. Publishing with an empty provider version throws. 1.x skipped publishing without a message.
+- `WIPPacts(since:providerVersion:)` becomes `WIPPacts(since:)`. The date uses the calendar year. 1.x's week-based year gave the wrong year in late December.
+- Every broker source uses the pacts-for-verification request. Several `.states` or `.descriptions` values are one alternation.
+- Options are validated before the core runs: an empty provider name, tag or branch, and an IPv6 host, are rejected.
+- The core prints the verifier's text to standard output.
+
+The broker example of the 1.x README, in 2.0:
+
+<!-- compiled: migration-verifier -->
+```swift
+// The provider being verified
+let provider = ProviderVerifier.Provider(name: "Your API Service Name", port: 8080)
+
+// The Pact broker configuration
+let pactBroker = PactBroker(
+  url: URL(string: "https://broker.url/")!,
+  auth: .token(PactBroker.APIToken("auth-token")),
+  providerName: "Your API Service Name"
+)
+
+// Verification options
+let options = ProviderVerifier.Options(
+  provider: provider,
+  pactsSource: .broker(pactBroker)
+)
+
+// Run the provider verification task; it throws a VerificationError when the provider does not honour the pacts
+try await ProviderVerifier().verify(options: options)
+```
+
+## Public enums that may gain cases
+
+`PactError`, `Mismatch.Kind`, `Transport`, `HTTPMethod`, `UUIDFormat` and `GeneratorVerification`, and in `PactSwiftVerifier` `ProviderVerifier.VerificationError`, `ProviderVerifier.Options.PactsSource`, `ProviderVerifier.Options.FilterPacts` and `PactBroker.Authentication`, are `@nonexhaustive` (SE-0487). In 1.x, a `switch` over the enums that they replace compiled without `@unknown default:` (`TransferProtocol`, `PactHTTPMethod`, `ExampleGenerator.RandomUUID.Format` and `PactBroker.Either`; `PactError`, `Mismatch.Kind` and `GeneratorVerification` are new). In 2.0 a `switch` over one needs `@unknown default:`, which is an error in the Swift 6 language mode when it is missing. `PactValue.Combine` is closed.
+
+<!-- compiled: migration-unknown-default -->
+```swift
+private func kindText(_ mismatch: Mismatch) -> String {
+  switch mismatch.kind {
+  case .missingRequest:
+    "an expected request never arrived"
+  case .requestNotFound:
+    "a request arrived that no interaction expects"
+  case .requestMismatch:
+    "a request matched an interaction by method and path, but not in every part"
+  case .unknown(let text):
+    "a kind that this version names only as \(text)"
+  @unknown default:
+    "a kind that this version does not know"
+  }
+}
+```
+
+## Removed without replacement
+
+- The Objective-C API: `PFMockService`, the `Objc*` matcher and generator classes and enums (including `ObjcUUIDFormat` and the misspelt `OjbcDateTimeExpression`), `ObjCProviderState`, `objCGiven`, `objCWithRequest` and `objCWillRespondWith`, and `@objc` on `Interaction`, `PactHTTPMethod` and `TransferProtocol`.
+- Linux, tvOS and Carthage.
+- The API that was tied to XCTest: the `file:` and `line:` parameters, `ErrorReportable`, `FileString`, `XCTFail` reporting, `run`'s `timeout:` (except in the deprecated form) and the start retry.
+- `PACT_OUTPUT_DIR` and the default directories.
+- `MockService.uponReceiving` and `verify:`.
+
+The test-by-test record of what changed is in `Tests/MIGRATION-MAP.md`.
