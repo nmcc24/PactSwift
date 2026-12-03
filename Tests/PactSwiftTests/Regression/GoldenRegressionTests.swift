@@ -87,7 +87,7 @@ struct GoldenRegressionTests {
 
   // MARK: - The wire of oneOf with integers
 
-  /// A regex on a number matches its text, so the string "1" matches `oneOf([1, 2])` (finding 8, note N1).
+  /// A regex on a number matches its text, so the string "1" matches `oneOf([1, 2])` (expected-diffs.json, N1-oneOf-integer-regex).
   @Test func oneOfIntegerMatchesItsTextAsAString() async throws {
     let found = Golden.all.first(where: { $0.file == "oneOfInt-body.json" })
     let golden = try #require(found)

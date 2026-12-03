@@ -196,7 +196,7 @@ public struct Pact: Sendable {
     do {
       result = try await body(mock)
     } catch {
-      // Owner decision D1 (a′). A request the server received but could not match usually explains what the body
+      // A request the server received but could not match usually explains what the body
       // threw, so it wins, and the error carries every mismatch. Expected requests that have not arrived do not
       // count: a body that stops early, for example to skip or after cancellation, always leaves some. Any other
       // kind, including one the core adds later (`.unknown`), counts as a wrong request. If the core cannot report

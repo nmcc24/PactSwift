@@ -1,7 +1,7 @@
 @testable import PactFFI
 import Testing
 
-/// Patterns that reach NUL through a negated class without spelling it (spike S4). The core's parser rejects them.
+/// Patterns that reach NUL through a negated class without spelling it. The core's parser rejects them.
 private let negatedClassPatterns: [String] = [
   #"[^\x01-\xFF]"#, #"[^[:^cntrl:]]"#, #"[[:^graph:]]"#, #"(?s-u:.)"#, #"[^\x01-\x7F]"#,
   #"[[:^print:]&&[\t-\r]]"#, #"[[:^print:]&&[^[:^ascii:]]]"#, #"[\t-\r[:^print:]--[\x01-\x7F]]"#,

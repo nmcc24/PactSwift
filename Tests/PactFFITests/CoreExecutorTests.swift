@@ -41,7 +41,7 @@ import Testing
     )
   }
 
-  /// The core's own threads are not ours to set: the spike found them at default QoS whichever thread builds the
+  /// The core's own threads are not ours to set: a probe on macOS found them at default QoS whichever thread builds the
   /// runtime. This pins that they never fall below it, and that the probe still finds them. It does not depend on test
   /// order: after the first core call there are always workers.
   @Test func coreWorkersNeverRunBelowDefaultQoS() async throws {

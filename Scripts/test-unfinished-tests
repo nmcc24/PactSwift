@@ -466,7 +466,7 @@ class Bundle(unittest.TestCase):
         self.assertEqual(self.check(log, suites)[0], 0)
 
     def test_rm1_a_canceled_skipped_or_unknown_node_did_not_end(self):
-        # Mac check M4: after a killed step the bundle holds the blocked test as "Testing was canceled".
+        # On the Mac, after a killed step the bundle holds the blocked test as "Testing was canceled".
         for result in ("Skipped", "Canceled", "Testing was canceled", "Unknown", None):
             node = {"nodeType": "Test Case", "name": "hang()"}
             if result:

@@ -3,7 +3,7 @@ import PactFFI
 import PactSwift
 import Testing
 
-/// Checks PactSwift's date format table against the Pact core, row by row, with the owner's probe data in
+/// Checks PactSwift's date format table against the Pact core, row by row, with the probe data in
 /// `DateFormatCases.swift`.
 ///
 /// Limits: one instant, one locale (`en_US_POSIX`), and generated values in the runner's zone. The core reads
