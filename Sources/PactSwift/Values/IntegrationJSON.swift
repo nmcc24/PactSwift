@@ -87,8 +87,9 @@ package enum IntegrationJSON {
     return pair.example
   }
 
-  /// The raw text for a plain scalar, and the JSON object text for a matcher or generator. `.null` gives `nil`,
-  /// which a query parameter reads as "no value".
+  /// The text for one header, query or path value. A plain scalar is `{"value":"<text>"}` at `.header` and `.query`
+  /// and its raw text at `.path`; a matcher or generator is its JSON object; `.null` gives `nil`, which a query
+  /// parameter reads as "no value".
   ///
   /// Inside the object of a matcher or generator, a scalar `value` is written as a string, because headers,
   /// queries and paths are text. At `.path` every generator uses an `equality` matcher. Arrays and objects throw
@@ -100,15 +101,15 @@ package enum IntegrationJSON {
     examples: ExampleSource
   ) throws(IntegrationJSONError) -> String? {
     switch value.kind {
-    case .string(let text): return text
-    case .int(let number): return String(number)
+    case .string(let text): return try plainParameter(text, at: location)
+    case .int(let number): return try plainParameter(String(number), at: location)
     case .double(let number):
       guard number.isFinite else { throw .nonFiniteNumber }
-      return number.description
+      return try plainParameter(number.description, at: location)
     case .decimal(let number):
       guard !number.isNaN else { throw .nonFiniteNumber }
-      return number.description
-    case .bool(let flag): return flag ? "true" : "false"
+      return try plainParameter(number.description, at: location)
+    case .bool(let flag): return try plainParameter(flag ? "true" : "false", at: location)
     case .null:
       guard location == .query else { throw .notAParameterValue("null cannot be a \(location) value") }
       return nil
@@ -130,6 +131,15 @@ package enum IntegrationJSON {
       }
       return try JSONWriter.write(tree)
     }
+  }
+
+  /// A plain value's text for the core. At `.header` and `.query` it is wrapped as `{"value":"<text>"}`: the core
+  /// reads every header and query value as integration JSON, and returns that object's `value` unchanged, so text
+  /// that is itself JSON (`{"page":1}`) reaches the pact as written. A path is never wrapped: a plain path starts
+  /// with `/`, which is never JSON.
+  private static func plainParameter(_ text: String, at location: ParameterLocation) throws(IntegrationJSONError) -> String {
+    guard location != .path else { return text }
+    return try JSONWriter.write(.object(["value": .string(text)]))
   }
 
   /// Backslash-escapes the characters that Rust's `regex::escape` escapes.
