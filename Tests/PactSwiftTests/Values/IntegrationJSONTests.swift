@@ -81,11 +81,13 @@ struct IntegrationJSONTests {
 
   @Test func parameterPlainScalars() throws {
     let source = fixedSource()
-    #expect(try IntegrationJSON.parameter("plain", at: .header, examples: source) == "plain")
-    #expect(try IntegrationJSON.parameter(12, at: .query, examples: source) == "12")
-    #expect(try IntegrationJSON.parameter(1.5, at: .query, examples: source) == "1.5")
+    #expect(try IntegrationJSON.parameter("plain", at: .header, examples: source) == #"{"value":"plain"}"#)
+    #expect(try IntegrationJSON.parameter("plain", at: .path, examples: source) == "plain")
+    #expect(try IntegrationJSON.parameter(#"a"b\c"#, at: .header, examples: source) == #"{"value":"a\"b\\c"}"#)
+    #expect(try IntegrationJSON.parameter(12, at: .query, examples: source) == #"{"value":"12"}"#)
+    #expect(try IntegrationJSON.parameter(1.5, at: .query, examples: source) == #"{"value":"1.5"}"#)
     #expect(try IntegrationJSON.parameter(.decimal(decimal("1.25")), at: .path, examples: source) == "1.25")
-    #expect(try IntegrationJSON.parameter(true, at: .header, examples: source) == "true")
+    #expect(try IntegrationJSON.parameter(true, at: .header, examples: source) == #"{"value":"true"}"#)
     #expect(try IntegrationJSON.parameter(.null, at: .query, examples: source) == nil)
   }
 

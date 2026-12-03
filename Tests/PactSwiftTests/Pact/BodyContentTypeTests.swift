@@ -64,7 +64,7 @@ func jsonContentTypesGiveJSON(contentType: String) throws {
   let interaction = requestWith(headers: ["content-type": "text/plain", "X-Other": "1"], body: "hello")
   let payload = try payloadOf(interaction)
   #expect(payload.request.headers.map(\.name) == ["Content-Type", "X-Other"])
-  #expect(payload.request.headers.first?.values == ["text/plain"])
+  #expect(payload.request.headers.first?.values == [#"{"value":"text/plain"}"#])
 }
 
 @Test func noBodyGivesNil() throws {

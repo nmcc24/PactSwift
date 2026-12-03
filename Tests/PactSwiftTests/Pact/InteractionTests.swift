@@ -109,7 +109,7 @@ func givenWithMatcherParamsIsRejected(params: [String: PactValue]) {
 
 @Test func queryValuesKeepOrder() throws {
   let interaction = ping().withRequest(method: .get, path: "/x", query: ["tag": ["b", "a", "c"]])
-  #expect(try payloadOf(interaction).request.query.first?.values == ["b", "a", "c"])
+  #expect(try payloadOf(interaction).request.query.first?.values == [#"{"value":"b"}"#, #"{"value":"a"}"#, #"{"value":"c"}"#])
 }
 
 @Test func queryNullIsNoValue() throws {

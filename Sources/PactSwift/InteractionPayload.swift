@@ -123,11 +123,11 @@ private struct PayloadBuilder {
   }
 
   func parameterText(_ value: PactValue, at kind: ParameterLocation, location: String) throws(PactError) -> String {
+    if case .string(let plain) = value.kind { try noNUL(plain, location) }
     let text = try encoded(location) { () throws(IntegrationJSONError) -> String? in
       try IntegrationJSON.parameter(value, at: kind, examples: examples)
     }
     guard let text else { throw failure("\(location): a value is required") }
-    try noNUL(text, location)
     return text
   }
 
@@ -156,10 +156,10 @@ private struct PayloadBuilder {
       }
       var texts: [String?] = []
       for value in values {
+        if case .string(let plain) = value.kind { try noNUL(plain, location) }
         let text = try encoded(location) { () throws(IntegrationJSONError) -> String? in
           try IntegrationJSON.parameter(value, at: .query, examples: examples)
         }
-        if let text { try noNUL(text, location) }
         texts.append(text)
       }
       query.append(ParameterPayload(name: name, values: texts))

@@ -100,6 +100,10 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 - Date and time formats are limited to what the Pact core 0.5.13 reads and generates (the owner's probe of 2026-11-30; DocC lists them), and `D`, `w`, `k` and `K` are rejected because the core fails on some dates or hours with them. `randomDate` takes date letters only; `randomTime` takes time letters and offsets. Examples are in UTC.
 - `PactValue` is a struct with static constructors (`.string(_:)`, `.int(_:)`, `.array(_:)`, and so on): `switch` over it is not supported, so new matchers can be added without breaking clients.
 
+## Header and query values (PR A)
+
+- Plain header and query values are sent to the Pact core as `{"value":"<text>"}`, so text that is itself JSON (`{"page":1}`, `{"value":"x"}`) reaches the pact file and the mock server as written, as in 1.x (header values are still trimmed, and the core's multi-value headers such as `Accept` are still split on `,`). Before, the core read such a value as integration JSON: an object without a matcher key became `""` or its `value` member (an array there became several values), and a `pact:matcher:type` key added a matching rule. New tests: `Pact/HeaderQueryValueTests` (pact file and wire, request and response, header and query).
+
 ## Golden regression (PR 7)
 
 The 131 golden files (149 interactions) in `Fixtures/golden-1x` are re-expressed in `PactSwiftTests/Regression/GoldenCases+*.swift` and run through `Pact.run` against the real Pact core. `matchesTheGoldenInteraction` sends each interaction the request that the pact itself holds (read back from the core while the mock server runs), which must match, and a request with one part broken, which must fail with the expected mismatch. `Scripts/pact-diff` compares the pact files that the runs write, on macOS and on the iOS simulator, with the golden files. Every difference is listed with its reason in `Fixtures/expected-diffs.json`. A difference that is not listed fails CI, and so does a listed item that matches nothing.
