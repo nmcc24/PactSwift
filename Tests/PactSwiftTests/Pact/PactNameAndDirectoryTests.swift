@@ -95,6 +95,28 @@ struct PactNameAndDirectoryTests {
     }
   }
 
+  @Test func urlWithoutAScheme() async throws {
+    try await withTemporaryDirectory { directory in
+      let ran = RunCounter()
+      let url = try #require(URL(string: "pacts"))
+      let reason = await invalidPactReason(makePact(url), ran: ran)
+      #expect(reason == "the directory must be a file URL, but it has no scheme")
+      #expect(ran.value == 0)
+      try expectNothingWritten(in: directory)
+    }
+  }
+
+  @Test func fileNameOver255Bytes() async throws {
+    try await withTemporaryDirectory { directory in
+      let ran = RunCounter()
+      let consumer = String(repeating: "a", count: 250)
+      let reason = await invalidPactReason(makePact(directory, consumer: consumer, provider: "users"), ran: ran)
+      #expect(reason == "the pact file name <consumer>-<provider>.json is longer than 255 bytes")
+      #expect(ran.value == 0)
+      try expectNothingWritten(in: directory)
+    }
+  }
+
   @Test func fileSchemeWithRelativePath() async throws {
     try await withTemporaryDirectory { directory in
       let ran = RunCounter()
@@ -153,6 +175,30 @@ struct PactNameAndDirectoryTests {
       #expect(reason?.hasPrefix("another test in this process already wrote the pact of consumer 'a-b' and provider 'c'") == true)
       #expect(ran.value == 0)
       #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["a-b-c.json"])
+    }
+  }
+
+  // The early check skips a directory that does not exist; the write checks the names again once it exists.
+  @Test func aCollisionIsStillCheckedAtTheWrite() async throws {
+    try await withTemporaryDirectory { directory in
+      try await makePact(directory, consumer: "a-b", provider: "c").run(getUser) { server in
+        _ = try await call(server, "/users/1")
+      }
+      try FileManager.default.removeItem(at: directory)
+      let ran = RunCounter()
+      let error = await thrownPactError {
+        try await makePact(directory, consumer: "a", provider: "b-c", mode: .resetOnFirstWrite).run(getUser) { server in
+          _ = try await call(server, "/users/1")
+          ran.value += 1
+        }
+      }
+      guard case .invalidPact(let reason)? = error else {
+        Issue.record("unexpected result \(String(describing: error))")
+        return
+      }
+      #expect(reason.hasPrefix("another test in this process already wrote the pact of consumer 'a-b' and provider 'c'"))
+      #expect(ran.value == 1)
+      #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
     }
   }
 

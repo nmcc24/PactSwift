@@ -76,6 +76,10 @@ public struct Pact: Sendable {
       }
       if name.utf8.contains(0) { throw .invalidPact(reason: "the \(role) name contains a NUL character") }
     }
+    // A name that is longer than the file system allows would fail late, at the write, after the body.
+    if "\(consumer)-\(provider).json".utf8.count > 255 {
+      throw .invalidPact(reason: "the pact file name <consumer>-<provider>.json is longer than 255 bytes")
+    }
     try Self.checkDirectory(directory)
     guard !interactions.isEmpty else { throw .invalidPact(reason: "run needs at least one interaction") }
     var descriptions: Set<String> = []
@@ -153,14 +157,15 @@ public struct Pact: Sendable {
   private static func checkDirectory(_ directory: URL) throws(PactError) {
     guard directory.isFileURL else {
       throw .invalidPact(
-        reason: "the directory must be a file URL, got the scheme '\(directory.scheme ?? "")'"
+        reason: directory.scheme.map { "the directory must be a file URL, got the scheme '\($0)'" }
+          ?? "the directory must be a file URL, but it has no scheme"
       )
     }
     // A URL made with `URL(fileURLWithPath:)` for a relative path carries the working directory as its base URL,
     // which cannot be told apart from an absolute base that the test chose.
     guard directory.baseURL == nil else {
       throw .invalidPact(
-        reason: "the directory is relative to a base URL ('\(directory.relativeString)'); "
+        reason: "the directory is relative to a base URL ('\(directory.relativePath)'); "
           + "pass an absolute file URL, such as base.appending(path:)"
       )
     }
