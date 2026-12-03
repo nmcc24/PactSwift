@@ -80,3 +80,8 @@ func withCString<R>(
   defer { unsafe pactffi_string_delete(p) }
   return unsafe String(cString: p)
 }
+
+/// Like ``takeOwnedCString(_:)``, for the functions that return a `const` pointer the caller still owns.
+@unsafe func takeOwnedConstCString(_ pointer: UnsafePointer<CChar>?) -> String? {
+  unsafe takeOwnedCString(UnsafeMutablePointer(mutating: pointer))
+}

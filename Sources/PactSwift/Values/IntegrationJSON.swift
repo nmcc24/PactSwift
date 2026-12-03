@@ -2,8 +2,9 @@ public import Foundation
 
 /// The source of the example values that generators write into the pact.
 ///
-/// `ExampleSource()` is the system source. Tests inject fixed closures. Regex examples need the Pact core, so
-/// the caller supplies `regexExample`; the default produces none.
+/// `ExampleSource()` is the system source. Tests inject fixed closures. Regex examples and regex checks need the
+/// Pact core, so the caller supplies `regexExample` and `regexMatcherCheck`; the defaults give no example and
+/// accept every regex. `Pact.run` uses `ExampleSource.pactCore()`.
 package struct ExampleSource: Sendable {
   /// A random integer in the range.
   package var nextInt: @Sendable (ClosedRange<Int>) -> Int
@@ -12,20 +13,25 @@ package struct ExampleSource: Sendable {
   /// Used for the formats of date and time generators. Examples are written in UTC by default, so a pact is the
   /// same on every machine.
   package var timeZone: TimeZone
-  package var regexExample: @Sendable (String) -> String?
+  package var regexExample: @Sendable (String) -> Result<String, RegexExampleFailure>
+  /// Checks a `.regex` matcher with the Pact core's matcher: nil accepts it; otherwise the reason, without the
+  /// location. The default accepts every regex.
+  package var regexMatcherCheck: @Sendable (_ pattern: String, _ example: String) -> String?
 
   package init(
     nextInt: @escaping @Sendable (ClosedRange<Int>) -> Int = { Int.random(in: $0) },
     uuid: @escaping @Sendable () -> UUID = { UUID() },
     now: @escaping @Sendable () -> Date = { Date() },
     timeZone: TimeZone = .gmt,
-    regexExample: @escaping @Sendable (String) -> String? = { _ in nil }
+    regexExample: @escaping @Sendable (String) -> Result<String, RegexExampleFailure> = { _ in .failure(.noCore) },
+    regexMatcherCheck: @escaping @Sendable (_ pattern: String, _ example: String) -> String? = { _, _ in nil }
   ) {
     self.nextInt = nextInt
     self.uuid = uuid
     self.now = now
     self.timeZone = timeZone
     self.regexExample = regexExample
+    self.regexMatcherCheck = regexMatcherCheck
   }
 
   package func randomBool() -> Bool { nextInt(0...1) == 0 }
@@ -41,14 +47,26 @@ package struct ExampleSource: Sendable {
     return result
   }
 
-  package func string(matchingRegex pattern: String) -> String? { regexExample(pattern) }
+  package func string(matchingRegex pattern: String) -> Result<String, RegexExampleFailure> { regexExample(pattern) }
+}
+
+/// Why a regex example could not be made, as text for the reason of the error.
+package enum RegexExampleFailure: Error, Sendable, Equatable {
+  /// The core refused the pattern. `reason` follows "could not generate an example".
+  case unavailable(reason: String)
+  /// The source has no Pact core (the default source, which tests use).
+  case noCore
+  /// The pattern was refused before the core was called. `reason` is the whole explanation.
+  case refusedBeforeTheCore(reason: String)
 }
 
 package enum IntegrationJSONError: Error, Sendable, Equatable {
   /// The message names the constructor and the bad value.
   case invalidArgument(String)
   case nonFiniteNumber
-  case regexExampleUnavailable(pattern: String)
+  case regexExampleUnavailable(pattern: String, reason: String)
+  /// The example source has no Pact core, so it cannot make a regex example.
+  case regexExampleNeedsCore(pattern: String)
   /// An array or an object was given as a header, query or path value.
   case notAParameterValue(String)
 }
@@ -98,7 +116,8 @@ package enum IntegrationJSON {
   package static func parameter(
     _ value: PactValue,
     at location: ParameterLocation,
-    examples: ExampleSource
+    examples: ExampleSource,
+    headerName: String? = nil
   ) throws(IntegrationJSONError) -> String? {
     switch value.kind {
     case .string(let text): return try plainParameter(text, at: location)
@@ -116,7 +135,8 @@ package enum IntegrationJSON {
     case .array: throw .notAParameterValue("an array cannot be a \(location) value")
     case .object: throw .notAParameterValue("an object cannot be a \(location) value")
     case .matched, .generated:
-      let encoder = ValueEncoder(examples: examples, atPath: location == .path)
+      let encoder = ValueEncoder(
+        examples: examples, atPath: location == .path, headerName: location == .header ? headerName : nil)
       var tree = try encoder.encode(value)
       if case .object(var members) = tree, let member = members["value"] {
         switch member {
@@ -300,6 +320,9 @@ struct ValueEncoder {
   let examples: ExampleSource
   /// A path value cannot carry a type matcher with a generator, so every generator uses `equality` there.
   let atPath: Bool
+  /// The name of the header being encoded, nil elsewhere. The Pact core trims a header value, and splits the value
+  /// of a list header on commas, before it matches, so a regex example is checked the same way.
+  var headerName: String?
 
   func encode(_ value: PactValue) throws(IntegrationJSONError) -> JSONValue {
     switch value.kind {

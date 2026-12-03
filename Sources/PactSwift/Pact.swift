@@ -96,7 +96,8 @@ public struct Pact: Sendable {
 
   /// Steps 1 and 2 of `run`: the checks that need no server, then the pact in the core and its server.
   private func prepare(_ interactions: [Interaction]) async throws(PactError) -> RunningServer {
-    // 1. Everything that needs no Pact core call, so an invalid interaction never starts a server.
+    // 1. Everything before a server: the checks, and the encoding, which asks the Pact core for regex examples and
+    // checks regex matchers, so an invalid interaction never starts a server.
     guard !consumer.isEmpty else { throw .invalidPact(reason: "the consumer name is empty") }
     guard !provider.isEmpty else { throw .invalidPact(reason: "the provider name is empty") }
     for (role, name) in [("consumer", consumer), ("provider", provider)] {
@@ -118,7 +119,7 @@ public struct Pact: Sendable {
         throw .invalidInteraction(description: interaction.description, reason: "appears twice in this run")
       }
     }
-    let examples = ExampleSource(regexExample: { RegexExample.generate(matching: $0) })
+    let examples = ExampleSource.pactCore()
     var payloads: [InteractionPayload] = []
     for interaction in interactions {
       let payload = try interaction.payload(examples: examples)

@@ -205,7 +205,7 @@ extension Golden {
     let secondAnimals = animalsInteraction("a request for animals with children, first of two", path: "/animals1")
     let thirdAnimals = animalsInteraction("a request for animals with Children", path: "/animals2")
 
-    let uuid = "1234abcd-1234-abcf-12ab-abcdef1234567"
+    let uuid = "1234abcd-1234-abcf-12ab-abcdef123456"
     let hexadecimal = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
     let roleBody: PactValue = .eachLike(["id": .regex(hexadecimal, example: uuid)])
     let roles = Interaction("a request for roles with sub-roles")

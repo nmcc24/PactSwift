@@ -66,16 +66,18 @@ extension PactValue {
 
   /// A random string that matches the regular expression `regex`. 1.x: `RandomString(regex:)`, the `Regex` generator.
   /// The example comes from the Pact core, so encoding with a source that has no regex example throws
-  /// `regexExampleUnavailable`.
+  /// `regexExampleNeedsCore`. When the matcher is verified by its pattern, the core's matcher also checks the
+  /// pattern against that example, so a pattern that the generator reads and the matcher does not (such as
+  /// `(?P<name>...)`) throws too.
   ///
   /// The core starts with Unicode off, so it generates examples only for ASCII patterns without `.`, `\S`, `\W`,
   /// `\D` or negated classes:
   /// `".+"` and `"[^/]+"` fail, and `Pact.run` then throws `PactError.invalidInteraction`. Write the pattern
   /// with explicit classes, such as `"[A-Za-z0-9]+"`. A pattern that can produce a NUL character makes the core
-  /// abort the whole process. `Pact.run` rejects, with `PactError.invalidInteraction`, the patterns that spell NUL
-  /// out (`\x00`, `\x{0}`, `\u0000`, `[\x00-\x1F]`, `[[:cntrl:]]`, `[[:ascii:]]`) and inline flag groups that
-  /// switch on Unicode (`(?u)`) or verbose mode (`(?x)`), before the core sees them. The check is best effort:
-  /// never pass a pattern that can match NUL.
+  /// abort the whole process. `Pact.run` rejects, before the core sees them, the patterns that spell NUL out
+  /// (`\x00`, `\x{0}`, `\u0000`, `[\x00-\x1F]`, `[[:cntrl:]]`, `[[:ascii:]]`) and inline flag groups that switch on
+  /// Unicode (`(?u)`) or verbose mode (`(?x)`); the core itself rejects those that reach NUL through a negated
+  /// class (`[^\x01-\x7F]`). The thrown reason carries the core's message.
   public static func randomString(regex: String, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomStringRegex(regex), verification)
   }
@@ -167,6 +169,11 @@ extension ValueEncoder {
   func encodeGenerator(_ generator: Generator) throws(IntegrationJSONError) -> JSONValue {
     let parts = try generatorParts(generator.kind)
     let exact = atPath || generator.verification == .exactExample
+    // The example comes from the core's generator (Rust syntax). The matcher is Oniguruma's (Ruby syntax), but only
+    // when a regex matcher is written: under `equality` only the generator reads the pattern.
+    if !exact, case .randomStringRegex(let pattern) = generator.kind, case .string(let example) = parts.value {
+      try checkRegexMatcher(pattern: pattern, example: example, constructor: "randomString(regex:)")
+    }
 
     var object = parts.attributes
     object[generatorTypeKey] = .string(parts.generatorType)
@@ -234,8 +241,16 @@ extension ValueEncoder {
             count: size, from: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")))
 
     case .randomStringRegex(let pattern):
-      guard let example = examples.string(matchingRegex: pattern) else {
-        throw .regexExampleUnavailable(pattern: pattern)
+      let example: String
+      switch examples.string(matchingRegex: pattern) {
+      case .success(let text):
+        example = text
+      case .failure(.noCore):
+        throw .regexExampleNeedsCore(pattern: pattern)
+      case .failure(.unavailable(let reason)):
+        throw .regexExampleUnavailable(pattern: pattern, reason: reason)
+      case .failure(.refusedBeforeTheCore(let reason)):
+        throw .invalidArgument("randomString(regex:): " + reason)
       }
       return GeneratorParts(
         generatorType: "Regex", matcherType: "regex", regex: pattern, keepsRegexWhenExact: true,

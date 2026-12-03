@@ -46,47 +46,43 @@ struct GoldenRegressionTests {
 
   // MARK: - A regex whose example does not match
 
-  // 1.x (PactBuilderTests.testPact_FailsMatcher_InvalidRegex) put a regex whose example does not match its
-  // pattern into a response body, and failed while encoding the pact. 2.0 does not compare the example with
-  // the pattern when it builds the pact. The same matcher in a request is checked when the request arrives:
-  // the core either refuses the pattern, or reports a BodyMismatch at the matcher.
+  // 1.x (PactBuilderTests.testPact_FailsMatcher_InvalidRegex) failed while encoding the pact when a regex example
+  // did not contain a match of its pattern. 2.0 checks every regex matcher with the Pact core before the mock server
+  // starts, as a whole-value match, and throws invalidInteraction naming the place.
 
-  /// Prints which of the two outcomes happened, so that the test log records it.
-  private func expectRegexRefused(_ body: PactValue, sending text: String, name: String) async throws {
+  /// The reason of the `invalidInteraction` that `run` throws before the body runs.
+  private func regexRejection(_ body: PactValue) async throws -> String? {
     let interaction = Interaction("a request with a regex")
       .withRequest(method: .post, path: "/regex", headers: ["Content-Type": "application/json"], body: body)
       .willRespondWith(status: 200)
-    try await withTemporaryDirectory { directory in
+    return try await withTemporaryDirectory { directory in
       let error = await thrownPactError {
-        try await makePact(directory).run(interaction) { server in
-          _ = try await call(
-            server, "/regex", method: "POST", headers: ["Content-Type": "application/json"], body: text)
-        }
-      }
-      switch error {
-      case .invalidInteraction?:
-        print("\(name): the core refused the pattern (invalidInteraction)")
-      case .verificationFailed(let mismatches, nil)?:
-        print("\(name): the request did not match (verificationFailed)")
-        let details = mismatches.flatMap { $0.details }
-        #expect(
-          details.contains { $0.type == "BodyMismatch" && $0.path == "$.data" },
-          "expected a BodyMismatch at $.data, got \(mismatches)")
-      default:
-        Issue.record("expected invalidInteraction or verificationFailed, got \(String(describing: error))")
+        try await makePact(directory).run(interaction) { _ in Issue.record("the body ran") }
       }
       #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
+      guard case .invalidInteraction(let description, let reason)? = error else {
+        Issue.record("expected invalidInteraction, got \(String(describing: error))")
+        return nil
+      }
+      #expect(description == "a request with a regex")
+      return reason
     }
   }
 
   @Test func regexExampleNotMatchingItsPattern() async throws {
-    let body: PactValue = ["data": .regex(#"\{3}-\w+$"#, example: "foo")]
-    try await expectRegexRefused(body, sending: #"{"data":"foo"}"#, name: "regexExampleNotMatchingItsPattern")
+    let reason = try await regexRejection(["data": .regex(#"\{3}-\w+$"#, example: "foo")])
+    #expect(
+      reason
+        == #"request body: regex(_:example:): the example 'foo' does not match the pattern '\{3}-\w+$'; the Pact core matches the whole value"#
+    )
   }
 
   @Test func unparsableRegex() async throws {
-    let body: PactValue = ["data": .regex("(", example: "a")]
-    try await expectRegexRefused(body, sending: #"{"data":"a"}"#, name: "unparsableRegex")
+    let reason = try await regexRejection(["data": .regex("(", example: "a")])
+    #expect(
+      reason?.hasPrefix(
+        "request body: regex(_:example:): the pattern '(' is not valid in the Pact core: '(' is not a valid regular expression"
+      ) == true, "\(String(describing: reason))")
   }
 
   // MARK: - The wire of oneOf with integers

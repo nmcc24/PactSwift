@@ -70,7 +70,8 @@ public struct Interaction: Sendable, Hashable {
   /// - The core adds a `Content-Type` header to a request with a body (as 1.x did), so the consumer must send
   ///   one that matches.
   /// - Header values are trimmed, and for the core's multi-value headers (such as `Accept`) a plain value is split
-  ///   on `,`: `"a, b"` becomes two values.
+  ///   on `,`: `"a, b"` becomes two values. A `.regex` in a header is checked the way the core matches it: on the
+  ///   trimmed value, and for those multi-value headers on each trimmed element.
   /// - Only one value of a query parameter can carry a matcher or generator.
   /// - A `Content-Type` header with a plain value decides the body: a JSON type (`application/json`,
   ///   `application/*+json`, `application/graphql`) takes any value, any other type needs a plain string body.

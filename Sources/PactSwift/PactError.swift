@@ -120,11 +120,13 @@ extension PactError {
       reason = "\(location): \(message)"
     case .nonFiniteNumber:
       reason = "\(location): a number is NaN or infinite"
-    case .regexExampleUnavailable(let pattern):
+    case .regexExampleNeedsCore(let pattern):
+      reason = "\(location): no example for regex \(pattern): this example source has no Pact core"
+    case .regexExampleUnavailable(let pattern, let detail):
       reason =
-        "\(location): the Pact core could not generate an example for regex \(pattern); "
-        + #"it generates examples only for ASCII patterns without '.', \S, \W, \D or negated classes, "#
-        + "and PactSwift rejects patterns that can produce NUL, which would abort the core"
+        "\(location): the Pact core could not generate an example for regex \(pattern) "
+        + #"(it generates examples only for ASCII patterns without '.', \S, \W, \D or negated classes): "#
+        + detail
     }
     self = .invalidInteraction(description: description, reason: reason)
   }
