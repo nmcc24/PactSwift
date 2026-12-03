@@ -13,12 +13,18 @@ public struct Pact: Sendable {
   let directory: URL
   let transport: Transport
 
-  /// - Parameter directory: where the pact file goes; it is created if missing. There is no default and no
-  ///   environment variable (1.x read `PACT_OUTPUT_DIR` and fell back to `~/Documents` or `/tmp/pacts`), so the
-  ///   location is always the one the test names. Pass an absolute file URL, built for example from `#filePath`
-  ///   or `FileManager.default.temporaryDirectory`. On a physical iOS device the directory must be writable by
-  ///   the app, such as the temporary directory, or the write throws
-  ///   ``PactError/pactFileWriteFailed(path:code:message:)``.
+  /// - Parameters:
+  ///   - consumer: Not empty, without `/` or NUL: the pact file is `<consumer>-<provider>.json` in `directory`.
+  ///   - provider: Not empty, without `/` or NUL: the pact file is `<consumer>-<provider>.json` in `directory`.
+  ///   - directory: Where the pact file goes; it is created if missing. There is no default and no
+  ///     environment variable (1.x read `PACT_OUTPUT_DIR` and fell back to `~/Documents` or `/tmp/pacts`), so the
+  ///     location is always the one the test names. It must be an absolute file URL with no base URL and no host
+  ///     (`localhost` aside); for a path under another directory use `base.appending(path:)`. Build it for
+  ///     example from `#filePath` or `FileManager.default.temporaryDirectory`. On a physical iOS device the
+  ///     directory must be writable by the app, such as the temporary directory, or the write throws
+  ///     ``PactError/pactFileWriteFailed(path:code:message:)``.
+  ///
+  /// `run` checks these and throws ``PactError/invalidPact(reason:)``.
   public init(
     consumer: String,
     provider: String,
@@ -63,6 +69,18 @@ public struct Pact: Sendable {
     // 1. Everything that needs no Pact core call, so an invalid interaction never starts a server.
     guard !consumer.isEmpty else { throw .invalidPact(reason: "the consumer name is empty") }
     guard !provider.isEmpty else { throw .invalidPact(reason: "the provider name is empty") }
+    for (role, name) in [("consumer", consumer), ("provider", provider)] {
+      // Bytes, not characters: a '/' followed by a combining mark is one Character, and still a path separator.
+      if name.utf8.contains(UInt8(ascii: "/")) {
+        throw .invalidPact(reason: "the \(role) name contains '/', which would put the pact file in another directory")
+      }
+      if name.utf8.contains(0) { throw .invalidPact(reason: "the \(role) name contains a NUL character") }
+    }
+    // A name that is longer than the file system allows would fail late, at the write, after the body.
+    if "\(consumer)-\(provider).json".utf8.count > 255 {
+      throw .invalidPact(reason: "the pact file name <consumer>-<provider>.json is longer than 255 bytes")
+    }
+    try Self.checkDirectory(directory)
     guard !interactions.isEmpty else { throw .invalidPact(reason: "run needs at least one interaction") }
     var descriptions: Set<String> = []
     for interaction in interactions {
@@ -133,6 +151,32 @@ public struct Pact: Sendable {
       interactions: interactions
     )
     return result
+  }
+
+  /// The directory must name one absolute place by itself, so that the pact file goes where the test says.
+  private static func checkDirectory(_ directory: URL) throws(PactError) {
+    guard directory.isFileURL else {
+      throw .invalidPact(
+        reason: directory.scheme.map { "the directory must be a file URL, got the scheme '\($0)'" }
+          ?? "the directory must be a file URL, but it has no scheme"
+      )
+    }
+    // A URL made with `URL(fileURLWithPath:)` for a relative path carries the working directory as its base URL,
+    // which cannot be told apart from an absolute base that the test chose.
+    guard directory.baseURL == nil else {
+      throw .invalidPact(
+        reason: "the directory is relative to a base URL ('\(directory.relativePath)'); "
+          + "pass an absolute file URL, such as base.appending(path:)"
+      )
+    }
+    if let host = directory.host(percentEncoded: false), !host.isEmpty, host != "localhost" {
+      throw .invalidPact(
+        reason: "the directory has the host '\(host)'; only file URLs without a host, or with 'localhost', are supported"
+      )
+    }
+    guard directory.path.utf8.first == UInt8(ascii: "/") else {
+      throw .invalidPact(reason: "the directory must be an absolute file URL, got the path '\(directory.path)'")
+    }
   }
 
   @PactCoreActor
