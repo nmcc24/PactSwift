@@ -17,7 +17,7 @@ import Testing
           status: 200,
           body: ["animals": .eachLike(["children": .eachLike(.like("Mary"), min: 0)])]
         )
-      let reply = try await makePact(directory, consumer: consumer, provider: provider, mode: .merge)
+      let reply = try await makePact(directory, consumer: consumer, provider: provider)
         .run(interaction) { server in
           try await call(server, "/animals")
         }

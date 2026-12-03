@@ -71,7 +71,7 @@ private let updateUser = InteractionPayload(
     let first = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try first.add(updateUser)
     let firstServer = try first.start(tls: false)
-    try await firstServer.writePact(to: directory.path, overwrite: true)
+    try await firstServer.writePact(to: directory.path)
 
     let file = directory.appending(path: "web-users.json")
     let written = try readJSON(at: file)
@@ -91,7 +91,7 @@ private let updateUser = InteractionPayload(
     let second = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try second.add(simpleInteraction("a ping"))
     let secondServer = try second.start(tls: false)
-    try await secondServer.writePact(to: directory.path, overwrite: false)
+    try await secondServer.writePact(to: directory.path)
     let merged = try readJSON(at: file)
     #expect(merged["interactions"]?.elementCount == 2)
     #expect(merged["metadata"]?["pactSwift"]?["version"] == .string(testPactSwiftVersion))
@@ -109,7 +109,7 @@ private let updateUser = InteractionPayload(
     try handle.add(simpleInteraction("a ping"))
     let server = try handle.start(tls: false)
     do throws(FFIError) {
-      try await server.writePact(to: blocker.path, overwrite: true)
+      try await server.writePact(to: blocker.path)
       Issue.record("writing into a regular file should fail")
     } catch {
       guard case .pactFileWriteFailed(let code, let reason, let message) = error else {
@@ -324,7 +324,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
     try handle.add(simpleInteraction("a ping", path: "/first"))
     try handle.add(simpleInteraction("a ping", path: "/second"))
     let server = try handle.start(tls: false)
-    try await server.writePact(to: directory.path, overwrite: true)
+    try await server.writePact(to: directory.path)
     let written = try readJSON(at: directory.appending(path: "web-users.json"))
     #expect(written["interactions"]?.elementCount == 1)
     #expect(written["interactions"]?[0]?["request"]?["path"] == .string("/second"))
@@ -359,7 +359,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
     let handle = try PactHandle(consumer: "web", provider: "users", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("a ping"))
     let server = try handle.start(tls: false)
-    try RunningServer.writePact(port: server.port, to: directory.path, overwrite: true)
+    try RunningServer.writePact(port: server.port, to: directory.path)
 
     let written = try readJSON(at: directory.appending(path: "web-users.json"))
     #expect(written["interactions"]?.elementCount == 1)
@@ -373,7 +373,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
 @PactCoreActor @Test(.timeLimit(.minutes(2))) func writeByUnknownPortFails() async throws {
   try await withTemporaryDirectory { directory in
     do throws(FFIError) {
-      try RunningServer.writePact(port: 1, to: directory.path, overwrite: true)
+      try RunningServer.writePact(port: 1, to: directory.path)
       Issue.record("writing for a port without a mock server should fail")
     } catch {
       guard case .pactFileWriteFailed(let code, let reason, _) = error else {
@@ -419,7 +419,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   FFIProbe.leaveUnreadCoreError(invalidJSON: "{")
   // A write to a directory that cannot be created fails with code 2, and the core sets no message for it.
   do throws(FFIError) {
-    try RunningServer.writePact(port: server.port, to: "/dev/null/pacts", overwrite: true)
+    try RunningServer.writePact(port: server.port, to: "/dev/null/pacts")
     Issue.record("the write should fail")
   } catch {
     guard case .pactFileWriteFailed(let code, _, let message) = error else {

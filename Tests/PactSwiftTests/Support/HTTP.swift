@@ -87,7 +87,7 @@ func seedPact(in directory: URL, consumer: String, provider: String, description
     )
   )
   let server = try handle.start(tls: false)
-  try RunningServer.writePact(port: server.port, to: directory.path, overwrite: true)
+  try RunningServer.writePact(port: server.port, to: directory.path)
   await server.shutdown()
 }
 
@@ -125,16 +125,9 @@ func makePact(
   _ directory: URL,
   consumer: String = "web",
   provider: String = "users",
-  mode: WriteMode = .merge,
   transport: Transport = .http
 ) -> Pact {
-  Pact(
-    consumer: consumer,
-    provider: provider,
-    writer: PactFileWriter(mode: mode),
-    directory: directory,
-    transport: transport
-  )
+  Pact(consumer: consumer, provider: provider, directory: directory, transport: transport)
 }
 
 /// `GET /users/1`, answered with a user.

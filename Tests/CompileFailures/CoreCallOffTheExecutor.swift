@@ -2,5 +2,5 @@
 import PactFFI
 
 func writeOffTheExecutor() throws {
-  try RunningServer.writePact(port: 1, to: "/tmp", overwrite: true)
+  try RunningServer.writePact(port: 1, to: "/tmp")
 }

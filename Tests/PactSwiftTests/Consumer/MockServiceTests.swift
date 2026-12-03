@@ -6,7 +6,7 @@ private let consumerName = "pactswift-unit-tests"
 private let providerName = "unit-test-api-provider"
 
 private func mockPact(_ directory: URL, transport: Transport = .http) -> Pact {
-  makePact(directory, consumer: consumerName, provider: providerName, mode: .merge, transport: transport)
+  makePact(directory, consumer: consumerName, provider: providerName, transport: transport)
 }
 
 private func fileWasWritten(in directory: URL) -> Bool {
@@ -454,7 +454,7 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
         .given("users exist")
         .withRequest(method: .get, path: "/user")
         .willRespondWith(status: 200, body: responseBody)
-      let reply = try await makePact(directory, consumer: consumer, provider: provider, mode: .merge)
+      let reply = try await makePact(directory, consumer: consumer, provider: provider)
         .run(interaction) { server in
           try await call(server, "/user")
         }

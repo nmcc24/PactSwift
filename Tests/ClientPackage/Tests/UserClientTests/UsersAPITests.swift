@@ -15,7 +15,7 @@ import UserClient
     )
 
   private func pact(_ directory: URL) -> Pact {
-    Pact(consumer: "user-client", provider: "users", writer: PactFileWriter(mode: .merge), directory: directory)
+    Pact(consumer: "user-client", provider: "users", directory: directory)
   }
 
   private func withDirectory(_ body: (URL) async throws -> Void) async throws {

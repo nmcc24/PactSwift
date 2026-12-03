@@ -29,7 +29,7 @@ import Testing
     let handle = try PactHandle(consumer: "Café ☕", provider: "Prøvider 日本", pactSwiftVersion: testPactSwiftVersion)
     try handle.add(simpleInteraction("ünïcode ✓"))
     let server = try handle.start(tls: false)
-    try await server.writePact(to: directory.path, overwrite: true)
+    try await server.writePact(to: directory.path)
 
     let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
     #expect(files.count == 1)
@@ -57,7 +57,7 @@ import Testing
       #expect(error == .invalidCString(argument: "header value"))
     }
     let server = try handle.start(tls: false)
-    try await server.writePact(to: directory.path, overwrite: true)
+    try await server.writePact(to: directory.path)
     let written = try readJSON(at: directory.appending(path: "web-users.json"))
     #expect(written["interactions"]?.elementCount == 1)
     #expect(written["interactions"]?[0]?["description"] == .string("a ping"))

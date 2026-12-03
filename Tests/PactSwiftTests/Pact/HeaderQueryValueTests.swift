@@ -65,7 +65,7 @@ private func writeFile(for interaction: Interaction, in directory: URL) async th
   try handle.add(payloadOf(interaction))
   let server = try handle.start(tls: false)
   do {
-    try RunningServer.writePact(port: server.port, to: directory.path, overwrite: true)
+    try RunningServer.writePact(port: server.port, to: directory.path)
   } catch {
     await server.shutdown()
     throw error

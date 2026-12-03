@@ -143,7 +143,7 @@ private func coreExchange(
   writingPactTo directory: URL?,
   isolation: isolated (any Actor)? = #isolation
 ) async throws -> CoreServed {
-  if let directory { try await server.writePact(to: directory.path, overwrite: true) }
+  if let directory { try await server.writePact(to: directory.path) }
   let clock = ContinuousClock()
   let start = clock.now
   let reply: CoreReply

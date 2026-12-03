@@ -40,7 +40,7 @@ struct ParallelRunTests {
   @Test(.timeLimit(.minutes(2)))
   func twoHundredParallelRunsMerge() async throws {
     try await withTemporaryDirectory { directory in
-      try await runAll(makePact(directory, mode: .merge))
+      try await runAll(makePact(directory))
       let written = try readPact(at: directory.appending(path: "web-users.json"))
       #expect(written.interactionDescriptions.count == runs)
       #expect(Set(written.interactionDescriptions).count == runs)
