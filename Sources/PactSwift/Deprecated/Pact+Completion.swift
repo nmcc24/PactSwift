@@ -41,7 +41,7 @@ extension Pact {
   /// in a 1.x synchronous test.
   ///
   /// ```swift
-  /// let pact = Pact(consumer: "app", provider: "api", writer: PactFileWriter(mode: .merge), directory: pactsDirectory)
+  /// let pact = Pact(consumer: "app", provider: "api", directory: pactsDirectory)
   /// try await pact.run(getUsers, timeout: 5) { baseURL, done in
   ///   client.fetchUsers(baseURL: baseURL) { result in
   ///     // assertions

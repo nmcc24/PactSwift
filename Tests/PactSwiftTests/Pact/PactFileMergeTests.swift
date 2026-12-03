@@ -5,7 +5,7 @@ import Testing
 
 @Suite("Pact core merge", .timeLimit(.minutes(2)))
 struct PactFileMergeTests {
-  /// One handle's interactions, written merging into the pact file (`overwrite: false`), as the Pact core does for
+  /// One handle's interactions, written merging into the pact file, as the Pact core does for
   /// an earlier test run.
   @PactCoreActor
   private func coreWrite(_ descriptions: [String], state: String?, into directory: URL) async throws {
@@ -22,7 +22,7 @@ struct PactFileMergeTests {
     }
     let server = try handle.start(tls: false)
     do {
-      try RunningServer.writePact(port: server.port, to: directory.path, overwrite: false)
+      try RunningServer.writePact(port: server.port, to: directory.path)
     } catch {
       await server.shutdown()
       throw error
@@ -73,7 +73,7 @@ struct PactFileMergeTests {
       try await coreWrite(names, state: "state-b", into: directory)
       #expect(try readPact(at: file)["interactions"]?.items?.count == 72)
 
-      try await makePact(directory, mode: .merge).run(getUser) { server in
+      try await makePact(directory).run(getUser) { server in
         _ = try await call(server, "/users/1")
       }
 

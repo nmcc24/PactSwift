@@ -6,7 +6,7 @@ private let consumerName = "pactswift-unit-tests"
 private let providerName = "unit-test-api-provider"
 
 private func asyncPact(_ directory: URL) -> Pact {
-  makePact(directory, consumer: consumerName, provider: providerName, mode: .merge)
+  makePact(directory, consumer: consumerName, provider: providerName)
 }
 
 private func fileWasWritten(in directory: URL) -> Bool {

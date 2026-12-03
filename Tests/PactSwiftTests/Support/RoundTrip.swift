@@ -29,7 +29,7 @@ func roundTrip(
   sourceLocation: SourceLocation = #_sourceLocation
 ) async throws -> TestJSON {
   let written = try await withTemporaryDirectory { directory in
-    try await makePact(directory, mode: .merge).run(interaction) { server in
+    try await makePact(directory).run(interaction) { server in
       _ = try await send(matching, to: server)
     }
     return try readPact(at: directory.appending(path: "web-users.json"))
@@ -39,7 +39,7 @@ func roundTrip(
     try await withTemporaryDirectory { directory in
       let error = await thrownPactError(
         {
-          try await makePact(directory, mode: .merge).run(interaction) { server in
+          try await makePact(directory).run(interaction) { server in
             _ = try await send(notMatching, to: server)
           }
         },

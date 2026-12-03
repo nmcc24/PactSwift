@@ -57,7 +57,7 @@ Build the directory from the test file's path, with `#filePath`, so it is the sa
 let pactDirectory = URL(filePath: #filePath)
   .deletingLastPathComponent()
   .appending(path: "Pacts", directoryHint: .isDirectory)
-let pact = Pact(consumer: "my-app", provider: "users", writer: PactFileWriter(mode: .merge), directory: pactDirectory)
+let pact = Pact(consumer: "my-app", provider: "users", directory: pactDirectory)
 ```
 
 The examples below assume that folder is `Tests/MyAppTests/Pacts` in a Swift package, or `MyAppTests/Pacts` in an app project. Add it to `.gitignore`, or the file of an earlier run is committed, and deleting the folder shows up as a change.

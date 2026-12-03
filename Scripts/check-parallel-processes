@@ -4,8 +4,8 @@
 #   1. after deleting the output: every expected pact file holds exactly session 1's interactions;
 #   2. without deleting it: sessions 1 and 2, so no process of session 2 removed session 1's;
 #   3. after the clear step the README gives (delete the pact directory): exactly session 3's.
-# The harness has 20 writers (4 XCTest classes x 4 tests, and 4 Swift Testing tests), each making 5 runs per write
-# mode, so each session adds 100 interactions to each mode's file.
+# The harness has 20 writers (4 XCTest classes x 4 tests, and 4 Swift Testing tests), each making 5 runs, so each
+# session adds 100 interactions to the one pact file.
 #
 # What it guards. The writes of the processes are serialised by the Pact core, which locks the pact file and holds the
 # lock from the read through the merged write (pact_models 1.3.17 or later; libpact_ffi 0.5.13 pins 1.3.18, 0.5.12 has
@@ -123,10 +123,9 @@ import json, os, sys
 
 pacts, runs, processes, overlap_floor, latest, *sessions = sys.argv[1:]
 overlap_floor = int(overlap_floor)
-# Keep in step with Tests/ProcessHarness/Tests/HarnessTests: the consumer names in Harness.consumer(for:) for every
-# mode in Harness.everyMode (provider "api"), the writers in XCTestWriters.swift and SwiftTestingWriters.swift, and
-# Harness.runsPerWriter.
-expected_files = ["harness-merge-api.json"]
+# Keep in step with Tests/ProcessHarness/Tests/HarnessTests: the consumer and provider names in Harness.write(_:)
+# ("harness" and "api"), the writers in XCTestWriters.swift and SwiftTestingWriters.swift, and Harness.runsPerWriter.
+expected_files = ["harness-api.json"]
 writers = [f"xc-{c}-{t}" for c in "abcd" for t in range(1, 5)] + [f"st-{t}" for t in range(1, 5)]
 runs_per_writer = 5
 failed = False

@@ -24,7 +24,7 @@ private func pactFile(_ directory: URL) -> URL {
 @Test(.timeLimit(.minutes(2))) func mergeKeepsExistingInteractions() async throws {
   try await withTemporaryDirectory { directory in
     try await seedPact(in: directory, consumer: "web", provider: "users", description: "seeded")
-    try await run(makePact(directory, mode: .merge), interaction("fresh"))
+    try await run(makePact(directory), interaction("fresh"))
     #expect(try readPact(at: pactFile(directory)).interactionDescriptions == ["fresh", "seeded"])
   }
 }
@@ -66,7 +66,7 @@ private func pactFile(_ directory: URL) -> URL {
     let same = Interaction("same")
       .withRequest(method: .get, path: "/same")
       .willRespondWith(status: 200, body: ["id": .randomUUID()])
-    let pact = makePact(directory, mode: .merge)
+    let pact = makePact(directory)
     func storedId() throws -> String? {
       try readPact(at: pactFile(directory))["interactions"]?.items?.first?["response"]?["body"]?["id"]?.string
     }
@@ -85,7 +85,7 @@ private func pactFile(_ directory: URL) -> URL {
 
 @Test(.timeLimit(.minutes(2))) func differentInteractionReusingADescriptionThrows() async throws {
   try await withTemporaryDirectory { directory in
-    let pact = makePact(directory, mode: .merge)
+    let pact = makePact(directory)
     let first = interaction("same", path: "/same", body: ["version": 1])
     let second = interaction("same", path: "/same", body: ["version": 2])
     try await pact.run(first) { server in _ = try await call(server, "/same") }

@@ -1,64 +1,8 @@
 internal import Foundation
 internal import PactFFI
 
-/// How `Pact.run` writes the pact file: it always merges with the file on disk.
-///
-/// The Pact core merges by description and provider-state names (a newer interaction without provider states
-/// matches any older interaction with its description; see below), and the newer interaction replaces the older
-/// one without a conflict (V4 merge). `merge` therefore keeps the other interactions on disk and replaces the
-/// ones with the same description and provider-state names.
-///
-/// Within one process, `Pact.run` throws ``PactError/invalidInteraction(description:reason:)`` when a different
-/// interaction reuses the description and provider-state names that an earlier run wrote to the same file. The
-/// same description with other provider-state names is a separate interaction, and the file keeps both. An
-/// interaction without provider states cannot share its description with one that has provider states: the
-/// core's merge treats an interaction without provider states as the same as any interaction with its
-/// description, so one of them would be lost depending on test order. `run` throws
-/// ``PactError/invalidInteraction(description:reason:)`` for it in either order. It does so before it starts a mock
-/// server, except when the pact directory was deleted since the earlier write or two runs overlap: those throw when
-/// the write runs, after the test body.
-/// Examples count too: an interaction built with an example made per call, such as `.like(UUID().uuidString)`,
-/// differs on every call, so use a generator (`randomUUID()`) or a fixed example there. Across processes nothing
-/// detects a reuse.
-///
-/// The pact file is `<consumer>-<provider>.json`, so within one process `run` throws
-/// ``PactError/invalidPact(reason:)`` when two different pairs of names give the same file name in the same
-/// directory (`a-b` with `c`, and `a` with `b-c`). Case is ignored on every volume, because the default macOS and
-/// iOS volumes ignore it, so `Web` and `web` collide, and a case-sensitive volume gets a false positive. The
-/// comparison lower-cases the file name; it is not full case folding, so a pair that a volume folds together
-/// anyway (`ſ` and `s`) is not caught. As for the conflicts above, `run` normally throws before it starts a mock
-/// server, and at the write, after the test body, when the pact directory was deleted or two runs overlap. Across
-/// processes nothing detects a collision.
-///
-/// A pact file written by several processes that reuse a description, or reordered by hand or by another tool, with
-/// several variants of one description (some with and some without provider states, or with different provider
-/// states), can make the Pact core panic while it sorts the interactions to merge. The process's later mock servers
-/// then fail to start. Delete such a file before the test run.
-///
-/// Several test processes can write one pact file at once: the Pact core (0.5.13, `pact_models` 1.3.17 or later)
-/// holds the file lock from the read through the merged write, so no write is lost to a concurrent one. A
-/// description reused across processes is still replaced silently, as above: `swift test --parallel` runs every
-/// XCTest test in a process of its own, so the checks above do not fire between XCTest tests, and descriptions must be
-/// unique.
-/// `swift test` runs XCTest and Swift Testing in separate processes, and parallel testing (`swift test --parallel`,
-/// or Xcode's) adds more. Because every run merges, an interaction that a test renames or removes stays in the file
-/// until the pact directory is deleted. Delete it before the test run, in a scheme pre-action or a CI step, never from
-/// a test: a test cannot tell whether another process of the same run has already written. On the iOS simulator, do
-/// not use the temporary directory, which does not survive to the next run: a directory built from `#filePath` keeps
-/// the file.
-public enum WriteMode: Sendable, Hashable {
-  /// Merges with the file on disk, as 1.x did by default. It is the only mode.
-  case merge
-}
-
-/// How `Pact.run` writes the pact file. ``WriteMode/merge`` is the only mode.
-public struct PactFileWriter: Sendable, Hashable {
-  public let mode: WriteMode
-
-  public init(mode: WriteMode) {
-    self.mode = mode
-  }
-
+/// Writes the pact file of a run, and checks it for conflicts first.
+struct PactFileWriter: Sendable, Hashable {
   func write(
     port: UInt16,
     directory: URL,
@@ -229,7 +173,7 @@ final class PactFileRegistry {
 
     // 4. The write.
     do throws(FFIError) {
-      try RunningServer.writePact(port: port, to: directory.path, overwrite: false)
+      try RunningServer.writePact(port: port, to: directory.path)
     } catch {
       throw PactError(writeFailure: error, path: shownPath)
     }

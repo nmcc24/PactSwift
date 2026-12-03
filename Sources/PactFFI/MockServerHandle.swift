@@ -24,10 +24,10 @@ package struct RunningServer: ~Copyable, Sendable {
 
   package func mismatches() async throws(FFIError) -> [MismatchPayload] { try await Self.mismatches(port: port) }
 
-  /// Writes `<consumer>-<provider>.json` into `directory`. With `overwrite: false` the core
-  /// merges with a file that is already there, and locks it while it does.
-  package func writePact(to directory: String, overwrite: Bool) async throws(FFIError) {
-    try await Self.writePact(port: port, to: directory, overwrite: overwrite)
+  /// Writes `<consumer>-<provider>.json` into `directory`. The core merges with a file that is already there, and
+  /// locks it while it does.
+  package func writePact(to directory: String) async throws(FFIError) {
+    try await Self.writePact(port: port, to: directory)
   }
 
   @PactCoreActor
@@ -49,10 +49,11 @@ package struct RunningServer: ~Copyable, Sendable {
   /// `pactffi_write_pact_file` sets the core's last error only when the core panics. A write that
   /// fails normally (code 2) is logged by the core and carries the header text only.
   @PactCoreActor
-  package static func writePact(port: UInt16, to directory: String, overwrite: Bool) throws(FFIError) {
+  package static func writePact(port: UInt16, to directory: String) throws(FFIError) {
     FFIError.clearCoreMessage()
+    // `overwrite` is false: the core merges with the file that is already there.
     let code = try unsafe withCString(directory, argument: "directory") { (d) throws(FFIError) -> Int32 in
-      unsafe pactffi_write_pact_file(Int32(port), d, overwrite)
+      unsafe pactffi_write_pact_file(Int32(port), d, false)
     }
     guard code == 0 else {
       throw FFIError.writeFailure(code: code, message: FFIError.coreMessage())

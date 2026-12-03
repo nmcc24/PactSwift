@@ -365,7 +365,7 @@ enum Golden {
     in scratch: URL,
     golden: Case
   ) async throws -> [String: Example] {
-    try await RunningServer.writePact(port: server.port, to: scratch.path, overwrite: true)
+    try await RunningServer.writePact(port: server.port, to: scratch.path)
     let data = try Data(contentsOf: scratch.appending(path: fileName(golden)))
     return try Example.read(from: data)
   }
@@ -393,7 +393,7 @@ enum Golden {
   private static func matchingRun(_ golden: Case, sourceLocation: SourceLocation) async throws -> Data {
     let interactions = golden.exchanges.map { $0.interaction }
     return try await withDirectories { (directory: URL, scratch: URL) async throws -> Data in
-      try await makePact(directory, consumer: golden.consumer, provider: golden.provider, mode: .merge)
+      try await makePact(directory, consumer: golden.consumer, provider: golden.provider)
         .run(interactions) { server in
           let examples = try await readExamples(of: server, in: scratch, golden: golden)
           for interaction in interactions {
@@ -420,7 +420,7 @@ enum Golden {
     try await withDirectories { (directory: URL, scratch: URL) async throws -> Void in
       let error = await thrownPactError(
         {
-          try await makePact(directory, consumer: golden.consumer, provider: golden.provider, mode: .merge)
+          try await makePact(directory, consumer: golden.consumer, provider: golden.provider)
             .run(interactions) { server in
               let examples = try await readExamples(of: server, in: scratch, golden: golden)
               for (position, interaction) in interactions.enumerated() {
