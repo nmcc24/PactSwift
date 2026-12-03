@@ -21,7 +21,12 @@ struct PactFileMergeTests {
       )
     }
     let server = try handle.start(tls: false)
-    try RunningServer.writePact(port: server.port, to: directory.path, overwrite: false)
+    do {
+      try RunningServer.writePact(port: server.port, to: directory.path, overwrite: false)
+    } catch {
+      await server.shutdown()
+      throw error
+    }
     await server.shutdown()
   }
 
