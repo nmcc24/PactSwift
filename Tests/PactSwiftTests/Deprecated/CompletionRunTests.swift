@@ -48,6 +48,21 @@ private final class CallCounter {
   var count = 0
 }
 
+/// A caller isolated to an actor. The test function touches the actor's state with no `await`, so it compiles only
+/// because it runs on the actor, and `assertIsolated` checks that at run time.
+private actor CompletionLedger {
+  var calls = 0
+
+  func record(_ pact: Pact, timer: TestTimer) async throws -> Int {
+    try await pact.completionRun([getUser], timerSleep: timer.sleep) { baseURL, done in
+      self.assertIsolated()
+      self.calls += 1
+      getInBackground(baseURL.appending(path: "users/1")) { _ in done() }
+    }
+    return calls
+  }
+}
+
 private func pactFileExists(in directory: URL) -> Bool {
   FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path)
 }
@@ -356,6 +371,14 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
       }
     }
     #expect(calls.count == 1)
+  }
+
+  @Test func actorTestFunctionRunsOnTheActor() async throws {
+    try await withTemporaryDirectory { directory in
+      let calls = try await CompletionLedger().record(makePact(directory), timer: TestTimer())
+      #expect(calls == 1)
+      #expect(pactFileExists(in: directory))
+    }
   }
 
   @Test func nonSendableCapture() async throws {
