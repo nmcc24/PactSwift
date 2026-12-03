@@ -227,7 +227,7 @@ final class PactFileRegistry {
 
     // 4. The write.
     do throws(FFIError) {
-      try RunningServer.writePact(port: port, to: directory.path, overwrite: false)
+      try RunningServer.writePact(port: port, to: directory.path, overwrite: files[key] == nil)
     } catch {
       throw PactError(writeFailure: error, path: shownPath)
     }
