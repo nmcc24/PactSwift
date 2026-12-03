@@ -3,10 +3,10 @@ internal import PactFFI
 
 /// What happens to a pact file that already exists.
 ///
-/// The Pact core merges by description and provider-state names (an interaction without provider states matches
-/// any provider states; see below), and the newer interaction replaces the older one without a conflict (V4 merge).
-/// `merge` therefore keeps the other interactions on disk and replaces the ones with the same description and
-/// provider-state names.
+/// The Pact core merges by description and provider-state names (a newer interaction without provider states
+/// matches any older interaction with its description; see below), and the newer interaction replaces the older
+/// one without a conflict (V4 merge). `merge` therefore keeps the other interactions on disk and replaces the
+/// ones with the same description and provider-state names.
 ///
 /// Within one process, `Pact.run` throws ``PactError/invalidInteraction(description:reason:)`` when a different
 /// interaction reuses the description and provider-state names that an earlier run wrote to the same file. The
@@ -14,10 +14,26 @@ internal import PactFFI
 /// interaction without provider states cannot share its description with one that has provider states: the
 /// core's merge treats an interaction without provider states as the same as any interaction with its
 /// description, so one of them would be lost depending on test order. `run` throws
-/// ``PactError/invalidInteraction(description:reason:)`` for it in either order, before it starts a mock server.
+/// ``PactError/invalidInteraction(description:reason:)`` for it in either order. It does so before it starts a mock
+/// server, except when the pact directory was deleted since the earlier write or two runs overlap: those throw when
+/// the write runs, after the test body.
 /// Examples count too: an interaction built with an example made per call, such as `.like(UUID().uuidString)`,
 /// differs on every call, so use a generator (`randomUUID()`) or a fixed example there. Across processes nothing
 /// detects a reuse.
+///
+/// The pact file is `<consumer>-<provider>.json`, so within one process `run` throws
+/// ``PactError/invalidPact(reason:)`` when two different pairs of names give the same file name in the same
+/// directory (`a-b` with `c`, and `a` with `b-c`). Case is ignored on every volume, because the default macOS and
+/// iOS volumes ignore it, so `Web` and `web` collide, and a case-sensitive volume gets a false positive. The
+/// comparison lower-cases the file name; it is not full case folding, so a pair that a volume folds together
+/// anyway (`ſ` and `s`) is not caught. As for the conflicts above, `run` normally throws before it starts a mock
+/// server, and at the write, after the test body, when the pact directory was deleted or two runs overlap. Across
+/// processes nothing detects a collision.
+///
+/// A pact file whose interactions were reordered by hand or by another tool, with several variants of one
+/// description (some with and some without provider states, or with different provider states), can make the
+/// Pact core panic while it sorts the interactions to merge. The process's later mock servers then fail to start.
+/// Delete such a file before the test run.
 public enum WriteMode: Sendable, Hashable {
   /// Merges with the file on disk, as 1.x did. An interaction that a test renames or removes stays in the file
   /// until the pact directory is deleted, so delete it before the test run.
@@ -91,6 +107,44 @@ final class PactFileRegistry {
   /// Per canonical pact file path, in this process.
   private var files: [String: [InteractionKey: Interaction]] = [:]
 
+  /// The consumer and provider that wrote each pact file, per canonical path with the file name in lower case: two
+  /// pairs whose `<consumer>-<provider>.json` names are the same (`a-b` and `c`, or `a` and `b-c`) or differ only in
+  /// case (the default file systems of macOS and iOS ignore case) would share one file.
+  private var owners: [String: PactNames] = [:]
+
+  private struct PactNames: Equatable {
+    let consumer: String
+    let provider: String
+  }
+
+  /// The path of a pact file as the errors show it.
+  private static func shownPath(directory: URL, fileName: String) -> String {
+    directory.path.utf8.last == UInt8(ascii: "/") ? directory.path + fileName : directory.path + "/" + fileName
+  }
+
+  private static func ownerKey(directory: URL, fileName: String) -> String {
+    key(directory: directory, fileName: fileName.lowercased())
+  }
+
+  /// Throws when another consumer and provider already wrote to the file that these two name.
+  private func checkOwner(
+    directory: URL,
+    consumer: String,
+    provider: String,
+    fileName: String
+  ) throws(PactError) {
+    let names = PactNames(consumer: consumer, provider: provider)
+    guard let owner = owners[Self.ownerKey(directory: directory, fileName: fileName)], owner != names else { return }
+    let ownerFile = "\(owner.consumer)-\(owner.provider).json"
+    let caseOnly = ownerFile == fileName ? "" : " (file names are compared without regard to case)"
+    throw .invalidPact(
+      reason: "another test in this process already wrote the pact of consumer '\(owner.consumer)' and provider "
+        + "'\(owner.provider)' to \(Self.shownPath(directory: directory, fileName: ownerFile)), which the consumer "
+        + "'\(consumer)' and the provider '\(provider)' share, because the file is named "
+        + "<consumer>-<provider>.json\(caseOnly); change a name so that the file names differ"
+    )
+  }
+
   /// The canonical key of a pact file.
   private static func key(directory: URL, fileName: String) -> String {
     directory.standardizedFileURL.resolvingSymlinksInPath().path + "/" + fileName
@@ -137,8 +191,10 @@ final class PactFileRegistry {
   func check(directory: URL, consumer: String, provider: String, interactions: [Interaction]) throws(PactError) {
     let fileName = "\(consumer)-\(provider).json"
     guard FileManager.default.fileExists(atPath: directory.path) else { return }
+    let shownPath = Self.shownPath(directory: directory, fileName: fileName)
+    try checkOwner(directory: directory, consumer: consumer, provider: provider, fileName: fileName)
     let written = files[Self.key(directory: directory, fileName: fileName)] ?? [:]
-    try Self.checkConflicts(interactions, against: written, shownPath: directory.path + "/" + fileName)
+    try Self.checkConflicts(interactions, against: written, shownPath: shownPath)
   }
 
   func write(
@@ -150,7 +206,7 @@ final class PactFileRegistry {
     interactions: [Interaction]
   ) throws(PactError) {
     let fileName = "\(consumer)-\(provider).json"
-    let shownPath = directory.path + "/" + fileName
+    let shownPath = Self.shownPath(directory: directory, fileName: fileName)
 
     // 1. The directory first: the canonical path of a missing directory differs from the one of an existing one.
     do {
@@ -164,6 +220,7 @@ final class PactFileRegistry {
 
     // 3. A conflict with what this process already wrote to the file. It stays authoritative: it is atomic with the
     // write, so it also catches two runs that both passed the check before their server started.
+    try checkOwner(directory: directory, consumer: consumer, provider: provider, fileName: fileName)
     let written = files[key] ?? [:]
     try Self.checkConflicts(interactions, against: written, shownPath: shownPath)
 
@@ -181,5 +238,6 @@ final class PactFileRegistry {
     var recorded = written
     for interaction in interactions { recorded[InteractionKey(interaction)] = interaction }
     files[key] = recorded
+    owners[Self.ownerKey(directory: directory, fileName: fileName)] = PactNames(consumer: consumer, provider: provider)
   }
 }
