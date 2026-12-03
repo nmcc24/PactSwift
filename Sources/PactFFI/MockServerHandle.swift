@@ -64,14 +64,6 @@ package struct RunningServer: ~Copyable, Sendable {
   @PactCoreActor
   package static var cleanupObservers: [@PactCoreActor @Sendable (CleanupReport) -> Void] = []
 
-  /// The PEM certificate that signs the https mock servers.
-  package static func tlsCACertificate() throws(FFIError) -> String {
-    guard let pem = unsafe takeOwnedCString(pactffi_get_tls_ca_certificate()), !pem.isEmpty else {
-      throw .tlsCertificateUnavailable
-    }
-    return pem
-  }
-
   /// Stops the server, removes it from the core and frees its pact handle. Before `run` returns or throws, the mock
   /// server is stopped and removed from the Pact core; the core closes its port asynchronously, so a request sent
   /// right afterwards can still connect briefly.

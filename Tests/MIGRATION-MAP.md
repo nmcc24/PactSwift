@@ -355,6 +355,12 @@ New tests, with no 1.x test: `Deprecated/CompletionRunTests` (16 tests, on the n
 - A timeout is recognisable only by the description of the error inside `PactError.body`.
 - Under Swift Testing, check values after `run` returns rather than with `#expect` on a callback thread.
 
+## HTTPS trust (PR F)
+
+- An `https` mock server is trusted through `MockServer.trustCredential(for:)` or `MockServerTrustDelegate`, for `127.0.0.1` and the server's port only. The test helper `send` in `Support/HTTP.swift` uses the delegate, so `RunTests.servesOverHTTPS` and `MockServiceTests.successfulGETRequestOverHTTPS` exercise it; the test-only `LoopbackTrustDelegate` of `PactSwiftTests` is gone. `PactFFITests/MockServerTests.servesOverHTTPS` no longer reads the core's "CA certificate", which signs nothing; `RunningServer.tlsCACertificate()` and `FFIError.tlsCertificateUnavailable` (both package API) are removed. New tests: `Pact/HTTPSTrustTests` (8).
+- The completion-handler `run` gives its body only a `URL`, so it cannot build a `MockServerTrustDelegate`. With `.https`, move to the `run` whose body receives a `MockServer`, or keep a delegate of your own that trusts `127.0.0.1` on that port.
+- `MockServerTrustDelegate` does not conform to `URLSessionTaskDelegate`, so it is not a per-task delegate; that is deferred, and adding the conformance later is additive.
+
 ## Pact core executor (fix)
 
 Calls that start, query, write or stop mock servers run on one serial executor (`PactCoreActor`, default QoS), never on the caller's thread or Swift's cooperative pool. `Pact.run` stops the mock server and removes it from the Pact core on every path before it returns or throws; the core closes the port asynchronously.

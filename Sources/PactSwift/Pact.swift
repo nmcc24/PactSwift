@@ -209,6 +209,7 @@ public struct Pact: Sendable {
   private func mockServer(on port: UInt16) throws(PactError) -> MockServer {
     var components = URLComponents()
     components.scheme = transport == .https ? "https" : "http"
+    // `MockServer.trustCredential(for:)` trusts exactly this host: change both together.
     components.host = "127.0.0.1"
     components.port = Int(port)
     guard let url = components.url else {
