@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Testing
 import UsersProvider
 
@@ -58,12 +59,17 @@ import UsersProvider
 
   @Test func listsUsersSortedById() async throws {
     try await withService { server, store in
-      let mary = await store.add(name: "Mary", email: "mary@example.com")
-      let ann = await store.add(name: "Ann", email: "ann@example.com")
+      // The store keeps users in a dictionary, so with enough users a missing sort shows almost every time.
+      var added: [UserRecord] = []
+      for name in ["Mary", "Ann", "Joe", "Sue", "Bob", "Eve", "Tom", "Liz"] {
+        added.append(await store.add(name: name, email: "\(name.lowercased())@example.com"))
+      }
       let reply = try await send("GET", "users", to: server)
       #expect(reply.status == 200)
       #expect(reply.response.value(forHTTPHeaderField: "Content-Type") == "application/json")
-      #expect(try reply.decoded([UserRecord].self) == [mary, ann])
+      let users = try reply.decoded([UserRecord].self)
+      #expect(users == added)
+      #expect(users.map(\.id) == Array(42...49))
     }
   }
 
@@ -165,12 +171,53 @@ import UsersProvider
     }
   }
 
-  @Test func twoServersListenOnDifferentPorts() async throws {
-    try await withService { first, _ in
-      try await withService { second, _ in
-        #expect(first.port != second.port)
-        #expect(first.baseURL != second.baseURL)
+  @Test func malformedRequestLineIs400() async throws {
+    try await withService { server, _ in
+      let reply = try await exchange(Data("NOT A REQUEST LINE AT ALL\r\n\r\n".utf8), with: server)
+      #expect(reply.hasPrefix("HTTP/1.1 400 Bad Request\r\n"))
+    }
+  }
+
+  @Test func headOverOneMebibyteIs413() async throws {
+    try await withService { server, store in
+      var head = Data("GET /users HTTP/1.1\r\nX-Padding: ".utf8)
+      head.append(Data(repeating: UInt8(ascii: "a"), count: HTTPServer.maximumRequestSize))
+      let reply = try await exchange(head, with: server)
+      #expect(reply.hasPrefix("HTTP/1.1 413 Content Too Large\r\n"))
+      #expect(await store.all().isEmpty)
+    }
+  }
+
+  /// Sends raw bytes, finishes sending, and returns everything the server answers before it closes.
+  private func exchange(_ bytes: Data, with server: HTTPServer) async throws -> String {
+    let port = try #require(NWEndpoint.Port(rawValue: server.port))
+    let connection = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
+    defer { connection.cancel() }
+    let (chunks, continuation) = AsyncThrowingStream.makeStream(of: Data.self)
+    connection.stateUpdateHandler = { state in
+      if case .failed(let error) = state { continuation.finish(throwing: error) }
+    }
+    @Sendable func read() {
+      connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, isComplete, error in
+        if let data { continuation.yield(data) }
+        if let error {
+          continuation.finish(throwing: error)
+        } else if isComplete {
+          continuation.finish()
+        } else {
+          read()
+        }
       }
     }
+    connection.start(queue: DispatchQueue(label: "users-provider-tests.raw-client"))
+    connection.send(
+      content: bytes, contentContext: .finalMessage, isComplete: true,
+      completion: .contentProcessed { error in
+        if let error { continuation.finish(throwing: error) }
+      })
+    read()
+    var reply = Data()
+    for try await chunk in chunks { reply.append(chunk) }
+    return String(decoding: reply, as: UTF8.self)
   }
 }

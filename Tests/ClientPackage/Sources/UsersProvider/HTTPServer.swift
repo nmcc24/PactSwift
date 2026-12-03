@@ -102,7 +102,10 @@ public final class HTTPServer: Sendable {
       switch state {
       case .ready:
         stateUpdates.finish()
-        guard let port = listener.port?.rawValue else { throw HTTPServerError.noPort }
+        guard let port = listener.port?.rawValue else {
+          listener.cancel()
+          throw HTTPServerError.noPort
+        }
         return HTTPServer(port: port, listener: listener)
       case .failed(let error):
         listener.cancel()
@@ -133,7 +136,8 @@ private enum Parsed {
 
 private func parse(_ buffer: Data) -> Parsed {
   guard let end = buffer.range(of: Data("\r\n\r\n".utf8)) else {
-    return buffer.count > HTTPServer.maximumRequestSize ? .tooLarge(unreadBody: 0) : .incomplete
+    // The head alone is over the limit and its length is unknown, so read until the client finishes sending.
+    return buffer.count > HTTPServer.maximumRequestSize ? .tooLarge(unreadBody: .max) : .incomplete
   }
   let head = String(decoding: buffer[buffer.startIndex..<end.lowerBound], as: UTF8.self)
   var lines = head.components(separatedBy: "\r\n")
