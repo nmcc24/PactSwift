@@ -1,0 +1,58 @@
+diff --git a/Scripts/simulator-test-report b/Scripts/simulator-test-report
+index 45d7ea7..ae474bf 100755
+--- a/Scripts/simulator-test-report
++++ b/Scripts/simulator-test-report
+@@ -39,6 +39,8 @@ from pathlib import Path
+ # Swift Testing prints these glyphs, or SF Symbols in their place (swift-testing's Event.Symbol).
+ FAIL = "\u2718\U00100884"
+ PASS = "\u2714\U0010105B"
++# A run that passed with known issues (`withKnownIssue`) starts with this glyph instead.
++KNOWN = "\u2501\U00100882"
+ 
+ ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+ TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ")
+@@ -47,8 +49,8 @@ ISSUE = re.compile(
+     r" at (?P<file>[^\s:]+):(?P<line>\d+):(?P<col>\d+): (?P<msg>.*)$"
+ )
+ RUN = re.compile(
+-    rf"^[{PASS}{FAIL}] Test run with (?P<tests>\d+) tests? in (?P<suites>\d+) suites? (?P<result>passed|failed)"
+-    r" after (?P<seconds>[\d.]+) seconds(?: with (?P<issues>\d+) issues?)?"
++    rf"^[{PASS}{FAIL}{KNOWN}] Test run with (?P<tests>\d+) tests? in (?P<suites>\d+) suites? (?P<result>passed|failed)"
++    r" after (?P<seconds>[\d.]+) seconds(?: with (?P<issues>\d+) issues?)?(?: with (?P<known>\d+) known issues?)?"
+ )
+ FIRST_TEST = re.compile(r"^Test Suite 'All tests' started at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)")
+ NAME = re.compile(r"^(?:(?P<prefix>.*)[./])?(?P<function>[^./]+(?:\([^)]*\))?)$")
+@@ -421,6 +423,7 @@ def report(args, out, files):
+         problems.append("Swift Testing reports a failed test run")
+     for label, launch, match in shown:
+         issues_text = f" with {match['issues']} issues" if match["issues"] else ""
++        issues_text += f" with {match['known']} known issues" if match["known"] else ""
+         out.append(
+             f"Swift Testing run ({label}, launch {launch}): {match['tests']} tests in {match['suites']} suites "
+             f"{match['result']} after {match['seconds']} s{issues_text}"
+diff --git a/Scripts/test-simulator-test-report b/Scripts/test-simulator-test-report
+index fd9faee..bb93a35 100755
+--- a/Scripts/test-simulator-test-report
++++ b/Scripts/test-simulator-test-report
+@@ -500,6 +500,21 @@ class ReportTests(unittest.TestCase):
+         self.assertEqual(code, 0, out)
+         self.assertNotIn("Expected test targets", "\n".join(out))
+ 
++    def test_49_a_run_that_passed_with_known_issues_counts_as_run(self):
++        # Swift Testing prints a different glyph for such a run: U+2501 on the simulator, an SF Symbol on macOS.
++        for glyph in ("\u2501", "\U00100882"):
++            with self.subTest(glyph=hex(ord(glyph))):
++                known = f"{glyph} Test run with 360 tests in 43 suites passed after 3.6 seconds with 4 known issues.\n"
++                run = Run(
++                    self,
++                    outputs={"PactFFITests": RUN_PASSED, "PactSwiftTests": known},
++                    expect_targets=["PactFFITests", "PactSwiftTests"],
++                )
++                self.assertEqual(run.code, 0, run.out)
++                self.assertEqual(run.errors, [])
++                self.assertIn("Expected test targets: PactFFITests, PactSwiftTests (all ran)", run.text)
++                self.assertIn("360 tests in 43 suites passed after 3.6 s with 4 known issues", run.text)
++
+     # Running it
+ 
+     def test_30_it_runs_from_the_command_line_without_a_step_summary(self):

@@ -1,0 +1,8 @@
+Simulator tests (bundle): 500 passed, 0 failed
+Swift Testing run (PactFFITests, launch 1): 48 tests in 1 suites passed after 0.406 s
+Swift Testing run (PactSwiftVerifierTests, launch 1): 87 tests in 9 suites passed after 2.006 s
+Expected test targets: PactFFITests, PactSwiftTests, PactSwiftVerifierTests (no run line for PactSwiftTests)
+Time to first test: 3.3 s (launched 09:12:57Z, XCTest 'All tests' started 09:13:00.2Z)
+Relaunches: 0
+error: the test output holds no Swift Testing run line for test target PactSwiftTests (was it left out of the scheme?)
+::error::the test output holds no Swift Testing run line for test target PactSwiftTests (was it left out of the scheme?)
