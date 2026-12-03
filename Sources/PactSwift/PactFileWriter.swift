@@ -1,7 +1,7 @@
 internal import Foundation
 internal import PactFFI
 
-/// What happens to a pact file that already exists.
+/// How `Pact.run` writes the pact file: it always merges with the file on disk.
 ///
 /// The Pact core merges by description and provider-state names (an interaction without provider states matches
 /// any provider states; see below), and the newer interaction replaces the older one without a conflict (V4 merge).
@@ -18,19 +18,20 @@ internal import PactFFI
 /// Examples count too: an interaction built with an example made per call, such as `.like(UUID().uuidString)`,
 /// differs on every call, so use a generator (`randomUUID()`) or a fixed example there. Across processes nothing
 /// detects a reuse.
+///
+/// Several test processes can write one pact file at once: the Pact core locks the file for each write and merges,
+/// so no process loses what another wrote. `swift test` always runs XCTest and Swift Testing in separate
+/// processes, and parallel testing (`swift test --parallel`, or Xcode's) adds more. Because every run merges, an
+/// interaction that a test renames or removes stays in the file until the pact directory is deleted. Delete it
+/// before the test run, in a scheme pre-action or a CI step, never from a test: a test cannot tell whether another
+/// process of the same run has already written. On the iOS simulator, build the directory from `#filePath`: the
+/// simulator's temporary directory does not survive the run.
 public enum WriteMode: Sendable, Hashable {
-  /// Merges with the file on disk, as 1.x did. An interaction that a test renames or removes stays in the file
-  /// until the pact directory is deleted, so delete it before the test run.
+  /// Merges with the file on disk, as 1.x did by default. It is the only mode.
   case merge
-  /// Replaces the file on the first successful write of the process, then merges. With several test
-  /// processes (`swift test --parallel`) each process resets once: use `merge` there and delete the pact
-  /// directory before the test run. The reset is the first successful write of the process to the file in any
-  /// mode: after a `merge` write to the same file, a later `resetOnFirstWrite` merges too.
-  case resetOnFirstWrite
 }
 
-/// How `Pact.run` writes the pact file. There is no default mode: the choice decides whether stale
-/// interactions survive.
+/// How `Pact.run` writes the pact file. ``WriteMode/merge`` is the only mode.
 public struct PactFileWriter: Sendable, Hashable {
   public let mode: WriteMode
 
@@ -50,7 +51,6 @@ public struct PactFileWriter: Sendable, Hashable {
       directory: directory,
       consumer: consumer,
       provider: provider,
-      mode: mode,
       interactions: interactions
     )
   }
@@ -146,7 +146,6 @@ final class PactFileRegistry {
     directory: URL,
     consumer: String,
     provider: String,
-    mode: WriteMode,
     interactions: [Interaction]
   ) throws(PactError) {
     let fileName = "\(consumer)-\(provider).json"
@@ -167,17 +166,14 @@ final class PactFileRegistry {
     let written = files[key] ?? [:]
     try Self.checkConflicts(interactions, against: written, shownPath: shownPath)
 
-    // 4. The first reset of the process replaces the file.
-    let overwrite = mode == .resetOnFirstWrite && files[key] == nil
-
-    // 5. The write.
+    // 4. The write.
     do throws(FFIError) {
-      try RunningServer.writePact(port: port, to: directory.path, overwrite: overwrite)
+      try RunningServer.writePact(port: port, to: directory.path, overwrite: false)
     } catch {
       throw PactError(writeFailure: error, path: shownPath)
     }
 
-    // 6. Only a successful write is recorded, so a failed first reset resets again.
+    // 5. Only a successful write is recorded, so a failed write can be repeated with another interaction.
     var recorded = written
     for interaction in interactions { recorded[InteractionKey(interaction)] = interaction }
     files[key] = recorded

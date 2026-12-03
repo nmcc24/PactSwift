@@ -20,11 +20,10 @@ enum Harness {
   static func consumer(for mode: WriteMode) -> String {
     switch mode {
     case .merge: "harness-merge"
-    case .resetOnFirstWrite: "harness-reset"
     }
   }
 
-  static let everyMode: [WriteMode] = [.merge, .resetOnFirstWrite]
+  static let everyMode: [WriteMode] = [.merge]
 
   /// The one place that builds a `Pact`.
   static func pact(for mode: WriteMode) -> Pact {

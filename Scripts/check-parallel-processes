@@ -63,7 +63,7 @@ pacts, runs, processes, latest, *sessions = sys.argv[1:]
 # Keep in step with Tests/ProcessHarness/Tests/HarnessTests: the consumer names in Harness.consumer(for:) for every
 # mode in Harness.everyMode (provider "api"), the writers in XCTestWriters.swift and SwiftTestingWriters.swift, and
 # Harness.runsPerWriter.
-expected_files = ["harness-merge-api.json", "harness-reset-api.json"]
+expected_files = ["harness-merge-api.json"]
 writers = [f"xc-{c}-{t}" for c in "abcd" for t in range(1, 5)] + [f"st-{t}" for t in range(1, 5)]
 runs_per_writer = 5
 failed = False

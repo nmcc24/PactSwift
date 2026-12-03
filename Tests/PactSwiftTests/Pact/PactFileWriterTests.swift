@@ -29,32 +29,21 @@ private func pactFile(_ directory: URL) -> URL {
   }
 }
 
-@Test func resetOnFirstWriteReplacesThenMerges() async throws {
-  try await withTemporaryDirectory { directory in
-    try await seedPact(in: directory, consumer: "web", provider: "users", description: "stale")
-    let pact = makePact(directory, mode: .resetOnFirstWrite)
-    try await run(pact, interaction("a"))
-    #expect(try readPact(at: pactFile(directory)).interactionDescriptions == ["a"])
-    try await run(pact, interaction("b"))
-    #expect(try readPact(at: pactFile(directory)).interactionDescriptions == ["a", "b"])
-  }
-}
-
-@Test func resetOnFirstWriteIntoAMissingDirectory() async throws {
+@Test func mergeIntoAMissingDirectory() async throws {
   try await withTemporaryDirectory { directory in
     let missing = directory.appending(path: "not/yet", directoryHint: .isDirectory)
-    let pact = makePact(missing, mode: .resetOnFirstWrite)
+    let pact = makePact(missing)
     try await run(pact, interaction("a"))
     try await run(pact, interaction("b"))
     #expect(try readPact(at: pactFile(missing)).interactionDescriptions == ["a", "b"])
   }
 }
 
-@Test func failedFirstResetStillResets() async throws {
+@Test func aFailedWriteRecordsNothing() async throws {
   try await withTemporaryDirectory { directory in
     let blocker = pactFile(directory)
     try FileManager.default.createDirectory(at: blocker, withIntermediateDirectories: true)
-    let pact = makePact(directory, mode: .resetOnFirstWrite)
+    let pact = makePact(directory)
     let error = await thrownPactError { try await run(pact, interaction("lost")) }
     // The run must fail at the write itself, so the registry is the thing under test.
     guard case .pactFileWriteFailed(_, let code, _)? = error, code == 2 else {
@@ -62,10 +51,12 @@ private func pactFile(_ directory: URL) -> URL {
       return
     }
 
+    // Had the failed write been recorded, another interaction under the same description would throw.
     try FileManager.default.removeItem(at: blocker)
-    try await seedPact(in: directory, consumer: "web", provider: "users", description: "stale")
-    try await run(pact, interaction("a"))
-    #expect(try readPact(at: blocker).interactionDescriptions == ["a"])
+    try await run(pact, interaction("lost", body: ["retry": 1]))
+    let written = try readPact(at: blocker)
+    #expect(written.interactionDescriptions == ["lost"])
+    #expect(written["interactions"]?.items?.first?["response"]?["body"]?["retry"]?.number == 1)
   }
 }
 

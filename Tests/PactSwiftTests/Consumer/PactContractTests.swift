@@ -297,7 +297,7 @@ private enum Scenarios {
 }
 
 private func runScenario(_ scenario: ContractScenario, in directory: URL) async throws {
-  try await makePact(directory, consumer: consumerName, provider: providerName, mode: .resetOnFirstWrite)
+  try await makePact(directory, consumer: consumerName, provider: providerName)
     .run(scenario.interactions) { server in
       try await scenario.send(server)
     }
