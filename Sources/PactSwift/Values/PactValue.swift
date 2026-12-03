@@ -81,6 +81,9 @@ extension PactValue {
 
 /// How the Pact core checks a generated value during provider verification.
 ///
+/// By default the Pact core verifies a generated value by type. Pass `verification: .exactExample` to pin the
+/// example as 1.x did: the matcher becomes `equality`, and the generator type and its attributes are kept.
+///
 /// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
 @nonexhaustive
 public enum GeneratorVerification: Sendable, Hashable {

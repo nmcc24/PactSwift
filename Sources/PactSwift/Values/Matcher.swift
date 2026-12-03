@@ -1,10 +1,7 @@
 public import Foundation
 
-/// A matcher. Build one with the constructors on ``PactValue``, such as ``PactValue/like(_:)``.
-public struct Matcher: Sendable, Hashable {
-  /// How the values of an ``PactValue/includes(_:combine:generate:)`` matcher combine.
-  public enum Combine: Sendable, Hashable { case and, or }
-
+/// A matcher, as a ``PactValue`` stores it. Clients build matchers with the constructors on ``PactValue``.
+struct Matcher: Sendable, Hashable {
   internal indirect enum Kind: Sendable, Hashable {
     case like(PactValue)
     case eachLike(PactValue, min: Int?, max: Int?, count: Int)
@@ -13,7 +10,7 @@ public struct Matcher: Sendable, Hashable {
     case equalTo(PactValue)
     case matchNull
     case regex(pattern: String, example: String)
-    case includes(values: [String], combine: Combine, generate: String?)
+    case includes(values: [String], combine: PactValue.Combine, generate: String?)
     case oneOf([PactValue])
     case eachKeyLike([String: PactValue])
     case fromProviderState(expression: String, example: PactValue)
@@ -113,13 +110,17 @@ extension PactValue {
     PactValue(.matched(Matcher(kind: .regex(pattern: pattern, example: example))))
   }
 
+  /// How the values of an ``includes(_:combine:generate:)`` matcher combine: a value must contain all of them
+  /// (`and`) or any of them (`or`). Closed on purpose: another rule would be another matcher.
+  public enum Combine: Sendable, Hashable { case and, or }
+
   /// Matches strings that contain the given substrings. 1.x: `IncludesLike`.
   ///
   /// `.and` requires every substring and is written as one `include` matcher per value, always in that array
   /// form, even for one value, so the example can differ from the substring. `.or` becomes a regular
   /// expression, `.*(a|b).*`, with each value escaped; that expression does not match across newlines. The example is `generate`, or the values joined by a space.
   /// An empty list is an invalid argument.
-  public static func includes(_ values: [String], combine: Matcher.Combine = .and, generate: String? = nil) -> PactValue {
+  public static func includes(_ values: [String], combine: Combine = .and, generate: String? = nil) -> PactValue {
     PactValue(.matched(Matcher(kind: .includes(values: values, combine: combine, generate: generate))))
   }
 

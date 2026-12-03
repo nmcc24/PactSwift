@@ -83,8 +83,8 @@ func describe(_ verification: GeneratorVerification) -> String {
   }
 }
 
-/// `Matcher.Combine` is closed on purpose, so its switch needs no `@unknown default`.
-func describe(_ combine: Matcher.Combine) -> String {  // PactValue.Combine after commit 4
+/// `PactValue.Combine` is closed on purpose, so its switch needs no `@unknown default`.
+func describe(_ combine: PactValue.Combine) -> String {
   switch combine {
   case .and: "all"
   case .or: "any"
