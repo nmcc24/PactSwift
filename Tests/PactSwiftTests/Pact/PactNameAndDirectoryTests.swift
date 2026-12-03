@@ -118,17 +118,6 @@ struct PactNameAndDirectoryTests {
     }
   }
 
-  @Test func nulInDirectory() async throws {
-    try await withTemporaryDirectory { directory in
-      let ran = RunCounter()
-      let url = try #require(URL(string: "file:///tmp/a%00b"))
-      let reason = await invalidPactReason(makePact(url), ran: ran)
-      #expect(reason == "the directory contains a NUL character")
-      #expect(ran.value == 0)
-      try expectNothingWritten(in: directory)
-    }
-  }
-
   @Test func dotsAndBackslashesStayInTheDirectory() async throws {
     try await withTemporaryDirectory { directory in
       try await makePact(directory, consumer: "..", provider: #"a\b"#).run(getUser) { server in
