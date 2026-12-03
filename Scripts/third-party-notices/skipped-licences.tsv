@@ -1,0 +1,8 @@
+# <crate name> TAB <path inside the crate> TAB <reason>. Licence-like files below a crate's top level that are deliberately not printed.
+chrono-tz	tz/LICENSE	public domain (the tz database)
+luajit-src	luajit2/COPYRIGHT	LuaJIT is compiled as a build dependency of mlua-sys but not linked
+objc2-foundation	src/copying.rs	Rust source file that implements NSCopying, not a licence
+objc2-foundation	src/tests/copying.rs	Rust test source file, not a licence
+petgraph	assets/images/LICENSE.md	licence of image assets, not compiled in
+ring	src/polyfill/once_cell/LICENSE-APACHE	once_cell is MIT OR Apache-2.0; the MIT file is printed
+zstd-sys	zstd/COPYING	the GPLv2 alternative of zstd; the BSD licence (zstd/LICENSE) is used

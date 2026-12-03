@@ -1,0 +1,12 @@
+Source: the copyright lines of the ISC-licensed files of ring 0.17.14 (files with the ISC permission text, other than Brian Smith's own), collected from the crate source and checked by Scripts/generate-third-party-notices. The licence text is ring's LICENSE-other-bits, printed above. These lines are the "copyright notice" that the ISC licence asks to be kept.
+
+Copyright (c) 2014, Google Inc.
+Portions Copyright (c) 2014, Google Inc.
+Portions Copyright (c) 2014, 2015, Google Inc.
+Copyright (c) 2015, Google Inc.
+Portions Copyright (c) 2016, Google Inc.
+Copyright (c) 2019, Google Inc.
+Copyright (c) 2014, Intel Corporation.
+Copyright 2016 David Judd.
+Copyright 2016 Simon Sapin.
+Copyright 2018 Trent Clarke.

@@ -1,7 +1,7 @@
 # 2.0.0 (unreleased)
 * Rewrite of PactSwift in Swift 6, distributed as a single SwiftPM package (`CPactFFI` binary target, `PactFFI`, `PactSwift`); no other build systems.
 * Requires Xcode 27, iOS 17 or macOS 14 and arm64.
-* Built on Pact core 0.5.13.
+* Built on Pact core 0.5.13. THIRD_PARTY_NOTICES lists the licences of the Rust crates it is built from.
 * Calls that start, query, write or stop mock servers run on one serial executor at default QoS, so many parallel `Pact.run`s do not hold up Swift's cooperative thread pool. A run's mock server is stopped and removed from the Pact core before `run` returns or throws.
 * Deprecated: the completion-handler `Pact.run(_:timeout:isolation:testFunction:)` (the 1.x `run { baseURL, done in }` body, async, with `baseURL` as a `URL`) is kept for the 2.x releases and will be removed in 3.0.
 # 1.1.0 - v1.1.0

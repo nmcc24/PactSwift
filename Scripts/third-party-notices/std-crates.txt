@@ -1,0 +1,42 @@
+# The crates that the Rust standard library links into pact_ffi, for the Apple targets, made for
+# the toolchain named on the next line. The generator fails if that version is not RUST_VERSION.
+# Format after the first line: <name> <version> TAB <licence as declared> TAB <authors, or "none listed">
+#
+# Notices for each crate come from share/doc/rust/COPYRIGHT-library.html of the toolchain when it has a
+# block for exactly this version; otherwise from licences/std-<name>.txt (vendored, with its source and
+# checksum on its first line). The generator fails if neither exists, or if both do.
+#
+# How to remake this file after a toolchain bump (needs network and the rust-src component):
+#   1. rustup component add rust-src --toolchain "$RUST_VERSION"
+#   2. For each of aarch64-apple-darwin, aarch64-apple-ios and aarch64-apple-ios-sim run
+#        RUSTC_BOOTSTRAP=1 cargo metadata --locked --all-features --format-version 1 \
+#          --filter-platform <target> \
+#          --manifest-path "$(rustc --print sysroot)/lib/rustlib/src/rust/library/Cargo.toml"
+#      (RUSTC_BOOTSTRAP=1 because the library workspace needs a nightly cargo feature; --all-features
+#      because backtrace and its dependencies are behind features.)
+#   3. Walk the resolve graph with jq from the `sysroot` package along dependency edges whose
+#      dep_kinds contain kind null (normal). Keep the crates from crates.io and take the union of the
+#      three targets (they are identical).
+#   4. Remove getopts and rustc-literal-escaper (they belong to `test` and `proc_macro`, which pact_ffi
+#      does not link). Add the path crates compiler_builtins and std_detect, which have rlibs.
+#   5. Cross-check the names against lib/rustlib/<target>/lib/lib*.rlib after `rustup target add`:
+#      anything that differs, beyond the rustc-std-workspace-* shims, must be explained here. For
+#      1.99.1 the only difference is foldhash, which the graph includes (hashbrown dependency) and
+#      which has no rlib of its own; it is kept.
+#   6. Take the licence and authors from the metadata of each package.
+#   7. A crate whose exact version has no block in COPYRIGHT-library.html gets a vendored
+#      licences/std-<name>.txt with its source (URL and crate version, or rust-src path) and sha256.
+rust 1.99.1
+addr2line 0.27.1	Apache-2.0 OR MIT	none listed
+adler2 2.0.1	0BSD OR MIT OR Apache-2.0	Jonas Schievink <jonasschievink@gmail.com>, oyvindln <oyvindln@users.noreply.github.com>
+cfg-if 1.0.4	MIT OR Apache-2.0	Alex Crichton <alex@alexcrichton.com>
+compiler_builtins 0.1.160	MIT AND Apache-2.0 WITH LLVM-exception AND (MIT OR Apache-2.0)	Alex Crichton <alex@alexcrichton.com>, Amanieu d'Antras <amanieu@gmail.com>, Jorge Aparicio <japaricious@gmail.com>, Trevor Gross <tg@trevorgross.com>
+foldhash 0.2.0	Zlib	Orson Peters <orsonpeters@gmail.com>
+gimli 0.34.0	MIT OR Apache-2.0	none listed
+hashbrown 0.17.1	MIT OR Apache-2.0	none listed
+libc 0.2.189	MIT OR Apache-2.0	none listed
+memchr 2.8.3	Unlicense OR MIT	Andrew Gallant <jamslam@gmail.com>, bluss
+miniz_oxide 0.9.1	MIT OR Zlib OR Apache-2.0	Frommi <daniil.liferenko@gmail.com>, oyvindln <oyvindln@users.noreply.github.com>, Rich Geldreich richgel99@gmail.com
+object 0.39.1	Apache-2.0 OR MIT	none listed
+rustc-demangle 0.1.28	MIT/Apache-2.0	Alex Crichton <alex@alexcrichton.com>
+std_detect 0.1.5	MIT OR Apache-2.0	Alex Crichton <alex@alexcrichton.com>, Andrew Gallant <jamslam@gmail.com>, Gonzalo Brito Gadeschi <gonzalobg88@gmail.com>

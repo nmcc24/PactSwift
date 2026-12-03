@@ -1,0 +1,5 @@
+# <crate name> TAB <path inside the crate>. Licence files printed in addition to what cargo-about finds.
+onig_sys	oniguruma/COPYING
+regex-syntax	src/unicode_tables/LICENSE-UNICODE
+ring	src/polyfill/once_cell/LICENSE-MIT
+tracing-core	src/spin/LICENSE

@@ -35,6 +35,8 @@ To work against a locally built Pact core instead of the release asset, build it
 
 It pins libc for iOS, checks the header's SHA-256, the exported symbol count and each slice's minimum OS, and writes the zip and its checksum to `build/pact-ffi`.
 
+A Pact core bump (commit, tag, Rust toolchain or libc pin) also reruns `Scripts/generate-third-party-notices`, which rewrites `THIRD_PARTY_NOTICES`. It needs network access, `cargo-about` 0.9.3 (`cargo install cargo-about --locked --features cli --version 0.9.3`) and jq 1.7.x (macOS 15 ships 1.7.1 as `/usr/bin/jq`; macOS 14 has none; Homebrew's jq 1.8 is refused by the generator, so put a 1.7.x first in `PATH`). A toolchain bump also remakes `Scripts/third-party-notices/std-crates.txt` by the method in its header, and its vendored `licences/std-*.txt`. The Third-party notices workflow fails until the regenerated file is committed.
+
 ### Checking out the Code
 
 - Click the “Fork” button in the upper right corner of the [repo][repo].

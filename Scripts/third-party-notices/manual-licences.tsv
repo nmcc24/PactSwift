@@ -1,0 +1,23 @@
+# <crate name> TAB <source> TAB <origin>. Crates for which no licence file is found in the crate or its source tree.
+# <source> is licences/<file> or crate:<name> <version>/<path> (a file of another crate in the graph).
+# <origin> is a URL (with commit) or "in graph".
+block2	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+fxhash	licences/fxhash.txt	standard MIT text, see file
+lenient_semver_parser	crate:lenient_semver 0.4.2/LICENSE	in graph
+lenient_semver_version_builder	crate:lenient_semver 0.4.2/LICENSE	in graph
+mlua-sys	crate:mlua 0.12.2/LICENSE	in graph
+objc2	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-cloud-kit	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-core-data	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-core-foundation	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-core-graphics	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-core-image	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-core-location	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-core-text	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-encode	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-foundation	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-quartz-core	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-ui-kit	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+objc2-user-notifications	licences/objc2.txt	https://github.com/madsmtm/objc2/blob/b98d2a3e0f7b7adf83cf12c16e834752f16b0b51/LICENSE-MIT.txt
+tonic-prost	crate:tonic 0.14.6/LICENSE	in graph
+tonic-prost-build	crate:tonic 0.14.6/LICENSE	in graph
