@@ -178,21 +178,4 @@ struct PactFileConflictTests {
       #expect(counter.value == 1)
     }
   }
-
-  // Delete with .resetOnFirstWrite if D2 removes the mode.
-  @Test func mixedStatesThrowWithResetOnFirstWrite() async throws {
-    try await withTemporaryDirectory { directory in
-      let pact = makePact(directory, mode: .resetOnFirstWrite)
-      let counter = RunCounter()
-      try await run(pact, getUserWith("a user exists"), counter: counter)
-      counter.value = 0
-
-      let error = await thrownPactError { try await run(pact, getUserWith(nil), counter: counter) }
-      expectMixedStates(error, earlierHas: "with")
-      #expect(counter.value == 0)
-      let written = try interactions(in: directory)
-      #expect(written.count == 1)
-      #expect(written.first?["providerStates"]?.items?.first?["name"]?.string == "a user exists")
-    }
-  }
 }

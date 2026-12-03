@@ -104,3 +104,6 @@ PactFFI.xcframework.zip
 
 ### Python ###
 __pycache__/
+
+### Process harness output ###
+Tests/ProcessHarness/output/

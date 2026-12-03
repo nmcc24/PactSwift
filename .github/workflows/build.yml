@@ -185,6 +185,23 @@ jobs:
             fi
           done
 
+      # Several test processes write one pact file. `swift test` runs XCTest and Swift Testing in separate processes,
+      # and --parallel runs each XCTest test in a process of its own (17 here, all 16 XCTest ones at once with
+      # --num-workers 16). Every interaction of every process must be in the file, over three sessions, and at least 2
+      # processes must write at the same time. The xcodebuild and simulator runners are Mac checks.
+      - name: "🧪 Write one pact file from parallel processes"
+        timeout-minutes: 15
+        run: Scripts/check-parallel-processes swift
+
+      - name: "📦 Keep the process harness output"
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: process-harness-output
+          path: Tests/ProcessHarness/output
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: "📱 Find an iOS 27.2 simulator"
         id: simulator
         run: |
