@@ -27,22 +27,6 @@ import Testing
 
 A run that verifies no interaction (an empty directory, a provider name that no pact has, a filter that selects nothing) fails too. `Provider(name:)` is the provider's name as written in the pacts, and a directory source requires it.
 
-## Build
-
-With Xcode 27.2 selected, run `swift test`. The package links the Pact core as a binary target. To build against a locally built core, set `PACTSWIFT_FFI_PATH` to a path relative to the package root:
-
-```sh
-Scripts/build-pact-ffi                      # or download the workflow artifact into build/pact-ffi
-PACTSWIFT_FFI_PATH=build/pact-ffi/PactFFI.xcframework.zip swift test
-```
-
-`Scripts/build-pact-ffi` needs:
-
-- a `pact-reference` checkout at the pinned commit (`PACT_FFI_COMMIT`), found through `PACT_REFERENCE_DIR` (default `pact-reference`);
-- rustup with the pinned toolchain (`RUST_VERSION`) and the three targets `aarch64-apple-darwin`, `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
-
-It pins libc for iOS, checks the header's SHA-256, the exported symbol count and each slice's minimum OS, and writes the zip and its checksum to `build/pact-ffi`.
-
 ## Pact files and parallel test runs
 
 Every `Pact.run` merges its interactions into the pact file, `<consumer>-<provider>.json` in the directory you pass. Several test processes can write the same file at the same time: the Pact core locks the file for each write, so no write is lost to a concurrent one. This matters even without parallel testing: `swift test` runs XCTest and Swift Testing in separate processes.
@@ -100,10 +84,6 @@ On the iOS simulator, do not use the temporary directory: it does not survive to
 Running one test from Xcode runs the pre-action and then writes only that test's interactions, so the file is complete only after a full run.
 
 Read or upload the pact files only after the test run has finished. During a write, the file can briefly be empty. A run that is killed during a write can leave an empty file, from which the next write starts again, or a partial file, to which every later write fails with `PactError.pactFileWriteFailed` until the directory is deleted.
-
-## Golden files
-
-`Tests/Fixtures/golden-1x` was recorded from the `v1-final` tag with `Scripts/record-golden`. To re-record, check out that tag.
 
 ## License
 

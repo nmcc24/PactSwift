@@ -26,7 +26,12 @@ If you want to work on something else, such as a new feature or fixing a bug, it
 
 Install Xcode 27.2 (Swift 6.4). There are no other tools to install; the compiler with warnings as errors is the Swift gate.
 
-To work against a locally built Pact core instead of the release asset, build it with `Scripts/build-pact-ffi` (or download the workflow artifact) and set `PACTSWIFT_FFI_PATH` to a path relative to the package root, for example `PACTSWIFT_FFI_PATH=build/pact-ffi/PactFFI.xcframework.zip`.
+To work against a locally built Pact core instead of the release asset, build it with `Scripts/build-pact-ffi` (or download the workflow artifact) and set `PACTSWIFT_FFI_PATH` to a path relative to the package root:
+
+```sh
+Scripts/build-pact-ffi                      # or download the workflow artifact into build/pact-ffi
+PACTSWIFT_FFI_PATH=build/pact-ffi/PactFFI.xcframework.zip swift test
+```
 
 `Scripts/build-pact-ffi` needs:
 
@@ -34,6 +39,8 @@ To work against a locally built Pact core instead of the release asset, build it
 - rustup with the pinned toolchain (`RUST_VERSION`) and the three targets `aarch64-apple-darwin`, `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
 
 It pins libc for iOS, checks the header's SHA-256, the exported symbol count and each slice's minimum OS, and writes the zip and its checksum to `build/pact-ffi`.
+
+`Tests/Fixtures/golden-1x` holds pact files that 1.x wrote. They were recorded at the tag `v1-final` with that tag's `Scripts/record-golden`; this branch has no recorder. To re-record them, check out `v1-final`.
 
 A Pact core bump (commit, tag, Rust toolchain or libc pin) also reruns `Scripts/generate-third-party-notices`, which rewrites `THIRD_PARTY_NOTICES`. It needs network access, `cargo-about` 0.9.3 (`cargo install cargo-about --locked --features cli --version 0.9.3`) and jq 1.7.x (macOS 15 ships 1.7.1 as `/usr/bin/jq`; macOS 14 has none; Homebrew's jq 1.8 is refused by the generator, so put a 1.7.x first in `PATH`). A toolchain bump also remakes `Scripts/third-party-notices/std-crates.txt` by the method in its header, and its vendored `licences/std-*.txt`. The Third-party notices workflow fails until the regenerated file is committed.
 
@@ -63,6 +70,7 @@ swift test
 - Run the tests with `swift test` (set `PACTSWIFT_FFI_PATH` for a local Pact core) before submitting your Pull Request.
 - Once a `v2.*` tag exists, `Scripts/check-api-breaks` compares the public API with the newest 2.x tag (CI runs it last in the macOS job). It builds the tag in `.build/out/apidiff`, which takes about 20 seconds from cold. The message `unable to create symbolic link ... .build/debug` that it may print is harmless. Pass `--baseline-dir <dir>` to use a baseline you generated once at the tag, for example when the tag no longer builds. A new case in a `@nonexhaustive` enum is allowed; any other break fails once 2.0.0 is tagged.
 - `Tests/ClientPackage` is a separate package that uses PactSwift and PactSwiftVerifier as a client does. Run `swift test --package-path Tests/ClientPackage` after changing public API.
+- Releases follow [Documentation/RELEASING.md][releasing].
 - Give every test a time limit: `.timeLimit` on the test or its suite, or `executionTimeAllowance` in an XCTest class. `Scripts/check-time-limits` checks this in CI.
 
 ## Submitting a Pull Request
@@ -75,7 +83,7 @@ When you are ready to submit the PR, everything you need to know about submittin
 
 ## After the review
 
-Once a [Core Contributor][core-contributor] has reviewed your PR, you might need to make changes before it gets merged. To make it easier on us, please make sure to avoid amending commits or force pushing to your branch to make corrections. By avoiding rewriting the commit history, you will allow each round of edits to become its own visible commit. This helps the people who need to review your code easily understand exactly what has changed since the last time they looked. When you are done addressing your review, make sure you alert the reviewer in a comment or via GitHub's rerequest review command. See [GitHub's documentation for dealing with Pull Requests][pr-docs].
+Once a [Core Contributor][core-contributor] has reviewed your PR, you might need to make changes before it gets merged. Address review comments with commits whose subject is `fixup! <subject of the commit it fixes>`, so each round of edits is a visible commit and the reviewer can see exactly what changed since the last look. Before the merge, a maintainer squashes the fixups so that every commit builds and passes CI, and force-pushes only with the maintainers' approval. Pull requests are merged by rebase, never by an admin override. When you are done addressing your review, alert the reviewer in a comment or via GitHub's rerequest review command. See [GitHub's documentation for dealing with Pull Requests][pr-docs].
 
 After your contribution is merged, it’s not immediately available to all users. Your change will be shipped as part of the next release.
 
@@ -109,5 +117,6 @@ All contributions to this project are also under this license as per [GitHub's T
 [pr-template]: .github/PULL_REQUEST_TEMPLATE.md
 [pr-docs]: https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/requesting-a-pull-request-review
 [readme]: https://github.com/nmcc24/PactSwift#readme
+[releasing]: Documentation/RELEASING.md
 [repo]: https://github.com/nmcc24/PactSwift
 [semantic-commit-messages]: https://gist.github.com/joshbuchea/6f47e86d2510bce28f8e7f42ae84c716

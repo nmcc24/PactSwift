@@ -1,5 +1,4 @@
 - ☝️ Provide a short but descriptive title for this PR.
-- 🏷 Remember to label your pull request appropriately and select appropriate code reviewers.
 
 _Provide a more descriptive summary of the changes in this PR here._
 
@@ -7,7 +6,7 @@ _Provide a more descriptive summary of the changes in this PR here._
 
 Changes proposed in this pull request:
 
-- Resolves issue #99999 by doing the thing with another thing
+- Fixes … by …
 - Add more details here...
 - ...
 
