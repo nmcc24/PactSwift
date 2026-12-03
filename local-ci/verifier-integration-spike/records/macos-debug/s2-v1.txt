@@ -1,0 +1,316 @@
+# s2-v1
+
+## pact file
+{
+  "consumer": {
+    "name": "user-client"
+  },
+  "interactions": [
+    {
+      "description": "a request for a missing user",
+      "providerStates": [
+        {
+          "name": "no users exist"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/users/99"
+      },
+      "response": {
+        "body": {
+          "error": "user 99 not found"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.error": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 404
+      }
+    },
+    {
+      "description": "a request for a user",
+      "providerStates": [
+        {
+          "name": "a user exists",
+          "params": {
+            "name": "Mary"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/users/${id}",
+            "type": "ProviderState"
+          }
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/users/1"
+      },
+      "response": {
+        "body": {
+          "id": 1,
+          "name": "Mary"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a request for all users",
+      "providerStates": [
+        {
+          "name": "two users exist"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/users"
+      },
+      "response": {
+        "body": [
+          {
+            "id": 1,
+            "name": "Mary"
+          }
+        ],
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "a request to create a user",
+      "providerStates": [
+        {
+          "name": "no users exist"
+        }
+      ],
+      "request": {
+        "body": {
+          "name": "Ann"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/users"
+      },
+      "response": {
+        "body": {
+          "id": 1,
+          "name": "Ann"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/users/1"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Location": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^/users/[0-9]+$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      }
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "mockserver": "2.2.7",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    },
+    "pactSwift": {
+      "version": "2.0.0-dev"
+    }
+  },
+  "provider": {
+    "name": "users"
+  }
+}
+
+## result: passed
+
+## report.passed: true
+## sourceFailures: []
+## interactions
+- consumer=user-client description=a request for a missing user states=["no users exist"] passed=true pending=false
+- consumer=user-client description=a request for a user states=["a user exists"] passed=true pending=false
+- consumer=user-client description=a request for all users states=["two users exist"] passed=true pending=false
+- consumer=user-client description=a request to create a user states=["no users exist"] passed=true pending=false
+
+## provider request log (in order)
+POST /_pact/provider-states
+GET /users/99
+POST /_pact/provider-states
+GET /users/42
+POST /_pact/provider-states
+GET /users
+POST /_pact/provider-states
+POST /users
+
+## state-change request bodies
+{"action":"setup","params":{},"state":"no users exist"}
+{"action":"setup","params":{"name":"Mary"},"state":"a user exists"}
+{"action":"setup","params":{},"state":"two users exist"}
+{"action":"setup","params":{},"state":"no users exist"}
+
+## state-change replies
+200 {}
+200 {"id":42}
+200 {}
+200 {}
+
+## report.output
+
+Verifying a pact between user-client and users
+
+  a request for a missing user (0s loading, 4ms verification)
+     Given no users exist
+    returns a response which
+      has status code 404 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for a user (0s loading, 3ms verification)
+     Given a user exists
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request for all users (0s loading, 2ms verification)
+     Given two users exist
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+  a request to create a user (0s loading, 2ms verification)
+     Given no users exist
+    returns a response which
+      has status code 201 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+        "Location" with value "/users/1" (OK)
+      has a matching body (OK)
+
+

@@ -1,0 +1,11 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -list
+Resolve Package Graph
+Resolved source packages:
+  PactSwift: $TMP @ local
+  UserClient: $TMP
+Information about workspace "UserClient":
+    Schemes:
+        UserClient
+        UserClient-Package
+        UsersService
