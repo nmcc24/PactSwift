@@ -1,4 +1,4 @@
-Status: superseded in 2.0 by the single SwiftPM package (`CPactFFI` binary target, `PactFFI`, `PactSwift`); ADR-006 will record it.
+Status: superseded in 2.0 by [ADR-006](ADR-006-Single-SwiftPM-package.md).
 
 # Project Structure
 
