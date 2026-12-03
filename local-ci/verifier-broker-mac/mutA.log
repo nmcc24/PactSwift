@@ -1,0 +1,91 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 5]
+[4 / 5] PactSwiftTests-product
+[10 / 19] PactSwiftVerifierTests-product
+[21 / 30] PactSwiftVerifierTests-product
+[25 / 29] PactSwiftVerifierTests-product
+[27 / 29] PactSwiftVerifierTests-product
+[29 / 29] PactSwiftVerifierTests-product
+Build complete! (5.47 secs)
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite "BrokerRequest" started.
+􀟈  Test publishesNothingWithoutPublishResults() started.
+􀟈  Test brokerSendsTokenSelectorsPendingAndWIP() started.
+􀟈  Test publishesAFailedVerification() started.
+􀟈  Test brokerSendsBasicAuth() started.
+􀟈  Test publishesTheVerificationResult() started.
+2026-12-03T16:21:35.224489Z ERROR ThreadId(14) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64674': Link/Resource was not found - No pacts were found for this provider
+2026-12-03T16:21:35.224493Z ERROR ThreadId(13) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64673': Link/Resource was not found - No pacts were found for this provider
+2026-12-03T16:21:35.224716Z ERROR ThreadId(13) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64673'\x1b[0m
+2026-12-03T16:21:35.224734Z ERROR ThreadId(14) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64674'\x1b[0m
+2026-12-03T16:21:35.234085Z ERROR ThreadId(12) pact_verifier: Publishing of verification results failed with an error: Link/Resource was not found - Request to pact broker path '/pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub/verification-results' failed: 404 Not Found. URL: 'http://127.0.0.1:64677'
+2026-12-03T16:21:35.234543Z ERROR ThreadId(17) pact_verifier: Publishing of verification results failed with an error: Link/Resource was not found - Request to pact broker path '/pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub/verification-results' failed: 404 Not Found. URL: 'http://127.0.0.1:64676'
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (19ms loading, 3ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test publishesTheVerificationResult() passed after 0.233 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (19ms loading, 4ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test publishesNothingWithoutPublishResults() passed after 0.250 seconds.
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64673'
+
+
+There were 1 pact failures
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (19ms loading, 4ms verification)
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: id, name
+    1.2) has status code 200
+           expected 200 but was 500
+
+There were 1 pact failures
+
+􁁛  Test publishesAFailedVerification() passed after 0.260 seconds.
+􁁛  Test brokerSendsTokenSelectorsPendingAndWIP() passed after 0.260 seconds.
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64674'
+
+
+There were 1 pact failures
+
+􁁛  Test brokerSendsBasicAuth() passed after 0.271 seconds.
+􁁛  Suite "BrokerRequest" passed after 0.272 seconds.
+􁁛  Test run with 5 tests in 1 suite passed after 0.272 seconds.

@@ -1,0 +1,27 @@
+Every test that started also finished.
+Exported 1 object to $TMP/pb/rt/simulator-diagnostics
+Every test that started also finished.
+Simulator tests (bundle): 555 passed, 0 failed
+Swift Testing run (PactFFITests, launch 1): 57 tests in 3 suites passed after 0.347 s
+Swift Testing run (PactSwiftTests, launch 1): 402 tests in 47 suites passed after 9.014 s with 4 known issues
+Swift Testing run (PactSwiftVerifierTests, launch 1): 91 tests in 9 suites passed after 1.288 s
+Expected test targets: PactFFITests, PactSwiftTests, PactSwiftVerifierTests (all ran)
+Time to first test: 4.4 s (launched 16:26:01Z, XCTest 'All tests' started 16:26:05.3Z)
+Relaunches: 0
+Slowest test cases on this run:
+     7.106 s  Golden regression.matchesTheGoldenInteraction(_:) pactContractTests-sanity.json
+     5.927 s  Golden regression.matchesTheGoldenInteraction(_:) methodsAndStatuses-scenario.json
+     5.391 s  Golden regression.matchesTheGoldenInteraction(_:) providerStates-scenario.json
+     5.002 s  PactContract.PactContractTests tearDown
+     4.677 s  ParallelRunTests.twoHundredParallelRunsMerge()
+     4.505 s  Golden regression.matchesTheGoldenInteraction(_:) generators-scenario.json
+     4.117 s  Core round trip.eachRowRoundTripsThroughTheCore(row:kind:) like string, fixed source
+     4.091 s  stringValuesInHeaderQueryAndPath()
+     4.010 s  HTTPS trust.anotherHostIsNotTrusted()
+     3.895 s  Golden regression.matchesTheGoldenInteraction(_:) eachLikeMax-body.json
+Slowest test functions (wall time from the test output):
+     8.630 s  eachRowRoundTripsThroughTheCore(row:kind:) (78 cases)
+     7.144 s  matchesTheGoldenInteraction(_:) (131 cases)
+     5.042 s  "PactContractTests tearDown"
+     4.714 s  twoHundredParallelRunsMerge()
+     4.099 s  stringValuesInHeaderQueryAndPath()

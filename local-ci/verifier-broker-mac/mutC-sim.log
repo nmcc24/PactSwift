@@ -1,0 +1,20 @@
+2026-12-03 16:27:35.423 xcodebuild[55532:17309266] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-03 16:27:38.931 xcodebuild[55553:17309484] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+xcodebuild: error: Scheme UserClient is not currently configured for the test-without-building action.
+
+Exported 0 objects to $TMP/pb/rt/client-simulator-diagnostics
+Simulator tests (bundle): 0 passed, 0 failed
+Expected test targets: UserClientTests, UsersProviderTests, UsersRoundTripTests (no run line for UserClientTests, UsersProviderTests, UsersRoundTripTests)
+Time to first test: unknown (no XCTest 'All tests' start line)
+Relaunches: 0
+error: xcodebuild exited with status 66
+error: the bundle counts no passed test
+error: the test output holds no Swift Testing run line for test target UserClientTests (was it left out of the scheme?)
+error: the test output holds no Swift Testing run line for test target UsersProviderTests (was it left out of the scheme?)
+error: the test output holds no Swift Testing run line for test target UsersRoundTripTests (was it left out of the scheme?)
+::error::xcodebuild exited with status 66
+::error::the bundle counts no passed test
+::error::the test output holds no Swift Testing run line for test target UserClientTests (was it left out of the scheme?)
+::error::the test output holds no Swift Testing run line for test target UsersProviderTests (was it left out of the scheme?)
+::error::the test output holds no Swift Testing run line for test target UsersRoundTripTests (was it left out of the scheme?)
+::warning::No test output in the exported diagnostics (a missing export, or a changed layout).

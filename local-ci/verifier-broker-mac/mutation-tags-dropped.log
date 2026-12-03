@@ -1,0 +1,118 @@
+Building for debugging...
+[Computing dependencies]
+[2 / 6] PactSwiftVerifier
+[3 / 7] PactSwiftVerifier
+[7 / 9] PactSwiftVerifier
+[10 / 11] PactSwiftVerifierTests-product
+[12 / 12] PactSwiftVerifierTests-product
+Build complete! (2.35 secs)
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite "BrokerRequest" started.
+􀟈  Test publishesAFailedVerification() started.
+􀟈  Test publishesNothingWithoutPublishResults() started.
+􀟈  Test publishesTheVerificationResult() started.
+􀟈  Test brokerSendsBasicAuth() started.
+􀟈  Test publishesTheProviderBranchAndTags() started.
+􀟈  Test brokerSendsTokenSelectorsPendingAndWIP() started.
+2026-12-03T16:22:55.195302Z ERROR ThreadId(14) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64745': Link/Resource was not found - No pacts were found for this provider
+2026-12-03T16:22:55.195422Z ERROR ThreadId(14) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64745'\x1b[0m
+2026-12-03T16:22:55.197326Z ERROR ThreadId(13) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64744': Link/Resource was not found - No pacts were found for this provider
+2026-12-03T16:22:55.197383Z ERROR ThreadId(13) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64744'\x1b[0m
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (22ms loading, 4ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (21ms loading, 4ms verification)
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: id, name
+    1.2) has status code 200
+           expected 200 but was 500
+
+There were 1 pact failures
+
+􁁛  Test publishesTheVerificationResult() passed after 0.373 seconds.
+􁁛  Test publishesAFailedVerification() passed after 0.373 seconds.
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64745'
+
+
+There were 1 pact failures
+
+􁁛  Test brokerSendsBasicAuth() passed after 0.378 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (21ms loading, 5ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (21ms loading, 4ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64744'
+
+
+There were 1 pact failures
+
+􁁛  Test publishesNothingWithoutPublishResults() passed after 0.381 seconds.
+􁁛  Test brokerSendsTokenSelectorsPendingAndWIP() passed after 0.381 seconds.
+􀢄  Test publishesTheProviderBranchAndTags() recorded an issue at BrokerRequestTests.swift:181:9: Expectation failed: puts.map(\.path) == [
+            Pacts.providerBranchVersionPath(branch: "main", version: "1.2.3"),
+            Pacts.providerVersionTagPath(version: "1.2.3", tag: "prod"),
+            Pacts.providerVersionTagPath(version: "1.2.3", tag: "ios"),
+          ]
+􀄵  puts.map(\.path) == [
+               Pacts.providerBranchVersionPath(branch: "main", version: "1.2.3"),
+               Pacts.providerVersionTagPath(version: "1.2.3", tag: "prod"),
+               Pacts.providerVersionTagPath(version: "1.2.3", tag: "ios"),
+             ] → false
+􀄵    puts.map(\.path) → ["/pacticipants/VerifierTestProvider/branches/main/versions/1.2.3"]
+􀄵    [
+                 Pacts.providerBranchVersionPath(branch: "main", version: "1.2.3"),
+                 Pacts.providerVersionTagPath(version: "1.2.3", tag: "prod"),
+                 Pacts.providerVersionTagPath(version: "1.2.3", tag: "ios"),
+               ] → ["/pacticipants/VerifierTestProvider/branches/main/versions/1.2.3", "/pacticipants/VerifierTestProvider/versions/1.2.3/tags/prod", "/pacticipants/VerifierTestProvider/versions/1.2.3/tags/ios"]
+􀢄  Test publishesTheProviderBranchAndTags() failed after 0.382 seconds with 1 issue.
+􀢄  Suite "BrokerRequest" failed after 0.382 seconds with 1 issue.
+􀢄  Test run with 6 tests in 1 suite failed after 0.382 seconds with 1 issue.
+Note: Some test targets reported failures:
+  - PactSwiftVerifierTests (Swift Testing)

@@ -1,0 +1,98 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 5]
+[2 / 5] PactSwiftVerifierTests-product
+[4 / 7] PactSwiftVerifierTests-product
+[10 / 12] PactSwiftVerifierTests-product
+[12 / 12] PactSwiftVerifierTests-product
+Build complete! (2.41 secs)
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite ZZRecordTests started.
+􀟈  Test record(_:) started.
+􀟈  Test case passing 1 argument mode → "none" to record(_:) started.
+􀟈  Test case passing 1 argument mode → "tags" to record(_:) started.
+􀟈  Test case passing 1 argument mode → "branch" to record(_:) started.
+􀟈  Test case passing 1 argument mode → "both" to record(_:) started.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (16ms loading, 5ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+RECORD[both] passed=true
+RECORD[both] GET / 
+RECORD[both] GET /pacts/provider/VerifierTestProvider/for-verification 
+RECORD[both] POST /pacts/provider/VerifierTestProvider/for-verification {"providerVersionTags":["prod","ios"],"includePendingStatus":false,"consumerVersionSelectors":[],"providerVersionBranch":"main"}
+RECORD[both] GET /pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub 
+RECORD[both] GET /pacticipants/VerifierTestProvider 
+RECORD[both] PUT /pacticipants/VerifierTestProvider/branches/main/versions/1.2.3 {}
+RECORD[both] GET /pacticipants/VerifierTestProvider 
+RECORD[both] PUT /pacticipants/VerifierTestProvider/versions/1.2.3/tags/prod {}
+RECORD[both] PUT /pacticipants/VerifierTestProvider/versions/1.2.3/tags/ios {}
+RECORD[both] POST /pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub/verification-results {"providerApplicationVersion":"1.2.3","success":true,"testResults":[],"verifiedBy":{"clientLanguage":{"name":"PactSwift","testFramework":"pact_ffi","version":"2.0.0-dev"},"implementation":"Pact-Rust","version":"1.6.0"}}
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (16ms loading, 4ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+RECORD[tags] passed=true
+RECORD[tags] GET / 
+RECORD[tags] GET /pacts/provider/VerifierTestProvider/for-verification 
+RECORD[tags] POST /pacts/provider/VerifierTestProvider/for-verification {"providerVersionTags":["prod","ios"],"includePendingStatus":false,"consumerVersionSelectors":[]}
+RECORD[tags] GET /pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub 
+RECORD[tags] GET /pacticipants/VerifierTestProvider 
+RECORD[tags] PUT /pacticipants/VerifierTestProvider/versions/1.2.3/tags/prod {}
+RECORD[tags] PUT /pacticipants/VerifierTestProvider/versions/1.2.3/tags/ios {}
+RECORD[tags] POST /pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub/verification-results {"providerApplicationVersion":"1.2.3","success":true,"testResults":[],"verifiedBy":{"clientLanguage":{"name":"PactSwift","testFramework":"pact_ffi","version":"2.0.0-dev"},"implementation":"Pact-Rust","version":"1.6.0"}}
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (16ms loading, 4ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+RECORD[none] passed=true
+RECORD[none] GET / 
+RECORD[none] GET /pacts/provider/VerifierTestProvider/for-verification 
+RECORD[none] POST /pacts/provider/VerifierTestProvider/for-verification {"includePendingStatus":false,"consumerVersionSelectors":[]}
+RECORD[none] GET /pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub 
+RECORD[none] POST /pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub/verification-results {"providerApplicationVersion":"1.2.3","success":true,"testResults":[],"verifiedBy":{"clientLanguage":{"name":"PactSwift","testFramework":"pact_ffi","version":"2.0.0-dev"},"implementation":"Pact-Rust","version":"1.6.0"}}
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (16ms loading, 3ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+RECORD[branch] passed=true
+RECORD[branch] GET / 
+RECORD[branch] GET /pacts/provider/VerifierTestProvider/for-verification 
+RECORD[branch] POST /pacts/provider/VerifierTestProvider/for-verification {"includePendingStatus":false,"consumerVersionSelectors":[],"providerVersionBranch":"main"}
+RECORD[branch] GET /pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub 
+RECORD[branch] GET /pacticipants/VerifierTestProvider 
+RECORD[branch] PUT /pacticipants/VerifierTestProvider/branches/main/versions/1.2.3 {}
+RECORD[branch] POST /pacts/provider/VerifierTestProvider/consumer/VerifierTestConsumer/pact-version/stub/verification-results {"providerApplicationVersion":"1.2.3","success":true,"testResults":[],"verifiedBy":{"clientLanguage":{"name":"PactSwift","testFramework":"pact_ffi","version":"2.0.0-dev"},"implementation":"Pact-Rust","version":"1.6.0"}}
+􁁛  Test record(_:) with 4 test cases passed after 1.747 seconds.
+􁁛  Suite ZZRecordTests passed after 1.747 seconds.
+􁁛  Test run with 1 test in 1 suite passed after 1.747 seconds.

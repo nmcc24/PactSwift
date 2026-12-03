@@ -1,0 +1,76 @@
+Fetching binary artifact https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache
+Fetched https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip from cache (2.72s)
+Building for debugging...
+[Computing dependencies]
+[Pre-planning 1 / 243]
+[Planning deferred tasks]
+[13 / 131]
+[60 / 131]
+[61 / 132] PactFFI
+[70 / 178]
+[73 / 178]
+[76 / 178]
+[78 / 178]
+[81 / 178]
+[85 / 178]
+[87 / 178]
+[90 / 178]
+[93 / 178]
+[94 / 178]
+[95 / 178]
+[96 / 178]
+[107 / 178] PactFFI
+[108 / 178] PactFFI
+[116 / 179] PactFFITests-product
+[117 / 180] PactFFI
+[125 / 190] PactSwiftVerifier
+[126 / 201] PactSwift
+[128 / 201] PactSwiftVerifier
+[130 / 201] PactSwiftVerifier
+[139 / 201] PactSwift
+[146 / 201] PactSwiftTests-product
+[150 / 201] PactSwift
+[151 / 201] PactFFI
+[153 / 201]
+[165 / 203] PactSwift
+[167 / 203] PactSwift
+[171 / 204] PactSwift-product
+[171 / 205] PactFFITests-product
+[174 / 232]
+[176 / 232]
+[187 / 232] PactSwiftVerifierTests-product
+[189 / 273]
+[191 / 273]
+[195 / 273] PactFFITests-product
+[202 / 273]
+[205 / 273]
+[209 / 273]
+[214 / 273] PactSwiftVerifierTests-product
+[222 / 273] PactFFITests-product
+[223 / 273]
+[223 / 273] PactFFITests-product
+[226 / 273] PactFFITests-product
+[229 / 273] PactFFITests-product
+[230 / 273]
+[231 / 273]
+[234 / 273] PactFFITests-product
+[235 / 273] PactFFITests-product
+[235 / 273]
+[236 / 273] PactSwiftVerifierTests-product
+[238 / 273]
+[239 / 273] PactFFITests-product
+[241 / 273]
+[250 / 273] PactSwiftTests-product
+[250 / 273] PactSwiftVerifierTests-product
+[252 / 273] PactSwiftTests-product
+[253 / 273] PactFFITests-product
+[255 / 273] PactSwiftVerifierTests-product
+[255 / 273] PactFFITests-product
+[257 / 273]
+[259 / 273]
+[260 / 273] PactFFITests-product
+[262 / 273] PactSwiftTests-product
+[267 / 273] PactSwiftTests-product
+[269 / 273] PactSwiftTests-product
+[271 / 273] PactSwiftTests-product
+Build complete! (27.58 secs)

@@ -1,0 +1,3 @@
+2026-12-03 16:27:28.046 xcodebuild[55458:17308792] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-03 16:27:28.125 xcodebuild[55458:17308792] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x762cac6440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+error: the client package's device build made no UserClientTests bundle

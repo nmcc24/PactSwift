@@ -1,0 +1,96 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 5]
+Build complete! (0.64 secs)
+􀟈  Test run started.
+􀄵  Testing Library Version: 2403
+􀄵  Target Platform: arm64e-apple-macos14.0
+􀟈  Suite "BrokerRequest" started.
+􀟈  Test publishesTheVerificationResult() started.
+􀟈  Test brokerSendsBasicAuth() started.
+􀟈  Test publishesAFailedVerification() started.
+􀟈  Test publishesNothingWithoutPublishResults() started.
+􀟈  Test publishesTheProviderBranchAndTags() started.
+􀟈  Test brokerSendsTokenSelectorsPendingAndWIP() started.
+2026-12-03T16:22:31.050478Z ERROR ThreadId(11) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64724': Link/Resource was not found - No pacts were found for this provider
+2026-12-03T16:22:31.050531Z ERROR ThreadId(11) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64724'\x1b[0m
+2026-12-03T16:22:31.050485Z ERROR ThreadId(12) pact_verifier: No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64726': Link/Resource was not found - No pacts were found for this provider
+2026-12-03T16:22:31.050862Z ERROR ThreadId(12) pact_verifier: Failed to load pact - \x1b[31mNo pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64726'\x1b[0m
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64726'
+
+
+There were 1 pact failures
+
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (30ms loading, 6ms verification)
+    returns a response which
+      has status code 200 (FAILED)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (FAILED)
+
+
+Failures:
+
+1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1
+    1.1) has a matching body
+           $ -> Actual map is missing the following keys: id, name
+    1.2) has status code 200
+           expected 200 but was 500
+
+There were 1 pact failures
+
+
+Failures:
+
+1) Failed to load pact - No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:64724'
+
+
+There were 1 pact failures
+
+􁁛  Test brokerSendsBasicAuth() passed after 0.360 seconds.
+􁁛  Test brokerSendsTokenSelectorsPendingAndWIP() passed after 0.360 seconds.
+􁁛  Test publishesAFailedVerification() passed after 0.361 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (31ms loading, 7ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test publishesTheProviderBranchAndTags() passed after 0.416 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (34ms loading, 8ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test publishesNothingWithoutPublishResults() passed after 0.417 seconds.
+
+Verifying a pact between VerifierTestConsumer and VerifierTestProvider
+
+  a request for user 1 (30ms loading, 9ms verification)
+    returns a response which
+      has status code 200 (OK)
+      includes headers
+        "Content-Type" with value "application/json" (OK)
+      has a matching body (OK)
+
+
+􁁛  Test publishesTheVerificationResult() passed after 0.425 seconds.
+􁁛  Suite "BrokerRequest" passed after 0.425 seconds.
+􁁛  Test run with 6 tests in 1 suite passed after 0.426 seconds.
