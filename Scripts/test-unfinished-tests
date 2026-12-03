@@ -491,6 +491,265 @@ class Bundle(unittest.TestCase):
         self.assertIn("XCTest test -[M.T testA] started and never finished", out)
 
 
+class Garbled(unittest.TestCase):
+    """A piece of the XCTestOutputBarrier inside a test line (hosted run 47206940255, job 144613602676)."""
+
+    GARBLED = "defaultierTimeoutIsTenSeconds()"
+    CLEAN = "defaultTimeoutIsTenSeconds()"
+    CORE = "2026-12-03T03:26:33.137949Z ERROR ThreadId(03) pact_ffi::mock_server::handles: Parameters are not valid JSON"
+    # The barrier is printed in two pieces: its head on an earlier line (here in front of a glyph, as in the run's log
+    # line 789), and its tail `ier` inside the garbled line.
+    HEAD = "XCTestOutputBarr\n"
+    PAIR = HEAD + f"\u25c7 Test {GARBLED} started.\n\u2714 Test {CLEAN} passed after 14.864 seconds.\n"
+
+    def check(self, text, extra=()):
+        with tempfile.TemporaryDirectory() as directory:
+            log, summary = Path(directory) / "log", Path(directory) / "summary.md"
+            log.write_text(text, encoding="utf-8")
+            code, out = run_main(["--fail", *extra, str(log)], {"GITHUB_STEP_SUMMARY": str(summary)})
+            return code, out, summary.read_text(encoding="utf-8") if summary.exists() else ""
+
+    def test_the_real_run_has_no_unfinished_test_and_warns_once(self):
+        # hosted-sim-47206940255-garbled.log: `XCTestOutputBarr` / `ier` inside a start line, `XCTestOutputBar` /
+        # `rier` inside a per-case line, and the clean end line of defaultTimeoutIsTenSeconds().
+        lines = fixture("hosted-sim-47206940255-garbled.log")
+        self.assertTrue(any(f"Test {self.GARBLED} started." in line for line in lines))
+        self.assertTrue(any("Test riercase passing 2 arguments" in line for line in lines))
+        self.assertEqual(UNFINISHED.unfinished(lines), [])
+        code, out, summary = self.check("\n".join(lines) + "\n")
+        self.assertEqual(code, 0)
+        warning = (
+            f"::warning title=Garbled test line::Swift Testing test {self.GARBLED} read as {self.CLEAN}: "
+            "a piece of XCTestOutputBarrier was inside the line\n"
+        )
+        self.assertEqual(out, warning + "Every test that started also finished.\n")
+        self.assertIn(f"- Swift Testing test `{self.GARBLED}` (garbled start; ended as `{self.CLEAN}`)", summary)
+        self.assertNotIn("never finished", summary)
+
+    def test_the_two_garbled_lines_alone(self):
+        case = "◇ Test riercase passing 2 arguments row → quoted ETag to theCoreWritesTheValueAsGiven(_:_:) started.\n"
+        self.assertEqual(unfinished(case), [])
+        self.assertEqual(unfinished(case.replace("riercase", "Barcase")), [])
+        self.assertEqual(unfinished(self.PAIR), [])
+
+    def test_a_garbled_end_and_a_clean_start_are_paired_too(self):
+        text = self.HEAD + f"\u25c7 Test {self.CLEAN} started.\n\u2714 Test {self.GARBLED} passed after 14.864 seconds.\n"
+        self.assertEqual(unfinished(text), [])
+        code, out, summary = self.check(text)
+        self.assertEqual(code, 0)
+        # The longer name is the garbled one, whichever line holds it.
+        self.assertIn(f"Swift Testing test {self.GARBLED} read as {self.CLEAN}:", out)
+        self.assertIn(f"- Swift Testing test `{self.GARBLED}` (garbled end; started as `{self.CLEAN}`)", summary)
+
+    def test_a_clean_hang_next_to_a_pair_still_fails(self):
+        text = "◇ Test hangs() started.\n" + self.PAIR
+        self.assertEqual(unfinished(text), [("Swift Testing", "hangs()")])
+        code, out, summary = self.check(text)
+        self.assertEqual(code, 1)
+        self.assertIn("::error title=Did not finish::Swift Testing test hangs() started and never finished", out)
+        self.assertIn("::warning title=Garbled test line::", out)
+        self.assertIn("- Swift Testing test `hangs()`", summary)
+        self.assertIn("### Garbled test lines", summary)
+
+    def test_names_that_are_not_twins_stay_open(self):
+        self.assertEqual(
+            unfinished("◇ Test f() started.\n✔ Test g() passed after 1 seconds.\n"), [("Swift Testing", "f()")]
+        )
+        # One insertion, but the inserted text is not a piece of the barrier.
+        text = self.HEAD + f"\u25c7 Test defaultzzzTimeoutIsTenSeconds() started.\n\u2714 Test {self.CLEAN} passed after 1 seconds.\n"
+        self.assertEqual(unfinished(text), [("Swift Testing", "defaultzzzTimeoutIsTenSeconds()")])
+        # Two insertions are not one.
+        text = self.HEAD + "\u25c7 Test aierbrier() started.\n\u2714 Test abr() passed after 1 seconds.\n"
+        self.assertEqual(unfinished(text), [("Swift Testing", "aierbrier()")])
+
+    def test_a_long_tail_pairs_with_a_short_head_and_other_pieces_do_not(self):
+        tail = "CTestOutputBarrier"
+        self.assertEqual(len(tail), 18)
+        text = f"X\n◇ Test a{tail}b() started.\n✔ Test ab() passed after 1 seconds.\n"
+        self.assertEqual(unfinished(text), [])
+        # The whole barrier is removed from every line before a name is read, so head_of() is tried directly.
+        self.assertEqual(UNFINISHED.head_of("ab()", "aCTestOutputBarrierb()"), 1)
+        self.assertEqual(UNFINISHED.head_of("ab()", "aierb()"), 16)
+        self.assertEqual(UNFINISHED.head_of("ab()", "arrierb()"), 14)
+        for piece in ("XCTestOutputBarrier", "Bar", "Test", "X", "s", "ie", "rie", "XC"):
+            self.assertIsNone(UNFINISHED.head_of("ab()", f"a{piece}b()"), piece)
+        self.assertIsNone(UNFINISHED.head_of("ab()", "ab()"))
+        # A piece that is a middle or a head of the barrier does not pair, even with its head in the log.
+        for piece in ("Bar", "Test", "XC", "Out"):
+            text = self.HEAD + f"◇ Test a{piece}b() started.\n✔ Test ab() passed after 1 seconds.\n"
+            self.assertEqual(unfinished(text), [("Swift Testing", f"a{piece}b()")], piece)
+
+    def test_a_tail_without_its_head_earlier_in_the_log_does_not_pair(self):
+        pair = self.PAIR.replace(self.HEAD, "")
+        self.assertEqual(unfinished(pair), [("Swift Testing", self.GARBLED)])
+        self.assertEqual(self.check(pair)[0], 1)
+        # The head after the garbled line, or another head, or on the garbled line itself, is not enough.
+        self.assertEqual(unfinished(pair + self.HEAD), [("Swift Testing", self.GARBLED)])
+        self.assertEqual(unfinished("XCTestOutputBar\n" + pair), [("Swift Testing", self.GARBLED)])
+        on_line = f"XCTestOutputBarr◇ Test {self.GARBLED} started.\n" + self.PAIR.splitlines()[2] + "\n"
+        self.assertEqual(unfinished(on_line), [("Swift Testing", self.GARBLED)])
+        # The whole barrier is not a head.
+        self.assertEqual(unfinished("XCTestOutputBarrier\n" + pair), [("Swift Testing", self.GARBLED)])
+
+    def test_a_head_is_exactly_the_front_of_the_barrier(self):
+        # `XCTestOutputBarr` is not the head `XCTestOutputBar` of the tail `rier`; only `ier` pairs with it.
+        rier = self.PAIR.replace("defaultier", "defaultrier")
+        self.assertEqual(unfinished(rier), [("Swift Testing", "defaultrierTimeoutIsTenSeconds()")])
+        self.assertEqual(unfinished(rier.replace("XCTestOutputBarr\n", "XCTestOutputBar\n", 1)), [])
+        self.assertEqual(unfinished(self.PAIR), [])
+
+    def test_a_name_paired_twice_is_reported_once(self):
+        text = self.HEAD + f"\u25c7 Test {self.GARBLED} started.\n" * 2 + f"\u2714 Test {self.CLEAN} passed after 1 seconds.\n" * 2
+        self.assertEqual(unfinished(text), [])
+        code, out, summary = self.check(text)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count("::warning title=Garbled test line::"), 1)
+        self.assertIn("2 times)", summary)
+
+    def test_an_end_before_the_start_does_not_pair(self):
+        text = self.HEAD + f"✔ Test {self.CLEAN} passed after 1 seconds.\n◇ Test {self.GARBLED} started.\n"
+        self.assertEqual(unfinished(text), [("Swift Testing", self.GARBLED)])
+        self.assertEqual(self.check(text)[0], 1)
+
+    def test_a_plural_is_not_a_garble(self):
+        # A name one letter longer is not a piece of the barrier tail, even with a lost start line (`s` is not one).
+        nodes = [{"nodeType": "Test Case", "name": "request()", "result": "Passed"}]
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "tests.json"
+            bundle.write_text(json.dumps({"testNodes": nodes}), encoding="utf-8")
+            extra = ("--bundle-tests", str(bundle))
+            for text in (
+                "◇ Test request() starierted.\n◇ Test requests() started.\n✔ Test request() passed after 1.0 seconds.\n",
+                "✔ Test request() passed after 1.0 seconds.\n◇ Test requests() started.\n",
+                "◇ Test header() started.\n◇ Terst headers() started.\n✔ Test headers() passed after 1.0 seconds.\n",
+            ):
+                code, out, _ = self.check(text, extra)
+                self.assertEqual(code, 1, text)
+                self.assertIn("::error title=Did not finish::", out)
+                self.assertNotIn("Garbled", out)
+
+    def test_two_candidates_either_way_leave_both_open(self):
+        # One start with two orphan ends one piece away: ambiguous.
+        text = (
+            self.HEAD + "XCTestOutputBar\n"
+            + "\u25c7 Test ab() started.\n"
+            "\u2714 Test aierb() passed after 1 seconds.\n"
+            "\u2714 Test arierb() passed after 1 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [("Swift Testing", "ab()")])
+        # Two starts with one orphan end one piece away: ambiguous, and no arbitrary choice names the wrong test.
+        text = (
+            self.HEAD + "XCTestOutputBar\n"
+            + "\u25c7 Test aierb() started.\n"
+            "\u25c7 Test arierb() started.\n"
+            "\u2714 Test ab() passed after 1 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [("Swift Testing", "aierb()"), ("Swift Testing", "arierb()")])
+        self.assertEqual(self.check(text)[0], 1)
+
+    def test_a_skipped_end_is_not_an_orphan(self):
+        text = self.HEAD + "\u21b3 Test foo() skipped: not today\n\u25c7 Test fooier() started.\n"
+        self.assertEqual(unfinished(text), [("Swift Testing", "fooier()")])
+        self.assertEqual(self.check(text)[0], 1)
+        # Nor is an XCTest skipped end.
+        text = self.HEAD + "Test Case '-[M.T testA]' skipped (0.0 seconds).\nTest Case '-[M.T testAier]' started.\n"
+        self.assertEqual(unfinished(text), [("XCTest", "-[M.T testAier]")])
+
+    def test_an_xctest_duplicate_end_is_not_an_orphan(self):
+        text = (
+            "Test Case '-[M.T testA]' started.\n"
+            "Test Case '-[M.T testA]' exceeded execution time allowance of 1 minute.\n"
+            "Test Case '-[M.T testA]' failed (60.0 seconds).\n"
+            "Test Case '-[M.T testAr]' started.\n"
+        )
+        self.assertEqual(unfinished(self.HEAD.replace("Barr", "Barrie") + text), [("XCTest", "-[M.T testAr]")])
+
+    def test_an_xctest_twin_is_paired_and_the_bundle_is_not_asked(self):
+        text = self.HEAD + "Test Case '-[M.T testFoier]' started.\nTest Case '-[M.T testFo]' passed (0.1 seconds).\n"
+        self.assertEqual(unfinished(text), [])
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "tests.json"
+            nodes = [{"nodeType": "Test Case", "name": "other()", "result": "Passed"}]
+            bundle.write_text(json.dumps({"testNodes": nodes}), encoding="utf-8")
+            code, out, _ = self.check(text, ("--bundle-tests", str(bundle)))
+        self.assertEqual(code, 0)
+        self.assertIn("::warning title=Garbled test line::XCTest test -[M.T testFoier] read as -[M.T testFo]:", out)
+        # An XCTest start with no end is still not cleared by the bundle.
+        self.assertEqual(unfinished("Test Case '-[M.T testFoier]' started.\n"), [("XCTest", "-[M.T testFoier]")])
+
+    def test_names_prints_nothing_for_a_pair(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "log"
+            log.write_text(self.PAIR, encoding="utf-8")
+            self.assertEqual(run_main(["--names", str(log)]), (0, "Every test that started also finished.\n"))
+            log.write_text("◇ Test hangs() started.\n" + self.PAIR, encoding="utf-8")
+            code, out = run_main(["--names", str(log)])
+            self.assertEqual((code, out), (0, "Swift Testing test hangs() started and never finished\n"))
+
+    def test_with_a_bundle_a_pair_alone_exits_0_and_a_hang_missing_from_it_exits_1(self):
+        nodes = [{"nodeType": "Test Case", "name": "defaultTimeoutIsTenSeconds()", "result": "Passed"}]
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "tests.json"
+            bundle.write_text(json.dumps({"testNodes": nodes}), encoding="utf-8")
+            extra = ("--bundle-tests", str(bundle))
+            code, out, _ = self.check(self.PAIR, extra)
+            self.assertEqual(code, 0)
+            self.assertIn("::warning title=Garbled test line::", out)
+            self.assertNotIn("::error", out)
+            code, out, _ = self.check("◇ Test vanishes() started.\n" + self.PAIR, extra)
+            self.assertEqual(code, 1)
+            self.assertIn("::error title=Did not finish::Swift Testing test vanishes() started and never finished", out)
+
+    def test_a_per_case_line_with_a_piece_in_it_is_left_out_whole_or_cut(self):
+        for line in (
+            "◇ Test rierrun started.\n",
+            "◇ Test Barcase passing 1 argument x to f(_:) started.\n",
+            "◇ Test XCTestOutputBacase passing 1 argument x to f(_:) started.\n",
+        ):
+            self.assertEqual(unfinished(line), [], line)
+        # A real name is not mistaken for one, and a test called run() is still listed.
+        shown = "showcase passing 1 argument x to f(_:)"
+        self.assertEqual(unfinished(f"◇ Test {shown} started.\n"), [("Swift Testing", shown)])
+        self.assertEqual(unfinished("◇ Test run() started.\n"), [("Swift Testing", "run()")])
+        self.assertEqual(unfinished("◇ Test testOutput() started.\n"), [("Swift Testing", "testOutput()")])
+        # Held in front of its remainder, and released with no remainder.
+        for gap in (" ", ""):
+            held = f"◇ Test rier{gap}{self.CORE}\ncase passing 1 argument x to f(_:) started.\n"
+            self.assertEqual(unfinished(held), [], gap)
+        self.assertEqual(unfinished(f"◇ Test riercase pass {self.CORE}\n"), [])
+        self.assertEqual(unfinished(f"\u25c7 Test Bar {self.CORE}\n"), [("Swift Testing", "Bar")])
+
+    def test_a_cut_start_of_a_real_test_is_listed_again(self):
+        # A hung test whose start line was cut by a core line and whose remainder never came: a piece of the barrier
+        # must not make its fragment look like `case passing` or `run`.
+        for fragment in ("cast", "cat", "car", "cr", "ce", "sc", "tc", "Outc", "cXCTest", "runs", "rerun", "ruin", "carrier", "trun", "prun"):
+            self.assertEqual(unfinished(f"\u25c7 Test {fragment} {self.CORE}\n"), [("Swift Testing", fragment)], fragment)
+        # The same line with no space before the core line, as it was printed.
+        text = f"\u25c7 Test cat{self.CORE}\n"
+        self.assertEqual(unfinished(text), [("Swift Testing", "cat")])
+        self.assertEqual(self.check(text)[0], 1)
+        # A leading piece and a real remainder are still left out.
+        for fragment in ("riercase pass", "Barcase", "Outcase passing 1 arg", "Barcase passing 1 arg", "run", "run with"):
+            self.assertEqual(unfinished(f"\u25c7 Test {fragment} {self.CORE}\n"), [], fragment)
+
+    def test_a_repeated_clean_name_fails_safe(self):
+        # Deliberate: the clean name has starts in two suites, so its ends are not orphans, and the garbled start
+        # stays open. A false failure is the safe direction.
+        text = (
+            self.HEAD
+            + f"\u25c7 Test {self.GARBLED} started.\n"
+            f"\u25c7 Test {self.CLEAN} started.\n◇ Test {self.CLEAN} started.\n"
+            f"✔ Test {self.CLEAN} passed after 1 seconds.\n✔ Test {self.CLEAN} passed after 1 seconds.\n"
+        )
+        self.assertEqual(unfinished(text), [("Swift Testing", self.GARBLED)])
+        self.assertEqual(self.check(text)[0], 1)
+
+    def test_a_pair_is_taken_once_per_end(self):
+        # The same garbled start twice and one end: one start is paired, one stays open.
+        text = self.HEAD + f"\u25c7 Test {self.GARBLED} started.\n" * 2 + self.PAIR.splitlines()[2] + "\n"
+        self.assertEqual(unfinished(text), [("Swift Testing", self.GARBLED)])
+
+
 class Fail(unittest.TestCase):
     def run_fail(self, args, text=None):
         with tempfile.TemporaryDirectory() as directory:

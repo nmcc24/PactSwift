@@ -1,0 +1,19 @@
+2026-12-03T21:50:12.8984390Z ◇ Test matchersWithANullValueAreNotHeaderOrPathValues(location:) started.
+2026-12-03T21:50:12.8987410Z XCTestOutputBarr◇ Test bodyAndExampleShareOneEncode() started.
+2026-12-03T21:50:12.8989780Z ◇ Test parameterEncodesMatchersAndGenerators() started.
+2026-12-03T21:50:12.9088070Z ◇ Test timeoutMessageNamesTheSeconds() started.
+2026-12-03T21:50:12.9088510Z ◇ Test defaultierTimeoutIsTenSeconds() started.
+2026-12-03T21:50:12.9088760Z ◇ Test missingDoneTimesOut() started.
+2026-12-03T21:50:12.9223810Z ◇ Test case passing 2 arguments row → empty object, place → requestHeader to theValueCrossesTheWireAsWritten(_:_:) started.
+2026-12-03T21:50:12.9225130Z XCTestOutputBar◇ Test case passing 1 argument pattern → "[^[:^cntrl:]]" to aRefusedGeneratorPatternIsExplained(_:) started.
+2026-12-03T21:50:12.9225980Z ◇ Test case passing 2 arguments row → empty object, place → requestQuery to theValueCrossesTheWireAsWritten(_:_:) started.
+2026-12-03T21:50:12.9250420Z ◇ Test case passing 2 arguments row → quoted ETag, place → requestHeader to theCoreWritesTheValueAsGiven(_:_:) started.
+2026-12-03T21:50:12.9251080Z ◇ Test riercase passing 2 arguments row → quoted ETag, place → requestQuery to theCoreWritesTheValueAsGiven(_:_:) started.
+2026-12-03T21:50:12.9251750Z ◇ Test case passing 2 arguments row → quoted ETag, place → responseHeader to theCoreWritesTheValueAsGiven(_:_:) started.
+2026-12-03T21:50:13.8196580Z ✔ Test bodyAndExampleShareOneEncode() passed after 1.386 seconds.
+2026-12-03T21:50:13.8197000Z ✔ Test parameterEncodesMatchersAndGenerators() passed after 1.386 seconds.
+2026-12-03T21:50:13.8246170Z ✔ Test timeoutMessageNamesTheSeconds() passed after 1.377 seconds.
+2026-12-03T21:50:13.8283600Z ✔ Test matchersWithANullValueAreNotHeaderOrPathValues(location:) with 2 test cases passed after 1.412 seconds.
+2026-12-03T21:50:15.2755050Z ✔ Test missingDoneTimesOut() passed after 3.154 seconds.
+2026-12-03T21:50:26.8577580Z ✔ Test defaultTimeoutIsTenSeconds() passed after 14.864 seconds.
+2026-12-03T21:50:26.8678220Z ✔ Suite CompletionRunTests passed after 14.944 seconds.

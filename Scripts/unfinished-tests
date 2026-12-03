@@ -30,6 +30,15 @@ U+200B inside) and the Pact core's own log (`2026-12-03T03:26:33.137949Z ERROR T
 middle of another's line. So the barrier and every core log line are removed wherever they are. A test line that is
 left with no event after that is held for up to 20 lines, and the next line that is not a test line is joined to it
 (`✔ Test f() <core line>` then `with 78 test cases passed after 3.5 seconds.`).
+
+The barrier is also printed in pieces (`XCTestOutputBarr` on one line, `ier` 100 lines later), so no whole barrier is
+there to remove. A piece in front of a glyph is dropped as before. A piece inside a test line is repaired in two ways:
+a per-case or run line that is left out on purpose stays left out with one piece removed, and a start whose name holds
+a piece (or an end whose name holds one) is paired with its clean twin: an end line that has no start, or a start with
+no end. That needs all of: the extra text is the tail of the barrier (`ier` after `XCTestOutputBarr`), the head of the
+barrier is on an earlier line of the log, the start is before the end, and each has no other candidate. A pair is a
+warning (`Garbled test line`), not a failure. A test that started under its own clean name and never ended still fails,
+and so does a garbled start whose clean name started elsewhere in the log.
 """
 
 import argparse
@@ -58,7 +67,7 @@ START_GLYPHS = "\u25c7\U001007c8"
 HOLD = 20  # lines a cut test line waits for its remainder
 
 XCTEST_START = re.compile(r"^Test Case '(?P<name>[^']+)' started\.$")
-XCTEST_END = re.compile(r"^Test Case '(?P<name>[^']+)' (?:passed|failed|skipped) \(")
+XCTEST_END = re.compile(r"^Test Case '(?P<name>[^']+)' (?P<result>passed|failed|skipped) \(")
 XCTEST_EXCEEDED = re.compile(r"^Test Case '(?P<name>[^']+)' .*\bexceeded\b")
 START = re.compile(r"^Test (?P<name>.+) started\.$")
 END = re.compile(r"^Test (?P<name>.+?)(?: with \d+ test cases?)? (?:passed|failed) after [\d.]+ seconds")
@@ -102,12 +111,38 @@ def normalise(line):
     return cut_prefix(clean_line(line)[0])[0]
 
 
-def excluded(line):
-    """Whether a `Test ...` line is one that event() leaves out on purpose: a run line, a per-case start or an issue.
+def find_all(text, part):
+    """The start of every occurrence of `part` in `text`."""
+    at = text.find(part)
+    while at >= 0:
+        yield at
+        at = text.find(part, at + 1)
 
-    `Test run started.` is printed once per test target and never ended under that name. Exclude it by its whole
-    text: a test may be called `run()`, which prints `Test run() started.`.
-    """
+
+def drop_piece(text, limit=40):
+    """Yields `text` with one non-empty piece of the barrier removed, a piece that starts within the first `limit`
+    characters. The limit is safe because a line is left out by its front: the longest is `Test case passing ` (18
+    characters), and a piece after that leaves the front as it was. (`Test run started.` is judged whole, and is short.)"""
+    for i in range(min(len(text), limit)):
+        for end in range(i + 1, len(text) + 1):
+            if text[i:end] not in BARRIER:
+                break
+            yield text[:i] + text[end:]
+
+
+def head_of(clean, garbled):
+    """k when `garbled` is `clean` with BARRIER[k:] (a tail of the barrier, 1 to 18 characters) inserted at some
+    position, so that BARRIER[:k] is the head that was printed first; else None."""
+    size = len(garbled) - len(clean)
+    if not 1 <= size < len(BARRIER):
+        return None
+    tail = BARRIER[-size:]
+    if any(garbled[i:i + size] == tail and garbled[:i] + garbled[i + size:] == clean for i in range(len(clean) + 1)):
+        return len(BARRIER) - size
+    return None
+
+
+def plain_excluded(line):
     return (
         line == "Test run started."
         or line.startswith(("Test run with ", "Test case passing "))
@@ -115,21 +150,36 @@ def excluded(line):
     )
 
 
+def excluded(line):
+    """Whether a `Test ...` line is one that event() leaves out on purpose: a run line, a per-case start or an issue.
+
+    `Test run started.` is printed once per test target and never ended under that name. Exclude it by its whole
+    text: a test may be called `run()`, which prints `Test run() started.`. A line that is left out once one piece of
+    the barrier is removed is left out too (`Test riercase passing 1 argument ...`).
+    """
+    return plain_excluded(line) or any(plain_excluded(other) for other in drop_piece(line))
+
+
 def event(line):
-    """("start" or "end", (kind, name)) for a normalised test line, or None for any other line."""
+    """("start" or "end", (kind, name), counted) for a normalised test line, or None for any other line. `counted` is
+    False for an end that is not a test's own end line (a skipped test, XCTest's `exceeded` line)."""
     if not line.startswith("Test "):
         return None
     # XCTest first: its lines also begin with "Test ".
     if match := XCTEST_START.match(line):
-        return "start", (XCTEST, match["name"])
-    if match := XCTEST_END.match(line) or XCTEST_EXCEEDED.match(line):
-        return "end", (XCTEST, match["name"])
+        return "start", (XCTEST, match["name"]), True
+    if match := XCTEST_END.match(line):
+        return "end", (XCTEST, match["name"]), match["result"] != "skipped"
+    if match := XCTEST_EXCEEDED.match(line):
+        return "end", (XCTEST, match["name"]), False
     if excluded(line):
         return None
     if match := START.match(line):
-        return "start", (SWIFT_TESTING, match["name"])
-    if match := END.match(line) or SKIPPED.match(line):
-        return "end", (SWIFT_TESTING, match["name"])
+        return "start", (SWIFT_TESTING, match["name"]), True
+    if match := END.match(line):
+        return "end", (SWIFT_TESTING, match["name"]), True
+    if match := SKIPPED.match(line):
+        return "end", (SWIFT_TESTING, match["name"]), False
     return None
 
 
@@ -142,9 +192,23 @@ def expected(glyph):
     return None
 
 
-def left_out(name):
-    """Whether a start fragment is the cut-off front of a line that is left out on purpose (`run`, `case passing`)."""
+def plain_left_out(name):
     return name == "run" or name.startswith("run ") or "case passing ".startswith(name) or name.startswith("case passing ")
+
+
+def left_out(name):
+    """Whether a start fragment is the cut-off front of a line that is left out on purpose (`run`, `case passing`),
+    also with one piece of the barrier in front of it (`riercase pass`). The rest after a piece must be a real
+    remainder of `case passing `: the whole of it or four or more characters. `run` is not taken after a piece (`trun`)."""
+    if plain_left_out(name):
+        return True
+    for size in range(1, min(len(name), len(BARRIER)) + 1):
+        if name[:size] not in BARRIER:
+            break
+        rest = name[size:]
+        if rest.startswith("case passing ") or (len(rest) >= 4 and "case passing ".startswith(rest)):
+            return True
+    return False
 
 
 def join_options(fragment, remainder):
@@ -153,22 +217,56 @@ def join_options(fragment, remainder):
     return [e for e in (event(f"{fragment}{gap}{remainder}") for gap in (" ", "")) if e]
 
 
+def pair_garbled(counts, starts, ends, where, heads):
+    """[(open start, orphan end)]: a start that never ended and an end that has no start under its name are twins when
+    the longer is the shorter with a tail of the barrier inserted, the head of that barrier is on an earlier line than
+    the longer one's line, and the start is before the end. Each side must have exactly one candidate on the other,
+    else both stay open. `ends` counts every test's own end line; an orphan is one whose name never started.
+    `where` maps ("start" or "end", key) to its first line number, `heads` maps k to the first line with BARRIER[:k]."""
+    orphans = {key: n for key, n in ends.items() if starts.get(key, 0) == 0}
+    near = []
+    for s in counts:
+        for e in orphans:
+            if s[0] != e[0] or where["start", s] > where["end", e]:
+                continue
+            garbled_is_start = len(s[1]) > len(e[1])
+            garbled, clean = (s[1], e[1]) if garbled_is_start else (e[1], s[1])
+            k = head_of(clean, garbled)
+            line = where["start", s] if garbled_is_start else where["end", e]
+            if k is not None and heads.get(k, line) < line:
+                near.append((s, e))
+    pairs = []
+    for s, e in near:
+        if [other for other, _ in near].count(s) == 1 and [other for _, other in near].count(e) == 1:
+            pairs.extend([(s, e)] * min(counts[s], orphans[e]))
+    return pairs
+
+
 def scan(lines):
-    """(open, starts): per (kind, name), the starts not yet ended and the number of starts, in first-start order."""
-    counts, starts = {}, {}
+    """(open, starts, paired): per (kind, name), the starts not yet ended and the number of starts, in first-start
+    order, and the pairs (open start, orphan end) that pair_garbled() took out of `open`: either side holds the
+    garbled name."""
+    counts, starts, ends = {}, {}, {}
+    where, heads = {}, {}  # first line of each start and counted end; first line of each head of the barrier
+    current = 0
     held = None  # [text, expected kind, lines left]: a test line cut short, waiting for its remainder
 
     def apply(found, want=None):
         if found is None or (want and found[0] != want):
             return
-        what, key = found
+        what, key, counted = found
         if what == "start":
             counts[key] = counts.get(key, 0) + 1
             starts[key] = starts.get(key, 0) + 1
-        elif counts.get(key, 0) > 0:
+            where.setdefault(("start", key), current)
+        else:
+            if counted:
+                ends[key] = ends.get(key, 0) + 1
+                where.setdefault(("end", key), current)
             # An end with no start is ignored, and a second end (an "exceeded" line, then "failed (") cannot push
             # the count below 0, which would hide a later real hang of a test with the same name.
-            counts[key] -= 1
+            if counts.get(key, 0) > 0:
+                counts[key] -= 1
 
     def release():
         """A held start line whose remainder never came counts as a start under the name that was read. If the name
@@ -178,11 +276,15 @@ def scan(lines):
             name = FRAGMENT_NAME.match(held[0])
             # Not a whole line that event() leaves out on purpose (`case passing`, a run, an issue).
             if name and not left_out(name["name"]) and not RECORDED.search(held[0]) and not name["name"].endswith("started."):
-                apply(("start", (SWIFT_TESTING, name["name"])))
+                apply(("start", (SWIFT_TESTING, name["name"]), True))
         held = None
 
-    for raw in lines:
+    for current, raw in enumerate(lines):
         text, changed = clean_line(raw)
+        for size in range(1, len(BARRIER)):
+            # Exactly BARRIER[:size]: not the front of a longer head (`XCTestOutputBarr` is not `XCTestOutputBar`).
+            if any(text[at + size:at + size + 1] != BARRIER[size] for at in find_all(text, BARRIER[:size])):
+                heads.setdefault(size, current)
         line, glyph = cut_prefix(text)
         is_test = line.startswith("Test ")
         if held is not None:
@@ -214,7 +316,11 @@ def scan(lines):
         else:
             apply(found)
     release()
-    return {key: n for key, n in counts.items() if n > 0}, starts
+    counts = {key: n for key, n in counts.items() if n > 0}
+    paired = pair_garbled(counts, starts, ends, where, heads)
+    for start, _end in paired:
+        counts[start] -= 1
+    return {key: n for key, n in counts.items() if n > 0}, starts, paired
 
 
 def unfinished(lines):
@@ -287,6 +393,19 @@ def bare(name):
     return name[:-2] if name.endswith("()") else name
 
 
+def garbled_names(paired):
+    """[(kind, garbled name, clean name, "start" or "end", times)]: the longer name of a pair holds the piece. A pair
+    taken more than once is listed once with its count."""
+    out = {}
+    for start, end in paired:
+        if len(start[1]) > len(end[1]):
+            key = (start[0], start[1], end[1], "start")
+        else:
+            key = (start[0], end[1], start[1], "end")
+        out[key] = out.get(key, 0) + 1
+    return [(*key, times) for key, times in out.items()]
+
+
 def escape(value):
     return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
@@ -313,9 +432,10 @@ def main(argv):
             return 1
         print(f"::notice::no test log at {path}")
         return 0
-    open_tests, starts = scan(lines)
+    open_tests, starts, paired = scan(lines)
     missing = list(open_tests)
-    if not missing:
+    # A paired start is only a warning, and --names does not print it.
+    if not missing and (args.names or not paired):
         print("Every test that started also finished.")
         return 0
     if args.names:
@@ -335,11 +455,19 @@ def main(argv):
                 key for key in missing if key[0] == SWIFT_TESTING and known.get(bare(key[1]), 0) >= starts[key]
             ]
             missing = [key for key in missing if key not in in_bundle]
-    summary = ["### Tests that started and never finished", ""]
+    summary = []
+    if missing or in_bundle:
+        summary = ["### Tests that started and never finished", ""]
     for kind, name in missing:
         summary.append(f"- {kind} test `{name}`")
     for kind, name in in_bundle:
         summary.append(f"- {kind} test `{name}` (in the result bundle: only its end line was not read)")
+    if paired:
+        summary += ["", "### Garbled test lines", ""] if summary else ["### Garbled test lines", ""]
+        for kind, garbled, clean, what, times in garbled_names(paired):
+            other = "ended" if what == "start" else "started"
+            more = f", {times} times" if times > 1 else ""
+            summary.append(f"- {kind} test `{garbled}` (garbled {what}; {other} as `{clean}`{more})")
     for kind, name in missing[:ANNOTATIONS]:
         print("::error title=Did not finish::" + escape(f"{kind} test {name} started and never finished"))
     if len(missing) > ANNOTATIONS:
@@ -347,6 +475,14 @@ def main(argv):
     for kind, name in in_bundle[:ANNOTATIONS]:
         text = f"{kind} test {name} ended in the result bundle; its end line was not read"
         print("::warning title=Did not finish::" + escape(text))
+    garbled = garbled_names(paired)
+    for kind, name, clean, _what, _times in garbled[:ANNOTATIONS]:
+        text = f"{kind} test {name} read as {clean}: a piece of {BARRIER} was inside the line"
+        print("::warning title=Garbled test line::" + escape(text))
+    if len(garbled) > ANNOTATIONS:
+        print(f"::warning title=Garbled test line::and {len(garbled) - ANNOTATIONS} more garbled test lines (see the step summary)")
+    if not missing and not in_bundle:
+        print("Every test that started also finished.")
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
         with open(target, "a", encoding="utf-8") as handle:
