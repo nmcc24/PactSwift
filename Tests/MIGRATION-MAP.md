@@ -252,7 +252,7 @@ New in PR 6, with no 1.x test: payload validation, ordering and content type (`I
 - An object key that starts with `pact:` in a body or in provider-state parameters is rejected, because the core would read it as integration JSON.
 - Only one value of a query parameter can carry a matcher or generator.
 - Within one process, a different interaction that reuses a description (and provider-state names) already written to the same pact file throws. The core would keep the last one silently.
-- Failures are thrown as `PactError` at the test's own `try await`; the library no longer calls `XCTFail`.
+- Failures are thrown at the test's own `try await`; the library no longer calls `XCTFail`. A failure of the pact is a `PactError`; an error thrown by the test body comes back unchanged, unless the mock server had received a wrong request first (see "Errors thrown by the test body (E1)").
 - The pact file is written on physical iOS devices too (1.x skipped the write there). Pass a writable `directory:` there, such as the temporary directory.
 - The pact directory is required: `Pact(consumer:provider:writer:directory:)`. `PACT_OUTPUT_DIR` is no longer read, and the 1.x defaults (`~/Documents` on macOS, `/tmp/pacts` on iOS) are gone, so the location is always the one the test names. The 1.x `MockServiceWithDirectoryPathTests` cases for the environment variable have nothing left to test (PR 8).
 - Within one process, an interaction without provider states and one with provider states cannot share a description in the same pact file, in either order; `run` throws, normally before it starts a mock server. The same-description check of the previous bullets also runs before the server now. New tests: `Pact/PactFileConflictTests`, `Pact/PactFileMergeTests` (how the core merges, and a 72-interaction file with shared descriptions).
@@ -301,7 +301,7 @@ The 40 tests of plan section 3 ("Ported as end-to-end tests") reconcile to 35 ke
 | `Services/AsyncMockServiceTests.swift` | `testMockService_SimpleGetRequest_InsideTask` | `Consumer/AsyncRunTests.swift` | `requestFromAnUnstructuredTask` | ported |
 | `Services/AsyncMockServiceTests.swift` | `testMockService_SimpleGetRequest_RunAsync` | `Consumer/AsyncRunTests.swift` | `asyncBody` | ported |
 | `Services/AsyncMockServiceTests.swift` | `testMockService_SimpleGetRequest_RunAsyncTimesOut` | `Consumer/AsyncRunTests.swift` | `cancelledBodyThrowsAndWritesNothing` | rewritten: 2.0 has no `timeout:` (gap G1), so cancellation stands in |
-| `Services/AsyncMockServiceTests.swift` | `testMockService_SimpleGetRequest_RunAsyncThrows` | `Consumer/AsyncRunTests.swift` | `bodyErrorIsThrownAndWritesNothing` | rewritten: thrown `.body` instead of the `errorCapture` text |
+| `Services/AsyncMockServiceTests.swift` | `testMockService_SimpleGetRequest_RunAsyncThrows` | `Consumer/AsyncRunTests.swift` | `bodyErrorIsThrownAndWritesNothing` | rewritten: the body's error is rethrown unchanged instead of the `errorCapture` text |
 | `Services/PactContractTests.swift` | `testBugExample` | `Consumer/PactContractTests.swift` | `bugExample` | rewritten: the tearDown check moved into the test |
 | `Services/PactContractTests.swift` | `testExample_AnimalsWithChildren` | `Consumer/PactContractTests.swift` | `animalsWithChildren` | rewritten: the tearDown check moved into the test |
 | `Services/PactContractTests.swift` | `testExample_AnimalsWithChildrenMultipleInteractionsInOneTest` | `Consumer/PactContractTests.swift` | `twoInteractionsInOneRun` | rewritten: the tearDown check moved into the test, and the first description is renamed |
@@ -321,7 +321,7 @@ New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/Pac
 
 ### Changed behaviour (PR 8)
 
-- `run` has no `timeout:`. Use the test framework's limit (`.timeLimit` in Swift Testing, `executionTimeAllowance` in XCTest) or cancel the task. A cancelled body throws `PactError.body(CancellationError, ...)` and writes nothing.
+- `run` has no `timeout:`. Use the test framework's limit (`.timeLimit` in Swift Testing, `executionTimeAllowance` in XCTest) or cancel the task. A cancelled body throws `CancellationError` and writes nothing.
 - There is no start retry: a start failure throws `serverStartFailed` once.
 - The `errorReporter:` / `ErrorCapture` injection is gone. Failures are thrown, and tests assert on `Mismatch` fields instead of message text.
 - 1.x shared one `MockService` across a test class and wrote one file. In 2.0 each test calls `Pact.run`, and runs that use the same consumer, provider and directory merge into one file (`.merge`, or `.resetOnFirstWrite` for 1.x `merge: false`).
@@ -341,22 +341,21 @@ New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/Pac
 | `URL(string: "\(baseURL)/users")!` (`baseURL` was a `String`) | `baseURL.appending(path: "users")` (`baseURL` is a `URL`). `appending(path:)` percent-encodes `?`, so `"\(baseURL)/users?page=2"` becomes `baseURL.appending(path: "users").appending(queryItems: [URLQueryItem(name: "page", value: "2")])` |
 | `run(verify: [a, b], ...)` | `run([a, b], ...)` or `run(a, b, ...)` |
 | `run(_ file:, line:, ...)` | gone: failures are thrown at the test's `try await` |
-| a missed `done()` fails the test through `XCTFail` after 10 s | throws `PactError.body` after `timeout` seconds (10 by default), saying that `done()` was not called within that time; the mock server is stopped and removed from the Pact core |
+| a missed `done()` fails the test through `XCTFail` after 10 s | throws `Pact.CompletionTimeout` after `timeout` seconds (10 by default); its `seconds` is the timeout; the mock server is stopped and removed from the Pact core |
 | `mockService.run(timeout:) { baseURL in async }` | the new `run(interaction) { server in ... }`; use `server.baseURL`. It has no `timeout`. For a time limit, use Swift Testing's `.timeLimit`, or XCTest's `executionTimeAllowance` (it applies only when test timeouts are enabled) |
 | `PFMockService.run` (Objective-C) | no replacement (Objective-C API dropped) |
 | a sync test, so the body ran on the main thread | mark the test `@MainActor` if the body uses main-actor state; the body then runs on the main actor |
 | `run(timeout:)` with any value | `timeout` must be finite and in `0 < timeout ≤ 86400`, else `PactError.invalidPact` |
 
-New tests, with no 1.x test: `Deprecated/CompletionRunTests` (16 tests, on the non-deprecated `completionRun`) and `Deprecated/CompletionRunXCTests` (2 tests, on the public deprecated overloads).
+New tests, with no 1.x test: `Deprecated/CompletionRunTests` (17 tests, on the non-deprecated `completionRun`) and `Deprecated/CompletionRunXCTests` (2 tests, on the public deprecated overloads).
 
 ### Changed behaviour (PR 10)
 
 - The completion-handler `run` is `async`: the calling test is `async throws`, and the run waits for `done()` without blocking a thread. There is no blocking variant.
 - `baseURL` is a `URL`, not a `String`.
-- A missed `done()`, a throwing test function, or a cancelled test is thrown as `PactError.body`; nothing calls `XCTFail`, so the failure shows under Swift Testing too.
+- A missed `done()` throws `Pact.CompletionTimeout`, a throwing test function's error is rethrown unchanged, and a cancelled test throws `CancellationError`; after a wrong request each becomes the `bodyError` of `PactError.verificationFailed`. Nothing calls `XCTFail`, so the failure shows under Swift Testing too.
 - Calling `done()` twice, or after the timeout, has no effect.
 - `timeout` is limited to `0 < timeout ≤ 86400` seconds (1.x accepted any value). It exists on this deprecated form only.
-- A timeout is recognisable only by the description of the error inside `PactError.body`.
 - Under Swift Testing, check values after `run` returns rather than with `#expect` on a callback thread.
 
 ## HTTPS trust (PR F)
@@ -370,3 +369,15 @@ New tests, with no 1.x test: `Deprecated/CompletionRunTests` (16 tests, on the n
 Calls that start, query, write or stop mock servers run on one serial executor (`PactCoreActor`, default QoS), never on the caller's thread or Swift's cooperative pool. `Pact.run` stops the mock server and removes it from the Pact core on every path before it returns or throws; the core closes the port asynchronously.
 
 New tests, with no 1.x test: `PactFFITests/CoreExecutorTests` (4), `Pact/CoreExecutorRunTests` (2: one with 4 arguments, and `runsWaitForTheCoreWithoutHoldingThreads`), and the compile-failure fixtures `CoreCallOffTheExecutor` and `HandleOffTheExecutor`. `MockServerTests.freesServerAndHandleOnDeinit` is split into `shutdownFreesServerAndHandle` and `failedStartFreesTheHandle`. `CompletionRunTests.missingDoneTimesOut` now checks, in the core's own cleanup job, that the run stopped its server and that the core no longer knows the server or its pact handle.
+
+## Errors thrown by the test body (E1)
+
+`Pact.run` no longer wraps the test body's error. 1.x reported it through `XCTFail`. Before beta.1, 2.0 wrapped it in `PactError.body`, which turned `XCTSkip` and `Test.cancel()` into failures, reported a failed `#require` or `XCTUnwrap` twice, and hid the error from `#expect(throws:)`.
+
+- When the body throws, `run` rethrows that error unchanged.
+- **Mismatches win.** When the mock server had received a request that no interaction expects or that did not match (`request-not-found`, `request-mismatch`), `run` throws `PactError.verificationFailed(mismatches:bodyError:)` instead. That error carries the body's error and every mismatch, because a wrong request is the usual cause of the body's error (a 500 that the client cannot decode). In that case the mismatch wins over a skip too: `XCTSkip` and `Test.cancel()` are replaced by the `verificationFailed` failure, not reported as a skip or a cancellation (under xcodebuild, `Test.cancel()` also records "Test cancelled"); a failed `#require` or `XCTUnwrap` shows two failures, and `#expect(throws: DecodingError.self)` around the run fails.
+- Expected requests that have not arrived yet (`missing-request`) do not count, so a body that skips or stops before its requests gets its own error back. The rule also depends on what the core records: it answers 500 but records no mismatch for an unexpected `OPTIONS` request (filtered as a CORS preflight) and for a header value with non-ASCII bytes, so in those cases the body's error comes back alone.
+- `run`'s `throws` is untyped. Catch `PactError` for the pact's failures and the body's own types for the rest.
+- The deprecated completion-handler `run` throws `Pact.CompletionTimeout` for a missed `done()`, matched by type, and a plain `CancellationError` when cancelled.
+
+New tests, with no 1.x test: `Pact/BodyErrorTests` (Swift Testing: rethrow, `#expect(throws:)`, cancellation, `#require` issue counts, the wrong-request cases), `Pact/XCTestBodyErrorTests` (`XCTSkip` reaches XCTest unchanged), `PactErrorMappingTests.verificationFailureNamesTheBodyError`, `CompletionRunTests.timeoutAfterAWrongRequestIsVerificationFailed`. `RunTests.bodyErrorCarriesMismatchesAndWritesNothing` is now `bodyErrorAfterAWrongRequestIsVerificationFailed`, and `CompletionRunTests.throwingTestFunctionIsABodyError` is now `throwingTestFunctionErrorIsRethrown`. How each framework reports a skip, a cancel, `XCTUnwrap` and `#require` was checked on macOS 27.2 with Xcode 27.2 against this change (spike S3, `swift test` and xcodebuild); a skipped or cancelled test cannot be part of the suite.
