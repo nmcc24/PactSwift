@@ -23,7 +23,7 @@ private let mappingCases: [MappingCase] = [
   ),
   MappingCase(
     name: "handle: other",
-    make: { PactError(handleFailure: .tlsCertificateUnavailable) },
+    make: { PactError(handleFailure: .mockServerNotFound(port: 1)) },
     check: { if case .coreFailure = $0 { true } else { false } }
   ),
   MappingCase(
@@ -109,7 +109,7 @@ private let mappingCases: [MappingCase] = [
   ),
   MappingCase(
     name: "write: other",
-    make: { PactError(writeFailure: .tlsCertificateUnavailable, path: "/p/a-b.json") },
+    make: { PactError(writeFailure: .mockServerNotFound(port: 1), path: "/p/a-b.json") },
     check: { if case .coreFailure = $0 { true } else { false } }
   ),
   MappingCase(

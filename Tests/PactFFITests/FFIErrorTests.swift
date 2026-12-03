@@ -49,6 +49,5 @@ func writeCodeTable(_ code: Int32, _ expected: FFIError.WriteFailure) {
 
 @Test func errorsWithoutACodeHaveNone() {
   #expect(FFIError.invalidCString(argument: "x").code == nil)
-  #expect(FFIError.tlsCertificateUnavailable.code == nil)
   #expect(FFIError.mockServerNotFound(port: 1).description.contains("1"))
 }

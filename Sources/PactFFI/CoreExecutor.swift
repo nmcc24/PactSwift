@@ -9,9 +9,8 @@ package import Dispatch
 /// writing and stopping mock servers, and building and freeing pact handles. Only a thread of this queue ever waits
 /// for the core's locks. The compiler enforces that for every such function except `PactHandle`'s `deinit`, which
 /// checks the queue at run time, and `PactHandle` is not `Sendable`, so it cannot leave the actor. Calls that take
-/// neither mutex (the TLS certificate, regex examples, matcher definitions, logging, the version) run on the caller's
-/// thread. No product function isolated to this actor is `async`, so the actor never suspends in the middle of an
-/// operation.
+/// neither mutex (regex examples, matcher definitions, logging, the version) run on the caller's thread. No product
+/// function isolated to this actor is `async`, so the actor never suspends in the middle of an operation.
 ///
 /// The queue is configured at default QoS, the QoS of the core's tokio workers, which it waits on during cleanup; at
 /// that QoS the wait is no priority inversion. Dispatch still raises the queue's thread while it runs a job from a

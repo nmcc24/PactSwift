@@ -12,23 +12,6 @@ func withTemporaryDirectory<T>(_ body: (URL) async throws -> T) async throws -> 
   return try await body(directory)
 }
 
-/// Accepts the mock server's self-signed certificate for 127.0.0.1 and nothing else.
-final class LoopbackTrustDelegate: NSObject, URLSessionDelegate, Sendable {
-  func urlSession(
-    _ session: URLSession,
-    didReceive challenge: URLAuthenticationChallenge
-  ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-    let space = challenge.protectionSpace
-    guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust,
-      space.host == "127.0.0.1",
-      let trust = space.serverTrust
-    else {
-      return (.performDefaultHandling, nil)
-    }
-    return (.useCredential, URLCredential(trust: trust))
-  }
-}
-
 struct HTTPReply: Sendable {
   var status: Int
   var body: Data
@@ -36,11 +19,16 @@ struct HTTPReply: Sendable {
   var text: String { String(decoding: body, as: UTF8.self) }
 }
 
-func send(_ urlRequest: URLRequest, trustingLoopback: Bool = false) async throws -> HTTPReply {
-  let session =
-    trustingLoopback
-    ? URLSession(configuration: .ephemeral, delegate: LoopbackTrustDelegate(), delegateQueue: nil)
-    : URLSession(configuration: .ephemeral)
+/// Sends `urlRequest`. For an https `server`, the session trusts it through `MockServerTrustDelegate`, so every
+/// https test goes through the public trust check.
+func send(_ urlRequest: URLRequest, trusting server: MockServer? = nil) async throws -> HTTPReply {
+  let session: URLSession
+  if let server, server.transport == .https {
+    let delegate = MockServerTrustDelegate(server: server)
+    session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+  } else {
+    session = URLSession(configuration: .ephemeral)
+  }
   defer { session.finishTasksAndInvalidate() }
   let (body, response) = try await session.data(for: urlRequest)
   guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
@@ -71,7 +59,7 @@ func call(
 ) async throws -> HTTPReply {
   try await send(
     request(method, server.baseURL.absoluteString + path, headers: headers, body: body),
-    trustingLoopback: server.transport == .https
+    trusting: server
   )
 }
 

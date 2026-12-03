@@ -155,14 +155,12 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
   let port = server.port
   let reply = try await send(request("GET", "https://127.0.0.1:\(port)/secure"), trustingLoopback: true)
   let user = try JSONDecoder().decode(UserReply.self, from: reply.body)
-  let certificate = try RunningServer.tlsCACertificate()
 
   let mismatches = try await server.mismatches()
   let matched = await server.allRequestsMatched
   let isTLS = server.tls
   #expect(reply.status == 200)
   #expect(user == UserReply(id: 7, name: "Kim"))
-  #expect(certificate.hasPrefix("-----BEGIN CERTIFICATE-----"))
   #expect(mismatches.isEmpty)
   #expect(matched)
   #expect(isTLS)

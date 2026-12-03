@@ -10,7 +10,6 @@ package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
   case mockServerNotFound(port: UInt16)
   case malformedMismatches(json: String, message: String)
   case pactFileWriteFailed(code: Int32, reason: WriteFailure, message: String)
-  case tlsCertificateUnavailable
 
   package enum StartFailure: Sendable, Hashable {
     case invalidHandle, invalidTransportConfig, couldNotStart, panicked, invalidAddress, unknown
@@ -46,8 +45,6 @@ package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
       "the mismatches JSON could not be decoded: \(message)"
     case .pactFileWriteFailed(let code, _, let message):
       "pactffi_write_pact_file failed (code \(code)): \(message)"
-    case .tlsCertificateUnavailable:
-      "the core has no TLS CA certificate"
     }
   }
 }
