@@ -83,4 +83,45 @@ enum Pacts {
       }
     }
   }
+
+  static let consumerVersionPath = "/pacts/provider/\(providerName)/consumer/\(consumer)/pact-version/stub"
+  /// Where the core posts the result of a verification of the pact `publishingBroker` serves.
+  static let verificationResultsPath = "\(consumerVersionPath)/verification-results"
+
+  /// A Pact Broker with one pact to verify, which also accepts the verification result. The core GETs the index, GETs
+  /// and then POSTs the for-verification resource, GETs the pact the POST names, and posts the result to the
+  /// `pb:publish-verification-results` link in that pact's `_links`. The result's POST gets `201 {}`.
+  static func publishingBroker(pact: String) -> @Sendable (StubRequest) async -> StubResponse {
+    { request in
+      let host = request.headers["host"] ?? "127.0.0.1"
+      switch request.method {
+      case "GET" where request.path == "/":
+        return .json(200, #"""
+          {"_links": {"pb:provider-pacts-for-verification":
+            {"href": "http://\#(host)/pacts/provider/{provider}/for-verification", "templated": true}}}
+          """#, contentType: "application/hal+json")
+      case "GET" where request.path.hasSuffix("/for-verification"):
+        return .json(200, #"""
+          {"_links": {"self": {"href": "http://\#(host)\#(request.path)"}}}
+          """#, contentType: "application/hal+json")
+      case "POST" where request.path.hasSuffix("/for-verification"):
+        return .json(200, #"""
+          {"_embedded": {"pacts": [{"shortDescription": "latest",
+            "verificationProperties": {"pending": false, "notices": []},
+            "_links": {"self": {"href": "http://\#(host)\#(consumerVersionPath)", "name": "stub"}}}]}}
+          """#, contentType: "application/hal+json")
+      case "GET" where request.path == consumerVersionPath:
+        // The pact's own JSON object, with the broker's links as its first key.
+        let links = #"""
+          "_links": {"self": {"href": "http://\#(host)\#(consumerVersionPath)"},
+            "pb:publish-verification-results": {"href": "http://\#(host)\#(verificationResultsPath)"}},
+          """#
+        return .json(200, "{" + links + String(pact.dropFirst()), contentType: "application/hal+json")
+      case "POST" where request.path == verificationResultsPath:
+        return .json(201, "{}", contentType: "application/hal+json")
+      default:
+        return .json(404, "{}")
+      }
+    }
+  }
 }

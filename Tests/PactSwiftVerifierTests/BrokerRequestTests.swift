@@ -26,6 +26,24 @@ private struct Anything: Decodable {
   init(from decoder: any Decoder) throws {}
 }
 
+/// The body of the verification result the core posts, as far as the tests read it.
+private struct PublishedResult: Decodable {
+  var success: Bool
+  var providerApplicationVersion: String
+  var buildUrl: String?
+}
+
+/// The one verification result the broker received: its decoded body and the names of its keys.
+private func publishedResult(at broker: StubServer) async throws -> (result: PublishedResult, keys: Set<String>) {
+  let posts = await broker.log.requests.filter {
+    $0.method == "POST" && $0.path == Pacts.verificationResultsPath
+  }
+  let post = try #require(posts.first)
+  #expect(posts.count == 1)
+  let keys = try JSONDecoder().decode([String: Anything].self, from: post.body).keys
+  return (try JSONDecoder().decode(PublishedResult.self, from: post.body), Set(keys))
+}
+
 /// The stub broker has no pacts, so every verification fails with the same source failure.
 private func verifyAgainstTheBroker(
   _ broker: @Sendable (StubServer) -> PactBroker,
@@ -106,6 +124,59 @@ struct BrokerRequestTests {
       let body = try JSONDecoder().decode(SentBody.self, from: post.body)
       #expect(!body.includePendingStatus)
       #expect(body.consumerVersionSelectors.isEmpty)
+    }
+  }
+
+  @Test
+  func publishesTheVerificationResult() async throws {
+    let buildURL = try #require(URL(string: "https://ci.example/run/1"))
+    try await withStubServer(Pacts.publishingBroker(pact: Pacts.user())) { broker in
+      try await withStubServer(Pacts.provider()) { provider in
+        let source = PactBroker(
+          url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName,
+          publishResults: .init(providerVersion: "1.2.3", buildURL: buildURL))
+        let report = try await ProviderVerifier().verify(options: provider.options(.broker(source), providerName: nil))
+        #expect(report.passed)
+        #expect(report.interactions.count == 1)
+
+        let (result, keys) = try await publishedResult(at: broker)
+        #expect(result.success)
+        #expect(result.providerApplicationVersion == "1.2.3")
+        #expect(result.buildUrl == "https://ci.example/run/1")
+        #expect(keys.isSuperset(of: ["success", "providerApplicationVersion", "buildUrl", "testResults"]))
+      }
+    }
+  }
+
+  @Test
+  func publishesAFailedVerification() async throws {
+    try await withStubServer(Pacts.publishingBroker(pact: Pacts.user())) { broker in
+      try await withStubServer(Pacts.provider(status: 500, body: #"{"error": "broken"}"#)) { provider in
+        let source = PactBroker(
+          url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName,
+          publishResults: .init(providerVersion: "1.2.4"))
+        let error = try #require(await failure(of: provider.options(.broker(source), providerName: nil)))
+        let report = try #require(error.failedReport)
+        #expect(!report.passed)
+
+        let (result, _) = try await publishedResult(at: broker)
+        #expect(!result.success)
+        #expect(result.providerApplicationVersion == "1.2.4")
+      }
+    }
+  }
+
+  @Test
+  func publishesNothingWithoutPublishResults() async throws {
+    try await withStubServer(Pacts.publishingBroker(pact: Pacts.user())) { broker in
+      try await withStubServer(Pacts.provider()) { provider in
+        let source = PactBroker(
+          url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName)
+        let report = try await ProviderVerifier().verify(options: provider.options(.broker(source), providerName: nil))
+        #expect(report.passed)
+        let posts = await broker.log.requests.filter { $0.path == Pacts.verificationResultsPath }
+        #expect(posts.isEmpty)
+      }
     }
   }
 }
