@@ -75,9 +75,16 @@ struct EachLikeTests {
 
   @Test("testMatcher_EachLike_HandlesBogusMinMax")
   func handlesBogusMinMax() throws {
-    let json = try parsed(.eachLike("test", min: 5, max: 3))
+    #expect(throws: IntegrationJSONError.invalidArgument("eachLike(_:min:max:count:): min 5 is greater than max 3")) {
+      try encoded(.eachLike("test", min: 5, max: 3))
+    }
+  }
+
+  @Test func equalBoundsAreAccepted() throws {
+    let json = try parsed(.eachLike("a", min: 3, max: 3))
     #expect(json["min"]?.number == 3)
-    #expect(json["max"]?.number == 5)
+    #expect(json["max"]?.number == 3)
+    #expect(json["value"]?.items?.count == 3)
   }
 
   @Test func countIsClampedIntoTheBounds() throws {
@@ -93,7 +100,7 @@ struct EachLikeTests {
 
   @Test func theBoundAppliesToTheClampedCopies() throws {
     #expect(try parsed(.eachLike("a", max: 5, count: 2000))["value"]?.items?.count == 5)
-    #expect(try parsed(.eachLike("a", min: 2000, max: 10))["value"]?.items?.count == 10)
+    #expect(try parsed(.eachLike("a", min: 10, max: 2000))["value"]?.items?.count == 10)
     #expect(try parsed(.eachLike("a", count: 1000))["value"]?.items?.count == 1000)
   }
 }

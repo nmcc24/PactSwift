@@ -23,7 +23,7 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 | `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_SetsDefaultMinParametersRules` | `Values/Matchers/EachLikeTests.swift` | `setsDefaultMinParametersRules` | ported |
 | `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_OmitsMaxParametersRules` | `Values/Matchers/EachLikeTests.swift` | `omitsMaxParametersRules` | ported |
 | `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_OmitsDefaultMinParametersRules` | `Values/Matchers/EachLikeTests.swift` | `omitsDefaultMinParametersRules` | ported |
-| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_HandlesBogusMinMax` | `Values/Matchers/EachLikeTests.swift` | `handlesBogusMinMax` | ported |
+| `Matchers/EachLikeTests.swift` | `testMatcher_EachLike_HandlesBogusMinMax` | `Values/Matchers/EachLikeTests.swift` | `handlesBogusMinMax` | changed behaviour: min greater than max throws (1.x swapped them) |
 | `Matchers/EqualToTests.swift` | `testMatcher_Equal_InitsWithToString` | `Values/Matchers/EqualToTests.swift` | `initsWithString` | ported |
 | `Matchers/EqualToTests.swift` | `testMatcher_Equal_InitsWithToInt` | `Values/Matchers/EqualToTests.swift` | `initsWithInt` | ported |
 | `Matchers/EqualToTests.swift` | `testMatcher_EqualTo_InitsWithDouble` | `Values/Matchers/EqualToTests.swift` | `initsWithDouble` | ported |
@@ -67,8 +67,8 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 | `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_WithFormat` | `Values/Generators/RandomDateTimeTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
 | `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_SetsRules` | `Values/Generators/RandomDateTimeTests.swift` | `setsRules` | ported |
 | `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal` | `Values/Generators/RandomDecimalTests.swift` | `defaultHasSixDigits` | ported |
-| `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal_WithDigits` | `Values/Generators/RandomDecimalTests.swift` | `digitsAreCappedAtNine` | ported |
-| `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal_SetsRules` | `Values/Generators/RandomDecimalTests.swift` | `setsRules` | ported |
+| `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal_WithDigits` | `Values/Generators/RandomDecimalTests.swift` | `digitsAboveNineAreInvalid` | changed behaviour: digits above 9 throw (1.x capped them at 9) |
+| `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal_SetsRules` | `Values/Generators/RandomDecimalTests.swift` | `setsRules` | changed behaviour: digits above 9 throw (1.x capped them at 9) |
 | `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal` | `Values/Generators/RandomHexadecimalTests.swift` | `defaultHasEightCharacters` | ported |
 | `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal_WithDigits` | `Values/Generators/RandomHexadecimalTests.swift` | `sixteenCharacters` | ported |
 | `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal_SetsRules` | `Values/Generators/RandomHexadecimalTests.swift` | `setsRules` | ported |
@@ -107,6 +107,11 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 ## Regex matchers (PR B)
 
 - `run` checks every `.regex` matcher with the Pact core's own matcher before the mock server starts. The core matches the whole value (Oniguruma's whole-string search; spike S4). 1.x checked while encoding, but only that the example contained a match (`range(of:options: .regularExpression)`), so 2.0 is stricter: an example 1.x accepted can throw (D15), and so can a pattern that Foundation accepted and Oniguruma rejects. In a header the core trims the value, and splits and trims a multi-value header such as `Accept` or `Vary` on commas; the check matches each element, as the mock server does. The example of a `randomString(regex:)` generator that is verified by its pattern, and the `generate` example of `includes(.or, generate:)`, are checked as well. A pattern the core cannot compile, or an example the pattern does not match, throws `invalidInteraction` naming the place. A `randomString(regex:)` pattern the core refuses carries the core's message in the reason. New tests: `Pact/RegexMatcherRunTests`, `Values/RegexCheckEncodingTests`, `PactFFITests/RegexMatcherCheckTests`, `PactFFITests/RegexGeneratorRejectionTests`.
+
+## Repaired and misread arguments (PR B2)
+
+- `eachLike` with `min` greater than `max` throws; 1.x swapped the bounds. `randomDecimal(digits:)` above 9 throws; 1.x capped it at 9. `eachLike` with `max` alone still accepts an empty array (Pact's meaning of a maximum without a minimum), as 1.x's pact did, although its doc promised one element (`v1-final:Sources/Matchers/EachLike.swift:90`); it is pinned through the core.
+- A path must be a string that starts with `/`, or a matcher or generator whose example starts with `/` (a `fromProviderState` expression that holds `${` starts with `/` or `${`; a bare parameter name is not judged); 1.x did not check a path matcher's example. A `Content-Type` matcher or generator whose example is not a JSON type throws when the part has a body, and so does a plain `Content-Type` that is not a string; 1.x sent such a body as JSON without complaint. `BodyContentTypeTests.matcherValuedHeaderGivesJSON` still pins that a matcher never decides the body. New tests: `Pact/RepairedArgumentTests` (18 tests, 41 cases).
 
 ## Golden regression (PR 7)
 

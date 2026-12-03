@@ -122,22 +122,43 @@ private struct PayloadBuilder {
     return ProviderStatePayload(name: state.name, paramsJSON: json)
   }
 
-  func parameterText(
+  /// The text of one header or path value for the core, and the example of its matcher or generator.
+  func parameter(
     _ value: PactValue, at kind: ParameterLocation, location: String, headerName: String? = nil
-  ) throws(PactError) -> String {
+  ) throws(PactError) -> (text: String, matcherExample: String?) {
     if case .string(let plain) = value.kind { try noNUL(plain, location) }
-    let text = try encoded(location) { () throws(IntegrationJSONError) -> String? in
-      try IntegrationJSON.parameter(value, at: kind, examples: examples, headerName: headerName)
+    let encodedValue = try encoded(location) { () throws(IntegrationJSONError) -> EncodedParameter in
+      try IntegrationJSON.encodedParameter(value, at: kind, examples: examples, headerName: headerName)
     }
-    guard let text else { throw failure("\(location): a value is required") }
-    return text
+    guard let text = encodedValue.text else { throw failure("\(location): a value is required") }
+    return (text, encodedValue.matcherExample)
   }
 
   func buildRequest(_ request: RequestSpec) throws(PactError) -> RequestPayload {
-    if case .string(let plain) = request.path.kind, !plain.hasPrefix("/") {
-      throw failure("path: a plain path must start with '/', got '\(plain)'")
+    switch request.path.kind {
+    case .string(let plain):
+      guard startsWithSlash(plain) else { throw failure("path: a plain path must start with '/', got '\(plain)'") }
+    case .int, .double, .decimal, .bool:
+      throw failure("path: a plain path must be a string that starts with '/', got \(request.path)")
+    case .matched(let matcher):
+      // The provider builds the path from the expression, so a slashless one is as wrong as a slashless example.
+      // An expression without `${` names a provider state value, and one that starts with `${` starts with such a
+      // value; neither can be judged here.
+      if case .fromProviderState(let expression, _) = matcher.kind,
+        expression.contains("${"), !startsWithSlash(expression), !expression.utf8.starts(with: "${".utf8)
+      {
+        throw failure(
+          "path: a fromProviderState expression at the path that holds '${' must start with '/' or '${', got '\(expression)'"
+        )
+      }
+    case .null, .array, .object, .generated:
+      // `null`, arrays and objects throw while encoding; a generator is checked below.
+      break
     }
-    let path = try parameterText(request.path, at: .path, location: "path")
+    let path = try parameter(request.path, at: .path, location: "path")
+    if let example = path.matcherExample, !startsWithSlash(example) {
+      throw failure("path: the example of a matcher or generator at the path must start with '/', got '\(example)'")
+    }
 
     var query: [ParameterPayload] = []
     for name in sortedKeys(of: request.query) {
@@ -170,7 +191,7 @@ private struct PayloadBuilder {
     let content = try buildContent(part: "request", headers: request.headers, body: request.body)
     return RequestPayload(
       method: request.method.rawValue,
-      path: path,
+      path: path.text,
       query: query,
       headers: content.headers,
       body: content.body
@@ -203,14 +224,41 @@ private struct PayloadBuilder {
         // The core inserts `Content-Type` case-sensitively when it sets a body, so any other case would
         // appear twice in the pact.
         normalized["Content-Type"] = value
-        if case .string(let text) = value.kind { contentType = text }
+        switch value.kind {
+        case .string(let text):
+          contentType = text
+        case .int, .double, .decimal, .bool:
+          // A plain value decides the body, and only a string can name a type.
+          if body != nil {
+            throw failure("\(part) header 'Content-Type': a plain Content-Type must be a string, got \(value)")
+          }
+        case .null, .array, .object, .matched, .generated:
+          break
+        }
       } else {
         normalized[name] = value
       }
     }
 
+    var payloads: [ParameterPayload] = []
+    var contentTypeMatcherExample: String?
+    for name in sortedKeys(of: normalized) {
+      guard let value = normalized[name] else { continue }
+      let encodedValue = try parameter(
+        value, at: .header, location: "\(part) header '\(name)'", headerName: name)
+      if name == "Content-Type" { contentTypeMatcherExample = encodedValue.matcherExample }
+      payloads.append(ParameterPayload(name: name, values: [encodedValue.text]))
+    }
+
     var bodyPayload: BodyPayload?
     if let body {
+      // A matcher or generator never decides the body (only a plain value does), so the body is JSON. Refuse one
+      // whose own example says otherwise, instead of sending a body that contradicts its header.
+      if contentType == nil, let example = contentTypeMatcherExample, !isJSONContentType(example) {
+        throw failure(
+          "\(part) header 'Content-Type': the example '\(example)' of the matcher or generator is not a JSON type, but a body is sent as JSON unless Content-Type is a plain value; give it a JSON example (for includes, pass generate:), or give Content-Type as a plain value to send a non-JSON body"
+        )
+      }
       let location = "\(part) body"
       if let contentType, !isJSONContentType(contentType) {
         guard case .string(let text) = body.kind else {
@@ -235,12 +283,11 @@ private struct PayloadBuilder {
       }
     }
 
-    var payloads: [ParameterPayload] = []
-    for name in sortedKeys(of: normalized) {
-      guard let value = normalized[name] else { continue }
-      let text = try parameterText(value, at: .header, location: "\(part) header '\(name)'", headerName: name)
-      payloads.append(ParameterPayload(name: name, values: [text]))
-    }
     return (payloads, bodyPayload)
   }
+}
+
+/// Whether the first byte is `/`. `hasPrefix` compares characters, so a `/` followed by a combining mark is not one.
+private func startsWithSlash(_ text: String) -> Bool {
+  text.utf8.first == UInt8(ascii: "/")
 }

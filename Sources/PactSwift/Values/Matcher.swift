@@ -42,12 +42,13 @@ extension PactValue {
 
   /// Matches an array whose elements all look like `element`. 1.x: `EachLike`.
   ///
-  /// With no `min` and no `max` the matcher requires at least one element. When both are given and `min` is
-  /// greater than `max`, they are swapped, as in 1.x. The example array holds `count` copies of the element,
-  /// clamped to the bounds and to at least one. Only the first copy carries matchers and generators; the other
-  /// copies are its plain example, so a generated example repeats and the pact holds each rule once. `min` below 0,
-  /// `max` below 1, a negative `count` and an example of more than 1000 elements are invalid arguments. The bound
-  /// applies to each `eachLike`, not to nested ones together.
+  /// With no `min` and no `max` the matcher requires at least one element. With `max` alone it also accepts an
+  /// empty array, which is what Pact means by a maximum without a minimum; pass `min: 1` too to require an
+  /// element. The example array holds `count` copies of the element, clamped to the bounds and to at least one.
+  /// Only the first copy carries matchers and generators; the other copies are its plain example, so a generated
+  /// example repeats and the pact holds each rule once. `min` below 0, `max` below 1, `min` greater than `max`
+  /// (1.x swapped them), a negative `count` and an example of more than 1000 elements are invalid arguments. The
+  /// bound applies to each `eachLike`, not to nested ones together.
   public static func eachLike(_ element: PactValue, min: Int? = nil, max: Int? = nil, count: Int = 1) -> PactValue {
     PactValue(.matched(Matcher(kind: .eachLike(element, min: min, max: max, count: count))))
   }
@@ -265,14 +266,11 @@ extension ValueEncoder {
     if let max, max < 1 { throw .invalidArgument("eachLike(_:min:max:count:): max \(max) is below 1") }
     if count < 0 { throw .invalidArgument("eachLike(_:min:max:count:): count \(count) is negative") }
 
-    var lower = min
-    var upper = max
-    if let low = lower, let high = upper, low > high {
-      lower = high
-      upper = low
+    if let min, let max, min > max {
+      throw .invalidArgument("eachLike(_:min:max:count:): min \(min) is greater than max \(max)")
     }
 
-    let copies = Swift.max(1, Swift.min(Swift.max(count, lower ?? 1), upper ?? Int.max))
+    let copies = Swift.max(1, Swift.min(Swift.max(count, min ?? 1), max ?? Int.max))
     if copies > Self.maximumExampleCount {
       throw .invalidArgument(
         "eachLike(_:min:max:count:): the example would hold \(copies) elements; at most \(Self.maximumExampleCount)")
@@ -289,11 +287,11 @@ extension ValueEncoder {
       matcherTypeKey: .string("type"),
       "value": .array(elements),
     ]
-    if lower == nil && upper == nil {
+    if min == nil && max == nil {
       object["min"] = .int(1)
     } else {
-      if let lower { object["min"] = .int(lower) }
-      if let upper { object["max"] = .int(upper) }
+      if let min { object["min"] = .int(min) }
+      if let max { object["max"] = .int(max) }
     }
     return .object(object)
   }
