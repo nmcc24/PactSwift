@@ -165,9 +165,9 @@ jobs:
     # then xcresulttool and the report: well inside its 5). The steps after the report (the device builds of the test
     # targets and of the client package, the release build for the simulator, the golden comparison, the uploads and
     # the API check, which has its own 15) took about 4 min on the VM runner and share what is left of 45; a cold
-    # hosted runner takes longer. The client package's simulator step (10 at most) comes on top. A macOS hang skips the
-    # simulator steps. Re-check this sum when adding a step.
-    timeout-minutes: 50
+    # hosted runner takes longer. The client package's simulator steps (10 for the tests, 5 for the report) come on top.
+    # A macOS hang skips the simulator steps. Re-check this sum when adding a step.
+    timeout-minutes: 55
     steps:
       - name: "🧑‍💻 Checkout repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -491,9 +491,11 @@ jobs:
           fi
 
       # The client package's tests on the simulator, as the main package's run above: no -quiet and the same test
-      # timeouts, so a hung test is named from its start line. The xcodebuild calls run in a subshell in the package:
-      # the scripts read `git ls-files`, so they run from the repository root.
+      # timeouts, so a hung test is named from its start line, and a report step that runs even when this step is
+      # killed at its time limit. The xcodebuild calls run in a subshell in the package: the scripts read
+      # `git ls-files`, so they run from the repository root.
       - name: "🧪 Test the client package on the iOS simulator"
+        id: client_simulator_test
         timeout-minutes: 10
         env:
           UDID: ${{ steps.simulator.outputs.udid }}
@@ -501,16 +503,44 @@ jobs:
           set -o pipefail
           bundle="$RUNNER_TEMP/client-simulator-tests.xcresult"
           rm -rf "$bundle" "$RUNNER_TEMP/client-simulator-diagnostics" "$RUNNER_TEMP/client-summary.json" \
-            "$RUNNER_TEMP/client-simulator-tests.json"
+            "$RUNNER_TEMP/client-simulator-tests.json" "$RUNNER_TEMP/client-simulator-status" \
+            "$RUNNER_TEMP/client-simulator-launched-at" "$RUNNER_TEMP/client-xcodebuild-test.log"
           (cd Tests/ClientPackage && xcodebuild build-for-testing -scheme UserClient -destination "id=$UDID" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet)
-          launched_at="$(date -u +%s)"
+          date -u +%s >"$RUNNER_TEMP/client-simulator-launched-at"
           status=0
           (cd Tests/ClientPackage && xcodebuild test-without-building -scheme UserClient -destination "id=$UDID" \
             -resultBundlePath "$bundle" \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300 \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES) 2>&1 \
             | tee "$RUNNER_TEMP/client-xcodebuild-test.log" || status=$?
+          # The report step reads this; no file means this step was killed at its time limit.
+          echo "$status" >"$RUNNER_TEMP/client-simulator-status"
+          exit "$status"
+
+      # As the main package's report step: it runs after a kill too, ends what the killed step left running, names
+      # the tests that never finished, and decides the status.
+      - name: "📋 Report the client package's simulator tests"
+        if: always() && steps.client_simulator_test.outcome != 'skipped'
+        timeout-minutes: 5
+        run: |
+          bundle="$RUNNER_TEMP/client-simulator-tests.xcresult"
+          if [ -f "$RUNNER_TEMP/client-simulator-status" ]; then
+            status="$(cat "$RUNNER_TEMP/client-simulator-status")"
+          else
+            echo "::error::The client simulator test step was stopped (time limit or cancellation); the tests below never finished."
+            status=124
+            # As in the main report step: a runner with one job, so killing by name ends only this job's processes.
+            pkill -INT -x xcodebuild || true
+            for _ in $(seq 60); do pgrep -x xcodebuild >/dev/null || break; sleep 1; done
+            pkill -KILL -x xcodebuild || true
+            for _ in 1 2 3 4 5; do pgrep -x tee >/dev/null || break; sleep 1; done
+          fi
+          launched_at="$(cat "$RUNNER_TEMP/client-simulator-launched-at" 2>/dev/null || true)"
+          if [ -z "$launched_at" ]; then
+            echo "::error::The client simulator test step stopped before the tests started."
+            exit 1
+          fi
           python3 -I Scripts/unfinished-tests --names "$RUNNER_TEMP/client-xcodebuild-test.log" || true
           if [ -d "$bundle" ]; then
             xcrun xcresulttool get test-results summary --path "$bundle" --format json >"$RUNNER_TEMP/client-summary.json" \
