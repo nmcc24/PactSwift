@@ -164,9 +164,10 @@ jobs:
     # (5), with the reaping inside the report step (up to 60 s for xcodebuild to close its bundle, 5 s for tee,
     # then xcresulttool and the report: well inside its 5). The steps after the report (the device builds of the test
     # targets and of the client package, the release build for the simulator, the golden comparison, the uploads and
-    # the API check, which has its own 15) took about 4 min on the VM runner and share what is left of the 45; a cold
-    # hosted runner takes longer. A macOS hang skips the simulator steps. Re-check this sum when adding a step.
-    timeout-minutes: 45
+    # the API check, which has its own 15) took about 4 min on the VM runner and share what is left of 45; a cold
+    # hosted runner takes longer. The client package's simulator step (10 at most) comes on top. A macOS hang skips the
+    # simulator steps. Re-check this sum when adding a step.
+    timeout-minutes: 50
     steps:
       - name: "🧑‍💻 Checkout repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -481,6 +482,43 @@ jobs:
               exit 1
             fi
           done
+
+      # The client package's tests on the simulator, as the main package's run above. The xcodebuild calls run in a
+      # subshell in the package: the report reads `git ls-files`, so it runs from the repository root.
+      - name: "🧪 Test the client package on the iOS simulator"
+        timeout-minutes: 10
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          bundle="$RUNNER_TEMP/client-simulator-tests.xcresult"
+          rm -rf "$bundle" "$RUNNER_TEMP/client-simulator-diagnostics" "$RUNNER_TEMP/client-summary.json"
+          (cd Tests/ClientPackage && xcodebuild build-for-testing -scheme UserClient -destination "id=$UDID" \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet)
+          launched_at="$(date -u +%s)"
+          status=0
+          (cd Tests/ClientPackage && xcodebuild test-without-building -scheme UserClient -destination "id=$UDID" \
+            -resultBundlePath "$bundle" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet) 2>&1 \
+            | tee "$RUNNER_TEMP/client-xcodebuild-test.log" || status=$?
+          if [ -d "$bundle" ]; then
+            xcrun xcresulttool get test-results summary --path "$bundle" --format json >"$RUNNER_TEMP/client-summary.json" \
+              || echo "::warning::xcresulttool could not read the result bundle's summary"
+            xcrun xcresulttool export diagnostics --path "$bundle" \
+              --output-path "$RUNNER_TEMP/client-simulator-diagnostics" || echo "::warning::could not export the bundle's diagnostics"
+          fi
+          python3 -I Scripts/simulator-test-report --status "$status" --bundle "$bundle" \
+            --summary "$RUNNER_TEMP/client-summary.json" --log "$RUNNER_TEMP/client-xcodebuild-test.log" \
+            --diagnostics "$RUNNER_TEMP/client-simulator-diagnostics" --launched-at "$launched_at" \
+            --expect-target UserClientTests --expect-target UsersProviderTests
+
+      - name: "📦 Keep the client simulator result bundle"
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: client-simulator-tests-xcresult
+          path: ${{ runner.temp }}/client-simulator-tests.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
 
       # These two steps come last, so a difference never hides the results of the steps above.
       - name: "🔎 Compare the pact files with the 1.x golden files"
