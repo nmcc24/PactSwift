@@ -98,6 +98,25 @@ struct IntegrationJSONTests {
     #expect(throws: IntegrationJSONError.self) { try IntegrationJSON.parameter(["a": 1], at: location, examples: source) }
   }
 
+  @Test func encodedParameterReadsTheExampleOfAMatcherOrGenerator() throws {
+    let source = fixedSource()
+    func example(_ value: PactValue, at location: ParameterLocation) throws -> String? {
+      try IntegrationJSON.encodedParameter(value, at: location, examples: source).matcherExample
+    }
+    #expect(try example(.integerLike(5), at: .header) == "5")
+    #expect(try example(.like(1), at: .header) == "1")
+    #expect(try example(.regex(".*", example: ""), at: .path) == "")
+    #expect(try example(.randomInt(min: 1, max: 9), at: .path) == "1")
+    #expect(try example("/a", at: .path) == nil)
+    #expect(try example("a", at: .header) == nil)
+    let matchNull = try IntegrationJSON.encodedParameter(.matchNull(), at: .query, examples: source)
+    #expect(matchNull.text != nil)
+    #expect(matchNull.matcherExample == nil)
+    let nothing = try IntegrationJSON.encodedParameter(.null, at: .query, examples: source)
+    #expect(nothing.text == nil)
+    #expect(nothing.matcherExample == nil)
+  }
+
   @Test func parameterRejectsNonFiniteNumbers() {
     let source = fixedSource()
     #expect(throws: IntegrationJSONError.nonFiniteNumber) {
@@ -253,6 +272,8 @@ let invalidCases: [InvalidCase] = [
   InvalidCase(constructor: "eachLike", value: .eachLike("a", max: 0)),
   InvalidCase(constructor: "eachLike", value: .eachLike("a", count: -1)),
   InvalidCase(constructor: "eachLike", value: .eachLike("a", count: 1001)),
+  InvalidCase(constructor: "randomDecimal", value: .randomDecimal(digits: 10), fragment: "digits 10 is above 9"),
+  InvalidCase(constructor: "eachLike", value: .eachLike("a", min: 5, max: 3), fragment: "min 5 is greater than max 3"),
   InvalidCase(constructor: "eachLike", value: .eachLike("a", min: 1001)),
   InvalidCase(constructor: "includes", value: .includes([])),
   InvalidCase(constructor: "oneOf", value: .oneOf([])),

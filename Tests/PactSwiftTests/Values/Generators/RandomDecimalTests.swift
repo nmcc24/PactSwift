@@ -26,12 +26,13 @@ struct RandomDecimalTests {
   }
 
   @Test("testRandomDecimal_WithDigits")
-  func digitsAreCappedAtNine() throws {
+  func digitsAboveNineAreInvalid() throws {
     for source in allExampleSources() {
-      let json = try parsed(.randomDecimal(digits: 12), using: source)
-      #expect(json["digits"]?.number == 9)
-      let text = try valueText(.randomDecimal(digits: 12), using: source)
-      #expect(text.filter(\.isNumber).count == 9)
+      #expect(throws: IntegrationJSONError.invalidArgument("randomDecimal(digits:): digits 12 is above 9")) {
+        try encoded(.randomDecimal(digits: 12), using: source)
+      }
+      #expect(try parsed(.randomDecimal(digits: 9), using: source)["digits"]?.number == 9)
+      #expect(try valueText(.randomDecimal(digits: 9), using: source).filter(\.isNumber).count == 9)
     }
   }
 
@@ -46,6 +47,6 @@ struct RandomDecimalTests {
 
   @Test("testRandomDecimal_SetsRules")
   func setsRules() throws {
-    #expect(try parsed(.randomDecimal(digits: 12))["digits"]?.number == 9)
+    #expect(try parsed(.randomDecimal(digits: 9))["digits"]?.number == 9)
   }
 }

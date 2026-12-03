@@ -76,6 +76,15 @@ public struct Interaction: Sendable, Hashable {
   /// - A `Content-Type` header with a plain value decides the body: a JSON type (`application/json`,
   ///   `application/*+json`, `application/graphql`) takes any value, any other type needs a plain string body.
   ///   XML types are read by the core as its XML format and are not tested here.
+  /// - A `Content-Type` header given as a matcher or generator does not decide the body: a body is then sent as
+  ///   JSON, so its example must be a JSON type, or `run` throws. Give it a JSON example (for
+  ///   ``PactValue/includes(_:combine:generate:)``, pass `generate:`), or give `Content-Type` as a plain value. A
+  ///   plain `Content-Type` that is not a string throws when there is a body.
+  /// - `path` is a string that starts with `/`, or a matcher or generator whose example starts with `/`. A
+  ///   ``PactValue/fromProviderState(_:example:)`` expression that holds `${` starts with `/` or `${`; a bare
+  ///   parameter name is not judged. The example of a generator
+  ///   is the one the core generates, so a `randomString(regex:)` at the path or at `Content-Type` is checked on
+  ///   one random example.
   public func withRequest(
     method: HTTPMethod,
     path: PactValue,

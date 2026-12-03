@@ -73,6 +73,16 @@ package enum IntegrationJSONError: Error, Sendable, Equatable {
 
 package enum ParameterLocation: Sendable { case header, query, path }
 
+/// One header, query or path value for the core, and the example of its matcher or generator.
+package struct EncodedParameter: Sendable, Equatable {
+  /// The text for the core; nil only for `.null` at `.query`.
+  package var text: String?
+  /// The `value` of a matcher or generator as the text the core writes; nil for a plain value. Nil too for a matcher
+  /// or generator that writes no `value` member, which switches off the checks that read it (none does today), and
+  /// for a matcher with a `null` value, such as `matchNull()` at `.query`.
+  package var matcherExample: String?
+}
+
 /// Encodes ``PactValue`` trees to the integration JSON that the Pact core reads.
 ///
 /// The text is deterministic: object keys are sorted by Unicode scalar value, there is no whitespace, and encoding
@@ -119,25 +129,37 @@ package enum IntegrationJSON {
     examples: ExampleSource,
     headerName: String? = nil
   ) throws(IntegrationJSONError) -> String? {
+    try encodedParameter(value, at: location, examples: examples, headerName: headerName).text
+  }
+
+  /// The same encoding as ``parameter(_:at:examples:headerName:)``, with the example of a matcher or generator.
+  /// `matcherExample` lets the caller check what the core will write as the example.
+  package static func encodedParameter(
+    _ value: PactValue,
+    at location: ParameterLocation,
+    examples: ExampleSource,
+    headerName: String? = nil
+  ) throws(IntegrationJSONError) -> EncodedParameter {
     switch value.kind {
-    case .string(let text): return try plainParameter(text, at: location)
-    case .int(let number): return try plainParameter(String(number), at: location)
+    case .string(let text): return EncodedParameter(text: try plainParameter(text, at: location), matcherExample: nil)
+    case .int(let number): return EncodedParameter(text: try plainParameter(String(number), at: location), matcherExample: nil)
     case .double(let number):
       guard number.isFinite else { throw .nonFiniteNumber }
-      return try plainParameter(number.description, at: location)
+      return EncodedParameter(text: try plainParameter(number.description, at: location), matcherExample: nil)
     case .decimal(let number):
       guard !number.isNaN else { throw .nonFiniteNumber }
-      return try plainParameter(number.description, at: location)
-    case .bool(let flag): return try plainParameter(flag ? "true" : "false", at: location)
+      return EncodedParameter(text: try plainParameter(number.description, at: location), matcherExample: nil)
+    case .bool(let flag): return EncodedParameter(text: try plainParameter(flag ? "true" : "false", at: location), matcherExample: nil)
     case .null:
       guard location == .query else { throw .notAParameterValue("null cannot be a \(location) value") }
-      return nil
+      return EncodedParameter(text: nil, matcherExample: nil)
     case .array: throw .notAParameterValue("an array cannot be a \(location) value")
     case .object: throw .notAParameterValue("an object cannot be a \(location) value")
     case .matched, .generated:
       let encoder = ValueEncoder(
         examples: examples, atPath: location == .path, headerName: location == .header ? headerName : nil)
       var tree = try encoder.encode(value)
+      var matcherExample: String?
       if case .object(var members) = tree, let member = members["value"] {
         switch member {
         case .array, .object:
@@ -147,9 +169,10 @@ package enum IntegrationJSON {
         default: break
         }
         members["value"] = member.stringifiedScalar
+        if case .string(let text)? = members["value"] { matcherExample = text }
         tree = .object(members)
       }
-      return try JSONWriter.write(tree)
+      return EncodedParameter(text: try JSONWriter.write(tree), matcherExample: matcherExample)
     }
   }
 

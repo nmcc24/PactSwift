@@ -44,9 +44,9 @@ extension PactValue {
     generator(.randomInt(min: min, max: max), verification)
   }
 
-  /// A random decimal with `digits` digits, at most 9. 1.x: `RandomDecimal`.
+  /// A random decimal with `digits` digits, 1 to 9. 1.x: `RandomDecimal`.
   /// The example has `digits` digits with the decimal point inside them, such as `1.00000`, as the Pact core
-  /// generates it. `digits` below 1 is an invalid argument.
+  /// generates it. `digits` outside 1...9 is an invalid argument (1.x capped it at 9).
   public static func randomDecimal(digits: Int = 6, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDecimal(digits: digits), verification)
   }
@@ -201,21 +201,21 @@ extension ValueEncoder {
 
     case .randomDecimal(let digits):
       guard digits >= 1 else { throw .invalidArgument("randomDecimal(digits:): digits \(digits) is below 1") }
-      let capped = Swift.min(digits, 9)
-      // As the core's generator does: `capped` digits with the point inside them, and no leading zero.
+      guard digits <= 9 else { throw .invalidArgument("randomDecimal(digits:): digits \(digits) is above 9") }
+      // As the core's generator does: `digits` digits with the point inside them, and no leading zero.
       let first = examples.randomString(count: 1, from: "123456789")
-      let rest = examples.randomString(count: capped - 1, from: "0123456789")
+      let rest = examples.randomString(count: digits - 1, from: "0123456789")
       let text: String
-      if capped == 1 {
+      if digits == 1 {
         text = first + ".0"
       } else {
-        let integerDigits = capped == 2 ? 1 : examples.nextInt(1...(capped - 2))
+        let integerDigits = digits == 2 ? 1 : examples.nextInt(1...(digits - 2))
         let all = Array(first + rest)
         text = String(all[..<integerDigits]) + "." + String(all[integerDigits...])
       }
       return GeneratorParts(
         generatorType: "RandomDecimal", matcherType: "decimal",
-        attributes: ["digits": .int(capped)],
+        attributes: ["digits": .int(digits)],
         value: .number(text))
 
     case .randomHexadecimal(let digits):
