@@ -70,17 +70,13 @@ public struct Pact: Sendable {
     guard !consumer.isEmpty else { throw .invalidPact(reason: "the consumer name is empty") }
     guard !provider.isEmpty else { throw .invalidPact(reason: "the provider name is empty") }
     for (role, name) in [("consumer", consumer), ("provider", provider)] {
-      if name.contains("/") {
+      // Bytes, not characters: a '/' followed by a combining mark is one Character, and still a path separator.
+      if name.utf8.contains(UInt8(ascii: "/")) {
         throw .invalidPact(reason: "the \(role) name contains '/', which would put the pact file in another directory")
       }
-      if name.utf8.contains(0) { throw .invalidPact(reason: "\(role) contains a NUL character") }
+      if name.utf8.contains(0) { throw .invalidPact(reason: "the \(role) name contains a NUL character") }
     }
-    let host = directory.host(percentEncoded: false)
-    guard directory.isFileURL, directory.baseURL == nil, directory.path.hasPrefix("/"),
-      host == nil || host == "" || host == "localhost"
-    else {
-      throw .invalidPact(reason: "the directory must be an absolute file URL, got '\(directory.relativeString)'")
-    }
+    try Self.checkDirectory(directory)
     guard !interactions.isEmpty else { throw .invalidPact(reason: "run needs at least one interaction") }
     var descriptions: Set<String> = []
     for interaction in interactions {
@@ -151,6 +147,31 @@ public struct Pact: Sendable {
       interactions: interactions
     )
     return result
+  }
+
+  /// The directory must name one absolute place by itself, so that the pact file goes where the test says.
+  private static func checkDirectory(_ directory: URL) throws(PactError) {
+    guard directory.isFileURL else {
+      throw .invalidPact(
+        reason: "the directory must be a file URL, got the scheme '\(directory.scheme ?? "")'"
+      )
+    }
+    // A URL made with `URL(fileURLWithPath:)` for a relative path carries the working directory as its base URL,
+    // which cannot be told apart from an absolute base that the test chose.
+    guard directory.baseURL == nil else {
+      throw .invalidPact(
+        reason: "the directory is relative to a base URL ('\(directory.relativeString)'); "
+          + "pass an absolute file URL, such as base.appending(path:)"
+      )
+    }
+    if let host = directory.host(percentEncoded: false), !host.isEmpty, host != "localhost" {
+      throw .invalidPact(
+        reason: "the directory has the host '\(host)'; only file URLs without a host, or with 'localhost', are supported"
+      )
+    }
+    guard directory.path.utf8.first == UInt8(ascii: "/") else {
+      throw .invalidPact(reason: "the directory must be an absolute file URL, got the path '\(directory.path)'")
+    }
   }
 
   @PactCoreActor
