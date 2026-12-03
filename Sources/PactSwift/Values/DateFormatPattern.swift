@@ -11,9 +11,10 @@ package enum DateFormatKind: String, Sendable, CaseIterable {
 /// Checks a date format before any example is written with it.
 ///
 /// The Pact core reads and writes its own subset of the ICU date patterns. The subset below comes from probing
-/// libpact_ffi 0.5.13 (reviews/date-format-probe-2026-11-30.md): a letter and width is supported only when the core
-/// accepts the rule, the core's matcher accepts the Foundation example, the core's generated value matches its own
-/// matcher, and Foundation reads that value back.
+/// libpact_ffi 0.5.13 (the rows of Tests/PactSwiftTests/Values/DateFormatCases.swift, checked by
+/// DateFormatEvidenceTests): a letter and width is supported only when the core accepts the rule, the core's
+/// matcher accepts the Foundation example, the core's generated value matches its own matcher, and Foundation reads
+/// that value back.
 ///
 /// | Group | Letter | Widths | Formats |
 /// |---|---|---|---|

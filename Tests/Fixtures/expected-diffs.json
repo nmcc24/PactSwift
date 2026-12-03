@@ -4,7 +4,7 @@
     {
       "id": "D1-values-rule",
       "kind": "diff",
-      "reason": "2.0 writes eachKeyLike as the core's values matcher at the map. 1.x wrote only the child rules at `*`. Plan section 3.",
+      "reason": "2.0 writes eachKeyLike as the core's values matcher at the map. 1.x wrote only the child rules at `*`.",
       "golden": "<absent>",
       "generated": {
         "combine": "AND",
@@ -1663,7 +1663,7 @@
     {
       "id": "D6-like-array",
       "kind": "diff",
-      "reason": "like rejects an array of two or more elements that holds matchers (main review High 1), so somethingLikeArray is a plain array and the $.value type rule is gone.",
+      "reason": "like rejects an array of two or more elements that holds matchers, so somethingLikeArray is a plain array and the $.value type rule is gone.",
       "golden": {
         "combine": "AND",
         "matchers": [
@@ -2030,7 +2030,7 @@
     {
       "id": "D15-regex-example-matches-its-pattern",
       "kind": "diff",
-      "reason": "1.x's UUID example has 13 digits in its last group. 1.x accepted it because it only checked that the example contained a match of [0-9a-f]{12}. The Pact core matches the whole value, and 2.0 checks the example that way before the run (PR B), so the example has 12 digits.",
+      "reason": "1.x's UUID example has 13 digits in its last group. 1.x accepted it because it only checked that the example contained a match of [0-9a-f]{12}. The Pact core matches the whole value, and 2.0 checks the example that way before the run, so the example has 12 digits.",
       "golden": "1234abcd-1234-abcf-12ab-abcdef1234567",
       "generated": "1234abcd-1234-abcf-12ab-abcdef123456",
       "where": [
@@ -2048,7 +2048,7 @@
     {
       "id": "D9-duplicate-animals-description",
       "kind": "renamed",
-      "reason": "2.0 rejects a reused description with the same provider states in one run or file (PR 6 Q4). The new name is the one the consumer suite uses.",
+      "reason": "2.0 rejects a reused description with the same provider states in one run or file. The new name is the one the consumer suite uses.",
       "file": "pactContractTests-sanity.json",
       "golden": {
         "description": "a request for animals with children",
@@ -2059,7 +2059,6 @@
     {
       "id": "D10-dateTimeExpression-example",
       "kind": "masked",
-      "finding": "v1-final review finding 8",
       "reason": "The 1.x example is now, not today + 1 day. 2.0 does the same, and the core regenerates the value anyway.",
       "where": [
         {
@@ -2184,7 +2183,6 @@
     {
       "id": "N1-oneOf-integer-regex",
       "kind": "note",
-      "finding": "v1-final review finding 8",
       "test": "GoldenRegressionTests.oneOfIntegerMatchesItsTextAsAString",
       "reason": "A regex on a number matches its text, so the string \"1\" also matches oneOf([1, 2]). The wire is identical to 1.x.",
       "where": [

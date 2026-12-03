@@ -22,7 +22,7 @@ struct DateFormatCase: Sendable, Hashable, CustomTestStringConvertible {
   var testDescription: String { "\(kind) \(pattern)" }
 }
 
-/// The owner's probe of 2026-11-30 against libpact_ffi 0.5.13 (reviews/date-format-probe-2026-11-30.md).
+/// A probe of libpact_ffi 0.5.13 on 2026-11-30, recorded here row by row.
 /// Replace this file when the probe is run again. It is evidence: do not edit a row to make a test pass.
 enum DateFormatCases {
   static let all: [DateFormatCase] = supported + rejected

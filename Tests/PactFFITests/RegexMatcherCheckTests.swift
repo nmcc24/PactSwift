@@ -7,7 +7,7 @@ private struct Row: Sendable, CustomTestStringConvertible {
   var testDescription: String { "\(pattern) | \(example)" }
 }
 
-/// S4's table: the core matches the whole value. An accepted row passes; any other is a no-match.
+/// This table: the core matches the whole value. An accepted row passes; any other is a no-match.
 private struct MatchingRow: Sendable, CustomTestStringConvertible {
   let pattern: String
   let example: String

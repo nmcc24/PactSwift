@@ -1,8 +1,8 @@
 # Test migration map: 1.x to 2.0
 
-One row per 1.x test. PRs 8 and 9 append their rows. Paths are relative to `Tests/` at tag `v1-final` for 1.x and to `Tests/PactSwiftTests/` for 2.0.
+One row per 1.x test. Paths are relative to `Tests/` at tag `v1-final` for 1.x and to `Tests/PactSwiftTests/` for 2.0.
 
-## Matchers and generators (PR 5)
+## Matchers and generators
 
 The 80 non-Objective-C tests are ported to Swift Testing. The test display name is the 1.x name. The 1.x assertions on `rules`, `value` and `generator` properties become assertions on the integration JSON, because 2.0 values hold parameters only.
 
@@ -89,31 +89,31 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDLowerCaseHyphenatedFormat` | `Values/Generators/RandomUUIDTests.swift` | `lowerCaseHyphenated` | ported |
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDURNFormat` | `Values/Generators/RandomUUIDTests.swift` | `urn` | ported |
 
-## Encoding fixes before 2.0 (values fix PR)
+## Encoding fixes before 2.0
 
-- `like`, `equalTo` and `fromProviderState` reject an array of two or more elements that holds matchers. 1.x wrote per-index rules, which the core cannot express. PR 7 re-expresses golden `somethingLikeArray` (the only affected fixture of the 131) as a plain array, without the array-level `type` rule.
+- `like`, `equalTo` and `fromProviderState` reject an array of two or more elements that holds matchers. 1.x wrote per-index rules, which the core cannot express. The golden regression re-expresses `somethingLikeArray` (the only affected fixture of the 131) as a plain array, without the array-level `type` rule.
 - `eachLike` writes matchers and generators in the first copy only; copies after it are the plain example, so the pact holds each rule once (1.x wrote them per copy, and the core never removes duplicates). An example of more than 1000 elements, after clamping to `min` and `max`, is an invalid argument.
-- `eachKeyLike` matches the values by type, as 1.x did: each entry that is not a matcher or generator is written inside `like`, so the core writes `type` at `$.v.*`. This supersedes the `EachKeyLikeTests` "`values` matcher" line below, which wrote plain entries without a child rule (the core then compares the values by equality). An empty map is an invalid argument. Side effects, for PR 7's `expected-diffs.json`: a plain-array entry of two or more elements with matchers is rejected (it gave per-index rules at `$.v.*[i]`); a nested `eachKeyLike` entry is a matcher, so it is not wrapped and the core writes no `type` rule at `$.*` there, while golden `eachKeyLikeNested` has one; several plain entries each add one `type` rule at `$.v.*` (duplicates in the rule list, harmless).
+- `eachKeyLike` matches the values by type, as 1.x did: each entry that is not a matcher or generator is written inside `like`, so the core writes `type` at `$.v.*`. This supersedes the `EachKeyLikeTests` "`values` matcher" line below, which wrote plain entries without a child rule (the core then compares the values by equality). An empty map is an invalid argument. Side effects, for `expected-diffs.json`: a plain-array entry of two or more elements with matchers is rejected (it gave per-index rules at `$.v.*[i]`); a nested `eachKeyLike` entry is a matcher, so it is not wrapped and the core writes no `type` rule at `$.*` there, while golden `eachKeyLikeNested` has one; several plain entries each add one `type` rule at `$.v.*` (duplicates in the rule list, harmless).
 - `randomInt` takes `Int32`, the core's range. `randomString(size:)` and `randomHexadecimal(digits:)` are limited to 65535, the core's 16-bit storage; a generated hexadecimal value never has more than 16 characters.
 - Generators verify by type by default (`GeneratorVerification.byType`); 1.x pinned the example. Pass `verification: .exactExample` for the 1.x behaviour.
 - `decimalLike(_: Double)` keeps the double's own shortest text, so very small and large finite values encode (`1e-300`). `RandomDecimal` examples now have the decimal point inside the digits, as the core generates them (`1.00000`); this supersedes the `DecimalLikeTests`/`RandomDecimal` line below for `randomDecimal`. `escapeRegex` works on Unicode scalars, and `oneOf` keeps one alternative per escaped text.
-- Date and time formats are limited to what the Pact core 0.5.13 reads and generates (the owner's probe of 2026-11-30; DocC lists them), and `D`, `w`, `k` and `K` are rejected because the core fails on some dates or hours with them. `randomDate` takes date letters only; `randomTime` takes time letters and offsets. Examples are in UTC.
+- Date and time formats are limited to what the Pact core 0.5.13 reads and generates (a probe of 2026-11-30, recorded in `PactSwiftTests/Values/DateFormatCases.swift`; the doc comments list them), and `D`, `w`, `k` and `K` are rejected because the core fails on some dates or hours with them. `randomDate` takes date letters only; `randomTime` takes time letters and offsets. Examples are in UTC.
 - `PactValue` is a struct with static constructors (`.string(_:)`, `.int(_:)`, `.array(_:)`, and so on): `switch` over it is not supported, so new matchers can be added without breaking clients.
 
-## Header and query values (PR A)
+## Header and query values
 
 - Plain header and query values are sent to the Pact core as `{"value":"<text>"}`, so text that is itself JSON (`{"page":1}`, `{"value":"x"}`) reaches the pact file and the mock server as written, as in 1.x (header values are still trimmed, and the core's multi-value headers such as `Accept` are still split on `,`). Before, the core read such a value as integration JSON: an object without a matcher key became `""` or its `value` member (an array there became several values), and a `pact:matcher:type` key added a matching rule. New tests: `Pact/HeaderQueryValueTests` (pact file and wire, request and response, header and query).
 
-## Regex matchers (PR B)
+## Regex matchers
 
-- `run` checks every `.regex` matcher with the Pact core's own matcher before the mock server starts. The core matches the whole value (Oniguruma's whole-string search; spike S4). 1.x checked while encoding, but only that the example contained a match (`range(of:options: .regularExpression)`), so 2.0 is stricter: an example 1.x accepted can throw (D15), and so can a pattern that Foundation accepted and Oniguruma rejects. In a header the core trims the value, and splits and trims a multi-value header such as `Accept` or `Vary` on commas; the check matches each element, as the mock server does. The example of a `randomString(regex:)` generator that is verified by its pattern, and the `generate` example of `includes(.or, generate:)`, are checked as well. A pattern the core cannot compile, or an example the pattern does not match, throws `invalidInteraction` naming the place. A `randomString(regex:)` pattern the core refuses carries the core's message in the reason. New tests: `Pact/RegexMatcherRunTests`, `Values/RegexCheckEncodingTests`, `PactFFITests/RegexMatcherCheckTests`, `PactFFITests/RegexGeneratorRejectionTests`.
+- `run` checks every `.regex` matcher with the Pact core's own matcher before the mock server starts. The core matches the whole value (Oniguruma's whole-string search, pinned by `PactFFITests/RegexMatcherCheckTests`). 1.x checked while encoding, but only that the example contained a match (`range(of:options: .regularExpression)`), so 2.0 is stricter: an example 1.x accepted can throw (as with D15's UUID, below), and so can a pattern that Foundation accepted and Oniguruma rejects. In a header the core trims the value, and splits and trims a multi-value header such as `Accept` or `Vary` on commas; the check matches each element, as the mock server does. The example of a `randomString(regex:)` generator that is verified by its pattern, and the `generate` example of `includes(.or, generate:)`, are checked as well. A pattern the core cannot compile, or an example the pattern does not match, throws `invalidInteraction` naming the place. A `randomString(regex:)` pattern the core refuses carries the core's message in the reason. New tests: `Pact/RegexMatcherRunTests`, `Values/RegexCheckEncodingTests`, `PactFFITests/RegexMatcherCheckTests`, `PactFFITests/RegexGeneratorRejectionTests`.
 
-## Repaired and misread arguments (PR B2)
+## Repaired and misread arguments
 
 - `eachLike` with `min` greater than `max` throws; 1.x swapped the bounds. `randomDecimal(digits:)` above 9 throws; 1.x capped it at 9. `eachLike` with `max` alone still accepts an empty array (Pact's meaning of a maximum without a minimum), as 1.x's pact did, although its doc promised one element (`v1-final:Sources/Matchers/EachLike.swift:90`); it is pinned through the core.
 - A path must be a string that starts with `/`, or a matcher or generator whose example starts with `/` (a `fromProviderState` expression that holds `${` starts with `/` or `${`; a bare parameter name is not judged); 1.x did not check a path matcher's example. A `Content-Type` matcher or generator whose example is not a JSON type throws when the part has a body, and so does a plain `Content-Type` that is not a string; 1.x sent such a body as JSON without complaint. `BodyContentTypeTests.matcherValuedHeaderGivesJSON` still pins that a matcher never decides the body. New tests: `Pact/RepairedArgumentTests` (18 tests, 41 cases).
 
-## Golden regression (PR 7)
+## Golden regression
 
 The 131 golden files (149 interactions) in `Fixtures/golden-1x` are re-expressed in `PactSwiftTests/Regression/GoldenCases+*.swift` and run through `Pact.run` against the real Pact core. `matchesTheGoldenInteraction` sends each interaction the request that the pact itself holds (read back from the core while the mock server runs), which must match, and a request with one part broken, which must fail with the expected mismatch. `Scripts/pact-diff` compares the pact files that the runs write, on macOS and on the iOS simulator, with the golden files. Every difference is listed with its reason in `Fixtures/expected-diffs.json`. A difference that is not listed fails CI, and so does a listed item that matches nothing.
 
@@ -149,9 +149,9 @@ The 131 golden files (149 interactions) in `Fixtures/golden-1x` are re-expressed
 | `Golden/GoldenRecordingTests.swift` | `recordScenario` | | | deleted: the recorder stays at `v1-final`; superseded by the golden regression |
 | `Golden/GoldenRecordingTests.swift` | `writeManifest` | | | deleted: the recorder stays at `v1-final`; superseded by the golden regression |
 
-### Changed behaviour (PR 7)
+### Changed behaviour
 
-- 2.0 checks a regex example against its pattern before the run (PR B). 1.x checked when it encoded the pact, but by substring (`range(of:options: .regularExpression)`); 2.0 checks the whole value with the core's matcher, so D15's UUID, which 1.x accepted, had to change. `regexExampleNotMatchingItsPattern` and `unparsableRegex` expect that `invalidInteraction`.
+- 2.0 checks a regex example against its pattern before the run (see "Regex matchers"). 1.x checked when it encoded the pact, but by substring (`range(of:options: .regularExpression)`); 2.0 checks the whole value with the core's matcher, so D15's UUID, which 1.x accepted, had to change. `regexExampleNotMatchingItsPattern` and `unparsableRegex` expect that `invalidInteraction`.
 - D1, D1b, D1c: `eachKeyLike` writes the `values` matcher at the map, which 1.x did not. A nested `eachKeyLike` entry is a matcher, so `$.*` of `eachKeyLikeNested` changes from `type` to `values`. Several entries add equal `type` or `integer` matchers to one rule, which changes nothing.
 - D2, D2b: every generator written with `verification: .exactExample` gets an `equality` matcher beside it, because the core ignores a generator alone. Where 1.x had no rule at or above the value, this verifies as 1.x did (D2). Inside an `eachLike`, 1.x's `type` rule on the array cascaded to the elements, so 1.x verified those values by type, and 2.0's `.exactExample` verifies them by equality (D2b: `eachLikeObjectsGenerators`, the `list orders` response of the generators scenario, and in the sanity file `array_of_arrays[*][2]` and the bug example's `key_for_datetime_expression`). That last value is a `today + 1 day` date, so a provider that verifies this contract has to return exactly that date.
 - D3: `randomDate`, `randomTime` and `randomDateTime` always write a `format`.
@@ -165,7 +165,7 @@ The 131 golden files (149 interactions) in `Fixtures/golden-1x` are re-expressed
 - D12: none. `.exactExample` drops the matcher's regex, and a `regex` key in a generator file would be a bug.
 - D13: `oneOf` escapes `-`, so `mid-day` becomes `mid\-day`.
 - D14: the core writes a key that is not a plain identifier (it starts with a digit, or contains `-`, for example `3rd_level_nested`) in bracket form, `$.array_of_arrays[*][3][*]['3rd_level_nested']`. 1.x passed its own path strings, and pact_models 1.1.9 kept them as given, so it wrote `.3rd_level_nested`. The location and the matchers are the same.
-- D15: the UUID example of `a request for roles with sub-roles` has 12 digits in its last group. 1.x's had 13, which its pattern `[0-9a-f]{12}` matches only as a substring; 2.0 checks the whole value since PR B.
+- D15: the UUID example of `a request for roles with sub-roles` has 12 digits in its last group. 1.x's had 13, which its pattern `[0-9a-f]{12}` matches only as a substring; 2.0 checks the whole value since the regex check.
 - Observed, not a difference: 2.0 writes different random examples for the request and the response of one interaction, where 1.x wrote one. The examples are masked.
 - U1: `dateTime(format:example:)` has the fixed example `2020-09-13` in both versions, so it is compared and not masked.
 - N1: `oneOf([1, 2])` matches the text `"1"` too, because a regex on a number matches its text. Pinned by `oneOfIntegerMatchesItsTextAsAString`.
@@ -220,9 +220,9 @@ The Objective-C API is removed in 2.0 (Swift only), so these tests have no repla
 - `EachKeyLikeTests`: the argument is a `[String: PactValue]`, so a non-object no longer compiles.
 - `IntegrationJSON.parameter` writes scalar `value`s as strings for headers, queries and paths, and maps `.null` to no value.
 
-## Model (PR 6)
+## Model
 
-The plan's "kept, rewritten, 22" counts 10 tests at `v1-final`: `InteractionTests` (3), `MetadataTests` (2), `PacticipantTests` (2), `PactHTTPMethodTests` (1) and `TransferProtocolTests` (2). `ToolboxTests` (3) and `PactTests` (12) are deleted (plan section 3). Everything new in PR 6 is listed after the table of 1.x tests.
+The 1.x model tests that are kept and rewritten number 10: `InteractionTests` (3), `MetadataTests` (2), `PacticipantTests` (2), `PactHTTPMethodTests` (1) and `TransferProtocolTests` (2). `ToolboxTests` (3) and `PactTests` (12) are deleted. Everything new in the model port is listed after the table of 1.x tests.
 
 | 1.x file | 1.x test | 2.0 file | 2.0 test | Status |
 |---|---|---|---|---|
@@ -236,7 +236,7 @@ The plan's "kept, rewritten, 22" counts 10 tests at `v1-final`: `InteractionTest
 | `Model/PactHTTPMethodTests.swift` | `testPactHTTPMethods` | `Pact/InteractionTests.swift` | `methodRawValuesAreUpperCase` | rewritten |
 | `Model/TransferProtocolTests.swift` | `testTransferProtocol` | `Pact/RunTests.swift` | `servesOverHTTPS` | rewritten |
 | `Model/TransferProtocolTests.swift` | `testTransferProtocolBridge` | | | deleted: there is no `PactSwiftMockServer` to bridge to |
-| `Model/ToolboxTests.swift` | `testMerge_ReturnsNil` | | | deleted: `Toolbox.merge` is gone; values are encoded to integration JSON (PR 5) and the core merges |
+| `Model/ToolboxTests.swift` | `testMerge_ReturnsNil` | | | deleted: `Toolbox.merge` is gone; values are encoded to integration JSON (see "Matchers and generators") and the core merges |
 | `Model/ToolboxTests.swift` | `testMerge_HandlesArguments` | | | deleted: as above |
 | `Model/ToolboxTests.swift` | `testProcess_Throws_NonEncodable` | | | deleted: `PactValue` has no non-encodable case |
 | `Model/PactTests.swift` | `testPact_SetsProvider` | | | deleted: the 1.x `Pact` model is gone; the pact file is read back in `RunTests` |
@@ -252,9 +252,9 @@ The plan's "kept, rewritten, 22" counts 10 tests at `v1-final`: `InteractionTest
 | `Model/PactTests.swift` | `testPact_SetsInteractionResponseStatusCode` | | | deleted: as above |
 | `Model/PactTests.swift` | `testPact_SetsRequestBody` | | | deleted: as above |
 
-New in PR 6, with no 1.x test: payload validation, ordering and content type (`InteractionTests`, `BodyContentTypeTests`), the error mapping (`PactErrorMappingTests`), the run and the file writer (`RunTests`, `PactFileWriterTests`, `ParallelRunTests`), both test runners (`XCTestRunTests`), and the integration JSON through the real core (`CoreSmokeTests` on the `roundTrip` helper in `Support/RoundTrip.swift`). In `Tests/PactFFITests`: `RegexExampleTests` and two tests in `MockServerTests`.
+New in the model port, with no 1.x test: payload validation, ordering and content type (`InteractionTests`, `BodyContentTypeTests`), the error mapping (`PactErrorMappingTests`), the run and the file writer (`RunTests`, `PactFileWriterTests`, `ParallelRunTests`), both test runners (`XCTestRunTests`), and the integration JSON through the real core (`CoreSmokeTests` on the `roundTrip` helper in `Support/RoundTrip.swift`). In `Tests/PactFFITests`: `RegexExampleTests` and two tests in `MockServerTests`.
 
-### Changed behaviour (PR 6)
+### Changed behaviour
 
 - `PactHTTPMethod` is `HTTPMethod`, and the raw values are upper case, as in the golden files. A client that imports Alamofire as well writes `PactSwift.HTTPMethod`.
 - There is no write mode: every run merges, as 1.x's default (`merge: true`) did. 1.x `merge: false` has no equivalent: delete the pact directory before the test run.
@@ -262,15 +262,15 @@ New in PR 6, with no 1.x test: payload validation, ordering and content type (`I
 - An object key that starts with `pact:` in a body or in provider-state parameters is rejected, because the core would read it as integration JSON.
 - Only one value of a query parameter can carry a matcher or generator.
 - Within one process, a different interaction that reuses a description (and provider-state names) already written to the same pact file throws. The core would keep the last one silently.
-- Failures are thrown at the test's own `try await`; the library no longer calls `XCTFail`. A failure of the pact is a `PactError`; an error thrown by the test body comes back unchanged, unless the mock server had received a wrong request first (see "Errors thrown by the test body (E1)").
+- Failures are thrown at the test's own `try await`; the library no longer calls `XCTFail`. A failure of the pact is a `PactError`; an error thrown by the test body comes back unchanged, unless the mock server had received a wrong request first (see "Errors thrown by the test body").
 - The pact file is written on physical iOS devices too (1.x skipped the write there). Pass a writable `directory:` there, such as the temporary directory.
-- The pact directory is required: `Pact(consumer:provider:directory:)`. `PACT_OUTPUT_DIR` is no longer read, and the 1.x defaults (`~/Documents` on macOS, `/tmp/pacts` on iOS) are gone, so the location is always the one the test names. The 1.x `MockServiceWithDirectoryPathTests` cases for the environment variable have nothing left to test (PR 8).
+- The pact directory is required: `Pact(consumer:provider:directory:)`. `PACT_OUTPUT_DIR` is no longer read, and the 1.x defaults (`~/Documents` on macOS, `/tmp/pacts` on iOS) are gone, so the location is always the one the test names. The 1.x `MockServiceWithDirectoryPathTests` cases for the environment variable have nothing left to test.
 - Within one process, an interaction without provider states and one with provider states cannot share a description in the same pact file, in either order; `run` throws, normally before it starts a mock server. The same-description check of the previous bullets also runs before the server now. New tests: `Pact/PactFileConflictTests`, `Pact/PactFileMergeTests` (how the core merges, and a 72-interaction file with shared descriptions).
 - A consumer or provider name with `/` or NUL, and a `directory` that is not an absolute file URL, throw `PactError.invalidPact` (1.x wrote into a subdirectory, or relative to the working directory). Within a process, two different consumer and provider pairs that give one pact file name in a directory (ignoring case), and a file name over 255 bytes, throw it too. New tests: `Pact/PactNameAndDirectoryTests`.
 
-## Consumer suite (PR 8)
+## Consumer suite
 
-The 40 tests of plan section 3 ("Ported as end-to-end tests") reconcile to 35 kept (ported or rewritten) and 5 deleted (the `Retry` tests). The 3 `PFMockServiceTests` are outside the 40: they are deleted with the Objective-C bridge. `MockServiceWithDirectoryPathTests` has one 1.x test, ported. No 1.x test covered `PACT_OUTPUT_DIR` or the default directories; their removal is the PR 6 bullet on the required directory (#22). The 12 1.x `AnyEncodableTests` are not mapped here.
+The 40 end-to-end tests of 1.x reconcile to 35 kept (ported or rewritten) and 5 deleted (the `Retry` tests). The 3 `PFMockServiceTests` are outside the 40: they are deleted with the Objective-C bridge. `MockServiceWithDirectoryPathTests` has one 1.x test, ported. No 1.x test covered `PACT_OUTPUT_DIR` or the default directories; their removal is the bullet on the required directory (see "Model"). The 12 1.x `AnyEncodableTests` are not mapped here.
 
 | 1.x file | Tests | Kept (ported or rewritten) | Deleted |
 |---|---|---|---|
@@ -279,7 +279,7 @@ The 40 tests of plan section 3 ("Ported as end-to-end tests") reconcile to 35 ke
 | `PactContractTests` | 10 | 10 | 0 |
 | `MockServiceWithDirectoryPathTests` | 1 | 1 | 0 |
 | **Plan's 40** | **40** | **35** | **5** |
-| `PFMockServiceTests` (in the plan's deleted 85) | 3 | 0 | 3 |
+| `PFMockServiceTests` (deleted with the Objective-C bridge) | 3 | 0 | 3 |
 
 | 1.x file | 1.x test | 2.0 file | 2.0 test | Status |
 |---|---|---|---|---|
@@ -327,21 +327,21 @@ The 40 tests of plan section 3 ("Ported as end-to-end tests") reconcile to 35 ke
 | `Services/PFMockServiceTests.swift` | `testSimplePOSTRequestWithTimeout` | | | deleted: `PFMockService` is the Objective-C bridge, which 2.0 removes |
 | `Services/PFMockServiceTests.swift` | `testTwoRequestsInOneTest` | | | deleted: `PFMockService` is the Objective-C bridge, which 2.0 removes |
 
-New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/PactContractTests.swift`), which replaces the 1.x class `tearDown`. Under XCTest the library is covered by `Pact/XCTestRunTests.swift` (PR 6); PR 8 adds no XCTest file.
+New in the consumer suite, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/PactContractTests.swift`), which replaces the 1.x class `tearDown`. Under XCTest the library is covered by `Pact/XCTestRunTests.swift`; the consumer suite adds no XCTest file.
 
-### Changed behaviour (PR 8)
+### Changed behaviour
 
 - `run` has no `timeout:`. Use the test framework's limit (`.timeLimit` in Swift Testing, `executionTimeAllowance` in XCTest) or cancel the task. A cancelled body throws `CancellationError` and writes nothing.
 - There is no start retry: a start failure throws `serverStartFailed` once.
 - The `errorReporter:` / `ErrorCapture` injection is gone. Failures are thrown, and tests assert on `Mismatch` fields instead of message text.
 - 1.x shared one `MockService` across a test class and wrote one file. In 2.0 each test calls `Pact.run`, and runs that use the same consumer, provider and directory merge into one file (always merged; for 1.x `merge: false`, delete the pact directory before the test run).
-- The 1.x `PactContractTests` wrote two different interactions under "a request for animals with children" with the same state. 2.0 rejects that within one process (PR 6), so the first interaction of the two-interaction test is renamed "..., first of two".
+- The 1.x `PactContractTests` wrote two different interactions under "a request for animals with children" with the same state. 2.0 rejects that within one process (see "Model"), so the first interaction of the two-interaction test is renamed "..., first of two".
 - A request with a body should set its `Content-Type`. Without one, `URLSession` on Apple platforms sends `application/x-www-form-urlencoded`, and the core reports `BodyTypeMismatch` instead of comparing the bodies. `failsWhenBodyMismatch` therefore sends `application/json`, where 1.x sent no header.
 - 1.x `["key": EachKeyLike(x)]` is `.eachKeyLike(["key": x])`.
 - The pact file is written before `run` returns.
 - `DateTime` with a fixed date is still regenerated as now by the core, so `generators` compares it with the clock within a window instead of with the example.
 
-## Deprecated completion-handler run (PR 10)
+## Deprecated completion-handler run
 
 `Pact.run(_:timeout:testFunction:)` keeps the 1.x `run { baseURL, done in }` body through the 2.x releases. It is deprecated in favour of `run(_:body:)` and will be removed in 3.0 (never in a 2.x release; tracked in the 2.0 CHANGELOG).
 
@@ -359,7 +359,7 @@ New in PR 8, with no 1.x test: `theContractHoldsEveryInteraction` (`Consumer/Pac
 
 New tests, with no 1.x test: `Deprecated/CompletionRunTests` (18 tests, on the non-deprecated `completionRun`) and `Deprecated/CompletionRunXCTests` (2 tests, on the public deprecated overloads).
 
-### Changed behaviour (PR 10)
+### Changed behaviour
 
 - The completion-handler `run` is `async`: the calling test is `async throws`, and the run waits for `done()` without blocking a thread. There is no blocking variant.
 - `baseURL` is a `URL`, not a `String`.
@@ -368,19 +368,19 @@ New tests, with no 1.x test: `Deprecated/CompletionRunTests` (18 tests, on the n
 - `timeout` is limited to `0 < timeout ≤ 86400` seconds (1.x accepted any value). It exists on this deprecated form only.
 - Under Swift Testing, check values after `run` returns rather than with `#expect` on a callback thread.
 
-## HTTPS trust (PR F)
+## HTTPS trust
 
 - An `https` mock server is trusted through `MockServer.trustCredential(for:)` or `MockServerTrustDelegate`, for `127.0.0.1` and the server's port only. The test helper `send` in `Support/HTTP.swift` uses the delegate, so `RunTests.servesOverHTTPS` and `MockServiceTests.successfulGETRequestOverHTTPS` exercise it; the test-only `LoopbackTrustDelegate` of `PactSwiftTests` is gone. `PactFFITests/MockServerTests.servesOverHTTPS` no longer reads the core's "CA certificate", which signs nothing; `RunningServer.tlsCACertificate()` and `FFIError.tlsCertificateUnavailable` (both package API) are removed. New tests: `Pact/HTTPSTrustTests` (8).
 - The completion-handler `run` gives its body only a `URL`, so it cannot build a `MockServerTrustDelegate`. With `.https`, move to the `run` whose body receives a `MockServer`, or keep a delegate of your own that trusts `127.0.0.1` on that port.
 - `MockServerTrustDelegate` does not conform to `URLSessionTaskDelegate`, so it is not a per-task delegate; that is deferred, and adding the conformance later is additive.
 
-## Pact core executor (fix)
+## Pact core executor
 
 Calls that start, query, write or stop mock servers run on one serial executor (`PactCoreActor`, default QoS), never on the caller's thread or Swift's cooperative pool. `Pact.run` stops the mock server and removes it from the Pact core on every path before it returns or throws; the core closes the port asynchronously.
 
 New tests, with no 1.x test: `PactFFITests/CoreExecutorTests` (4), `Pact/CoreExecutorRunTests` (2: one with 4 arguments, and `runsWaitForTheCoreWithoutHoldingThreads`), and the compile-failure fixtures `CoreCallOffTheExecutor` and `HandleOffTheExecutor`. `MockServerTests.freesServerAndHandleOnDeinit` is split into `shutdownFreesServerAndHandle` and `failedStartFreesTheHandle`. `CompletionRunTests.missingDoneTimesOut` now checks, in the core's own cleanup job, that the run stopped its server and that the core no longer knows the server or its pact handle.
 
-## Errors thrown by the test body (E1)
+## Errors thrown by the test body
 
 `Pact.run` no longer wraps the test body's error. 1.x reported it through `XCTFail`. Before beta.1, 2.0 wrapped it in `PactError.body`, which turned `XCTSkip` and `Test.cancel()` into failures, reported a failed `#require` or `XCTUnwrap` twice, and hid the error from `#expect(throws:)`.
 
@@ -390,11 +390,11 @@ New tests, with no 1.x test: `PactFFITests/CoreExecutorTests` (4), `Pact/CoreExe
 - `run`'s `throws` is untyped. Catch `PactError` for the pact's failures and the body's own types for the rest.
 - The deprecated completion-handler `run` throws `Pact.CompletionTimeout` for a missed `done()`, matched by type, and a plain `CancellationError` when cancelled.
 
-New tests, with no 1.x test: `Pact/BodyErrorTests` (Swift Testing: rethrow, `#expect(throws:)`, cancellation, `#require` issue counts, the wrong-request cases), `Pact/XCTestBodyErrorTests` (`XCTSkip` reaches XCTest unchanged), `PactErrorMappingTests.verificationFailureNamesTheBodyError`, `CompletionRunTests.timeoutAfterAWrongRequestIsVerificationFailed`. `RunTests.bodyErrorCarriesMismatchesAndWritesNothing` is now `bodyErrorAfterAWrongRequestIsVerificationFailed`, and `CompletionRunTests.throwingTestFunctionIsABodyError` is now `throwingTestFunctionErrorIsRethrown`. How each framework reports a skip, a cancel, `XCTUnwrap` and `#require` was checked on macOS 27.2 with Xcode 27.2 against this change (spike S3, `swift test` and xcodebuild); a skipped or cancelled test cannot be part of the suite.
+New tests, with no 1.x test: `Pact/BodyErrorTests` (Swift Testing: rethrow, `#expect(throws:)`, cancellation, `#require` issue counts, the wrong-request cases), `Pact/XCTestBodyErrorTests` (`XCTSkip` reaches XCTest unchanged), `PactErrorMappingTests.verificationFailureNamesTheBodyError`, `CompletionRunTests.timeoutAfterAWrongRequestIsVerificationFailed`. `RunTests.bodyErrorCarriesMismatchesAndWritesNothing` is now `bodyErrorAfterAWrongRequestIsVerificationFailed`, and `CompletionRunTests.throwingTestFunctionIsABodyError` is now `throwingTestFunctionErrorIsRethrown`. How each framework reports a skip, a cancel, `XCTUnwrap` and `#require` was checked on macOS 27.2 with Xcode 27.2 against this change (`swift test` and xcodebuild); a skipped or cancelled test cannot be part of the suite.
 
-## Parallel test processes (PR D)
+## Parallel test processes
 
-- `.resetOnFirstWrite` is removed; every run merges. It reset the file once per process, so a run with more than one process lost interactions: S2 measured it under `swift test` (XCTest and Swift Testing run in separate processes), `swift test --parallel` and xcodebuild's parallel testing.
+- `.resetOnFirstWrite` is removed; every run merges. It reset the file once per process, so a run with more than one process lost interactions: it was measured under `swift test` (XCTest and Swift Testing run in separate processes), `swift test --parallel` and xcodebuild's parallel testing.
 - `PactFileWriterTests`: `resetOnFirstWriteReplacesThenMerges` is deleted (the merge is covered by `mergeKeepsExistingInteractions`); `resetOnFirstWriteIntoAMissingDirectory` is `mergeIntoAMissingDirectory`; `failedFirstResetStillResets` is `aFailedWriteRecordsNothing`.
 - `ParallelRunTests.twoHundredParallelRunsResetOnce` is `twoHundredParallelRunsKeepTheStaleInteraction`: merging keeps an interaction from an earlier run.
 - `PactFileConflictTests.mixedStatesThrowWithResetOnFirstWrite` is deleted; `statelessAfterStatefulThrowsBeforeTheBody` covers the rule.
@@ -402,7 +402,7 @@ New tests, with no 1.x test: `Pact/BodyErrorTests` (Swift Testing: rethrow, `#ex
 - New: `Tests/ProcessHarness`, run by `Scripts/check-parallel-processes`: in CI with `swift test --parallel --num-workers 16` (20 writers in 17 processes, at least 2 processes writing at once), and on the Mac with xcodebuild's parallel testing on macOS (at least 2 processes) and the iOS simulator (at least 1 process: Xcode does not always start a second clone, so that leg proves the files are complete, not overlap). 5 runs per writer, over three sessions: each session's 100 interactions are all in the file, a second session keeps the first's, and deleting the directory starts the file again.
 - A description reused with a different interaction is detected within one process only; across processes it is not (deferred to 2.x).
 
-## Provider verification (PR 9)
+## Provider verification
 
 The 34 1.x verifier tests reconcile to 31 kept (rewritten) and 3 deleted. 2.0 paths are relative to `Tests/PactSwiftVerifierTests/`; 1.x paths are relative to `Tests/` at tag `v1-final`. The 1.x tests asserted the command-line argument string. Their ports assert the exact `VerifierCall` each option becomes, without the Pact core, and the end-to-end tests check the core's behaviour against an in-process stub on 127.0.0.1 (a provider, a provider-state endpoint, a pact URL and a Pact Broker). The 1.x tests that used `.directories` without a provider name gain `Provider(name:)`, because the Pact core verifies a directory's pacts for one provider only.
 
@@ -491,7 +491,7 @@ The 34 1.x verifier tests reconcile to 31 kept (rewritten) and 3 deleted. 2.0 pa
 
 The failure path is a thrown error, so no XCTest file is added; `Pact/XCTestRunTests.swift` already shows that a thrown error fails a test under XCTest.
 
-### Changed behaviour (PR 9)
+### Changed behaviour
 
 - Provider verification is a separate product: depend on `PactSwiftVerifier` and `import PactSwiftVerifier`.
 - `verify(options:)` is `async throws(VerificationError)` and returns a `VerificationReport`. The `file:`, `line:` and `completionBlock:` parameters and the `Result<Bool, VerificationError>` return are gone; the library never calls `XCTFail`.
@@ -510,9 +510,9 @@ The failure path is a thrown error, so no XCTest file is added; `Pact/XCTestRunT
 - Several `.states` or `.descriptions` values are one regular-expression alternation (`(?:a)|(?:b)`): an interaction is verified when any of them matches. Each value matches anywhere in the text, as on the 1.x command line.
 - Options are validated before the core runs: see the reasons in the DocC of `Options`. New rejections include an empty provider name, provider tag or provider branch, which the core would drop or rewrite silently, and an IPv6 provider host.
 
-## Public API before beta.1 (E2)
+## Public API before beta.1
 
-The public symbol listing in the E2 pull request is the 2.0 API that nmcc24 signed off before beta.1.
+The public API was fixed before beta.1; from 2.0.0 on, `Scripts/check-api-breaks` compares each release with it.
 
 - `PactError`, `Mismatch.Kind`, `Transport`, `HTTPMethod`, `UUIDFormat` and `GeneratorVerification` are `@nonexhaustive`. A test that switches over one of them adds `@unknown default:`. Inside PactSwift's own package the attribute has no effect, so `Tests/ClientPackage/CompileFailures` checks it from another package (`Scripts/check-compile-failures`), and `Tests/ClientPackage/Tests/UserClientTests/PublicEnumSwitches.swift` shows the switches a client writes. The same goes for PactSwiftVerifier's `ProviderVerifier.VerificationError`, `ProviderVerifier.Options.PactsSource`, `ProviderVerifier.Options.FilterPacts` and `PactBroker.Authentication` (`VerifierEnumSwitches.swift`), so the client package's tests also depend on the `PactSwiftVerifier` product.
 - `run` has no `isolation:` parameter, and its body is labelled `body:` (the completion-handler `run` has no `isolation:` either). New tests: `Pact/RunIsolationTests` (actor callers of both overloads, and `@MainActor` and nonisolated callers of the array overload; `RunTests.mainActorBody` and `nonSendableCapture` cover the variadic overload there), compile-only callers in the client package (`RunIsolationCallers.swift`, from the main actor and an actor, without PactSwift's upcoming-feature flags), `CompletionRunTests.actorTestFunctionRunsOnTheActor`, and compile pins for the public completion overloads from an actor and the main actor.

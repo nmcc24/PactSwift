@@ -111,7 +111,7 @@ struct PactFileConflictTests {
     }
   }
 
-  // F-16: the same description and state names with a different interaction.
+  // The same description and state names with a different interaction.
   @Test func reusedDescriptionThrowsBeforeTheBody() async throws {
     try await withTemporaryDirectory { directory in
       let pact = makePact(directory)

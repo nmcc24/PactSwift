@@ -26,7 +26,7 @@ cd "$(git rev-parse --show-toplevel)"
 #   BASELINE_FAILED: output that shows the baseline could not be built: a checksum mismatch at the tag, or an error
 #     under the baseline checkout (.build/out/apidiff/<sha>-checkout). A changed checksum at HEAD ("has changed
 #     checksum; this is a potential security risk") is not a baseline failure.
-#   ADDED_CASE: a new enum case, which is source-compatible when the enum is @nonexhaustive (SE-0487, decision D3).
+#   ADDED_CASE: a new enum case, which is source-compatible when the enum is @nonexhaustive (SE-0487).
 #     The digester reports it as a break (it was run without -enable-library-evolution, which the baseline does not
 #     build under), so it is allowed only when the enum is declared @nonexhaustive at HEAD: a source search of
 #     Sources for the enum's declaration, with the attribute within the three lines above it.

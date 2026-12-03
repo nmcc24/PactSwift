@@ -59,7 +59,7 @@ struct PactFileMergeTests {
     }
   }
 
-  // F-73. Three variants per description is the shape whose order is inconsistent for the core's comparator. The
+  // Three variants per description is the shape whose order is inconsistent for the core's comparator. The
   // file is written by core merges, as earlier test runs would write it, and it is one ascending run for the sort,
   // so this pins the realistic core-written shape and does not exercise the sort's merge path.
   @Test func aLargeFileWithSharedDescriptionsMergesAgain() async throws {

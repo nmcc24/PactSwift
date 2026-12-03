@@ -384,7 +384,7 @@ class PactDiffTests(unittest.TestCase):
         self.assertIn('"comments"', output)
 
 
-    # S3: the checks on expected-diffs.json itself
+    # The checks on expected-diffs.json itself
 
     def matching_entry(self, **changes):
         entry = self.added_rule_entry()
@@ -448,7 +448,7 @@ class PactDiffTests(unittest.TestCase):
         generated = pact([with_body({"value": 1}, rules={"$.value": INTEGER_RULE}), interaction("two")])
         self.failing([self.added_rule_entry()], golden, generated, text="needs an 'interaction'")
 
-    # S5 and the nits
+    # Smaller cases
 
     def test_29_a_missing_directory_is_a_problem(self):
         self.generated.rmdir()
@@ -464,7 +464,7 @@ class PactDiffTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("appears twice", output)
 
-    # M1: a masked example keeps its type and its shape
+    # A masked example keeps its type and its shape
 
     def masked_example(self, spec, golden_value, generated_value):
         generators = {"$.value": spec}
