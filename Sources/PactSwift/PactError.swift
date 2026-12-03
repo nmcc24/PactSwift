@@ -5,7 +5,7 @@ package import PactFFI
 /// `Pact.run`: the library never records an issue by itself, so it reports the same way under XCTest and
 /// Swift Testing.
 public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError {
-  /// The consumer or provider name is not usable, or the run has no interactions.
+  /// The consumer or provider name, or the directory, is not usable, or the run has no interactions.
   case invalidPact(reason: String)
   /// An interaction failed validation or encoding, the core refused it, or its description was reused.
   case invalidInteraction(description: String, reason: String)

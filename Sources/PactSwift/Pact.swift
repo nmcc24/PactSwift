@@ -13,12 +13,18 @@ public struct Pact: Sendable {
   let directory: URL
   let transport: Transport
 
-  /// - Parameter directory: where the pact file goes; it is created if missing. There is no default and no
-  ///   environment variable (1.x read `PACT_OUTPUT_DIR` and fell back to `~/Documents` or `/tmp/pacts`), so the
-  ///   location is always the one the test names. Pass an absolute file URL, built for example from `#filePath`
-  ///   or `FileManager.default.temporaryDirectory`. On a physical iOS device the directory must be writable by
-  ///   the app, such as the temporary directory, or the write throws
-  ///   ``PactError/pactFileWriteFailed(path:code:message:)``.
+  /// - Parameters:
+  ///   - consumer: Not empty, without `/` or NUL: the pact file is `<consumer>-<provider>.json` in `directory`.
+  ///   - provider: Not empty, without `/` or NUL: the pact file is `<consumer>-<provider>.json` in `directory`.
+  ///   - directory: Where the pact file goes; it is created if missing. There is no default and no
+  ///     environment variable (1.x read `PACT_OUTPUT_DIR` and fell back to `~/Documents` or `/tmp/pacts`), so the
+  ///     location is always the one the test names. It must be an absolute file URL with no base URL and no host
+  ///     (`localhost` aside); for a path under another directory use `base.appending(path:)`. Build it for
+  ///     example from `#filePath` or `FileManager.default.temporaryDirectory`. On a physical iOS device the
+  ///     directory must be writable by the app, such as the temporary directory, or the write throws
+  ///     ``PactError/pactFileWriteFailed(path:code:message:)``.
+  ///
+  /// `run` checks these and throws ``PactError/invalidPact(reason:)``.
   public init(
     consumer: String,
     provider: String,
@@ -63,6 +69,19 @@ public struct Pact: Sendable {
     // 1. Everything that needs no Pact core call, so an invalid interaction never starts a server.
     guard !consumer.isEmpty else { throw .invalidPact(reason: "the consumer name is empty") }
     guard !provider.isEmpty else { throw .invalidPact(reason: "the provider name is empty") }
+    for (role, name) in [("consumer", consumer), ("provider", provider)] {
+      if name.contains("/") {
+        throw .invalidPact(reason: "the \(role) name contains '/', which would put the pact file in another directory")
+      }
+      if name.utf8.contains(0) { throw .invalidPact(reason: "\(role) contains a NUL character") }
+    }
+    let host = directory.host(percentEncoded: false)
+    guard directory.isFileURL, directory.baseURL == nil, directory.path.hasPrefix("/"),
+      host == nil || host == "" || host == "localhost"
+    else {
+      throw .invalidPact(reason: "the directory must be an absolute file URL, got '\(directory.relativeString)'")
+    }
+    if directory.path.utf8.contains(0) { throw .invalidPact(reason: "the directory contains a NUL character") }
     guard !interactions.isEmpty else { throw .invalidPact(reason: "run needs at least one interaction") }
     var descriptions: Set<String> = []
     for interaction in interactions {
