@@ -476,13 +476,22 @@ jobs:
           xcodebuild build -scheme PactSwift -configuration Release -destination 'generic/platform=iOS Simulator' \
             ARCHS=arm64 SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
 
-      # build-for-testing links the client's test bundle against PactSwift, PactSwiftVerifier and the core's device
-      # slice, in release, at the client's iOS 17 floor. Nothing is signed: it never runs.
+      # build-for-testing links the client's test bundles against PactSwift, PactSwiftVerifier and the core's device
+      # slice, in release, at the client's iOS 17 floor. Nothing is signed: it never runs. A scheme without a test
+      # action still exits 0 for a device and builds no test bundle, so the step looks for the bundles it expects.
       - name: "📲 Build the client package for an iOS device"
         working-directory: Tests/ClientPackage
         run: |
           xcodebuild build-for-testing -scheme UserClient -configuration Release -destination generic/platform=iOS \
+            -derivedDataPath "$RUNNER_TEMP/client-device" \
             CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet
+          for target in UserClientTests UsersProviderTests; do
+            bundle="$(find "$RUNNER_TEMP/client-device/Build/Products" -path '*-iphoneos/*' -name "$target.xctest" | head -n 1)"
+            if [ -z "$bundle" ]; then
+              echo "error: the client package's device build made no $target bundle" >&2
+              exit 1
+            fi
+          done
 
       # These two steps come last, so a difference never hides the results of the steps above.
       - name: "🔎 Compare the pact files with the 1.x golden files"
