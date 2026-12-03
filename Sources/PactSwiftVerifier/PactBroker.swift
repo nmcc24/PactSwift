@@ -84,6 +84,10 @@ public struct PactBroker: Sendable, Hashable {
   ///   - includeWIP: Includes work-in-progress pacts since a day (`include_wip_pacts_since`).
   ///     - Warning: Including WIP pacts also enables pending pacts (`enable_pending` is 1).
   ///   - verificationResults: When given, publishes the results with these details.
+  ///     - Note: The core only logs a failed publish: a broker that refuses the results, or a pact without the
+  ///       broker links the core needs (`pb:publish-verification-results`, and `pb:provider` for a branch or tags),
+  ///       does not fail the verification, and the report does not show it. Check the broker to confirm. The core
+  ///       retries a broker that answers 5xx for about two minutes before it gives up, so `verify` takes that long.
   public init(
     url: URL,
     auth: Authentication,
