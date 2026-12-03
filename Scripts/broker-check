@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+#
+# Verifies a pact against a real Pact Broker, by hand.
+#
+# Usage: Scripts/broker-check [--simulator UDID]
+#
+# It starts a pactfoundation/pact-broker container (pinned by digest, sqlite, basic auth, on 127.0.0.1:9292), runs
+# the tests of Tests/BrokerCheck against it, and removes the container. Those tests write a pact with PactSwift,
+# publish it to the broker, verify it with PactSwiftVerifier, publish the verification result, and read the result
+# back from the broker's matrix.
+#
+# What it needs: macOS with Docker Desktop installed and running (it does not start Docker Desktop itself), and
+# Xcode with the toolchain the package needs. With --simulator, an already booted simulator whose UDID you give runs
+# the tests with xcodebuild instead of swift test.
+#
+# CI does not run it: the macOS runners cannot run containers. Run it on your Mac before a release, and after a
+# change to the verifier's broker support.
+
+set -euo pipefail
+
+# The image, by tag and by the digest of its multi-platform index (linux/amd64 and linux/arm64).
+readonly IMAGE_TAG="2.143.0-pactbroker2.121.0"
+readonly IMAGE_DIGEST="sha256:d840224e034a61142561c45d222ba69675338dccbdf4a63fb199976ea3fb5bf1"
+readonly IMAGE="pactfoundation/pact-broker:${IMAGE_TAG}@${IMAGE_DIGEST}"
+readonly BROKER_PORT="9292"
+readonly BROKER_URL="http://127.0.0.1:${BROKER_PORT}"
+
+simulator=""
+case $# in
+  0) ;;
+  2)
+    if [[ "$1" != "--simulator" ]]; then
+      echo "usage: $0 [--simulator UDID]" >&2
+      exit 2
+    fi
+    simulator="$2"
+    ;;
+  *)
+    echo "usage: $0 [--simulator UDID]" >&2
+    exit 2
+    ;;
+esac
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "error: docker is not installed; install Docker Desktop first" >&2
+  exit 1
+fi
+if ! docker info >/dev/null 2>&1; then
+  echo "error: Docker is not running; start Docker Desktop first, wait until its engine runs, and run this again" >&2
+  exit 1
+fi
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+name="pact-broker-check-$$-${RANDOM}"
+password="$(uuidgen | tr -d '-' | tr 'A-F' 'a-f')"
+log="$(mktemp -t broker-check)"
+
+cleanup() {
+  code=$?
+  if docker container inspect "$name" >/dev/null 2>&1; then
+    if [[ $code -ne 0 ]]; then
+      echo "--- the broker's log ---" >&2
+      docker logs "$name" >&2 || true
+    fi
+    docker rm --force "$name" >/dev/null 2>&1 || true
+  fi
+  rm -f "$log"
+  exit "$code"
+}
+trap cleanup EXIT
+
+echo "Pulling ${IMAGE}"
+docker pull --quiet "$IMAGE" >/dev/null
+
+echo "Starting the broker as ${name}"
+docker run --detach --name "$name" \
+  --publish "127.0.0.1:${BROKER_PORT}:9292" \
+  --env "PACT_BROKER_DATABASE_ADAPTER=sqlite" \
+  --env "PACT_BROKER_DATABASE_URL=sqlite:////tmp/pact_broker.sqlite3" \
+  --env "PACT_BROKER_BASIC_AUTH_USERNAME=pact" \
+  --env "PACT_BROKER_BASIC_AUTH_PASSWORD=${password}" \
+  --env "PACT_BROKER_PUBLIC_HEARTBEAT=true" \
+  --env "PACT_BROKER_BASE_URL=${BROKER_URL}" \
+  "$IMAGE" >/dev/null
+
+echo "Waiting for the broker's heartbeat"
+ready=0
+for _ in $(seq 1 60); do
+  if curl --silent --fail --max-time 2 "${BROKER_URL}/diagnostic/status/heartbeat" >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [[ $ready -ne 1 ]]; then
+  echo "error: the broker did not answer its heartbeat within 60 seconds" >&2
+  exit 1
+fi
+
+export PACT_BROKER_BASE_URL="$BROKER_URL"
+export PACT_BROKER_USERNAME="pact"
+export PACT_BROKER_PASSWORD="$password"
+
+cd "$root"
+status=0
+if [[ -z "$simulator" ]]; then
+  swift test --package-path Tests/BrokerCheck --disable-testable-imports -Xswiftc -warnings-as-errors 2>&1 \
+    | tee "$log" || status=$?
+else
+  # xcodebuild hands variables that start with TEST_RUNNER_ to the test process, without the prefix.
+  export TEST_RUNNER_PACT_BROKER_BASE_URL="$BROKER_URL"
+  export TEST_RUNNER_PACT_BROKER_USERNAME="pact"
+  export TEST_RUNNER_PACT_BROKER_PASSWORD="$password"
+  (cd Tests/BrokerCheck && xcodebuild test -scheme BrokerCheck-Package -destination "id=${simulator}" \
+    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES -quiet) 2>&1 \
+    | tee "$log" || status=$?
+fi
+if [[ $status -ne 0 ]]; then
+  echo "error: the broker check's tests failed" >&2
+  exit "$status"
+fi
+
+# swift test exits 0 when no test ran: require a passing run and no failed one. xcodebuild -quiet prints the same
+# Swift Testing summary.
+if ! grep -Eq 'Test run with [1-9][0-9]* tests? .*passed' "$log" || grep -Eq 'Test run with .*failed' "$log"; then
+  echo "error: the broker check's tests did not all run and pass" >&2
+  exit 1
+fi
+echo "Broker check passed against ${IMAGE_TAG}"
