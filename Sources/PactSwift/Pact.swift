@@ -81,7 +81,6 @@ public struct Pact: Sendable {
     else {
       throw .invalidPact(reason: "the directory must be an absolute file URL, got '\(directory.relativeString)'")
     }
-    if directory.path.utf8.contains(0) { throw .invalidPact(reason: "the directory contains a NUL character") }
     guard !interactions.isEmpty else { throw .invalidPact(reason: "run needs at least one interaction") }
     var descriptions: Set<String> = []
     for interaction in interactions {
