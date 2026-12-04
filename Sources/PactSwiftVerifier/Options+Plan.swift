@@ -17,9 +17,10 @@ extension ProviderVerifier.Options {
     case .broker(let broker):
       calls.append(try brokerSource(broker))
     case .directories(let directories):
-      calls.append(contentsOf: directories.map { .addDirectorySource($0) })
+      // The path as the core receives it. A query or fragment is not part of the path and never reaches the core.
+      calls.append(contentsOf: directories.map { .addDirectorySource($0.path(percentEncoded: false)) })
     case .files(let files):
-      calls.append(contentsOf: files.map { .addFileSource($0) })
+      calls.append(contentsOf: files.map { .addFileSource($0.path(percentEncoded: false)) })
     case .urls(let urls):
       calls.append(
         contentsOf: urls.map { .urlSource(url: $0.absoluteString, username: nil, password: nil, token: nil) })
@@ -131,9 +132,9 @@ extension ProviderVerifier.Options {
         throw invalid(
           "verifying a directory needs Provider(name:): the Pact core verifies only the pacts for that provider")
       }
-      try validatePaths(directories, kind: "directories")
+      try validateFileURLs(directories, kind: "directories")
     case .files(let files):
-      try validatePaths(files, kind: "files")
+      try validateFileURLs(files, kind: "files")
     case .urls(let urls):
       if urls.isEmpty { throw invalid("the urls source is empty") }
     }
@@ -150,9 +151,57 @@ extension ProviderVerifier.Options {
     }
   }
 
-  private func validatePaths(_ paths: [String], kind: String) throws(ProviderVerifier.VerificationError) {
-    if paths.isEmpty { throw invalid("the \(kind) source is empty") }
-    if paths.contains("") { throw invalid("the \(kind) source contains an empty path") }
+  /// Checks the file URLs of a `.directories` or `.files` source by the same rules, in the same order and, where it
+  /// can, in the same words as `Pact.checkDirectory` (Sources/PactSwift/Pact.swift), which does it for a pact's
+  /// directory. Change the two together. This one checks `path(percentEncoded: false)` on purpose, because that is the
+  /// string the core receives; `checkDirectory` uses `directory.path`, and for the test that the path starts with `/`
+  /// the two agree. No message prints a URL or a path.
+  private func validateFileURLs(_ urls: [URL], kind: String) throws(ProviderVerifier.VerificationError) {
+    if urls.isEmpty { throw invalid("the \(kind) source is empty") }
+    for url in urls {
+      guard url.isFileURL else {
+        // Only the scheme, and no URL text when there is none: a URL can carry credentials in its user information,
+        // also without a scheme (`//user:secret@host/p.json`), and in its query.
+        throw invalid(
+          url.scheme.map { "the \(kind) source must hold file URLs, got the scheme '\($0)'" }
+            ?? "the \(kind) source must hold file URLs, but it has no scheme")
+      }
+      // A URL made with `URL(filePath: "Pacts")` carries the working directory as its base URL, which cannot be told
+      // apart from an absolute base that the caller chose.
+      guard url.baseURL == nil else {
+        throw invalid(
+          "the \(kind) source holds a URL relative to a base URL; "
+            + "pass an absolute file URL, such as base.appending(path:)")
+      }
+      if let host = url.host(percentEncoded: false), !host.isEmpty, host != "localhost" {
+        throw invalid(
+          "the \(kind) source holds a file URL with the host '\(host)'; "
+            + "only file URLs without a host, or with 'localhost', are supported")
+      }
+      // The core receives the path only, so user information, a port, a query or a fragment would be dropped without a
+      // word, as they are not for the provider URL, which rejects a query and a fragment.
+      if url.user(percentEncoded: true) != nil || url.password(percentEncoded: true) != nil || url.port != nil {
+        throw invalid("the \(kind) source holds a file URL with user information or a port, which are not supported")
+      }
+      if url.query(percentEncoded: true) != nil || url.fragment(percentEncoded: true) != nil {
+        throw invalid(
+          "the \(kind) source holds a file URL with a query or fragment, which the path does not include; "
+            + "build the URL with URL(filePath:) so that '?' and '#' belong to the path")
+      }
+      let path = url.path(percentEncoded: false)
+      guard path.utf8.first == UInt8(ascii: "/") else {
+        // Not the path: for `file:user:secret@host/p.json` it is the whole authority, with its credentials.
+        throw invalid("the \(kind) source must hold absolute file URLs, but the path of one of them is relative")
+      }
+      // The core receives the decoded path: `%2F` would name another file than the URL spells, and `%00` cannot be
+      // passed to the core at all.
+      let encoded = url.path(percentEncoded: true).uppercased()
+      if encoded.contains("%2F") || encoded.contains("%00") {
+        throw invalid(
+          "the \(kind) source holds a file URL with an encoded '/' or NUL in its path, which the core cannot "
+            + "receive as the URL spells it")
+      }
+    }
   }
 
   // MARK: - Calls

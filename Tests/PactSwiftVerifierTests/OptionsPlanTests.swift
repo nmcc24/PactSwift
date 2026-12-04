@@ -39,7 +39,7 @@ private func rejection(_ options: Options) -> String? {
   }
 }
 
-private let directory = Options.PactsSource.directories(["/tmp/pacts"])
+private let directory = Options.PactsSource.directories([URL(filePath: "/tmp/pacts", directoryHint: .isDirectory)])
 private let namedProvider = Provider(name: "API Provider", port: 8080)
 
 private func brokerCall(
@@ -63,6 +63,11 @@ private let blankSelectorRows: [(String, String, String)] = [
   ["", "  "].map { (row.0, $0, row.1) }
 }
 
+/// Options with `urls` as the `kind` source (`directories` or `files`).
+private func sourceOptions(_ kind: String, _ urls: [URL]) -> Options {
+  Options(provider: namedProvider, pactsSource: kind == "directories" ? .directories(urls) : .files(urls))
+}
+
 @Suite("ProviderVerifierOptions", .timeLimit(.minutes(1)))
 struct OptionsPlanTests {
   // MARK: - Provider, sources, filters and state changes
@@ -80,13 +85,13 @@ struct OptionsPlanTests {
   func directorySource() throws {
     let plan = try calls(Options(provider: namedProvider, pactsSource: directory))
     #expect(plan.contains(.setProviderInfo(name: "API Provider", scheme: nil, host: nil, port: 8080, path: nil)))
-    #expect(plan.contains(.addDirectorySource("/tmp/pacts")))
+    #expect(plan.contains(.addDirectorySource("/tmp/pacts/")))
   }
 
   @Test("testArgsWhenPactsSourceIsFiles")
   func fileSources() throws {
     let plan = try calls(
-      Options(provider: .init(port: 8080), pactsSource: .files(["/tmp/pacts/one.json", "/tmp/pacts/two.json"])))
+      Options(provider: .init(port: 8080), pactsSource: .files([URL(filePath: "/tmp/pacts/one.json"), URL(filePath: "/tmp/pacts/two.json")])))
     #expect(plan.contains(.setProviderInfo(name: nil, scheme: nil, host: nil, port: 8080, path: nil)))
     #expect(plan.contains(.addFileSource("/tmp/pacts/one.json")))
     #expect(plan.contains(.addFileSource("/tmp/pacts/two.json")))
@@ -256,7 +261,7 @@ struct OptionsPlanTests {
   func exactFilePlan() throws {
     let options = Options(
       provider: .init(url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 8080),
-      pactsSource: .files(["/a.json", "/b.json"]))
+      pactsSource: .files([URL(filePath: "/a.json"), URL(filePath: "/b.json")]))
     #expect(
       try calls(options) == [
         .setProviderInfo(name: nil, scheme: "http", host: "127.0.0.1", port: 8080, path: nil),
@@ -304,26 +309,26 @@ struct OptionsPlanTests {
 
   @Test
   func providerWithoutURL() throws {
-    let plan = try calls(Options(provider: .init(port: 8080), pactsSource: .files(["/a.json"])))
+    let plan = try calls(Options(provider: .init(port: 8080), pactsSource: .files([URL(filePath: "/a.json")])))
     #expect(plan.first == .setProviderInfo(name: nil, scheme: nil, host: nil, port: 8080, path: nil))
   }
 
   @Test
   func providerURLWithABasePath() throws {
     let url = try #require(URL(string: "http://127.0.0.1:8080/api/v1"))
-    let plan = try calls(Options(provider: .init(url: url, port: 8080), pactsSource: .files(["/a.json"])))
+    let plan = try calls(Options(provider: .init(url: url, port: 8080), pactsSource: .files([URL(filePath: "/a.json")])))
     #expect(plan.first == .setProviderInfo(name: nil, scheme: "http", host: "127.0.0.1", port: 8080, path: "/api/v1"))
   }
 
   @Test
   func requestTimeoutDefaultsToFiveSeconds() throws {
-    let plan = try calls(Options(provider: .init(port: 8080), pactsSource: .files(["/a.json"])))
+    let plan = try calls(Options(provider: .init(port: 8080), pactsSource: .files([URL(filePath: "/a.json")])))
     #expect(plan.contains(.setVerificationOptions(disableSSLVerification: false, requestTimeoutMilliseconds: 5000)))
   }
 
   @Test(arguments: [(Duration.milliseconds(1500), UInt64(1500)), (.seconds(2), 2000), (.milliseconds(1), 1)])
   func requestTimeoutIsInMilliseconds(_ timeout: Duration, _ milliseconds: UInt64) throws {
-    let options = Options(provider: .init(port: 8080), pactsSource: .files(["/a.json"]), requestTimeout: timeout)
+    let options = Options(provider: .init(port: 8080), pactsSource: .files([URL(filePath: "/a.json")]), requestTimeout: timeout)
     #expect(
       try calls(options).contains(.setVerificationOptions(disableSSLVerification: false, requestTimeoutMilliseconds: milliseconds)))
   }
@@ -333,7 +338,7 @@ struct OptionsPlanTests {
   @Test
   func rulePortOutOfRange() {
     for port in [0, 65_536, -1] {
-      let options = Options(provider: .init(port: port), pactsSource: .files(["/a.json"]))
+      let options = Options(provider: .init(port: port), pactsSource: .files([URL(filePath: "/a.json")]))
       #expect(rejection(options) == "the provider port \(port) is not in 1...65535")
     }
   }
@@ -341,10 +346,10 @@ struct OptionsPlanTests {
   @Test
   func ruleSchemeIsHTTP() throws {
     let ftp = Options(
-      provider: .init(url: try #require(URL(string: "ftp://127.0.0.1")) as URL, port: 8080), pactsSource: .files(["/a.json"]))
+      provider: .init(url: try #require(URL(string: "ftp://127.0.0.1")) as URL, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
     #expect(rejection(ftp) == "the provider URL must use http or https, not ftp")
     let none = Options(
-      provider: .init(url: try #require(URL(string: "127.0.0.1")) as URL, port: 8080), pactsSource: .files(["/a.json"]))
+      provider: .init(url: try #require(URL(string: "127.0.0.1")) as URL, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
     #expect(rejection(none) == "the provider URL must use http or https, not no scheme")
   }
 
@@ -352,7 +357,7 @@ struct OptionsPlanTests {
   func ruleHostQueryAndFragment() throws {
     for text in ["http://[::1]", "http://127.0.0.1?x=1", "http://127.0.0.1#top"] {
       let options = Options(
-        provider: .init(url: try #require(URL(string: text)) as URL, port: 8080), pactsSource: .files(["/a.json"]))
+        provider: .init(url: try #require(URL(string: text)) as URL, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
       #expect(
         rejection(options) == "the provider URL needs a host name or IPv4 address and no query or fragment: \(text)")
     }
@@ -362,7 +367,7 @@ struct OptionsPlanTests {
   func ruleURLPortMatchesThePort() throws {
     let options = Options(
       provider: .init(url: try #require(URL(string: "http://127.0.0.1:9000")) as URL, port: 8080),
-      pactsSource: .files(["/a.json"]))
+      pactsSource: .files([URL(filePath: "/a.json")]))
     #expect(rejection(options) == "the provider URL's port 9000 differs from the provider port 8080")
   }
 
@@ -388,10 +393,100 @@ struct OptionsPlanTests {
   func ruleSourcesAreNotEmpty() throws {
     func options(_ source: Options.PactsSource) -> Options { Options(provider: namedProvider, pactsSource: source) }
     #expect(rejection(options(.files([]))) == "the files source is empty")
-    #expect(rejection(options(.files([""]))) == "the files source contains an empty path")
     #expect(rejection(options(.directories([]))) == "the directories source is empty")
-    #expect(rejection(options(.directories(["/a", ""]))) == "the directories source contains an empty path")
     #expect(rejection(options(.urls([]))) == "the urls source is empty")
+  }
+
+  @Test(arguments: ["directories", "files"], [
+    "scheme", "no scheme", "filePath", "fileURLWithPath", "host", "user", "port", "path", "query", "fragment",
+    "slash", "nul",
+  ])
+  func ruleSourcesAreAbsoluteFileURLs(_ kind: String, _ example: String) throws {
+    let url: URL
+    switch example {
+    case "scheme": url = try #require(URL(string: "https://example.com/p.json"))
+    case "no scheme": url = try #require(URL(string: "Pacts"))
+    case "filePath": url = URL(filePath: "Pacts")
+    case "fileURLWithPath": url = URL(fileURLWithPath: "Pacts")
+    case "host": url = try #require(URL(string: "file://server/tmp/p.json"))
+    case "user": url = try #require(URL(string: "file://user:secret@localhost/tmp/p.json"))
+    case "port": url = try #require(URL(string: "file://localhost:8080/tmp/p.json"))
+    case "query": url = try #require(URL(string: "file:///tmp/pacts?v=2"))
+    case "fragment": url = try #require(URL(string: "file:///tmp/a.json#1"))
+    case "slash": url = try #require(URL(string: "file:///tmp/a%2Fb.json"))
+    case "nul": url = try #require(URL(string: "file:///tmp/a%00b.json"))
+    default: url = try #require(URL(string: "file:p.json"))
+    }
+    let reason = try #require(rejection(sourceOptions(kind, [url])))
+    switch example {
+    case "scheme":
+      #expect(reason == "the \(kind) source must hold file URLs, got the scheme 'https'")
+    case "no scheme":
+      #expect(reason == "the \(kind) source must hold file URLs, but it has no scheme")
+    case "filePath", "fileURLWithPath":
+      #expect(
+        reason
+          == "the \(kind) source holds a URL relative to a base URL; "
+          + "pass an absolute file URL, such as base.appending(path:)")
+    case "host":
+      #expect(
+        reason
+          == "the \(kind) source holds a file URL with the host 'server'; "
+          + "only file URLs without a host, or with 'localhost', are supported")
+    case "user", "port":
+      #expect(reason == "the \(kind) source holds a file URL with user information or a port, which are not supported")
+    case "query", "fragment":
+      #expect(
+        reason
+          == "the \(kind) source holds a file URL with a query or fragment, which the path does not include; "
+          + "build the URL with URL(filePath:) so that '?' and '#' belong to the path")
+    case "slash", "nul":
+      #expect(
+        reason
+          == "the \(kind) source holds a file URL with an encoded '/' or NUL in its path, which the core cannot "
+          + "receive as the URL spells it")
+    default:
+      #expect(reason == "the \(kind) source must hold absolute file URLs, but the path of one of them is relative")
+    }
+  }
+
+  @Test
+  func theSchemeMessageDoesNotRepeatCredentials() throws {
+    // The second has no scheme and still carries user information; the third carries a secret in its query.
+    let examples = [
+      ("https://user:secret@example.com/p.json", "got the scheme 'https'"),
+      ("//user:secret@example.com/p.json", "but it has no scheme"),
+      ("Pacts/p.json?token=secret", "but it has no scheme"),
+    ]
+    // Without `//` the whole authority is the path, and the message must not print it.
+    let relative = try #require(URL(string: "file:user:secret@host/p.json"))
+    for kind in ["directories", "files"] {
+      let reason = try #require(rejection(sourceOptions(kind, [relative])))
+      #expect(reason == "the \(kind) source must hold absolute file URLs, but the path of one of them is relative")
+      #expect(!reason.contains("secret"))
+    }
+    for (text, ending) in examples {
+      let url = try #require(URL(string: text))
+      for kind in ["directories", "files"] {
+        let reason = try #require(rejection(sourceOptions(kind, [url])))
+        #expect(reason == "the \(kind) source must hold file URLs, \(ending)")
+        #expect(!reason.contains("secret"))
+      }
+    }
+  }
+
+  @Test
+  func fileURLsThatAreAccepted() throws {
+    func fileCalls(_ url: URL) throws -> [VerifierCall] {
+      try calls(Options(provider: namedProvider, pactsSource: .files([url])))
+    }
+    let localhost = try #require(URL(string: "file://localhost/tmp/a.json"))
+    #expect(try fileCalls(localhost).contains(.addFileSource("/tmp/a.json")))
+    // The path is the decoded one, as the core receives it.
+    #expect(
+      try fileCalls(URL(filePath: "/tmp/my pacts/a%b.json")).contains(.addFileSource("/tmp/my pacts/a%b.json")))
+    // `URL(filePath:)` puts `?` and `#` in the path, so a file may have them in its name.
+    #expect(try fileCalls(URL(filePath: "/tmp/a#1?.json")).contains(.addFileSource("/tmp/a#1?.json")))
   }
 
   @Test
@@ -414,13 +509,13 @@ struct OptionsPlanTests {
   @Test
   func ruleRequestTimeoutIsAtLeastOneMillisecond() {
     for timeout in [Duration.zero, .microseconds(500)] {
-      let options = Options(provider: .init(port: 8080), pactsSource: .files(["/a.json"]), requestTimeout: timeout)
+      let options = Options(provider: .init(port: 8080), pactsSource: .files([URL(filePath: "/a.json")]), requestTimeout: timeout)
       #expect(rejection(options) == "the request timeout must be at least 1 ms, got \(timeout)")
     }
   }
 
   @Test(arguments: [
-    (Options(provider: .init(name: "", port: 8080), pactsSource: .files(["/a.json"])), "the provider name is empty"),
+    (Options(provider: .init(name: "", port: 8080), pactsSource: .files([URL(filePath: "/a.json")])), "the provider name is empty"),
     (
       Options(
         provider: .init(port: 8080),

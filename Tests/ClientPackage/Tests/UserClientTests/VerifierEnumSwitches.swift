@@ -1,3 +1,4 @@
+import Foundation
 import PactSwiftVerifier
 
 // Compile-only: never called. These are the switches a provider's tests write over PactSwiftVerifier's public enums,
@@ -28,8 +29,9 @@ func outcome(of options: ProviderVerifier.Options) async -> String {
 func describe(_ source: ProviderVerifier.Options.PactsSource) -> String {
   switch source {
   case .broker: "a Pact Broker"
-  case .directories(let paths): "\(paths.count) directories"
-  case .files(let paths): "\(paths.count) files"
+  // `isFileURL` exists only on `URL`, so these pin the payload type from another package.
+  case .directories(let directories): "\(directories.filter(\.isFileURL).count) directories"
+  case .files(let files): "\(files.filter(\.isFileURL).count) files"
   case .urls(let urls): "\(urls.count) URLs"
   @unknown default: "a pacts source this client does not know"
   }

@@ -10,7 +10,7 @@ struct ProviderVerifierTests {
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
         let report = try await ProviderVerifier().verify(
-          options: server.options(.files([file.path(percentEncoded: false)])))
+          options: server.options(.files([file])))
 
         #expect(report.passed)
         #expect(report.interactions.count == 1)
@@ -24,7 +24,7 @@ struct ProviderVerifierTests {
 
   @Test("testVerifyProviderReturnsError")
   func invalidOptionsThrowBeforeTheCore() async {
-    let options = ProviderVerifier.Options(provider: .init(port: 0), pactsSource: .files(["/a.json"]))
+    let options = ProviderVerifier.Options(provider: .init(port: 0), pactsSource: .files([URL(filePath: "/a.json")]))
     let error = await failure(of: options)
     guard case .invalidOptions(let reason)? = error else {
       Issue.record("expected invalidOptions, got \(String(describing: error))")
@@ -38,7 +38,7 @@ struct ProviderVerifierTests {
     try await withTemporaryDirectory { directory in
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       try await withStubServer(Pacts.provider(status: 500)) { server in
-        let error = await failure(of: server.options(.files([file.path(percentEncoded: false)])))
+        let error = await failure(of: server.options(.files([file])))
         let report = try #require(error?.failedReport)
 
         #expect(!report.passed)

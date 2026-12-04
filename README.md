@@ -352,9 +352,12 @@ import Testing
 struct UsersProviderVerificationTests {
   @Test func verifiesTheUsersProvider() async throws {
     let port = try #require(ProcessInfo.processInfo.environment["USERS_PROVIDER_PORT"].flatMap { Int($0) })
+    let pacts = URL(filePath: #filePath)
+      .deletingLastPathComponent()
+      .appending(path: "Pacts", directoryHint: .isDirectory)
     let options = ProviderVerifier.Options(
       provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: port),
-      pactsSource: .directories(["/path/to/pacts"])
+      pactsSource: .directories([pacts])
     )
     // Throws a VerificationError, which fails the test, when the provider does not honour the pacts.
     try await ProviderVerifier().verify(options: options)
@@ -362,7 +365,7 @@ struct UsersProviderVerificationTests {
 }
 ```
 
-A run that verifies no interaction (an empty directory, a provider name that no pact has, a filter that selects nothing) fails too. `Provider(name:)` is the provider's name as written in the pacts, and a directory source requires it. Without `USERS_PROVIDER_PORT` the test is skipped.
+A run that verifies no interaction (an empty directory, a provider name that no pact has, a filter that selects nothing) fails too. `Provider(name:)` is the provider's name as written in the pacts, and a directory source requires it. Without `USERS_PROVIDER_PORT` the test is skipped. `.directories` and `.files` take absolute file URLs. Built from `#filePath`, as here, the URL finds the pacts under `swift test`, in Xcode and on the simulator alike, but not on a physical device, where `#filePath` names a path on the Mac that built the test. A URL that is not an absolute file URL throws `invalidOptions`, as does one with user information, a port, a query or fragment, or an encoded `/` or NUL (see MIGRATION.md, "Pact sources").
 
 A Pact broker is a pacts source too: `PactBroker(url:auth:providerName:…)`, with `.token(PactBroker.APIToken(…))` or `.auth(PactBroker.SimpleAuth(…))`. `consumerVersionSelectors:` chooses the consumer versions to verify by branch or environment, such as `.mainBranch()`, `.matchingBranch()` or `.deployedOrReleased()` (see [consumer version selectors](https://docs.pact.io/selectors)); without them the broker uses its default. They find only pacts that the consumers published with a branch, or versions whose deployments are recorded. `providerBranch:` names the provider's branch, which `.matchingBranch()` needs, as do WIP pacts unless you pass the deprecated `providerTags:`. Give it `publishResults: PactBroker.VerificationResults(providerVersion:…)` to publish the outcome.
 

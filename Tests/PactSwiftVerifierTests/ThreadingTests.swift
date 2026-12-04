@@ -3,8 +3,6 @@ import PactFFI
 import PactSwiftVerifier
 import Testing
 
-private func path(_ url: URL) -> String { url.path(percentEncoded: false) }
-
 /// Starts a mock server through the core, then stops it: calls that take the core's two mock-server locks.
 @PactCoreActor
 private func mockServerRoundTrip() async throws {
@@ -36,7 +34,7 @@ struct ThreadingTests {
       }
 
       try await withStubServer(handler) { server in
-        let options = server.options(.files([path(file)]), requestTimeout: .seconds(30))
+        let options = server.options(.files([file]), requestTimeout: .seconds(30))
         // The task ends the stream when the verification ends, so a verification that fails before it reaches the
         // provider shows its own error here instead of waiting for the time limit.
         let verification = Task {
@@ -123,7 +121,7 @@ struct ThreadingTests {
       defer { watchdog.cancel() }
 
       try await withStubServer(handler) { server in
-        let options = server.options(.files([path(file)]), requestTimeout: .seconds(10))
+        let options = server.options(.files([file]), requestTimeout: .seconds(10))
         let reports = try await withThrowingTaskGroup(of: VerificationReport.self) { group in
           for _ in 0..<4 {
             group.addTask { try await ProviderVerifier().verify(options: options) }
@@ -146,7 +144,7 @@ struct ThreadingTests {
     try await withTemporaryDirectory { directory in
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
-        let options = server.options(.files([path(file)]))
+        let options = server.options(.files([file]))
         let task = Task {
           // Cancelling ends the sleep at once; the verification then finds the task cancelled.
           _ = try? await Task.sleep(for: .seconds(60))
@@ -179,7 +177,7 @@ struct ThreadingTests {
         return .json(200, #"{"id": 42, "name": "Ann"}"#)
       }
       try await withStubServer(handler) { server in
-        let options = server.options(.files([path(file)]), requestTimeout: .seconds(1))
+        let options = server.options(.files([file]), requestTimeout: .seconds(1))
         let clock = ContinuousClock()
         let start = clock.now
         let error = await failure(of: options)

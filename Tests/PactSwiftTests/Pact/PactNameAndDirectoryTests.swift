@@ -65,8 +65,8 @@ struct PactNameAndDirectoryTests {
       let ran = RunCounter()
       let relative = URL(fileURLWithPath: "pacts", isDirectory: true)
       let reason = await invalidPactReason(makePact(relative), ran: ran)
-      #expect(reason?.hasPrefix("the directory is relative to a base URL ('") == true)
-      #expect(reason?.contains("pacts") == true)
+      #expect(
+        reason == "the directory is relative to a base URL; pass an absolute file URL, such as base.appending(path:)")
       #expect(ran.value == 0)
       #expect(!FileManager.default.fileExists(atPath: "pacts"))
       try expectNothingWritten(in: directory)
@@ -77,7 +77,8 @@ struct PactNameAndDirectoryTests {
     try await withTemporaryDirectory { directory in
       let ran = RunCounter()
       let reason = await invalidPactReason(makePact(URL(filePath: "pacts")), ran: ran)
-      #expect(reason?.hasPrefix("the directory is relative to a base URL") == true)
+      #expect(
+        reason == "the directory is relative to a base URL; pass an absolute file URL, such as base.appending(path:)")
       #expect(ran.value == 0)
       #expect(!FileManager.default.fileExists(atPath: "pacts"))
       try expectNothingWritten(in: directory)
@@ -122,9 +123,55 @@ struct PactNameAndDirectoryTests {
       let ran = RunCounter()
       let url = try #require(URL(string: "file:pacts"))
       let reason = await invalidPactReason(makePact(url), ran: ran)
-      #expect(reason?.hasPrefix("the directory must be an absolute file URL, got the path '") == true)
+      #expect(reason == "the directory must be an absolute file URL, but its path is relative")
       #expect(ran.value == 0)
       #expect(!FileManager.default.fileExists(atPath: "pacts"))
+      try expectNothingWritten(in: directory)
+    }
+  }
+
+  @Test func fileURLWithoutAuthorityDoesNotRepeatCredentials() async throws {
+    try await withTemporaryDirectory { directory in
+      let ran = RunCounter()
+      let url = try #require(URL(string: "file:user:secret@host/p"))
+      let reason = await invalidPactReason(makePact(url), ran: ran)
+      #expect(reason == "the directory must be an absolute file URL, but its path is relative")
+      #expect(reason?.contains("secret") == false)
+      #expect(ran.value == 0)
+      try expectNothingWritten(in: directory)
+    }
+  }
+
+  @Test(arguments: [
+    ("file://user:secret@localhost/tmp/pacts", "the directory has user information or a port, which are not supported"),
+    ("file://localhost:8080/tmp/pacts", "the directory has user information or a port, which are not supported"),
+    (
+      "file:///tmp/pacts?v=2",
+      "the directory has a query or fragment, which the path does not include; "
+        + "build the URL with URL(filePath:) so that '?' and '#' belong to the path"
+    ),
+    (
+      "file:///tmp/pacts#1",
+      "the directory has a query or fragment, which the path does not include; "
+        + "build the URL with URL(filePath:) so that '?' and '#' belong to the path"
+    ),
+    (
+      "file:///tmp/a%2Fb",
+      "the directory has an encoded '/' or NUL in its path, which cannot be used as the URL spells it"
+    ),
+    (
+      "file:///tmp/a%00b",
+      "the directory has an encoded '/' or NUL in its path, which cannot be used as the URL spells it"
+    ),
+  ])
+  func fileURLThatTheDirectoryWouldNotKeep(_ text: String, _ expected: String) async throws {
+    try await withTemporaryDirectory { directory in
+      let ran = RunCounter()
+      let url = try #require(URL(string: text))
+      let reason = await invalidPactReason(makePact(url), ran: ran)
+      #expect(reason == expected)
+      #expect(reason?.contains("secret") == false)
+      #expect(ran.value == 0)
       try expectNothingWritten(in: directory)
     }
   }
