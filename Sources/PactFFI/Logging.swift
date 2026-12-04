@@ -23,7 +23,8 @@ struct LogInstallation: Sendable, Equatable {
   let applyStatus: Int32?
 }
 
-/// Routes the Pact core's log to stderr, once per process.
+/// Routes the Pact core's log to stderr, once per process. The first call also decides the core's usage tracking
+/// (`UsageTracking.apply()`), before the core's logger or runtime exists.
 ///
 /// The level comes from `PACT_LOG_LEVEL` (trace, debug, info, warn, error, off). Without it,
 /// the 1.x variable `PACT_ENABLE_LOGGING=all` means debug, and the default is error.
@@ -37,6 +38,8 @@ package enum PactLogging {
   static var installation: LogInstallation { once }
 
   private static let once: LogInstallation = {
+    // First, before any core call: no core thread may read the environment while this writes.
+    UsageTracking.apply()
     let filter = PactLogging.level(from: ProcessInfo.processInfo.environment).filter
     pactffi_logger_init()
     let attached = unsafe pactffi_logger_attach_sink("stderr", filter)

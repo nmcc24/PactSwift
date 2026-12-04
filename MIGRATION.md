@@ -321,6 +321,7 @@ A provider that verifies these pacts sees the same contract, except where a bull
 ## Provider verification
 
 - Provider verification is the product `PactSwiftVerifier`, with its own import.
+- The Pact core's usage tracking is off unless you set `PACT_DO_NOT_TRACK=false`. See [Usage tracking](README.md#usage-tracking).
 - `ProviderVerifier` is a struct. `verify(options:)` is `async throws(VerificationError)` and returns a `VerificationReport`. The `file:`, `line:` and `completionBlock:` parameters and the `Result<Bool, VerificationError>` return value are gone, and nothing calls `XCTFail`.
 - `VerificationError.error(String)` becomes `invalidOptions(reason:)`, `verificationFailed(VerificationReport)`, `coreFailure(code:message:)` and `cancelled`.
 - A run that verifies no interaction fails with `verificationFailed`. That includes a directory with no pact for the provider, and a filter that matches nothing or is not a valid regular expression.

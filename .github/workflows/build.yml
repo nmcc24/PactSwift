@@ -171,14 +171,17 @@ jobs:
       || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)))
       && fromJSON('["self-hosted", "macOS", "ARM64", "pactswift-vm"]')
       || 'xcode-27' }}
-    # Worst case: about 13-15 min of steps before the simulator test, then the test step (20) and the report step
-    # (5), with the reaping inside the report step (up to 60 s for xcodebuild to close its bundle, 5 s for tee,
-    # then xcresulttool and the report: well inside its 5). The steps after the report (the device builds of the test
-    # targets and of the client package, the release build for the simulator, the golden comparison, the uploads and
-    # the API check, which has its own 15) took about 4 min on the VM runner and share what is left of 45; a cold
+    # Worst case: about 14-17 min of steps before the simulator test (13-15 before, plus the usage-tracking step: cap 10,
+    # 1-2 min in practice, because the step before it has built the client package with the same flags), then the
+    # test step (20) and the report step (5), with the reaping inside the report step (up to 60 s for xcodebuild to
+    # close its bundle, 5 s for tee, then xcresulttool and the report: well inside its 5). The steps after the report
+    # (the device builds of the test targets and of the client package, the release build for the simulator, the
+    # golden comparison, the uploads and the API check, which has its own 15) took about 4 min on the VM runner; a cold
     # hosted runner takes longer. The client package's simulator steps (10 for the tests, 5 for the report) come on top.
+    # Sum: 17 + 20 + 5 + 4 + 15 = 61 if the simulator test used its whole cap, which a healthy run never does (the
+    # sum was 59 before the usage-tracking step). 60 holds every healthy run with room; the cap catches a hang.
     # A macOS hang skips the simulator steps. Re-check this sum when adding a step.
-    timeout-minutes: 55
+    timeout-minutes: 60
     steps:
       - name: "🧑‍💻 Checkout repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -303,6 +306,34 @@ jobs:
               exit 1
             fi
           done
+
+      # Proves, for a client on the real verifier path, that PactSwift turned the core's usage tracking off: the core
+      # logs that the variable is set, and logs no send. Same flags as the step above, so nothing is rebuilt. The job
+      # must not set the variable itself, or this proves nothing.
+      - name: "🕵️ Check that usage tracking is off"
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          if [[ -n "${PACT_DO_NOT_TRACK+x}" || -n "${pact_do_not_track+x}" ]]; then
+            echo "::error::the job or the runner sets PACT_DO_NOT_TRACK or pact_do_not_track; this step would prove nothing" >&2
+            exit 1
+          fi
+          log="$RUNNER_TEMP/usage-tracking.log"
+          PACT_LOG_LEVEL=debug swift test --package-path Tests/ClientPackage -c debug --disable-testable-imports \
+            -Xswiftc -warnings-as-errors --filter UsersRoundTripTests 2>&1 | tee "$log"
+          # swift test exits 0 when no test ran: require a passing run and no failed one.
+          if ! grep -Eq 'Test run with [1-9][0-9]* tests? .*passed' "$log" || grep -Eq 'Test run with .*failed' "$log"; then
+            echo "error: the UsersRoundTripTests did not all run and pass" >&2
+            exit 1
+          fi
+          if ! grep -Fq "'PACT_DO_NOT_TRACK' environment variable is set, will not send metrics" "$log"; then
+            echo "error: the core did not report that the do-not-track variable is set" >&2
+            exit 1
+          fi
+          if grep -Fq "Sending event to GA" "$log"; then
+            echo "error: the core sent a usage event" >&2
+            exit 1
+          fi
 
       # Several test processes write one pact file. `swift test` runs XCTest and Swift Testing in separate processes,
       # and --parallel runs each XCTest test in a process of its own (17 here, all 16 XCTest ones at once with
