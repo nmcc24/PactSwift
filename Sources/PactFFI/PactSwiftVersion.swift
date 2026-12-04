@@ -2,5 +2,5 @@
 /// core. Both products report it.
 package enum PactSwiftVersion {
   /// `Scripts/release` sets this line; keep it on one line.
-  package static let current = "2.0.0-dev"
+  package static let current = "2.0.0-beta.1"
 }

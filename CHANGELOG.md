@@ -1,4 +1,4 @@
-# 2.0.0 (unreleased)
+# 2.0.0-beta.1
 * Built on Pact core 0.5.13. THIRD_PARTY_NOTICES lists the licences of the Rust crates it is built from.
 * Known issue: the Pact core 0.5.13 reads time-zone offsets only up to 11 hours. On a machine at UTC+12 or more, for example New Zealand all year, a generated date or time whose format has `Z`, `X` or `x` fails the core's own matcher, and the test fails. Run such tests at a smaller offset, for example with `TZ=UTC` (`TEST_RUNNER_TZ=UTC` for `xcodebuild`).
 * Known issue: with the Pact core 0.5.13, a verification that publishes its results and has a `filter:` of `.noState`, `.states` or `.descriptions` publishes them although it verified only some of the interactions, so the broker records a result for the whole pact. Publish only from a run without such a filter. The Pact core 0.5.14 and later skip publishing when a filter left out interactions, and a later PactSwift release moves to it.
