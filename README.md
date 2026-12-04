@@ -380,6 +380,25 @@ let options = ProviderVerifier.Options(
 
 The Pact core logs to standard error. Set `PACT_LOG_LEVEL` to `trace`, `debug`, `info`, `warn`, `error` (the default) or `off`, in the scheme's Test environment or in the shell. The variable that 1.x used, `PACT_ENABLE_LOGGING=all`, still means `debug`. The verifier also prints its own text to standard output during a run.
 
+## Usage tracking
+
+The Pact core can send an anonymous usage event to `google-analytics.com`. PactSwift turns that off. At its first call into the core, it sets `PACT_DO_NOT_TRACK=true` in the test process, unless the value the core reads is `true` or `false` already. The core reads `PACT_DO_NOT_TRACK`, and `pact_do_not_track` only when the upper-case name is not set. One variable gates both send paths:
+
+- Provider verification: after every verification the core posts an event with the application name and version, the operating system and architecture, a flag for CI, the core version, a hash of the host name and the number of interactions verified. The request is awaited inline and has no timeout.
+- Plugin loading: the plugin driver posts its own event when a plugin loads, for example when a verified pact declares a plugin.
+
+The consumer side does not send today: the core's mock-server cleanup returns before it sends, because PactSwift calls it from a thread without a tokio runtime.
+
+The variable is visible to the rest of the test process and, from the first call on, to its child processes. PactSwift decides once. If your code unsets the variable or changes it to something other than `true` or `false` after the first call into the core, the core's tracking is on again for later verifications, and PactSwift does not write the variable a second time.
+
+To let the core send its events, set `PACT_DO_NOT_TRACK=false`, exactly that value in lower case, or `pact_do_not_track=false` when `PACT_DO_NOT_TRACK` is not set, in the scheme's Test environment or in the shell:
+
+```sh
+PACT_DO_NOT_TRACK=false swift test
+```
+
+Any other value, `1`, `TRUE` and `yes` included, leaves tracking off. An empty `PACT_DO_NOT_TRACK` is replaced by `true`, even if `pact_do_not_track` is `false`.
+
 ## Versioning and support
 
 PactSwift follows semantic versioning. In 2.x releases the deployment targets stay iOS 17 and macOS 14 and the architecture stays arm64: raising them waits for 3.0. A 2.x minor release may require a newer Xcode, or raise the package's `swift-tools-version`; the changelog announces such a change one release ahead. Enums marked `@nonexhaustive` may gain cases in a minor release, so a `switch` over one needs `@unknown default:`. The deprecated completion-handler `run` stays in every 2.x release and is removed in 3.0. From 2.0.0 on, CI compares each change with the public API of the latest 2.x release.
