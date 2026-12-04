@@ -48,7 +48,7 @@ For a final release, also:
 - `MIGRATION.md` and the changelog checked against the API listing.
 - The soak agreed in the release policy has passed, with evidence.
 
-For a final release, the release pull request must also update `SECURITY.md` and the README banner by hand. Amend those edits into the one release commit (`git commit --amend`) so the pull request stays a single commit; `check` warns when either file changed after the release commit it found.
+For a final release, the release pull request must also update `SECURITY.md` (replace the beta sentence with the statement that the latest 2.x release is supported) and the README banner by hand. Amend those edits into the one release commit (`git commit --amend`) so the pull request stays a single commit; `check` warns when either file changed after the release commit it found.
 
 ## Recovery
 

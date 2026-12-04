@@ -869,7 +869,7 @@ EOF
   say ""
   say "Next: review and merge the pull request, then run: Scripts/release check $version"
   if is_final "$version"; then
-    say "Before merging a final release, update SECURITY.md (main is no longer unreleased) and the README banner by hand, and amend them into the one release commit (git commit --amend) so the pull request stays a single commit."
+    say "Before merging a final release, update SECURITY.md (replace the beta sentence) and the README banner by hand, and amend them into the one release commit (git commit --amend) so the pull request stays a single commit."
   fi
 }
 

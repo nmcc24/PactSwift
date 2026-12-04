@@ -86,9 +86,10 @@ public struct Interaction: Sendable, Hashable {
   ///   plain `Content-Type` that is not a string throws when there is a body.
   /// - `path` is a string that starts with `/`, or a matcher or generator whose example starts with `/`. A
   ///   ``PactValue/fromProviderState(_:example:)`` expression that holds `${` starts with `/` or `${`; a bare
-  ///   parameter name is not judged. The example of a generator
-  ///   is the one the core generates, so a `randomString(regex:)` at the path or at `Content-Type` is checked on
-  ///   one random example.
+  ///   parameter name is not judged. A generator at the path is an equality match on a random example that the
+  ///   consumer cannot send, so no request matches: use ``PactValue/regex(_:example:)`` or
+  ///   ``PactValue/fromProviderState(_:example:)``. A `randomString(regex:)` at `Content-Type` is checked on one
+  ///   random example.
   public func withRequest(
     method: HTTPMethod,
     path: PactValue,

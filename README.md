@@ -133,6 +133,8 @@ final class UserPactXCTests: XCTestCase {
 }
 ```
 
+The `executionTimeAllowance = 60` in the example applies only when test timeouts are enabled; `swift test` ignores it (see [Errors](#errors)).
+
 Failures are thrown at `try await`, so they are reported the same way under both frameworks. PactSwift never calls `XCTFail`.
 
 `run` returns what the body returns, writes the pact file before it returns, and stops the mock server on every path.
@@ -191,6 +193,10 @@ let interaction = Interaction("a request for order 17")
 
 A generator makes the provider return a value of the example's type, not the example itself. Pass `verification: .exactExample` to make the provider return the example exactly, as 1.x did. A `.regex` is checked against its example with the Pact core's own matcher before the server starts, as a whole-value match. The documentation comment of each function gives its limits.
 
+The example that a generator (`randomInt`, `randomDecimal`, `randomHexadecimal`, `randomString`, `randomUUID`, `randomBool`, `randomDate`, `randomTime`, `randomDateTime`, `dateTimeExpression`) writes into the pact file is random, or for the date generators the current time, so the pact file changes on every run. A Pact Broker then records a new pact version for each publish, and earlier verification results do not carry over. Use a value with a fixed example (`.integerLike(5)`, `.regex(_:example:)`, or the generator `dateTime(format:example:)`, whose example in the file is fixed although the core still generates the current time at run time) where the file must stay the same.
+
+At the request path every random generator becomes an equality match on that random example, which your client cannot know, so no request matches. Use `.regex(_:example:)` for a path your client builds, or `.fromProviderState(_:example:)` when the provider supplies the value.
+
 ### Request and response bodies
 
 A plain `Content-Type` header decides how a body is sent. A JSON type (`application/json`, `application/*+json` or `application/graphql`) takes any value, and the Pact core reads matchers in it. Any other type needs a plain string body, which is sent as written, and matchers do not apply. Without a `Content-Type`, a body is JSON, and PactSwift writes `Content-Type: application/json` for it.
@@ -203,7 +209,7 @@ Known limit: the Pact core reads an XML or form-urlencoded body whose text looks
 
 The date and time generators accept a subset of the date-format letters. The documentation comments of `randomDate(format:)`, `randomTime(format:)` and `randomDateTime(format:)` list them, and any other letter or width throws `invalidInteraction` naming it.
 
-The example written into the pact file is formatted in UTC, so the file is the same on every machine. At run time the Pact core generates the value in the time zone of the machine that runs the test (the simulator uses the Mac's), so your client receives local times. Use an offset letter (`XXX`, `XXXXX` or `Z`) when the client needs an instant: a literal `'Z'` in the format only labels a local time as UTC.
+The example written into the pact file is formatted in UTC, so it does not depend on the machine's time zone. The examples of `randomDate`, `randomTime`, `randomDateTime` and `dateTimeExpression` are the current time, so they differ on every run; `dateTime(format:example:)` keeps a fixed one. At run time the Pact core generates the value in the time zone of the machine that runs the test (the simulator uses the Mac's), so your client receives local times. Use an offset letter (`XXX`, `XXXXX` or `Z`) when the client needs an instant: a literal `'Z'` in the format only labels a local time as UTC.
 
 The core reads offsets only up to 11 hours. On a machine at UTC+12 or more, for example New Zealand in summer, a generated value with `Z`, `X` or `x` fails the core's own matcher, and so the test fails.
 
@@ -239,7 +245,7 @@ private func explain(_ error: PactError) -> String {
 }
 ```
 
-`run` has no time limit of its own: use `.timeLimit` or `executionTimeAllowance`. For the Pact core's log, see Logging below.
+`run` has no time limit of its own. Under Swift Testing, use `.timeLimit`, which Swift Testing enforces under `swift test` and in Xcode (in whole minutes). XCTest's `executionTimeAllowance` is enforced only when test timeouts are on: the test plan's Test Timeouts setting, or `xcodebuild … -test-timeouts-enabled YES`. It is rounded up to whole minutes, and `swift test` never enforces it, so under `swift test` an XCTest test has no per-test limit: rely on the CI step's timeout, or write the test with Swift Testing. For the Pact core's log, see Logging below.
 
 ## Pact files and parallel test runs
 
@@ -403,7 +409,7 @@ Any other value, `1`, `TRUE` and `yes` included, leaves tracking off. An empty `
 
 PactSwift follows semantic versioning. In 2.x releases the deployment targets stay iOS 17 and macOS 14 and the architecture stays arm64: raising them waits for 3.0. A 2.x minor release may require a newer Xcode, or raise the package's `swift-tools-version`; the changelog announces such a change one release ahead. Enums marked `@nonexhaustive` may gain cases in a minor release, so a `switch` over one needs `@unknown default:`. The deprecated completion-handler `run` stays in every 2.x release and is removed in 3.0. From 2.0.0 on, CI compares each change with the public API of the latest 2.x release.
 
-Support covers the latest 2.x release only (see [SECURITY.md](SECURITY.md)). 1.x is upstream's.
+Support covers the latest 2.x release only (during the beta, the latest beta; see [SECURITY.md](SECURITY.md)). 1.x is upstream's.
 
 ## Migrating from 1.x
 

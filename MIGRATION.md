@@ -122,7 +122,7 @@ let getUsers = Interaction("A request for a list of users")
 ## Running a test
 
 - Both 1.x forms, `run(_ file:line:verify:timeout:testFunction:)` with a `done` callback and the async `run(…testFunction: (String) async throws -> Void)`, become `try await pact.run(_ interactions..., body:)` or `run(_ interactions: [Interaction], body:)`. The body receives a `MockServer` (`baseURL: URL`, `port: UInt16`, `transport`) instead of a `String`. `run` returns what the body returns.
-- `verify:` is gone: pass the interactions to `run`. `file:` and `line:` are gone, because failures are thrown at the call. `timeout:` is gone: use `.timeLimit` (Swift Testing) or `executionTimeAllowance` (XCTest), or cancel the task. A cancelled body throws `CancellationError`, and nothing is written.
+- `verify:` is gone: pass the interactions to `run`. `file:` and `line:` are gone, because failures are thrown at the call. `timeout:` is gone: use `.timeLimit` (Swift Testing), or `executionTimeAllowance` (XCTest) with test timeouts enabled, or cancel the task. 1.x's `timeout:` (10 seconds) failed the test by itself; in 2.0 under `swift test` with XCTest nothing does, because `swift test` never enforces `executionTimeAllowance`. A cancelled body throws `CancellationError`, and nothing is written.
 - The body runs in the caller's isolation. A `@MainActor` test can touch main-actor state in it, and there is no `isolation:` parameter. A body that you pass as an argument needs the label `body:`.
 - There is no start retry. A start failure throws `serverStartFailed` once.
 
@@ -246,6 +246,8 @@ let body: PactValue = [
   ]),
 ]
 ```
+
+The example that a generator writes into the pact file is random, or the current time for the date generators, so the pact file changes on every run and a Pact Broker records a new pact version for each publish. 1.x behaved the same, so this is not a regression. Use a value with a fixed example where the file must stay the same (see the [README](README.md#matchers-and-generators)). A random generator at the request path is an equality match on its random example that your client cannot send: use `.regex(_:example:)` or `.fromProviderState(_:example:)`.
 
 ## Generators verify by type
 
