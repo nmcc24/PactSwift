@@ -97,6 +97,19 @@ private func migrationConsumerVersionSelectors() {
   _ = pactBroker
 }
 
+private func migrationPactSources() {
+  // docs: begin migration-pact-sources
+  let pacts = URL(filePath: #filePath)
+    .deletingLastPathComponent()
+    .appending(path: "Pacts", directoryHint: .isDirectory)
+  let options = ProviderVerifier.Options(
+    provider: .init(name: "Your API Service Name", port: 8080),
+    pactsSource: .directories([pacts])
+  )
+  // docs: end migration-pact-sources
+  _ = options
+}
+
 // docs: begin migration-unknown-default
 private func kindText(_ mismatch: Mismatch) -> String {
   switch mismatch.kind {

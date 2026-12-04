@@ -4,8 +4,6 @@ import Testing
 
 private let noInteractionLine = "provider verification failed: the Pact core verified no interaction"
 
-private func path(_ url: URL) -> String { url.path(percentEncoded: false) }
-
 /// The body of a provider state change request.
 private struct StateChange: Decodable {
   struct Params: Decodable { var id: Int }
@@ -23,7 +21,7 @@ struct VerificationTests {
     try await withTemporaryDirectory { directory in
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       try await withStubServer(Pacts.provider(body: #"{"id": "one", "name": "Mary"}"#)) { server in
-        let error = await failure(of: server.options(.files([path(file)])))
+        let error = await failure(of: server.options(.files([file])))
         let report = try #require(error?.failedReport)
         #expect(report.interactions.first?.mismatches == ["$.id -> Expected 'one' (String) to be an integer"])
       }
@@ -35,7 +33,7 @@ struct VerificationTests {
     try await withTemporaryDirectory { directory in
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       try await withStubServer(Pacts.provider(status: 500)) { server in
-        let error = try #require(await failure(of: server.options(.files([path(file)]))))
+        let error = try #require(await failure(of: server.options(.files([file]))))
         #expect(!error.description.contains("\u{1B}["))
         let output = error.failedReport?.output ?? ""
         #expect(!output.contains("\u{1B}["))
@@ -53,7 +51,7 @@ struct VerificationTests {
         provider: "OtherProvider", interactions: [Pacts.Entry(description: "a request for other", path: "/other")])
       _ = try Pacts.write(other, named: "other.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
-        let report = try await ProviderVerifier().verify(options: server.options(.directories([path(directory)])))
+        let report = try await ProviderVerifier().verify(options: server.options(.directories([directory])))
         #expect(report.passed)
         #expect(report.interactions.map(\.description) == ["a request for user 1"])
         #expect(await server.requestLines() == ["GET /users/1"])
@@ -80,7 +78,7 @@ struct VerificationTests {
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       let missing = directory.appending(path: "missing.json")
       try await withStubServer(Pacts.provider()) { server in
-        let error = try #require(await failure(of: server.options(.files([path(file), path(missing)]))))
+        let error = try #require(await failure(of: server.options(.files([file, missing]))))
         let report = try #require(error.failedReport)
         #expect(report.interactions.count == 1)
         #expect(report.interactions.first?.passed == true)
@@ -97,7 +95,7 @@ struct VerificationTests {
   func emptyDirectoryFails() async throws {
     try await withTemporaryDirectory { directory in
       try await withStubServer(Pacts.provider()) { server in
-        let error = try #require(await failure(of: server.options(.directories([path(directory)]))))
+        let error = try #require(await failure(of: server.options(.directories([directory]))))
         let report = try #require(error.failedReport)
         #expect(report.interactions.isEmpty)
         #expect(report.sourceFailures.isEmpty)
@@ -113,7 +111,7 @@ struct VerificationTests {
       _ = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
         let error = try #require(
-          await failure(of: server.options(.directories([path(directory)]), providerName: "Typo")))
+          await failure(of: server.options(.directories([directory]), providerName: "Typo")))
         let report = try #require(error.failedReport)
         #expect(report.interactions.isEmpty)
         #expect(report.sourceFailures.isEmpty)
@@ -129,7 +127,7 @@ struct VerificationTests {
     try await withTemporaryDirectory { directory in
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
-        let options = server.options(.files([path(file)]), filter: .descriptions(["no such interaction"]))
+        let options = server.options(.files([file]), filter: .descriptions(["no such interaction"]))
         let error = try #require(await failure(of: options))
         let report = try #require(error.failedReport)
         #expect(report.interactions.isEmpty)
@@ -149,7 +147,7 @@ struct VerificationTests {
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       let options = ProviderVerifier.Options(
         provider: .init(name: Pacts.providerName, url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 1),
-        pactsSource: .files([path(file)]),
+        pactsSource: .files([file]),
         filter: .states(["("]))
       let error = await failure(of: options)
       let report = try #require(error?.failedReport, "expected verificationFailed, got \(String(describing: error))")
@@ -167,7 +165,7 @@ struct VerificationTests {
       let file = try Pacts.write(Pacts.user(states: [state]), named: "user.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
         let options = server.options(
-          .files([path(file)]), stateChangeURL: server.baseURL.appending(path: "provider-states"))
+          .files([file]), stateChangeURL: server.baseURL.appending(path: "provider-states"))
         let report = try await ProviderVerifier().verify(options: options)
         #expect(report.passed)
 
@@ -200,7 +198,7 @@ struct VerificationTests {
       let file = try Pacts.write(threeInteractions(), named: "three.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
         let report = try await ProviderVerifier().verify(
-          options: server.options(.files([path(file)]), filter: .states(["state A"])))
+          options: server.options(.files([file]), filter: .states(["state A"])))
         #expect(report.interactions.map(\.description) == ["a request for user 1"])
       }
     }
@@ -212,7 +210,7 @@ struct VerificationTests {
       let file = try Pacts.write(threeInteractions(), named: "three.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
         let report = try await ProviderVerifier().verify(
-          options: server.options(.files([path(file)]), filter: .states(["state A", "state B"])))
+          options: server.options(.files([file]), filter: .states(["state A", "state B"])))
         #expect(report.interactions.map(\.description).sorted() == ["a request for user 1", "a request for user 2"])
       }
     }
@@ -224,7 +222,7 @@ struct VerificationTests {
       let file = try Pacts.write(threeInteractions(), named: "three.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
         let report = try await ProviderVerifier().verify(
-          options: server.options(.files([path(file)]), filter: .descriptions(["for user 1", "for user 3"])))
+          options: server.options(.files([file]), filter: .descriptions(["for user 1", "for user 3"])))
         #expect(report.interactions.map(\.description).sorted() == ["a request for user 1", "a request for user 3"])
       }
     }
@@ -239,7 +237,7 @@ struct VerificationTests {
       _ = try Pacts.write(consumerB, named: "b.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
         let report = try await ProviderVerifier().verify(
-          options: server.options(.directories([path(directory)]), filter: .consumers(["ConsumerA"])))
+          options: server.options(.directories([directory]), filter: .consumers(["ConsumerA"])))
         #expect(report.interactions.map(\.description) == ["a request for user 1"])
         #expect(report.interactions.first?.consumer == "ConsumerA")
         #expect(await server.requestLines() == ["GET /users/1"])

@@ -281,7 +281,7 @@ Inside `eachLike`, 1.x effectively verified a generated value by type, so `.exac
 | `Content-Type` and bodies | A `Content-Type` matcher or generator with a non-JSON example when there is a body. A plain `Content-Type` that is not a string. A non-JSON `Content-Type` with a body that is not a plain string. | The body was sent as JSON, and the value as text. | Give a JSON example (for `includes`, pass `generate:`), or a plain string `Content-Type`. Use a string body for a non-JSON type. |
 | Reserved keys and state parameters | An object key that starts with `pact:` in a body or in provider state parameters. A matcher or generator in provider state parameters. | Keys were written as given. State parameters were `[String: String]`. | Rename the key. Use plain parameter values. |
 | Descriptions | The same interaction twice in one `run`. Within one process: a different interaction that reuses a description and the provider state names of another one in the same pact file, or a stateless and a stateful interaction that share a description, in either order. | The core kept the last one silently, or replaced the stateful one. | Give each interaction its own description. |
-| Names and directory | An empty consumer or provider name, or one with `/` or NUL. A file name over 255 bytes. A `directory` that is not an absolute file URL, has a base URL or names a host other than `localhost`. Two pairs of names that give one file name in a directory, ignoring letter case. | It wrote elsewhere, or relative to the working directory. | Fix the names. Build the URL with `base.appending(path:)`. |
+| Names and directory | An empty consumer or provider name, or one with `/` or NUL. A file name over 255 bytes. A `directory` that is not an absolute file URL, has a base URL, names a host other than `localhost`, has user information, a port, a query or a fragment, or has an encoded `/` or NUL in its path. Two pairs of names that give one file name in a directory, ignoring letter case. | It wrote elsewhere, or relative to the working directory. | Fix the names. Build the URL with `base.appending(path:)`. |
 | No interactions | `run` with none. | It used the last `uponReceiving`. | Pass at least one. |
 | Completion timeout | The deprecated `run`'s `timeout` is not finite or outside `0 < timeout ≤ 86400`. | Any value. | Pass a timeout in that range, or move to `run(_:body:)` and the test framework's time limit. |
 
@@ -406,6 +406,23 @@ let pactBroker = PactBroker(
   providerBranch: "main",
   consumerVersionSelectors: [.mainBranch(), .deployed(to: "production")],
   publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3")
+)
+```
+
+### Pact sources
+
+- `.directories([String])` and `.files([String])` become `.directories([URL])` and `.files([URL])`.
+- Each URL must be an absolute file URL. 1.x read a relative path such as `"Pacts"` from the working directory, which is the package under `swift test`, inside DerivedData under Xcode, and the app's container on the simulator. `URL(filePath: "Pacts")` is relative to the working directory too and throws `invalidOptions`, as does a URL that is not a file URL, has user information or a port, has a query or fragment, or has an encoded `/` or NUL in its path. For a file whose name contains `?` or `#`, use `URL(filePath:)`.
+- Build the URL from `#filePath`, as for `Pact`'s `directory:`.
+
+<!-- compiled: migration-pact-sources -->
+```swift
+let pacts = URL(filePath: #filePath)
+  .deletingLastPathComponent()
+  .appending(path: "Pacts", directoryHint: .isDirectory)
+let options = ProviderVerifier.Options(
+  provider: .init(name: "Your API Service Name", port: 8080),
+  pactsSource: .directories([pacts])
 )
 ```
 

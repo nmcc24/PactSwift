@@ -65,8 +65,9 @@ public struct Pact: Sendable {
   ///   - provider: Not empty, without `/` or NUL: the pact file is `<consumer>-<provider>.json` in `directory`.
   ///   - directory: Where the pact file goes; it is created if missing. There is no default and no
   ///     environment variable (1.x read `PACT_OUTPUT_DIR` and fell back to `~/Documents` or `/tmp/pacts`), so the
-  ///     location is always the one the test names. It must be an absolute file URL with no base URL and no host
-  ///     (`localhost` aside); for a path under another directory use `base.appending(path:)`. Build it for
+  ///     location is always the one the test names. It must be an absolute file URL with no base URL, no host
+  ///     (`localhost` aside), no user information or port, no query or fragment, and no encoded `/` or NUL in its
+  ///     path (`URL(filePath:)` makes such a URL for a name with `?` or `#`); for a path under another directory use `base.appending(path:)`. Build it for
   ///     example from `#filePath`. On the iOS simulator, do not use the temporary directory: it does not survive
   ///     to the next test run, and with parallel testing not even to the end of the run. On a physical iOS device
   ///     the directory must be writable by the app, such as the temporary directory, or the write throws
@@ -230,6 +231,10 @@ public struct Pact: Sendable {
   }
 
   /// The directory must name one absolute place by itself, so that the pact file goes where the test says.
+  ///
+  /// `ProviderVerifier.Options.validateFileURLs` (PactSwiftVerifier) applies the same rules, in the same order, to the
+  /// file URLs of a pacts source. Change the two together. No message prints the URL or its path, which can hold
+  /// credentials.
   private static func checkDirectory(_ directory: URL) throws(PactError) {
     guard directory.isFileURL else {
       throw .invalidPact(
@@ -241,8 +246,7 @@ public struct Pact: Sendable {
     // which cannot be told apart from an absolute base that the test chose.
     guard directory.baseURL == nil else {
       throw .invalidPact(
-        reason: "the directory is relative to a base URL ('\(directory.relativePath)'); "
-          + "pass an absolute file URL, such as base.appending(path:)"
+        reason: "the directory is relative to a base URL; pass an absolute file URL, such as base.appending(path:)"
       )
     }
     if let host = directory.host(percentEncoded: false), !host.isEmpty, host != "localhost" {
@@ -250,8 +254,28 @@ public struct Pact: Sendable {
         reason: "the directory has the host '\(host)'; only file URLs without a host, or with 'localhost', are supported"
       )
     }
+    // The path is all that is used, so user information, a port, a query or a fragment would be dropped without a word.
+    if directory.user(percentEncoded: true) != nil || directory.password(percentEncoded: true) != nil
+      || directory.port != nil
+    {
+      throw .invalidPact(reason: "the directory has user information or a port, which are not supported")
+    }
+    if directory.query(percentEncoded: true) != nil || directory.fragment(percentEncoded: true) != nil {
+      throw .invalidPact(
+        reason: "the directory has a query or fragment, which the path does not include; "
+          + "build the URL with URL(filePath:) so that '?' and '#' belong to the path"
+      )
+    }
     guard directory.path.utf8.first == UInt8(ascii: "/") else {
-      throw .invalidPact(reason: "the directory must be an absolute file URL, got the path '\(directory.path)'")
+      // Not the path: for `file:user:secret@host/p` it is the whole authority, with its credentials.
+      throw .invalidPact(reason: "the directory must be an absolute file URL, but its path is relative")
+    }
+    // The path is decoded: `%2F` would name another directory than the URL spells, and `%00` cannot be used.
+    let encoded = directory.path(percentEncoded: true).uppercased()
+    if encoded.contains("%2F") || encoded.contains("%00") {
+      throw .invalidPact(
+        reason: "the directory has an encoded '/' or NUL in its path, which cannot be used as the URL spells it"
+      )
     }
   }
 

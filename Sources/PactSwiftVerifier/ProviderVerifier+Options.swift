@@ -5,11 +5,13 @@ extension ProviderVerifier {
   ///
   /// Options are validated before the Pact core runs: an invalid option throws
   /// ``VerificationError/invalidOptions(reason:)`` and nothing is sent to the provider. The rejections are: a port
-  /// outside 1 to 65535; a provider URL that is not `http` or `https`, has no host, has an IPv6 host, has a query
-  /// or fragment, or names another port; a `.directories` source without ``Provider/init(name:url:port:)``'s
-  /// `name`; a broker source whose provider name differs from ``Provider``'s or is empty; an empty source or an
-  /// empty path, directory or filter value; an empty provider name, provider tag or provider version to publish; an
-  /// empty or blank provider branch, or name in a consumer version selector;
+  /// outside 1 to 65535; a provider URL that is not `http` or `https`, has no host, has an IPv6 host, has a query or
+  /// fragment, or names another port; a `.directories` source without ``Provider/init(name:url:port:)``'s `name`; a
+  /// `.directories` or `.files` URL that is not a file URL, is relative to a base URL, has a host other than
+  /// `localhost`, has user information or a port, has a query or fragment, has an encoded `/` or NUL in its path, or
+  /// has a path that is not absolute; a broker source whose provider name differs from ``Provider``'s or is empty; an
+  /// empty source or filter value; an empty provider name, provider tag or provider version to publish; an empty or
+  /// blank provider branch, or name in a consumer version selector;
   /// ``ConsumerVersionSelector/matchingBranch(consumer:)`` without a provider branch; WIP pacts without a provider
   /// branch or provider tags; and a request timeout under one millisecond.
   public struct Options: Sendable, Hashable {
@@ -19,11 +21,14 @@ extension ProviderVerifier {
       /// A Pact Broker: `pactffi_verifier_broker_source_with_selectors`, used for every broker source. The core
       /// asks the broker for the pacts to verify, with the selectors of the broker when given.
       case broker(PactBroker)
-      /// Directories of pact files: `pactffi_verifier_add_directory_source`, one call per directory. The core
-      /// verifies only the pacts whose provider is ``Provider/init(name:url:port:)``'s `name`.
-      case directories([String])
-      /// Pact files: `pactffi_verifier_add_file_source`, one call per file.
-      case files([String])
+      /// Directories of pact files: `pactffi_verifier_add_directory_source`, one call per directory, with the URL's
+      /// path. Each must be an absolute file URL; build it from `#filePath` or another absolute URL, for example
+      /// `URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Pacts", directoryHint: .isDirectory)`.
+      /// The core verifies only the pacts whose provider is ``Provider/init(name:url:port:)``'s `name`.
+      case directories([URL])
+      /// Pact files: `pactffi_verifier_add_file_source`, one call per file, with the URL's path. Each must be an
+      /// absolute file URL, as for ``directories(_:)``.
+      case files([URL])
       /// Pacts served over HTTP: `pactffi_verifier_url_source`, one call per URL, without authentication.
       case urls([URL])
     }
