@@ -33,8 +33,8 @@ enum DateFormatCases {
   // MARK: Supported
 
   private static let dateRuns: [(letter: String, widths: [Int])] = [
-    ("G", [1, 2, 3]), ("y", [2, 4, 5]), ("Y", [2, 4, 5]), ("u", [4, 5]), ("M", [1, 2, 3, 4]),
-    ("L", [1, 2]), ("d", [1, 2]), ("E", [1, 2, 3, 4]), ("e", [1]), ("c", [1]),
+    ("G", [1, 2, 3]), ("y", [2, 4, 5]), ("u", [4, 5]), ("M", [1, 2, 3, 4]),
+    ("L", [1, 2]), ("d", [1, 2]), ("E", [1, 2, 3, 4]),
   ]
 
   private static let timeRuns: [(letter: String, widths: [Int])] = [
@@ -104,6 +104,22 @@ enum DateFormatCases {
     let groups: [[DateFormatCase]] = [
       // Year: Foundation writes a single y as "2026", and the core reads one digit.
       rejectedRows(["y", "yyy", "Y", "YYY", "u", "uu", "uuu"], at: [.date], .rejectedCoreFails),
+      // Week-based year. These rows are reclassified from the core's source, not from a new probe:
+      // pact_models 1.3.18 time_utils.rs reads y, Y and u as one year token (`year_pattern`, lines 259-263) and
+      // writes it with chrono's calendar year (`%y`/`%Y`, line 895), while Foundation writes YYYY as the week
+      // year. The core passes its own checks at the probe instant, so these are not run as `rejectedCoreFails`;
+      // DateFormatEvidenceTests.weekYearDisagreesAtTheYearEnd shows the disagreement.
+      rejectedRows(
+        ["YY", "YYYY", "YYYYY"], at: [.date, .timestamp],
+        .rejectedNotRun("the core writes the calendar year for Y; Foundation writes the week-based year")),
+      // Weekday number. Reclassified from Mac evidence (Xcode 27.2) and the core's source, not from the 2026-11-30
+      // probe: the core writes the ISO weekday (Monday 1 to Sunday 7) and Foundation's en_US_POSIX writes Sunday 1 to
+      // Saturday 7, so the two differ on every day, and the core's matcher accepts any digit 1-7, so all four probe
+      // checks pass. Source: pact_models 1.3.18 time_utils.rs: `day_of_week_pattern` (lines 244-256) reads e and c as
+      // one weekday token, `day_of_week` (510-520) reads one digit 1-7, and `to_chrono_pattern` (904) writes `%u`.
+      rejectedRows(
+        ["e", "c"], at: [.date, .timestamp],
+        .rejectedNotRun("the core writes the ISO weekday number (Monday is 1); Foundation starts at Sunday")),
       // Widths the core does not read.
       rejectedRows(["MMMMM", "LLL", "EEEEE", "ee", "cc", "ddd", "DDDD", "www"], at: [.date], .rejectedCoreFails),
       rejectedRows(["aa", "hhh", "HHH", "kkk", "KKK", "mmm", "sss"], at: [.time], .rejectedCoreFails),
@@ -123,7 +139,7 @@ enum DateFormatCases {
         ["yyyy-DDD"], at: [.date, .timestamp], .rejectedCoreFails, base: dayOfYearBase, offending: "DDD"),
       rejectedRows(["w", "ww"], at: [.date, .timestamp], .rejectedCoreFails, base: weekOfYearBase),
       rejectedRows(
-        ["YYYY-'W'ww-e"], at: [.date, .timestamp], .rejectedCoreFails, base: weekOfYearBase, offending: "ww"),
+        ["YYYY-'W'ww-e"], at: [.date, .timestamp], .rejectedCoreFails, base: weekOfYearBase, offending: "YYYY"),
       // Not run through the core.
       rejectedRows(["SSSS", "SSSSS"], at: [.time, .timestamp], .rejectedNotRun("crashes the generator")),
       rejectedRows(

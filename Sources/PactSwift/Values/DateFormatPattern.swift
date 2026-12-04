@@ -16,15 +16,21 @@ package enum DateFormatKind: String, Sendable, CaseIterable {
 /// matcher accepts the Foundation example, the core's generated value matches its own matcher, and Foundation reads
 /// that value back.
 ///
+/// `Y`, `e` and `c` are excluded on other evidence, because the core's own checks pass for them. `Y`: `pact_models`
+/// 1.3.18 `time_utils.rs` (`year_pattern` reads `y`, `Y` and `u` as one year token, and the generator writes it with
+/// chrono's calendar year `%Y`), while Foundation writes `Y` as the week-based year. `e` and `c`: the core writes the
+/// ISO weekday number (Monday is 1, Sunday is 7) and Foundation's `en_US_POSIX` numbers Sunday as 1, so they differ on
+/// every day, and the core's matcher accepts any digit 1-7 (`time_utils.rs`: `day_of_week_pattern`, `day_of_week` and
+/// the `%u` mapping). DateFormatEvidenceTests keeps both disagreements under test.
+///
 /// | Group | Letter | Widths | Formats |
 /// |---|---|---|---|
 /// | date | `G` | 1-3 | date, timestamp |
-/// | date | `y` `Y` | 2, 4, 5 | date, timestamp |
+/// | date | `y` | 2, 4, 5 | date, timestamp |
 /// | date | `u` | 4, 5 | date, timestamp |
 /// | date | `M` | 1-4 | date, timestamp |
 /// | date | `L` `d` | 1-2 | date, timestamp |
 /// | date | `E` | 1-4 | date, timestamp |
-/// | date | `e` `c` | 1 | date, timestamp |
 /// | time | `a` | 1 | time, timestamp |
 /// | time | `h` `H` `m` `s` | 1-2 | time, timestamp |
 /// | time | `S` | 3 | time, timestamp |
@@ -32,7 +38,10 @@ package enum DateFormatKind: String, Sendable, CaseIterable {
 /// | offset | `X` `x` | 3, 5 (`+01:00`) | time, timestamp |
 ///
 /// Text inside single quotes is literal, with `''` as a quote. The letters `D`, `w`, `k` and `K` are left out: the
-/// core fails on some dates or hours with them.
+/// core fails on some dates or hours with them. `Y` (week-based year) is left out too: the core writes the calendar
+/// year for it, so the example and the generated value differ in the last days of December. Use `y`. So are `e` and
+/// `c` (weekday number): the core always writes a number counted from Monday, and Foundation counts from Sunday or
+/// writes a name. Write the name with `E` or `EEEE`.
 package enum DateFormatPattern {
   private enum Group: Sendable { case date, time, offset }
 
@@ -44,14 +53,11 @@ package enum DateFormatPattern {
   private static let supported: [Character: Letter] = [
     "G": Letter(widths: [1, 2, 3], group: .date),
     "y": Letter(widths: [2, 4, 5], group: .date),
-    "Y": Letter(widths: [2, 4, 5], group: .date),
     "u": Letter(widths: [4, 5], group: .date),
     "M": Letter(widths: [1, 2, 3, 4], group: .date),
     "L": Letter(widths: [1, 2], group: .date),
     "d": Letter(widths: [1, 2], group: .date),
     "E": Letter(widths: [1, 2, 3, 4], group: .date),
-    "e": Letter(widths: [1], group: .date),
-    "c": Letter(widths: [1], group: .date),
     "a": Letter(widths: [1], group: .time),
     "h": Letter(widths: [1, 2], group: .time),
     "H": Letter(widths: [1, 2], group: .time),
@@ -65,6 +71,24 @@ package enum DateFormatPattern {
 
   /// Letters the probe passed at its one instant but the core fails on some dates (`D`, `w`) or hours (`k`, `K`).
   private static let failsOnSomeInstants: Set<Character> = ["D", "w", "k", "K"]
+
+  private struct Differing: Sendable {
+    var group: Group
+    var reason: String
+  }
+
+  /// Letters that the core reads and writes with a different meaning from Foundation's, with the reason and the
+  /// letter to write instead. The core's own checks pass for them, so the probe cannot see the difference.
+  private static let differsFromFoundation: [Character: Differing] = [
+    "Y": Differing(
+      group: .date, reason: "is the week-based year, which the Pact core writes as the calendar year; use y"),
+    "e": Differing(group: .date, reason: weekday),
+    "c": Differing(group: .date, reason: weekday),
+  ]
+
+  private static let weekday =
+    "is the day of the week, which the Pact core always writes as a number counted from Monday, where Foundation "
+    + "counts from Sunday or writes a name; use E or EEEE for the name"
 
   private static func allows(_ group: Group, in kind: DateFormatKind) -> Bool {
     switch (kind, group) {
@@ -135,6 +159,12 @@ package enum DateFormatPattern {
     let name = "\(constructor): \"\(run)\" (letter \(letter), width \(width))"
     if failsOnSomeInstants.contains(letter) {
       throw .invalidArgument("\(name): letter \(letter) fails on some dates or hours in the Pact core")
+    }
+    if let differing = differsFromFoundation[letter] {
+      guard allows(differing.group, in: kind) else {
+        throw .invalidArgument("\(name): letter \(letter) cannot appear in a \(kind.rawValue) format")
+      }
+      throw .invalidArgument("\(name): letter \(letter) \(differing.reason)")
     }
     guard let entry = supported[letter] else {
       throw .invalidArgument("\(name): the Pact core does not support letter \(letter)")

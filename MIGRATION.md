@@ -257,9 +257,9 @@ Inside `eachLike`, 1.x effectively verified a generated value by type, so `.exac
 
 ## Dates and times
 
-- The format letters and widths are limited to what the Pact core 0.5.13 reads and generates. `D`, `w`, `k` and `K` are rejected. `randomDate` takes date letters only, and `randomTime` takes time letters and offsets. The documentation comments of the three functions list them.
+- The format letters and widths are limited to what the Pact core 0.5.13 reads and generates. `D`, `w`, `k`, `K`, `Y`, `e` and `c` are rejected (for `Y`, write `y`; for `e` and `c`, write the name with `E` or `EEEE`). `randomDate` takes date letters only, and `randomTime` takes time letters and offsets. The documentation comments of the three functions list them.
 - A `format` key is always written. 1.x wrote none for the defaults, which are `yyyy-MM-dd`, `HH:mm:ssXXX` and `yyyy-MM-dd'T'HH:mm:ssXXX`.
-- 1.x's `YYYY-MM-DD` meant a week-based year and the day of the year. Write `yyyy-MM-dd`.
+- 1.x's `YYYY-MM-DD` meant a week-based year and the day of the year. Write `yyyy-MM-dd`; 2.0 rejects `Y`.
 - The examples in the pact file are in UTC, and the values generated at run time are local. The [README](README.md#dates-and-times) explains both, and the limit at UTC+12 and more.
 
 ## New checks before a run

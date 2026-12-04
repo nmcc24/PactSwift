@@ -57,6 +57,65 @@ struct DateFormatEvidenceTests {
     }
   }
 
+  /// Why `Y` is rejected: Foundation writes `YYYY` as the week-based year and the core writes the calendar year. They
+  /// differ on 29 December 2026 and agree on 1 January 2027. At noon UTC on both dates every zone from -12:00 to
+  /// +14:00 has the same calendar year and the same week-based year (the local day may be the next one, but the year
+  /// does not change), so the test holds in any runner zone. The Foundation values assume `en_US_POSIX`'s rule: weeks
+  /// start on Sunday and the first week holds 1 January. 30 December 2025 gives 2026 under that rule and under ISO
+  /// rules, against the core's 2025. If a later core implements the week-based year, the differing cases go red and
+  /// `Y` can be admitted.
+  @Test(
+    arguments: [
+      ("2025-12-30T12:00:00+00:00", "2026", "2025"),
+      ("2026-12-29T12:00:00+00:00", "2027", "2026"),
+      ("2027-01-01T12:00:00+00:00", "2027", "2027"),
+    ])
+  func weekYearDisagreesAtTheYearEnd(instant: String, foundationWeekYear: String, coreYear: String) throws {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime]
+    let date = try #require(formatter.date(from: instant))
+    let example = exampleFormatter("YYYY", timeZone: .gmt).string(from: date)
+    #expect(example == foundationWeekYear, "Foundation's YYYY at \(instant)")
+
+    let outcome = DateFormatProbe.check(kind: "date", format: "YYYY", example: example, baseISO8601: instant)
+    let generated = try #require(outcome.generated, "the core generated no value for YYYY")
+    #expect(generated == coreYear, "the core's YYYY at \(instant)")
+  }
+
+  /// Why `e` and `c` are rejected: the core writes the ISO weekday number (Monday is 1, Sunday is 7) and Foundation's
+  /// `en_US_POSIX` writes Sunday as 1, so the two differ on every day, and the core's matcher accepts either digit.
+  /// Both sides are worked out for the same local day: the example is written in the runner's zone, which is also
+  /// the zone in which the core reads the base, so the test holds in any zone. If a later core numbers from Sunday,
+  /// or its matcher tightens, this goes red and `e` and `c` can be admitted.
+  @Test(
+    arguments: [
+      ("2026-03-05T12:00:00+00:00", "e"),  // Thursday in UTC: Foundation 5, core 4
+      ("2026-03-07T12:00:00+00:00", "e"),  // Saturday: 7, 6
+      ("2026-03-08T12:00:00+00:00", "e"),  // Sunday: 1, 7
+      ("2026-03-09T12:00:00+00:00", "c"),  // Monday: 2, 1
+      ("2026-03-08T12:00:00+00:00", "c"),  // Sunday: 1, 7
+    ])
+  func weekdayNumberDisagreesOnEveryDay(instant: String, letter: String) throws {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime]
+    let date = try #require(formatter.date(from: instant))
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .current
+    let sundayFirst = calendar.component(.weekday, from: date)  // Sunday 1 ... Saturday 7
+    let isoWeekday = (sundayFirst + 5) % 7 + 1  // Monday 1 ... Sunday 7
+
+    let example = exampleFormatter(letter, timeZone: .current).string(from: date)
+    #expect(example == String(sundayFirst), "Foundation's \(letter) at \(instant)")
+    #expect(sundayFirst != isoWeekday)
+
+    let outcome = DateFormatProbe.check(kind: "date", format: letter, example: example, baseISO8601: instant)
+    let generated = try #require(outcome.generated, "the core generated no value for \(letter)")
+    #expect(generated == String(isoWeekday), "the core's \(letter) at \(instant)")
+    // The probe is blind to the difference because the core's matcher accepts either digit.
+    #expect(outcome.exampleMatches)
+    #expect(outcome.generatedMatches)
+  }
+
   @Test func quotedTextReachesTheCore() {
     let outcome = DateFormatProbe.check(
       kind: "timestamp", format: "yyyy-MM-dd'T'HH:mm", example: "2026-03-05T06:08",
