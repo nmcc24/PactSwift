@@ -17,7 +17,7 @@ PactSwift writes [Pact](https://docs.pact.io) contract files from Swift tests on
 
 A simulator build that includes x86_64, such as a Release build for `generic/platform=iOS Simulator`, fails to link. Build with `ARCHS=arm64`, or set `EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64`.
 
-What is tested: CI builds and tests on macOS with Xcode 27.2 and on an iOS 27.2 simulator, builds for an iOS device, and compiles a client package at the iOS 17 and macOS 14 floors. Each final release is also run once on an iOS 17 simulator. macOS 14 itself cannot run Xcode 27, so the macOS floor is checked by compiling only.
+What is tested: CI builds and tests on macOS with Xcode 27.2 and on an iOS 27.2 simulator, builds for an iOS device, and compiles a client package at the iOS 17 and macOS 14 floors. Each release is also run once on an iOS 17 simulator. macOS 14 itself cannot run Xcode 27, so the macOS floor is checked by compiling only.
 
 Use PactSwift in test targets.
 
@@ -49,7 +49,7 @@ In Xcode, choose File › Add Package Dependencies…, enter the package URL, ch
 
 SwiftPM names a package by the last part of its URL. This package and upstream's 1.x are both `pactswift`, so one dependency graph cannot hold both. Remove a 1.x dependency, yours or one that another package brings in, before you add 2.0.
 
-`Package.swift` reads the environment variable `PACTSWIFT_FFI_PATH` in whatever build resolves it, yours included. It is for PactSwift's maintainers (see [CONTRIBUTING.md](CONTRIBUTING.md)). Leave it unset, or your build links that local Pact core instead of the released, checksummed one.
+`Package.swift` honours the environment variable `PACTSWIFT_FFI_PATH` only in a PactSwift clone where `Scripts/build-pact-ffi` (or the downloaded workflow artifact) has filled `build/pact-ffi`. It is for PactSwift's maintainers (see [CONTRIBUTING.md](CONTRIBUTING.md)). A build that resolves PactSwift by URL (SwiftPM or Xcode makes the checkout) ignores it, whatever its value, and always links the released, checksummed Pact core.
 
 ## Quick start
 

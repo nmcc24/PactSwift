@@ -249,6 +249,12 @@ HOOK
 
   git init -q -b main "$CLONE"
   printf '# 2.0.0 (unreleased)\n* First change.\n# 1.1.0 - v1.1.0\n* old\n' >"$CLONE/CHANGELOG.md"
+  # The two lines of README.md that `prepare` rewrites for a prerelease.
+  {
+    printf '# PactSwift\n\n'
+    printf '  .package(url: "https://github.com/%s.git", exact: "2.0.0-beta.1"),\n\n' "$REPO_SLUG"
+    printf 'SwiftPM resolves a prerelease only when the requirement names one. Change \x602.0.0-beta.1\x60 to the latest beta, which is on the Releases page.\n'
+  } >"$CLONE/README.md"
   if [ "${2:-}" = pr9 ]; then
     write_version_file "$CLONE/Sources/PactFFI/PactSwiftVersion.swift" 2.0.0-dev
     mkdir -p "$CLONE/Sources/PactSwift"
@@ -564,6 +570,74 @@ t2_prepare_refusals() {
   expect_rc 0
   run_rel prepare 2.0.0 --dry-run
   expect_rc 0
+  # A final release leaves the README to its hand edit.
+  expect_eq "$(git -C "$CLONE" show dry-run/release/prepare-2.0.0:README.md)" "$(git -C "$CLONE" show origin/main:README.md)" "README.md after prepare of a final release"
+
+  # A prerelease rewrites the two README lines that name the beta.
+  fixture t2-readme
+  run_rel prepare 2.0.0-beta.2 --dry-run
+  expect_rc 0
+  readme="$(git -C "$CLONE" show dry-run/release/prepare-2.0.0-beta.2:README.md)"
+  expect_contains "$readme" ".package(url: \"https://github.com/$REPO_SLUG.git\", exact: \"2.0.0-beta.2\"),"  "the README install line"
+  expect_contains "$readme" "Change \`2.0.0-beta.2\` to the latest beta" "the README sentence"
+  expect_lacks "$readme" "2.0.0-beta.1" "the README after prepare"
+
+  # A README that lacks either line is refused, and nothing is committed or pushed.
+  fixture t2-readme-missing
+  printf '# PactSwift\n\nChange \x602.0.0-beta.1\x60 to the latest beta.\n' >"$CLONE/README.md"
+  git -C "$CLONE" commit -q -am "docs: Drop the install line"
+  git -C "$CLONE" push -q origin main
+  before="$(heads)"
+  run_rel prepare 2.0.0-beta.2
+  expect_rc 1
+  expect_out "has no line like: .package(url:"
+  expect_eq "$(heads)" "$before" "the branches of the remote after the refused prepare"
+
+  # The sentence is matched in full: a line that only starts like it is left alone, and a README without the
+  # sentence is refused (the line shapes are checked one by one).
+  fixture t2-readme-decoy
+  printf '# PactSwift\n\n  .package(url: "https://github.com/%s.git", exact: "2.0.0-beta.1"),\n\nChange \x602.0.0-beta.1\x60 to the latest beta.\nChange \x60ARCHS\x60 to arm64.\n' "$REPO_SLUG" >"$CLONE/README.md"
+  git -C "$CLONE" commit -q -am "docs: Add an unrelated Change line"
+  git -C "$CLONE" push -q origin main
+  run_rel prepare 2.0.0-beta.2 --dry-run
+  expect_rc 0
+  readme="$(git -C "$CLONE" show dry-run/release/prepare-2.0.0-beta.2:README.md)"
+  expect_contains "$readme" "Change \`ARCHS\` to arm64." "the unrelated README line"
+  expect_contains "$readme" "Change \`2.0.0-beta.2\` to the latest beta." "the README sentence"
+
+  fixture t2-readme-nosentence
+  printf '# PactSwift\n\n  .package(url: "https://github.com/%s.git", exact: "2.0.0-beta.1"),\n\nChange \x60ARCHS\x60 to arm64.\n' "$REPO_SLUG" >"$CLONE/README.md"
+  git -C "$CLONE" commit -q -am "docs: Drop the sentence"
+  git -C "$CLONE" push -q origin main
+  before="$(heads)"
+  run_rel prepare 2.0.0-beta.2
+  expect_rc 1
+  expect_out "has no sentence like: Change"
+  expect_eq "$(heads)" "$before" "the branches of the remote after the refused prepare"
+
+  fixture t2-readme-twice
+  printf '# PactSwift\n\n  .package(url: "https://github.com/%s.git", exact: "2.0.0-beta.1"),\n  .package(url: "https://github.com/%s.git", exact: "1.0.0"),\nChange \x602.0.0-beta.1\x60 to the latest beta.\n' "$REPO_SLUG" "$REPO_SLUG" >"$CLONE/README.md"
+  git -C "$CLONE" commit -q -am "docs: A second install line"
+  git -C "$CLONE" push -q origin main
+  run_rel prepare 2.0.0-beta.2
+  expect_rc 1
+  expect_out "has more than one line like: .package(url:"
+
+  fixture t2-readme-sentences
+  printf '# PactSwift\n\n  .package(url: "https://github.com/%s.git", exact: "2.0.0-beta.1"),\nChange \x60ARCHS\x60 to arm64. Change \x602.0.0-beta.1\x60 to the latest beta. Change \x602.0.0-beta.1\x60 to the latest beta.\n' "$REPO_SLUG" >"$CLONE/README.md"
+  git -C "$CLONE" commit -q -am "docs: Two sentences on one line"
+  git -C "$CLONE" push -q origin main
+  run_rel prepare 2.0.0-beta.2
+  expect_rc 1
+  expect_out "has more than one sentence like: Change"
+
+  fixture t2-readme-none
+  git -C "$CLONE" rm -q README.md
+  git -C "$CLONE" commit -q -m "docs: Remove the README"
+  git -C "$CLONE" push -q origin main
+  run_rel prepare 2.0.0-beta.2
+  expect_rc 1
+  expect_out "README.md is missing"
 
   fixture t2-draft
   jq -n '[{tag_name: "v2.0.0-beta.1", draft: true, html_url: "https://example.invalid/releases/9"}]' >"$STATE/releases.json"
@@ -624,6 +698,10 @@ t3_check() {
   expect_out "fix: Something"
   expect_out "revision: \"$release_sha\""
   expect_out "Checklist for 2.0.0-beta.1 at $release_sha"
+  expect_out "One run of the full suite on an iOS 17 simulator runtime."
+  expect_out "Thread Sanitizer on swift test (swift test --sanitize=thread)"
+  expect_out "Scripts/broker-check against the real Pact Broker, on macOS"
+  expect_out "One provider verification over HTTPS, on macOS and on the iOS simulator"
   expect_out "No other PR merges until \`Scripts/release start-dev 2.0.0-beta.1\` has merged"
   expect_out "Next: Scripts/release draft 2.0.0-beta.1 --sha $release_sha"
   expect_no_out "Additionally before a final release"

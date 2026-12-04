@@ -26,12 +26,18 @@ If you want to work on something else, such as a new feature or fixing a bug, it
 
 Install Xcode 27.2 (Swift 6.4). There are no other tools to install; the compiler with warnings as errors is the Swift gate.
 
-To work against a locally built Pact core instead of the release asset, build it with `Scripts/build-pact-ffi` (or download the workflow artifact) and set `PACTSWIFT_FFI_PATH` to a path relative to the package root:
+To work against a locally built Pact core instead of the release asset, build it with `Scripts/build-pact-ffi`, or download the workflow artifact (`gh run download <run> -n PactFFI.xcframework -D build/pact-ffi`; without `-n` the files land in a `PactFFI.xcframework` subfolder and the marker below is missing), and set `PACTSWIFT_FFI_PATH` to a path relative to the package root:
 
 ```sh
 Scripts/build-pact-ffi                      # or download the workflow artifact into build/pact-ffi
 PACTSWIFT_FFI_PATH=build/pact-ffi/PactFFI.xcframework.zip swift test
 ```
+
+The accepted values are `build/pact-ffi/PactFFI.xcframework.zip`, which `Scripts/build-pact-ffi` and the workflow artifact produce, and `build/pact-ffi/PactFFI.xcframework`, for a zip that you unzipped in place (the script deletes its own unzipped copy, so an old unzipped folder can be stale). `Package.swift` honours the variable only when `build/pact-ffi/build-info.txt` exists, which the script writes and the workflow artifact includes. Any other value, with the marker present, fails with a manifest error that names the variable. With the variable set and no marker, the build silently uses the released core, as every build that resolves PactSwift by URL does.
+
+To confirm which core the manifest chose, run `PACTSWIFT_FFI_PATH=build/pact-ffi/PactFFI.xcframework.zip swift package dump-package --manifest-cache none`: the `CPactFFI` target has a `path` for the local core and a `url` for the released one. (`.build/workspace-state.json` records the same, as a local or remote artifact.) `swift build -v` cannot tell them apart for the zip: SwiftPM extracts both into `.build/artifacts/pactswift/CPactFFI`.
+
+SwiftPM caches the result of evaluating the manifest, and the cache does not see `build-info.txt`. If the override seems ignored after you built the core, run once with `--manifest-cache none`, or run `swift package purge-cache`. Xcode has no such flag: use File > Packages > Reset Package Caches.
 
 `Scripts/build-pact-ffi` needs:
 
@@ -67,8 +73,8 @@ swift test
 ## Testing
 
 - Please write unit tests for your code changes.
-- Run the tests with `swift test` (set `PACTSWIFT_FFI_PATH` for a local Pact core) before submitting your Pull Request.
-- Once a `v2.*` tag exists, `Scripts/check-api-breaks` compares the public API with the newest 2.x tag (CI runs it last in the macOS job). It builds the tag in `.build/out/apidiff`, which takes about 20 seconds from cold. The message `unable to create symbolic link ... .build/debug` that it may print is harmless. Pass `--baseline-dir <dir>` to use a baseline you generated once at the tag, for example when the tag no longer builds. A new case in a `@nonexhaustive` enum is allowed; any other break fails once 2.0.0 is tagged.
+- Run the tests with `swift test` (set `PACTSWIFT_FFI_PATH` for a local Pact core, as described above) before submitting your Pull Request.
+- Once a `v2.*` tag exists, `Scripts/check-api-breaks` compares the public API of PactSwift and PactSwiftVerifier with the newest 2.x tag (CI runs it last in the macOS job). It builds the tag in `.build/out/apidiff`, which takes about 20 seconds from cold. The message `unable to create symbolic link ... .build/debug` that it may print is harmless. Pass `--baseline-dir <dir>` to use a baseline you generated once at the tag, for example when the tag no longer builds. A generated baseline must cover both modules: if it holds only one, SwiftPM tries to build the other from the tag, and when the tag no longer builds, the whole comparison becomes the "could not build the baseline" warning. A new case in a `@nonexhaustive` enum is allowed; any other break fails once 2.0.0 is tagged.
 - `Tests/ClientPackage` is a separate package that uses PactSwift and PactSwiftVerifier as a client does. Run `swift test --package-path Tests/ClientPackage` after changing public API.
 - Releases follow [Documentation/RELEASING.md][releasing].
 - The Swift blocks in `README.md` and `MIGRATION.md` are copies of regions in `Tests/ClientPackage/Tests/UserClientTests/DocExamples`, marked `// docs: begin <id>` and `// docs: end <id>`. Change the region, copy it into the doc, and run `python3 -I Scripts/check-docs`; CI runs it and compiles and runs the regions with the client package.

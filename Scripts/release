@@ -525,10 +525,61 @@ remove_worktree() {
   git worktree remove --force "$1" >/dev/null 2>&1 || true
 }
 
-# The edits for `prepare`: the version line and the changelog heading (E_VERSION, E_BULLET).
+# Rewrites the version that README.md names in its install snippet and in its "Change `<version>` to the latest beta"
+# sentence, for a prerelease. Both are matched as fixed strings in their full shape (the sentence including its
+# " to the latest beta"), so an unrelated line such as "Change `ARCHS` to arm64." is left alone. Each must match on
+# exactly one place, counted by match and not by line: none, or more than one, is refused, so a README rewrite can neither silently skip nor
+# silently rewrite too much. A final release leaves README.md alone: it gets the hand edit that
+# Documentation/RELEASING.md describes.
+set_readme_version() {
+  local dir="$1" value="$2" file="$1/README.md" package_prefix change_prefix status
+  [ -f "$file" ] || die "README.md is missing on $REMOTE/main; it must show the beta version in its install snippet"
+  package_prefix=".package(url: \"https://github.com/$REPO.git\", exact: \""
+  change_prefix="Change \`"
+  awk -v p1="$package_prefix" -v p2="$change_prefix" -v value="$value" '
+    function swap(line, prefix, close_text,    out, i, rest, j) {
+      out = ""
+      while ((i = index(line, prefix)) > 0) {
+        rest = substr(line, i + length(prefix))
+        out = out substr(line, 1, i + length(prefix) - 1)
+        j = index(rest, substr(close_text, 1, 1))
+        if (j == 0 || substr(rest, j, length(close_text)) != close_text) {
+          line = rest
+          continue
+        }
+        found[prefix]++
+        out = out value
+        line = substr(rest, j)
+      }
+      return out line
+    }
+    { line = swap($0, p1, "\""); line = swap(line, p2, "` to the latest beta"); print line }
+    END {
+      if (found[p1] == 0) { exit 2 }
+      if (found[p2] == 0) { exit 3 }
+      if (found[p1] > 1) { exit 4 }
+      if (found[p2] > 1) { exit 5 }
+    }
+  ' "$file" >"$TMP/readme.md" && status=0 || status=$?
+  case "$status" in
+    0) ;;
+    2) die "README.md on $REMOTE/main has no line like: .package(url: \"https://github.com/$REPO.git\", exact: \"<version>\")" ;;
+    3) die "README.md on $REMOTE/main has no sentence like: Change \`<version>\` to the latest beta" ;;
+    4) die "README.md on $REMOTE/main has more than one line like: .package(url: \"https://github.com/$REPO.git\", exact: \"<version>\")" ;;
+    5) die "README.md on $REMOTE/main has more than one sentence like: Change \`<version>\` to the latest beta" ;;
+    *) die "cannot rewrite the version in README.md" ;;
+  esac
+  cat "$TMP/readme.md" >"$file"
+}
+
+# The edits for `prepare`: the version line, the README's beta version (prereleases) and the changelog heading
+# (E_VERSION, E_BULLET).
 edit_prepare() {
   local dir="$1" file="$1/CHANGELOG.md"
   set_version_line "$dir" "$E_VERSION"
+  if ! is_final "$E_VERSION"; then
+    set_readme_version "$dir" "$E_VERSION"
+  fi
   {
     printf '# %s\n' "$E_VERSION"
     if [ -n "$E_BULLET" ]; then
@@ -919,13 +970,19 @@ print_checklist() {
   say "  [ ] The sample app: add this dependency line, then build and run one Pact.run on macOS and on the"
   say "      simulator, and build for a device:"
   say "        .package(url: \"https://github.com/$REPO.git\", revision: \"$sha\")"
+  say "  [ ] One run of the full suite on an iOS 17 simulator runtime."
+  say "  [ ] Thread Sanitizer on swift test (swift test --sanitize=thread), with no report in PactSwift code; record"
+  say "      the result in the release pull request. The prebuilt Rust core is not instrumented, so Thread Sanitizer"
+  say "      sees the Swift side and the interceptors only."
+  say "  [ ] Scripts/broker-check against the real Pact Broker, on macOS (the --simulator mode once, for the first"
+  say "      beta). It uses basic auth, so token authentication is not exercised against a real broker."
+  say "  [ ] One provider verification over HTTPS, on macOS and on the iOS simulator, against an HTTPS pact source or"
+  say "      broker that you choose at release time; with PACT_LOG_LEVEL=debug, check that the core fetched it."
   if is_final "$version"; then
     say ""
     say "Additionally before a final release:"
-    say "  [ ] Thread Sanitizer on swift test."
     say "  [ ] The 8-process x 2,000-run stress run."
-    say "  [ ] One run on an iOS 17 simulator."
-    say "  [ ] Date-format evidence at an instant on 29-31 December."
+    say "  [ ] Date-format evidence at an instant on 29-31 December for the supported letters."
     say "  [ ] The latest Pact core advisory check."
     say "  [ ] MIGRATION.md and the changelog checked against the API listing."
     say "  [ ] The soak agreed in the release policy has passed, with evidence."
