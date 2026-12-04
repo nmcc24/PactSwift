@@ -35,27 +35,18 @@ public struct PactBroker: Sendable, Hashable {
     }
   }
 
-  /// Publishes the verification results to the broker: `pactffi_verifier_set_publish_options`.
+  /// Publishes the verification results to the broker: `pactffi_verifier_set_publish_options`, with
+  /// ``PactBroker``'s `providerBranch` and, from the deprecated initialiser, its `providerTags`. Before it posts the
+  /// results, the core puts the provider version on that branch and gives it those tags.
   public struct VerificationResults: Sendable, Hashable {
     let providerVersion: String
-    let providerTags: [String]?
-    let providerBranch: String?
     let buildURL: URL?
 
     /// - Parameters:
     ///   - version: The provider's version (`provider_version`). It must not be empty.
-    ///   - tags: Tags to give that provider version (`provider_tags`). The core also sends them when it fetches the
-    ///     pacts, as `providerVersionTags`. They must not be empty.
-    ///   - branch: The provider's branch (`provider_branch`). The core also sends it when it fetches the pacts, as
-    ///     `providerVersionBranch`. It must not be empty.
     ///   - buildURL: A link to the CI build, sent with the results (`build_url`).
-    public init(
-      providerVersion version: String, providerTags tags: [String]? = nil, providerBranch branch: String? = nil,
-      buildURL: URL? = nil
-    ) {
+    public init(providerVersion version: String, buildURL: URL? = nil) {
       self.providerVersion = version
-      self.providerTags = tags
-      self.providerBranch = branch
       self.buildURL = buildURL
     }
   }
@@ -63,8 +54,10 @@ public struct PactBroker: Sendable, Hashable {
   let url: URL
   let authentication: Authentication
   let providerName: String
-  let consumerTags: [VersionSelector]?
-  let includePending: Bool?
+  let providerBranch: String?
+  let providerTags: [String]
+  let consumerVersionSelectors: [ConsumerVersionSelector]
+  let includePending: Bool
   let includeWIP: WIPPacts?
   let verificationResults: VerificationResults?
 
@@ -78,10 +71,21 @@ public struct PactBroker: Sendable, Hashable {
   ///   - auth: How to authenticate (`username` and `password`, or `token`).
   ///   - providerName: The provider's name at the broker. It names the provider the core asks the broker about
   ///     (`name` of `pactffi_verifier_set_provider_info`) and must not be empty.
-  ///   - consumerTags: Selects the consumer versions to verify, one JSON object each (`consumer_version_selectors`).
-  ///     Without selectors the broker applies its own default selection.
-  ///   - includePending: Includes pending pacts (`enable_pending`). Nil means no.
-  ///   - includeWIP: Includes work-in-progress pacts since a day (`include_wip_pacts_since`).
+  ///   - providerBranch: The branch of the provider version under verification. The core sends it when it fetches
+  ///     the pacts (`provider_branch` of `pactffi_verifier_broker_source_with_selectors`, as `providerVersionBranch`):
+  ///     the broker needs it for ``ConsumerVersionSelector/matchingBranch(consumer:)`` and uses it to work out
+  ///     pending and WIP pacts. When results are published, the core puts the provider version on this branch
+  ///     (`provider_branch` of `pactffi_verifier_set_publish_options`). It must not be empty or blank.
+  ///   - consumerVersionSelectors: The consumer versions to verify, in the order given, one JSON object each
+  ///     (`consumer_version_selectors`). Empty, the default: the broker's own default selection, which for each
+  ///     consumer is the latest pact of its main branch (or, without one, of the latest version tagged with
+  ///     the main branch's name, or, without that, its latest pact), and which also includes the versions
+  ///     that are deployed or released and supported.
+  ///   - includePending: Includes pending pacts (`enable_pending`).
+  ///   - includeWIP: Includes work-in-progress pacts since a day (`include_wip_pacts_since`). The broker finds WIP
+  ///     pacts only for a provider branch or provider tags, so it needs `providerBranch` (or the deprecated
+  ///     initialiser's `providerTags`); without them the broker silently returns no WIP pacts, which is why the
+  ///     options are rejected.
   ///     - Warning: Including WIP pacts also enables pending pacts (`enable_pending` is 1).
   ///   - verificationResults: When given, publishes the results with these details.
   ///     - Note: The core only logs a failed publish: a broker that refuses the results, or a pact without the
@@ -92,15 +96,39 @@ public struct PactBroker: Sendable, Hashable {
     url: URL,
     auth: Authentication,
     providerName: String,
-    consumerTags: [VersionSelector]? = nil,
-    includePending: Bool? = nil,
+    providerBranch: String? = nil,
+    consumerVersionSelectors: [ConsumerVersionSelector] = [],
+    includePending: Bool = false,
+    includeWIP: WIPPacts? = nil,
+    publishResults verificationResults: VerificationResults? = nil
+  ) {
+    self.init(
+      withProviderTags: [], url: url, auth: auth, providerName: providerName, providerBranch: providerBranch,
+      consumerVersionSelectors: consumerVersionSelectors, includePending: includePending, includeWIP: includeWIP,
+      publishResults: verificationResults)
+  }
+
+  /// Every other initialiser calls this one. It is `package` so that this package's tests can build a broker with
+  /// provider tags without a deprecation warning, which the deprecated public initialiser would give under
+  /// warnings as errors. It is removed in PactSwift 3.0 with `providerTags`, and its work moves into the primary
+  /// initialiser.
+  package init(
+    withProviderTags providerTags: [String],
+    url: URL,
+    auth: Authentication,
+    providerName: String,
+    providerBranch: String? = nil,
+    consumerVersionSelectors: [ConsumerVersionSelector] = [],
+    includePending: Bool = false,
     includeWIP: WIPPacts? = nil,
     publishResults verificationResults: VerificationResults? = nil
   ) {
     self.url = url
     self.authentication = auth
     self.providerName = providerName
-    self.consumerTags = consumerTags
+    self.providerBranch = providerBranch
+    self.providerTags = providerTags
+    self.consumerVersionSelectors = consumerVersionSelectors
     self.includePending = includePending
     self.includeWIP = includeWIP
     self.verificationResults = verificationResults

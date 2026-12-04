@@ -364,7 +364,7 @@ struct UsersProviderVerificationTests {
 
 A run that verifies no interaction (an empty directory, a provider name that no pact has, a filter that selects nothing) fails too. `Provider(name:)` is the provider's name as written in the pacts, and a directory source requires it. Without `USERS_PROVIDER_PORT` the test is skipped.
 
-A Pact broker is a pacts source too: `PactBroker(url:auth:providerName:…)`, with `.token(PactBroker.APIToken(…))` or `.auth(PactBroker.SimpleAuth(…))`. Give it `publishResults: PactBroker.VerificationResults(providerVersion:…)` to publish the outcome.
+A Pact broker is a pacts source too: `PactBroker(url:auth:providerName:…)`, with `.token(PactBroker.APIToken(…))` or `.auth(PactBroker.SimpleAuth(…))`. `consumerVersionSelectors:` chooses the consumer versions to verify by branch or environment, such as `.mainBranch()`, `.matchingBranch()` or `.deployedOrReleased()` (see [consumer version selectors](https://docs.pact.io/selectors)); without them the broker uses its default. They find only pacts that the consumers published with a branch, or versions whose deployments are recorded. `providerBranch:` names the provider's branch, which `.matchingBranch()` needs, as do WIP pacts unless you pass the deprecated `providerTags:`. Give it `publishResults: PactBroker.VerificationResults(providerVersion:…)` to publish the outcome.
 
 <!-- compiled: verifier-broker -->
 ```swift
@@ -372,7 +372,9 @@ let broker = PactBroker(
   url: URL(string: "https://broker.example.com")!,
   auth: .token(PactBroker.APIToken("a-broker-token")),
   providerName: "Users API",
-  publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3", providerBranch: "main")
+  providerBranch: "main",
+  consumerVersionSelectors: [.mainBranch(), .matchingBranch(), .deployedOrReleased()],
+  publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3")
 )
 let options = ProviderVerifier.Options(
   provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: 8080),

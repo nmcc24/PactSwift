@@ -67,7 +67,9 @@ private func brokerExample() {
     url: URL(string: "https://broker.example.com")!,
     auth: .token(PactBroker.APIToken("a-broker-token")),
     providerName: "Users API",
-    publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3", providerBranch: "main")
+    providerBranch: "main",
+    consumerVersionSelectors: [.mainBranch(), .matchingBranch(), .deployedOrReleased()],
+    publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3")
   )
   let options = ProviderVerifier.Options(
     provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: 8080),

@@ -107,6 +107,9 @@ echo "Pulling ${IMAGE}"
 docker pull --quiet "$IMAGE" >/dev/null
 
 echo "Starting the broker as ${name}"
+# By default the broker turns a version's first tag, given within 10 seconds of publishing, into a branch, and picks a
+# consumer's main branch from main, master or develop. Both are off here, so that a consumer that publishes only with
+# tags stays unmigrated, as migratedConsumerIsSelected needs: it models a broker where tags never became branches.
 docker run --detach --name "$name" \
   --publish "127.0.0.1:${BROKER_PORT}:9292" \
   --env "PACT_BROKER_DATABASE_ADAPTER=sqlite" \
@@ -115,6 +118,8 @@ docker run --detach --name "$name" \
   --env "PACT_BROKER_BASIC_AUTH_PASSWORD=${password}" \
   --env "PACT_BROKER_PUBLIC_HEARTBEAT=true" \
   --env "PACT_BROKER_BASE_URL=${BROKER_URL}" \
+  --env "PACT_BROKER_USE_FIRST_TAG_AS_BRANCH=false" \
+  --env "PACT_BROKER_AUTO_DETECT_MAIN_BRANCH=false" \
   "$IMAGE" >/dev/null
 
 echo "Waiting for the broker's heartbeat"
