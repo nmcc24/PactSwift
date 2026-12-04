@@ -94,10 +94,12 @@ extension PactValue {
 
   /// A date. 1.x: `RandomDate`. A `format` key is always written, which differs from 1.x: `yyyy-MM-dd` without a format.
   ///
-  /// The format may use date letters only, in the widths the Pact core reads and writes: `G` (1-3), `y` and `Y`
-  /// (2, 4, 5), `u` (4, 5), `M` (1-4), `L` and `d` (1-2), `E` (1-4), `e` and `c` (1). Text in single quotes is
-  /// literal. Every other letter or width is an invalid argument that names it; time letters would make the core
-  /// panic when it generates the value.
+  /// The format may use date letters only, in the widths the Pact core reads and writes: `G` (1-3), `y` (2, 4, 5),
+  /// `u` (4, 5), `M` (1-4), `L` and `d` (1-2) and `E` (1-4). Text in single quotes is literal. Every other letter or
+  /// width is an invalid argument that names it; time letters would make the core panic when it generates the
+  /// value. `Y` (week-based year) is rejected because the core writes the calendar year for it: use `y`. `e` and
+  /// `c` (weekday number) are rejected because the core counts from Monday and Foundation from Sunday: use `E` or
+  /// `EEEE` for the name.
   public static func randomDate(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDate(format: format), verification)
   }

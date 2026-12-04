@@ -207,7 +207,7 @@ Known limit: the Pact core reads an XML or form-urlencoded body whose text looks
 
 ### Dates and times
 
-The date and time generators accept a subset of the date-format letters. The documentation comments of `randomDate(format:)`, `randomTime(format:)` and `randomDateTime(format:)` list them, and any other letter or width throws `invalidInteraction` naming it.
+The date and time generators accept a subset of the date-format letters. The documentation comments of `randomDate(format:)`, `randomTime(format:)` and `randomDateTime(format:)` list them, and any other letter or width throws `invalidInteraction` naming it. Three letters that Foundation accepts are refused on purpose, because the Pact core writes them differently and the example in the pact file would not match your own formatter: `Y` (the core writes the calendar year, so write `y`), and `e` and `c` (the core numbers weekdays from Monday, Foundation from Sunday, so write the name with `E` or `EEEE`).
 
 The example written into the pact file is formatted in UTC, so it does not depend on the machine's time zone. The examples of `randomDate`, `randomTime`, `randomDateTime` and `dateTimeExpression` are the current time, so they differ on every run; `dateTime(format:example:)` keeps a fixed one. At run time the Pact core generates the value in the time zone of the machine that runs the test (the simulator uses the Mac's), so your client receives local times. Use an offset letter (`XXX`, `XXXXX` or `Z`) when the client needs an instant: a literal `'Z'` in the format only labels a local time as UTC.
 
