@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+#
+# Checks how Package.swift treats PACTSWIFT_FFI_PATH, by reading the evaluated manifest (swift package dump-package)
+# of a copy of Package.swift in a temp directory. Each case gets its own directory, and dump-package runs with
+# --manifest-cache none: SwiftPM's manifest cache does not see the build-info.txt marker that the manifest reads.
+#   1. The variable is unset: the CPactFFI target has a url (the released, checksummed core).
+#   2. The variable names a local core, and there is no marker (a client's build): still a url.
+#   3. The same value and the marker build/pact-ffi/build-info.txt (a maintainer's clone): the target has that path.
+#      The other accepted value, the unzipped build/pact-ffi/PactFFI.xcframework, gives that path too.
+#   4. A value other than the two accepted paths, with the marker: the manifest fails and names PACTSWIFT_FFI_PATH.
+#   5. The same kind of value without the marker (a client's build, whatever the value): still a url.
+#
+# Usage: Scripts/check-ffi-override
+# Needs the Swift tools, but no Pact core: nothing is built or resolved.
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+root="$PWD"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+zip_path="build/pact-ffi/PactFFI.xcframework.zip"
+
+# A copy of the package: the manifest, the source and test folders that dump-package may check, and optionally the
+# marker.
+# The local core's folder is empty: dump-package is expected not to read the binary target (the first run on CI
+# confirms it).
+make_package() { # make_package <dir> <with marker: 0|1>
+  local dir="$1" marker="$2" target
+  mkdir -p "$dir"
+  cp "$root/Package.swift" "$dir/Package.swift"
+  for target in PactFFI PactSwift PactSwiftVerifier; do
+    mkdir -p "$dir/Sources/$target" "$dir/Tests/${target}Tests"
+    : >"$dir/Sources/$target/Placeholder.swift"
+    : >"$dir/Tests/${target}Tests/Placeholder.swift"
+  done
+  if ((marker)); then
+    mkdir -p "$dir/build/pact-ffi/PactFFI.xcframework"
+    echo "marker" >"$dir/build/pact-ffi/build-info.txt"
+  fi
+}
+
+# Prints the CPactFFI target as "url <value>" or "path <value>".
+core_of() { # core_of <dir> [env value; unset when omitted]
+  local dir="$1" json
+  if (($# > 1)); then
+    json="$(PACTSWIFT_FFI_PATH="$2" swift package dump-package --package-path "$dir" --manifest-cache none)" || json=""
+  else
+    json="$(env -u PACTSWIFT_FFI_PATH swift package dump-package --package-path "$dir" --manifest-cache none)" || json=""
+  fi
+  if [[ -z "$json" ]]; then
+    echo "swift package dump-package failed in $dir (variable: ${2-unset})"
+    return 0
+  fi
+  python3 -I -c '
+import json, sys
+target = next(t for t in json.load(sys.stdin)["targets"] if t["name"] == "CPactFFI")
+if target.get("url"):
+    print("url", target["url"])
+elif target.get("path"):
+    print("path", target["path"])
+else:
+    print("neither", json.dumps(target))
+' <<<"$json"
+}
+
+failures=0
+expect() { # expect <case> <wanted: a glob pattern> <got>
+  # shellcheck disable=SC2254  # the wanted text is a pattern on purpose
+  case "$3" in
+    $2) echo "ok: $1: $3" ;;
+    *)
+      echo "FAIL: $1: wanted '$2', got '$3'" >&2
+      failures=$((failures + 1))
+      ;;
+  esac
+}
+
+make_package "$work/unset" 0
+expect "variable unset" "url https://*" "$(core_of "$work/unset")"
+
+make_package "$work/client" 0
+expect "value set, no marker (a client's build)" "url https://*" "$(core_of "$work/client" "$zip_path")"
+
+make_package "$work/maintainer" 1
+expect "value set, marker present (a maintainer's clone)" "path $zip_path" "$(core_of "$work/maintainer" "$zip_path")"
+
+make_package "$work/unzipped" 1
+expect "the unzipped core, marker present" "path build/pact-ffi/PactFFI.xcframework" "$(core_of "$work/unzipped" "build/pact-ffi/PactFFI.xcframework")"
+
+make_package "$work/unmarked-bad" 0
+expect "a value outside the accepted paths, no marker" "url https://*" "$(core_of "$work/unmarked-bad" "/tmp/evil.zip")"
+
+make_package "$work/bad" 1
+set +e
+bad_output="$(PACTSWIFT_FFI_PATH="../x.zip" swift package dump-package --package-path "$work/bad" --manifest-cache none 2>&1)"
+bad_status=$?
+set -e
+if ((bad_status != 0)) && grep -Fq "PACTSWIFT_FFI_PATH" <<<"$bad_output"; then
+  echo "ok: a value outside the two accepted paths fails and names PACTSWIFT_FFI_PATH"
+else
+  echo "FAIL: ../x.zip with the marker: exit status $bad_status; output:" >&2
+  echo "$bad_output" >&2
+  failures=$((failures + 1))
+fi
+
+if ((failures)); then
+  echo "error: $failures case(s) failed" >&2
+  exit 1
+fi
+echo "Package.swift honours PACTSWIFT_FFI_PATH only in a clone with a locally built core."

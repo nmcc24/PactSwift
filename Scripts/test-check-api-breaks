@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+#
+# Tests is_nonexhaustive in Scripts/check-api-breaks against fixture Sources trees. It needs no Swift toolchain.
+# Usage: Scripts/test-check-api-breaks
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+# shellcheck source=/dev/null  # sourcing it only defines is_nonexhaustive; it returns before the digester runs
+source "$here/check-api-breaks"
+
+failures=0
+scenario=""
+sources=""
+
+begin() { # begin <scenario name>: an empty Sources tree for the checks that follow
+  scenario="$1"
+  sources="$work/${1// /-}/Sources"
+  mkdir -p "$sources"
+  export API_CHECK_SOURCES="$sources"
+}
+
+swift_file() { # swift_file <name>: the Swift source on stdin
+  cat >"$sources/$1.swift"
+}
+
+expect() { # expect allowed|rejected <name>
+  local want="$1" name="$2" got=rejected
+  if is_nonexhaustive "$name"; then got=allowed; fi
+  if [[ "$got" == "$want" ]]; then
+    echo "ok: $scenario: $name is $got"
+  else
+    echo "FAIL: $scenario: $name is $got, expected $want" >&2
+    failures=$((failures + 1))
+  fi
+}
+
+begin "nesting and top-level names"
+swift_file Mismatch <<'SWIFT'
+public struct Mismatch {
+  @nonexhaustive
+  public enum Kind { case a }
+}
+SWIFT
+swift_file Generator <<'SWIFT'
+public struct Generator {
+  public enum Mode { case a }
+}
+SWIFT
+swift_file Options <<'SWIFT'
+extension ProviderVerifier {
+  public struct Options {
+    @nonexhaustive public enum PactsSource { case a }
+  }
+}
+SWIFT
+swift_file PactError <<'SWIFT'
+@nonexhaustive
+public enum PactError: Error { case a }
+SWIFT
+expect allowed Mismatch.Kind
+expect allowed ProviderVerifier.Options.PactsSource
+expect allowed PactError
+expect rejected Foo.Kind
+expect rejected Generator.Mode
+expect rejected Bar
+# A top-level Kind is not Mismatch.Kind.
+expect rejected Kind
+
+begin "the attribute sits on the line above the declaration only"
+swift_file Options <<'SWIFT'
+extension ProviderVerifier {
+  public struct Options {
+    @nonexhaustive public enum PactsSource { case a }
+    public enum FilterPacts { case a }
+  }
+}
+SWIFT
+expect allowed ProviderVerifier.Options.PactsSource
+# The attribute on the line above belongs to PactsSource, not to the next declaration.
+expect rejected ProviderVerifier.Options.FilterPacts
+
+begin "attribute lines, blank lines and comments directly above"
+swift_file Transport <<'SWIFT'
+/// Documentation.
+@nonexhaustive
+// a note
+@available(macOS 14, *)
+
+public enum Transport { case a }
+
+public enum Closed { case a }
+SWIFT
+expect allowed Transport
+expect rejected Closed
+
+begin "a top-level name needs the attribute on itself"
+swift_file Kind <<'SWIFT'
+public enum Kind { case a }
+SWIFT
+swift_file Nested <<'SWIFT'
+public struct Mismatch {
+  @nonexhaustive
+  public enum Kind { case a }
+}
+SWIFT
+expect rejected Kind
+expect allowed Mismatch.Kind
+
+begin "the same short name and parent in a closed enum is ambiguous"
+swift_file Mismatch <<'SWIFT'
+public struct Mismatch {
+  @nonexhaustive
+  public enum Kind { case a }
+}
+SWIFT
+swift_file Verifier <<'SWIFT'
+public struct Mismatch {
+  public enum Kind { case a }
+}
+SWIFT
+expect rejected Mismatch.Kind
+
+begin "a parent that a comment or another type only mentions"
+swift_file Mismatch <<'SWIFT'
+// See also struct Foo, which holds no enum.
+/// Mentions extension Foo too.
+public struct Mismatch {
+  @nonexhaustive
+  public enum Kind { case a }
+}
+public struct Foo {
+  public enum Mode { case a }
+}
+SWIFT
+expect allowed Mismatch.Kind
+expect rejected Foo.Kind
+expect rejected Foo.Mode
+
+begin "a comment that names the enum"
+swift_file Outer <<'SWIFT'
+public struct Outer {
+  @nonexhaustive
+  public enum Other { case a }
+  /// Unlike enum Kind, this one is open.
+  public enum Kind { case a }
+}
+SWIFT
+expect allowed Outer.Other
+expect rejected Outer.Kind
+
+begin "an attribute at the end of one file does not carry into the next"
+swift_file A <<'SWIFT'
+public struct A {}
+@nonexhaustive
+SWIFT
+swift_file B <<'SWIFT'
+public enum Kind { case a }
+SWIFT
+expect rejected Kind
+
+begin "a parent reached by an extension of a qualified name"
+swift_file Options <<'SWIFT'
+extension ProviderVerifier.Options {
+  @nonexhaustive
+  public enum Source { case a }
+}
+SWIFT
+expect allowed ProviderVerifier.Options.Source
+expect rejected ProviderVerifier.Other.Source
+
+begin "block comments are never read"
+swift_file Closed <<'SWIFT'
+/* This enum is closed on purpose and must never be marked
+   @nonexhaustive. */
+public enum Kind { case a }
+SWIFT
+swift_file Inline <<'SWIFT'
+public enum Mode { /* not @nonexhaustive */ case a }
+SWIFT
+swift_file Open <<'SWIFT'
+/* A note about the next declaration. */
+@nonexhaustive
+/* Another, over
+   two lines. */
+public enum Transport { case a }
+SWIFT
+expect rejected Kind
+expect rejected Mode
+expect allowed Transport
+
+begin "a closed enum on the line of its parent's brace"
+swift_file A <<'SWIFT'
+public struct Foo { public enum Kind { case a } }
+SWIFT
+swift_file B <<'SWIFT'
+extension Other.Foo {
+  @nonexhaustive
+  public enum Kind { case a }
+}
+SWIFT
+expect rejected Foo.Kind
+
+begin "a string with an escaped quote and a brace"
+swift_file A <<'SWIFT'
+let open = "\"{\""
+public enum Kind { case a }
+SWIFT
+swift_file B <<'SWIFT'
+@nonexhaustive
+public enum Kind { case a }
+SWIFT
+expect rejected Kind
+
+if ((failures)); then
+  echo "$failures check(s) failed" >&2
+  exit 1
+fi
+echo "All checks passed."

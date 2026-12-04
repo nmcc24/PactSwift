@@ -101,6 +101,9 @@ jobs:
       - name: "🧪 Test check-time-limits"
         run: python3 -I Scripts/test-check-time-limits
 
+      - name: "🧪 Test check-api-breaks"
+        run: Scripts/test-check-api-breaks
+
       - name: "🔎 Check that every test has a time limit"
         run: python3 -I Scripts/check-time-limits
 
@@ -178,9 +181,13 @@ jobs:
     # (the device builds of the test targets and of the client package, the release build for the simulator, the
     # golden comparison, the uploads and the API check, which has its own 15) took about 4 min on the VM runner; a cold
     # hosted runner takes longer. The client package's simulator steps (10 for the tests, 5 for the report) come on top.
-    # Sum: 17 + 20 + 5 + 4 + 15 = 61 if the simulator test used its whole cap, which a healthy run never does (the
-    # sum was 59 before the usage-tracking step). 60 holds every healthy run with room; the cap catches a hang.
-    # A macOS hang skips the simulator steps. Re-check this sum when adding a step.
+    # A macOS hang skips the simulator steps. Two short steps come before the simulator test: the usage-tracking
+    # check (cap 10, 1-2 min in practice) and the PACTSWIFT_FFI_PATH check (cap 5, under 1 min). The API check builds
+    # both products inside its 15. The sum of every step's cap is far above any limit (over 110), so the limit rests
+    # on observed times: about 17 before the simulator test, the simulator test and its report at their caps (20 + 5),
+    # about 4 after, and the client package's simulator steps at their caps (10 + 5): about 61, which a healthy run
+    # never reaches because those steps rarely run to their caps. 60 holds every healthy run with room; the caps catch
+    # a hang. Re-check this sum when adding a step.
     timeout-minutes: 60
     steps:
       - name: "🧑‍💻 Checkout repository"
@@ -240,6 +247,17 @@ jobs:
           # A VM image with another Xcode behind this path must fail here, not later in a test.
           [[ "$(head -n 1 <<<"$version")" == "Xcode 27.2" ]] \
             || { echo "::error::expected Xcode 27.2, got: $(head -n 1 <<<"$version")"; exit 1; }
+
+      # The awk program of is_nonexhaustive runs under macOS's awk here, and its errors are hidden in the real check.
+      - name: "🧪 Test check-api-breaks"
+        timeout-minutes: 2
+        run: Scripts/test-check-api-breaks
+
+      # Reads the evaluated manifest of copies of Package.swift: PACTSWIFT_FFI_PATH counts only in a clone that holds
+      # a locally built core. After the Xcode step, so that the tools that the job builds with evaluate the manifest.
+      - name: "🔎 Check that PACTSWIFT_FFI_PATH is honoured only in a maintainer clone"
+        timeout-minutes: 5
+        run: Scripts/check-ffi-override
 
       - name: "🔎 Check the upcoming features"
         run: Scripts/check-upcoming-features

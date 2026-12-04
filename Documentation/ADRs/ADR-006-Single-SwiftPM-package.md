@@ -22,3 +22,5 @@ PactSwift 2.0 targets Swift 6 and Apple platforms on arm64. It uses one Pact cor
 - The licences of the Rust crates inside the core are listed in `THIRD_PARTY_NOTICES`, which is regenerated whenever the core changes.
 - `Package.swift` reads `PACTSWIFT_FFI_PATH` from the environment of whatever build resolves it, a client's build included. A client that sets it links a local core instead of the released one.
 - A new core needs a new release tag, a new checksum in `Package.swift` and a new `THIRD_PARTY_NOTICES`, in one change.
+
+Note (2026-12-04): `Package.swift` now honours `PACTSWIFT_FFI_PATH` only in a clone where `build/pact-ffi/build-info.txt` exists (written by `Scripts/build-pact-ffi`, and part of the workflow artifact), and only for `build/pact-ffi/PactFFI.xcframework.zip` or `build/pact-ffi/PactFFI.xcframework`. A build that resolves PactSwift by URL ignores the variable. This restricts the consequence about a client that sets it, above.
