@@ -51,10 +51,13 @@ extension ProviderVerifier.Options {
         disableSSLVerification: false, requestTimeoutMilliseconds: Self.milliseconds(requestTimeout)))
 
     if case .broker(let broker) = pactsSource, let results = broker.verificationResults {
+      // Core 0.5.13 publishes with these options' branch and tags: each pact it fetches from the broker source
+      // becomes a BrokerUrl source (pact_verifier lib.rs 1419), whose publish reads the publish options (lib.rs 1708).
+      // The source call's branch and tags only go into the request for the pacts. Both calls need them.
       calls.append(
         .setPublishOptions(
           providerVersion: results.providerVersion, buildURL: results.buildURL?.absoluteString,
-          providerTags: results.providerTags ?? [], providerBranch: results.providerBranch))
+          providerTags: broker.providerTags, providerBranch: broker.providerBranch))
     }
 
     calls.append(.setColouredOutput(false))
@@ -62,6 +65,11 @@ extension ProviderVerifier.Options {
   }
 
   // MARK: - Validation
+
+  /// The broker refuses a name of only whitespace, as it does an empty one.
+  private func isBlank(_ value: String) -> Bool {
+    value.allSatisfy(\.isWhitespace)
+  }
 
   private func invalid(_ reason: String) -> ProviderVerifier.VerificationError {
     .invalidOptions(reason: reason)
@@ -97,10 +105,26 @@ extension ProviderVerifier.Options {
       if let name = provider.name, name != broker.providerName {
         throw invalid("the provider name \(name) differs from the broker's provider name \(broker.providerName)")
       }
-      if let results = broker.verificationResults {
-        if results.providerVersion.isEmpty { throw invalid("the provider version to publish is empty") }
-        if results.providerTags?.contains("") == true { throw invalid("a provider tag is empty") }
-        if results.providerBranch == "" { throw invalid("the provider branch is empty") }
+      if broker.verificationResults?.providerVersion.isEmpty == true {
+        throw invalid("the provider version to publish is empty")
+      }
+      if let branch = broker.providerBranch, isBlank(branch) {
+        throw invalid("the provider branch is empty or blank")
+      }
+      if broker.providerTags.contains("") { throw invalid("a provider tag is empty") }
+      for (index, selector) in broker.consumerVersionSelectors.enumerated() {
+        if let problem = selector.problem { throw invalid("consumer version selector \(index + 1): \(problem)") }
+      }
+      if let index = broker.consumerVersionSelectors.firstIndex(where: \.needsProviderBranch),
+        broker.providerBranch == nil
+      {
+        throw invalid(
+          "consumer version selector \(index + 1): matchingBranch() needs the provider branch: "
+            + "pass PactBroker(providerBranch:)")
+      }
+      if broker.includeWIP != nil, broker.providerBranch == nil, broker.providerTags.isEmpty {
+        throw invalid(
+          "including WIP pacts needs the provider branch or provider tags: pass PactBroker(providerBranch:)")
       }
     case .directories(let directories):
       guard provider.name != nil else {
@@ -165,9 +189,10 @@ extension ProviderVerifier.Options {
     }
 
     let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys]
+    // Branch names usually contain "/", and "feature\/login" in the core's log is noise.
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     var selectors: [String] = []
-    for (index, selector) in (broker.consumerTags ?? []).enumerated() {
+    for (index, selector) in broker.consumerVersionSelectors.map(\.wire).enumerated() {
       do {
         let data = try encoder.encode(selector)
         selectors.append(String(decoding: data, as: UTF8.self))
@@ -187,10 +212,10 @@ extension ProviderVerifier.Options {
     return .brokerSourceWithSelectors(
       url: broker.url.absoluteString, username: username, password: password, token: token,
       // WIP pacts need pending pacts.
-      enablePending: broker.includePending == true || broker.includeWIP != nil,
+      enablePending: broker.includePending || broker.includeWIP != nil,
       includeWIPPactsSince: since,
-      providerTags: broker.verificationResults?.providerTags ?? [],
-      providerBranch: broker.verificationResults?.providerBranch,
+      providerTags: broker.providerTags,
+      providerBranch: broker.providerBranch,
       consumerVersionSelectors: selectors, consumerVersionTags: [])
   }
 

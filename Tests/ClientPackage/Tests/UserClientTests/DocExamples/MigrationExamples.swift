@@ -83,6 +83,20 @@ private func migrationVerifier() async throws {
   // docs: end migration-verifier
 }
 
+private func migrationConsumerVersionSelectors() {
+  // docs: begin migration-consumer-version-selectors
+  let pactBroker = PactBroker(
+    url: URL(string: "https://broker.url/")!,
+    auth: .token(PactBroker.APIToken("auth-token")),
+    providerName: "Your API Service Name",
+    providerBranch: "main",
+    consumerVersionSelectors: [.mainBranch(), .deployed(to: "production")],
+    publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3")
+  )
+  // docs: end migration-consumer-version-selectors
+  _ = pactBroker
+}
+
 // docs: begin migration-unknown-default
 private func kindText(_ mismatch: Mismatch) -> String {
   switch mismatch.kind {

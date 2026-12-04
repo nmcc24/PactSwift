@@ -1,20 +1,28 @@
 import Foundation
+import PactFFI
 import PactSwiftVerifier
 import Testing
 
 private let forVerification = "/pacts/provider/\(Pacts.providerName)/for-verification"
 
-/// A consumer version selector as the core posts it to the broker.
-private struct SentSelector: Decodable, Equatable {
-  var tag: String
-  var fallbackTag: String?
-  var latest: Bool
-  var consumer: String?
+/// A JSON string or boolean, to compare a selector as the core posts it without its key order.
+private enum SelectorValue: Decodable, Equatable {
+  case text(String)
+  case flag(Bool)
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    if let flag = try? container.decode(Bool.self) {
+      self = .flag(flag)
+    } else {
+      self = .text(try container.decode(String.self))
+    }
+  }
 }
 
 /// The body of the request for the pacts to verify, as far as the tests read it.
 private struct SentBody: Decodable {
-  var consumerVersionSelectors: [SentSelector]
+  var consumerVersionSelectors: [[String: SelectorValue]]
   var includePendingStatus: Bool
   var includeWipPactsSince: String?
   var providerVersionTags: [String]?
@@ -70,15 +78,17 @@ struct BrokerRequestTests {
     try await verifyAgainstTheBroker(
       { server in
         PactBroker(
+          withProviderTags: ["test", "unit"],
           url: server.baseURL,
           auth: .token(.init("test-token")),
           providerName: Pacts.providerName,
-          consumerTags: [
-            VersionSelector(tag: "prod", fallbackTag: "main", latest: true, consumer: "Test-app"),
-            VersionSelector(tag: "v2.3.5", fallbackTag: "prod", latest: false, consumer: "Web-app"),
+          providerBranch: "main",
+          consumerVersionSelectors: [
+            .branch("prod", consumer: "Test-app"),
+            .deployed(to: "production", consumer: "Web-app"),
           ],
           includeWIP: WIPPacts(since: day),
-          publishResults: .init(providerVersion: "test-998877", providerTags: ["test", "unit"], providerBranch: "main"))
+          publishResults: .init(providerVersion: "test-998877"))
       }
     ) { _, requests in
       #expect(
@@ -92,13 +102,111 @@ struct BrokerRequestTests {
       let body = try JSONDecoder().decode(SentBody.self, from: post.body)
       #expect(
         body.consumerVersionSelectors == [
-          SentSelector(tag: "prod", fallbackTag: "main", latest: true, consumer: "Test-app"),
-          SentSelector(tag: "v2.3.5", fallbackTag: "prod", latest: false, consumer: "Web-app"),
+          ["branch": .text("prod"), "consumer": .text("Test-app")],
+          ["deployed": .flag(true), "environment": .text("production"), "consumer": .text("Web-app")],
         ])
+      for selector in body.consumerVersionSelectors {
+        #expect(selector["tag"] == nil)
+        #expect(selector["fallbackTag"] == nil)
+        #expect(selector["fallbackBranch"] == nil)
+        #expect(selector["latest"] == nil)
+      }
       #expect(body.includePendingStatus)
       #expect(body.includeWipPactsSince == "2024-12-30")
       #expect(body.providerVersionTags == ["test", "unit"])
       #expect(body.providerVersionBranch == "main")
+    }
+  }
+
+  /// The core drops a selector it cannot deserialise without an error (pact_verifier selectors.rs); if it dropped
+  /// them all it would post an empty list, the broker's default selection, and the run could pass against the wrong
+  /// pacts. This test fails in either case.
+  @Test
+  func everySelectorKindReachesTheBroker() async throws {
+    try await verifyAgainstTheBroker(
+      { server in
+        PactBroker(
+          url: server.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName,
+          providerBranch: "main",
+          consumerVersionSelectors: [
+            .mainBranch(),
+            .branch("feature/login", consumer: "web"),
+            .matchingBranch(),
+            .deployedOrReleased(),
+            .deployed(to: "production"),
+            .released(in: "app-store", consumer: "ios"),
+          ])
+      }
+    ) { _, requests in
+      let post = try #require(requests.last)
+      let body = try JSONDecoder().decode(SentBody.self, from: post.body)
+      #expect(
+        body.consumerVersionSelectors == [
+          ["mainBranch": .flag(true)],
+          ["branch": .text("feature/login"), "consumer": .text("web")],
+          ["matchingBranch": .flag(true)],
+          ["deployedOrReleased": .flag(true)],
+          ["deployed": .flag(true), "environment": .text("production")],
+          ["released": .flag(true), "environment": .text("app-store"), "consumer": .text("ios")],
+        ])
+    }
+  }
+
+  @Test
+  func providerBranchIsSentWithoutPublishing() async throws {
+    try await withStubServer(Pacts.publishingBroker(pact: Pacts.user())) { broker in
+      try await withStubServer(Pacts.provider()) { provider in
+        let source = PactBroker(
+          url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName,
+          providerBranch: "feature/x", consumerVersionSelectors: [.matchingBranch()])
+        let report = try await ProviderVerifier().verify(options: provider.options(.broker(source), providerName: nil))
+        #expect(report.passed)
+
+        let requests = await broker.log.requests
+        let post = try #require(requests.first { $0.method == "POST" && $0.path.hasSuffix("/for-verification") })
+        let body = try JSONDecoder().decode(SentBody.self, from: post.body)
+        #expect(body.providerVersionBranch == "feature/x")
+        let keys = try JSONDecoder().decode([String: Anything].self, from: post.body).keys
+        #expect(!keys.contains("providerVersionTags"))
+        #expect(!requests.contains { $0.method == "PUT" })
+        #expect(!requests.contains { $0.path == Pacts.verificationResultsPath })
+      }
+    }
+  }
+
+  /// Core 0.5.13 publishes with the publish options' branch and tags, not with those of the broker source, which
+  /// only go into the request for the pacts. This test pins that across a core upgrade: if the publish switches to
+  /// the source's values, it fails, and the comment in `plan()` must change with it.
+  @Test
+  func publishUsesThePublishOptionsBranchAndTags() async throws {
+    try await withStubServer(Pacts.publishingBroker(pact: Pacts.user())) { broker in
+      try await withStubServer(Pacts.provider()) { provider in
+        let plan = VerifierPlan(calls: [
+          .setProviderInfo(name: Pacts.providerName, scheme: "http", host: "127.0.0.1", port: provider.port, path: nil),
+          .brokerSourceWithSelectors(
+            url: broker.baseURL.absoluteString, username: nil, password: nil, token: "test-token",
+            enablePending: false, includeWIPPactsSince: nil,
+            providerTags: ["source-t"], providerBranch: "source-b",
+            consumerVersionSelectors: [], consumerVersionTags: []),
+          .setVerificationOptions(disableSSLVerification: false, requestTimeoutMilliseconds: 5000),
+          .setPublishOptions(
+            providerVersion: "1.2.3", buildURL: nil, providerTags: ["publish-t"], providerBranch: "publish-b"),
+          .setColouredOutput(false),
+        ])
+        let outcome = try await VerifierExecutor().execute(plan, application: "BrokerRequestTests", version: "0.0.0")
+        #expect(outcome.code == 0)
+
+        let requests = await broker.log.requests
+        let post = try #require(requests.first { $0.method == "POST" && $0.path.hasSuffix("/for-verification") })
+        let body = try JSONDecoder().decode(SentBody.self, from: post.body)
+        #expect(body.providerVersionBranch == "source-b")
+        #expect(body.providerVersionTags == ["source-t"])
+        #expect(
+          requests.filter { $0.method == "PUT" }.map(\.path) == [
+            Pacts.providerBranchVersionPath(branch: "publish-b", version: "1.2.3"),
+            Pacts.providerVersionTagPath(version: "1.2.3", tag: "publish-t"),
+          ])
+      }
     }
   }
 
@@ -176,8 +284,8 @@ struct BrokerRequestTests {
     try await withStubServer(Pacts.publishingBroker(pact: Pacts.user())) { broker in
       try await withStubServer(Pacts.provider()) { provider in
         let source = PactBroker(
-          url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName,
-          publishResults: .init(providerVersion: "1.2.3", providerTags: ["prod", "ios"], providerBranch: "main"))
+          withProviderTags: ["prod", "ios"], url: broker.baseURL, auth: .token(.init("test-token")),
+          providerName: Pacts.providerName, providerBranch: "main", publishResults: .init(providerVersion: "1.2.3"))
         let report = try await ProviderVerifier().verify(options: provider.options(.broker(source), providerName: nil))
         #expect(report.passed)
 

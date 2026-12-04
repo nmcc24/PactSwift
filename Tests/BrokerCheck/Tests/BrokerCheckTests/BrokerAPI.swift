@@ -61,9 +61,38 @@ struct BrokerAPI: Sendable {
       "PUT", "pacts/provider/\(provider)/consumer/\(consumer)/version/\(version)", body: Data(contentsOf: file))
   }
 
-  /// Gives a consumer version a tag.
+  /// Gives a consumer version a tag, as a 1.x consumer publishes.
   func tag(consumer: String, version: String, tag: String) async throws {
     _ = try await send("PUT", "pacticipants/\(consumer)/versions/\(version)/tags/\(tag)", body: Data("{}".utf8))
+  }
+
+  /// Puts a consumer version on a branch, which creates the branch.
+  func branch(consumer: String, version: String, branch: String) async throws {
+    _ = try await send(
+      "PUT", "pacticipants/\(consumer)/branches/\(branch)/versions/\(version)", body: Data("{}".utf8))
+  }
+
+  /// Sets the branch that the broker treats as the consumer's main branch, for `.mainBranch()`.
+  func setMainBranch(consumer: String, branch: String) async throws {
+    _ = try await send(
+      "PATCH", "pacticipants/\(consumer)", body: Data(#"{"mainBranch":"\#(branch)"}"#.utf8),
+      contentType: "application/merge-patch+json")
+  }
+
+  /// Creates an environment and returns its uuid. Environment names are global, so `name` must be unique to a run:
+  /// a name that already exists fails the broker's validation and is answered with 400.
+  func createEnvironment(name: String) async throws -> String {
+    struct Environment: Decodable { let uuid: String }
+    let data = try await send(
+      "POST", "environments", body: Data(#"{"name":"\#(name)","production":true}"#.utf8))
+    return try JSONDecoder().decode(Environment.self, from: data).uuid
+  }
+
+  /// Records that a consumer version is deployed to an environment, for `.deployed(to:)`.
+  func recordDeployment(consumer: String, version: String, environmentUUID: String) async throws {
+    _ = try await send(
+      "POST", "pacticipants/\(consumer)/versions/\(version)/deployed-versions/environment/\(environmentUUID)",
+      body: Data("{}".utf8))
   }
 
   /// The matrix rows of one consumer version against one provider version.
@@ -80,22 +109,24 @@ struct BrokerAPI: Sendable {
     return try JSONDecoder().decode(Matrix.self, from: data).matrix
   }
 
-  private func send(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil) async throws
-    -> Data
-  {
+  private func send(
+    _ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil,
+    contentType: String = "application/json"
+  ) async throws -> Data {
     let url = config.baseURL.appending(path: path)
     var components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
     if !query.isEmpty { components.queryItems = query }
     var request = URLRequest(url: try #require(components.url))
     request.httpMethod = method
     request.timeoutInterval = 30
-    // The tag and matrix resources only provide application/hal+json (the matrix also text/plain), and the broker
-    // answers 406 to an Accept header that names neither. The pact resource provides application/json as well.
+    // The tag, branch-version, environment, deployed-version and matrix resources provide only application/hal+json
+    // (the matrix also text/plain), and the broker answers 406 to an Accept header that names neither. The pact
+    // resource provides application/json as well.
     request.setValue("application/hal+json, application/json", forHTTPHeaderField: "Accept")
     let credentials = Data("\(config.username):\(config.password)".utf8).base64EncodedString()
     request.setValue("Basic \(credentials)", forHTTPHeaderField: "Authorization")
     if let body {
-      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.setValue(contentType, forHTTPHeaderField: "Content-Type")
       request.httpBody = body
     }
     let (data, response) = try await URLSession.shared.data(for: request)

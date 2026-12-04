@@ -8,8 +8,10 @@ extension ProviderVerifier {
   /// outside 1 to 65535; a provider URL that is not `http` or `https`, has no host, has an IPv6 host, has a query
   /// or fragment, or names another port; a `.directories` source without ``Provider/init(name:url:port:)``'s
   /// `name`; a broker source whose provider name differs from ``Provider``'s or is empty; an empty source or an
-  /// empty path, directory or filter value; an empty provider name, provider tag, provider branch or provider
-  /// version to publish; and a request timeout under one millisecond.
+  /// empty path, directory or filter value; an empty provider name, provider tag or provider version to publish; an
+  /// empty or blank provider branch, or name in a consumer version selector;
+  /// ``ConsumerVersionSelector/matchingBranch(consumer:)`` without a provider branch; WIP pacts without a provider
+  /// branch or provider tags; and a request timeout under one millisecond.
   public struct Options: Sendable, Hashable {
     /// Where the pacts come from.
     @nonexhaustive

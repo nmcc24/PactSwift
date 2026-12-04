@@ -10,14 +10,18 @@ private func broker(
   url: String = "https://broker.url",
   auth: PactBroker.Authentication = .token(.init("test-token")),
   providerName: String = "API Provider Name",
-  consumerTags: [VersionSelector]? = nil,
-  includePending: Bool? = nil,
+  providerBranch: String? = nil,
+  providerTags: [String] = [],
+  consumerVersionSelectors: [ConsumerVersionSelector] = [],
+  includePending: Bool = false,
   includeWIP: WIPPacts? = nil,
   publishResults: PactBroker.VerificationResults? = nil
 ) throws -> PactBroker {
+  // The package initialiser: the public one with provider tags is deprecated, and warnings are errors.
   PactBroker(
-    url: try #require(URL(string: url)), auth: auth, providerName: providerName, consumerTags: consumerTags,
-    includePending: includePending, includeWIP: includeWIP, publishResults: publishResults)
+    withProviderTags: providerTags, url: try #require(URL(string: url)), auth: auth, providerName: providerName,
+    providerBranch: providerBranch, consumerVersionSelectors: consumerVersionSelectors, includePending: includePending,
+    includeWIP: includeWIP, publishResults: publishResults)
 }
 
 private func calls(_ options: Options) throws -> [VerifierCall] {
@@ -47,6 +51,16 @@ private func brokerCall(
     url: url, username: username, password: password, token: token, enablePending: enablePending,
     includeWIPPactsSince: since, providerTags: providerTags, providerBranch: providerBranch,
     consumerVersionSelectors: selectors, consumerVersionTags: [])
+}
+
+/// Each selector value that must not be empty or blank, as (kind, value, reason), with an empty and a blank value.
+private let blankSelectorRows: [(String, String, String)] = [
+  ("branch", "the branch name is empty or blank"),
+  ("deployed", "the environment name is empty or blank"),
+  ("released", "the environment name is empty or blank"),
+  ("consumer", "the consumer name is empty or blank"),
+].flatMap { (row: (String, String)) -> [(String, String, String)] in
+  ["", "  "].map { (row.0, $0, row.1) }
 }
 
 @Suite("ProviderVerifierOptions", .timeLimit(.minutes(1)))
@@ -146,7 +160,7 @@ struct OptionsPlanTests {
 
   @Test("testArgsPublishingVerification")
   func publishing() throws {
-    let source = try broker(publishResults: .init(providerVersion: "test-998877", providerTags: ["test", "unit"]))
+    let source = try broker(providerTags: ["test", "unit"], publishResults: .init(providerVersion: "test-998877"))
     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
     #expect(plan.contains(.setPublishOptions(providerVersion: "test-998877", buildURL: nil, providerTags: ["test", "unit"], providerBranch: nil)))
     #expect(plan.contains(brokerCall(token: "test-token", providerTags: ["test", "unit"])))
@@ -163,20 +177,30 @@ struct OptionsPlanTests {
   @Test
   func publishingWithBranchAndBuildURL() throws {
     let source = try broker(
-      publishResults: .init(
-        providerVersion: "1.2.3", providerTags: ["test"], providerBranch: "main",
-        buildURL: try #require(URL(string: "https://ci/1")) as URL))
+      providerBranch: "main", providerTags: ["test"],
+      publishResults: .init(providerVersion: "1.2.3", buildURL: try #require(URL(string: "https://ci/1")) as URL))
     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
     #expect(plan.contains(.setPublishOptions(providerVersion: "1.2.3", buildURL: "https://ci/1", providerTags: ["test"], providerBranch: "main")))
     #expect(plan.contains(brokerCall(token: "test-token", providerTags: ["test"], providerBranch: "main")))
   }
 
+  @Test
+  func providerBranchWithoutPublishing() throws {
+    let source = try broker(providerBranch: "feature/x", consumerVersionSelectors: [.matchingBranch()])
+    let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
+    #expect(
+      plan.contains(
+        brokerCall(
+          token: "test-token", providerBranch: "feature/x", selectors: [#"{"matchingBranch":true}"#])))
+    #expect(!plan.contains { if case .setPublishOptions = $0 { true } else { false } })
+  }
+
   @Test("testArgsBrokerWithConsumerTags")
   func brokerWithConsumerSelectors() throws {
     let source = try broker(
-      consumerTags: [
-        VersionSelector(tag: "prod", fallbackTag: "main", latest: true, consumer: "Test-app"),
-        VersionSelector(tag: "v2.3.5", fallbackTag: "prod", latest: false, consumer: "Web-app"),
+      consumerVersionSelectors: [
+        .branch("prod", consumer: "Test-app"),
+        .deployed(to: "production", consumer: "Web-app"),
       ])
     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
     #expect(
@@ -184,8 +208,8 @@ struct OptionsPlanTests {
         brokerCall(
           token: "test-token",
           selectors: [
-            #"{"consumer":"Test-app","fallbackTag":"main","latest":true,"tag":"prod"}"#,
-            #"{"consumer":"Web-app","fallbackTag":"prod","latest":false,"tag":"v2.3.5"}"#,
+            #"{"branch":"prod","consumer":"Test-app"}"#,
+            #"{"consumer":"Web-app","deployed":true,"environment":"production"}"#,
           ])))
   }
 
@@ -209,18 +233,21 @@ struct OptionsPlanTests {
 
   @Test("testArgsBrokerIncludeWIPPacts")
   func brokerWithWIPPacts() throws {
-    let source = try broker(includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)))
+    let source = try broker(providerBranch: "main", includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)))
     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
-    #expect(plan.contains(brokerCall(token: "test-token", enablePending: true, since: "2024-12-30")))
+    #expect(
+      plan.contains(brokerCall(token: "test-token", enablePending: true, since: "2024-12-30", providerBranch: "main")))
   }
 
   @Test
   func wipDayUsesTheCalendarYear() throws {
     // A week-based year ("YYYY") would give 2025 for this day.
-    let source = try broker(includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)))
+    let source = try broker(providerBranch: "main", includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)))
     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
-    #expect(plan.contains(brokerCall(token: "test-token", enablePending: true, since: "2024-12-30")))
-    #expect(!plan.contains(brokerCall(token: "test-token", enablePending: true, since: "2025-12-30")))
+    #expect(
+      plan.contains(brokerCall(token: "test-token", enablePending: true, since: "2024-12-30", providerBranch: "main")))
+    #expect(
+      !plan.contains(brokerCall(token: "test-token", enablePending: true, since: "2025-12-30", providerBranch: "main")))
   }
 
   // MARK: - Exact plans
@@ -243,15 +270,12 @@ struct OptionsPlanTests {
   @Test
   func exactBrokerPlan() throws {
     let source = try broker(
-      consumerTags: [
-        VersionSelector(tag: "prod", fallbackTag: "main", latest: true, consumer: "Test-app"),
-        VersionSelector(tag: "v2.3.5", fallbackTag: "prod", latest: false, consumer: "Web-app"),
-      ],
+      providerBranch: "main",
+      providerTags: ["test"],
+      consumerVersionSelectors: [.branch("prod", consumer: "Test-app"), .mainBranch(), .matchingBranch()],
       includePending: true,
       includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)),
-      publishResults: .init(
-        providerVersion: "1.2.3", providerTags: ["test"], providerBranch: "main",
-        buildURL: try #require(URL(string: "https://ci/1")) as URL))
+      publishResults: .init(providerVersion: "1.2.3", buildURL: try #require(URL(string: "https://ci/1")) as URL))
     let options = Options(
       provider: .init(url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 8080),
       pactsSource: .broker(source),
@@ -265,8 +289,9 @@ struct OptionsPlanTests {
           enablePending: true, includeWIPPactsSince: "2024-12-30",
           providerTags: ["test"], providerBranch: "main",
           consumerVersionSelectors: [
-            #"{"consumer":"Test-app","fallbackTag":"main","latest":true,"tag":"prod"}"#,
-            #"{"consumer":"Web-app","fallbackTag":"prod","latest":false,"tag":"v2.3.5"}"#,
+            #"{"branch":"prod","consumer":"Test-app"}"#,
+            #"{"mainBranch":true}"#,
+            #"{"matchingBranch":true}"#,
           ],
           consumerVersionTags: []),
         .setConsumerFilters(["Web"]),
@@ -401,21 +426,68 @@ struct OptionsPlanTests {
         provider: .init(port: 8080),
         pactsSource: .broker(
           PactBroker(
-            url: URL(filePath: "/broker"), auth: .token(.init("t")), providerName: "P",
-            publishResults: .init(providerVersion: "1", providerTags: ["", "x"])))),
+            withProviderTags: ["", "x"], url: URL(filePath: "/broker"), auth: .token(.init("t")), providerName: "P"))),
       "a provider tag is empty"
     ),
     (
       Options(
         provider: .init(port: 8080),
         pactsSource: .broker(
-          PactBroker(
-            url: URL(filePath: "/broker"), auth: .token(.init("t")), providerName: "P",
-            publishResults: .init(providerVersion: "1", providerBranch: "")))),
-      "the provider branch is empty"
+          PactBroker(url: URL(filePath: "/broker"), auth: .token(.init("t")), providerName: "P", providerBranch: ""))),
+      "the provider branch is empty or blank"
+    ),
+    (
+      Options(
+        provider: .init(port: 8080),
+        pactsSource: .broker(
+          PactBroker(url: URL(filePath: "/broker"), auth: .token(.init("t")), providerName: "P", providerBranch: " "))),
+      "the provider branch is empty or blank"
     ),
   ])
   func emptyValuesTheCoreWouldDropAreRejected(_ options: ProviderVerifier.Options, _ reason: String) {
     #expect(rejection(options) == reason)
+  }
+
+  @Test(arguments: blankSelectorRows)
+  func ruleSelectorValuesAreNotBlank(_ kind: String, _ value: String, _ reason: String) throws {
+    let blank: ConsumerVersionSelector =
+      switch kind {
+      case "branch": .branch(value)
+      case "deployed": .deployed(to: value)
+      case "released": .released(in: value)
+      default: .mainBranch(consumer: value)
+      }
+    // The blank selector is the second, behind a valid one, so that the index is proven.
+    let source = try broker(providerBranch: "main", consumerVersionSelectors: [.mainBranch(), blank])
+    let options = Options(provider: .init(port: 8080), pactsSource: .broker(source))
+    #expect(rejection(options) == "consumer version selector 2: \(reason)")
+  }
+
+  @Test
+  func ruleMatchingBranchNeedsTheProviderBranch() throws {
+    let selectors: [ConsumerVersionSelector] = [.mainBranch(), .matchingBranch()]
+    let without = Options(
+      provider: .init(port: 8080), pactsSource: .broker(try broker(consumerVersionSelectors: selectors)))
+    #expect(
+      rejection(without)
+        == "consumer version selector 2: matchingBranch() needs the provider branch: pass PactBroker(providerBranch:)")
+    let with = Options(
+      provider: .init(port: 8080),
+      pactsSource: .broker(try broker(providerBranch: "main", consumerVersionSelectors: selectors)))
+    #expect(rejection(with) == nil)
+  }
+
+  @Test
+  func ruleWIPNeedsAProviderBranchOrTags() throws {
+    let wip = WIPPacts(since: try localNoon(2024, 12, 30))
+    let reason = "including WIP pacts needs the provider branch or provider tags: pass PactBroker(providerBranch:)"
+    let alone = Options(provider: .init(port: 8080), pactsSource: .broker(try broker(includeWIP: wip)))
+    #expect(rejection(alone) == reason)
+    let withBranch = Options(
+      provider: .init(port: 8080), pactsSource: .broker(try broker(providerBranch: "main", includeWIP: wip)))
+    #expect(rejection(withBranch) == nil)
+    let withTags = Options(
+      provider: .init(port: 8080), pactsSource: .broker(try broker(providerTags: ["main"], includeWIP: wip)))
+    #expect(rejection(withTags) == nil)
   }
 }

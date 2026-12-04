@@ -330,10 +330,10 @@ A provider that verifies these pacts sees the same contract, except where a bull
 - `Provider(url:port:)` becomes `Provider(name:url:port:)`. A `.directories` source needs `name`. The URL is split into scheme, host and base path. A URL with another port, a query or a fragment is rejected.
 - `Options(logLevel:)` and `Options.LogLevel` are gone: set `PACT_LOG_LEVEL`. `Options(requestTimeout:)` is new, with a default of 5 seconds.
 - `PactBroker.Either<SimpleAuth, APIToken>` becomes `PactBroker.Authentication`. The cases `.auth` and `.token` are unchanged.
-- `PactBroker.VerificationResults(providerVersion:providerTags:providerBranch:buildURL:)` has two new parameters, `providerBranch` and `buildURL`. Publishing with an empty provider version throws. 1.x skipped publishing without a message.
+- `PactBroker.VerificationResults(providerVersion:providerTags:)` becomes `VerificationResults(providerVersion:buildURL:)`. The provider tags move to `PactBroker(providerTags:)`, which is deprecated and removed in 3.0, beside the new `providerBranch:` (see "Consumer version selectors"). Publishing with an empty provider version throws. 1.x skipped publishing without a message.
 - `WIPPacts(since:providerVersion:)` becomes `WIPPacts(since:)`. The date uses the calendar year. 1.x's week-based year gave the wrong year in late December.
 - Every broker source uses the pacts-for-verification request. Several `.states` or `.descriptions` values are one alternation.
-- Options are validated before the core runs: an empty provider name, tag or branch, and an IPv6 host, are rejected.
+- Options are validated before the core runs: an empty provider name or tag, an empty or blank branch, and an IPv6 host, are rejected.
 - The core prints the verifier's text to standard output.
 
 The broker example of the 1.x README, in 2.0:
@@ -358,6 +358,55 @@ let options = ProviderVerifier.Options(
 
 // Run the provider verification task; it throws a VerificationError when the provider does not honour the pacts
 try await ProviderVerifier().verify(options: options)
+```
+
+### Consumer version selectors
+
+2.0 selects consumer versions by branch and by environment, not by tag. The selectors read data that the consumers and the provider put into the broker, so the broker comes first:
+
+1. The consumers publish their pacts with a branch: their CI passes the Pact Broker CLI's `--branch` option when it publishes. A version published earlier with tags only can be given a branch afterwards, without publishing again: `pact-broker create-or-update-version --pacticipant <consumer> --version <version> --branch <branch>`.
+2. Each consumer has its main branch set in the broker, for `.mainBranch()`: `pact-broker create-or-update-pacticipant --name <consumer> --main-branch <branch>`.
+3. The environments exist in the broker (`pact-broker create-environment --name <environment>`, with `--production` for a production one), and every application, the consumers and the provider, records its deployments and releases with `record-deployment` or `record-release`. The consumers' records serve `.deployed(to:)`, `.released(in:)` and `.deployedOrReleased()`. Deployments can be recorded for existing versions too.
+4. Pipelines check with `can-i-deploy --to-environment <environment>` instead of `--to <tag>`. Without provider tags, `--to <tag>` finds no provider version. `--to-environment` answers only once the provider's own deployments are recorded: until then the result is unknown.
+5. On a broker with its default settings, a version that has no tag and no branch and is tagged within 10 seconds of being published gets a branch from that first tag (a first tag `prod` gives a branch `prod`), and a consumer's main branch is set when a tag or branch named `develop`, `main` or `master` is first created. Many consumers that publish with tags are therefore migrated already, and others only partly: a version tagged `main` later than 10 seconds after publishing has the main branch set but no branch, so `.mainBranch()` still finds nothing. Check the broker before you add branches by hand.
+6. The broker supports branches and environments. Pactflow does. The self-hosted Pact Broker 2.121.0 was tested; no minimum version is claimed, so check an older self-hosted broker before you upgrade. There is no fallback branch in `.branch(_:)`, because brokers before 2.123.0 accept `fallbackBranch` and ignore it; one may be added in a later 2.x release.
+
+No 2.0 selector finds a pact by its tag. With no selectors, the broker verifies the latest pact of each consumer, also when the consumer publishes only with tags (it prefers the main branch, then the latest version tagged with the consumer's main branch name, then the latest pact), and the pacts of versions that are deployed or released. What is lost is targeting a tag such as `production`: until the consumers record their deployments and `.deployed(to:)` takes its place, a provider that relies on such a tag should stay on 1.x. The first run with `providerBranch:` instead of `providerTags:` can also report pacts as pending again, because the broker works out pending status per branch. The Pact documentation's guide to moving from tags to branches and environments describes the steps.
+
+| 1.x | 2.0 |
+|---|---|
+| `VersionSelector(tag: "main")`, the consumers' main line | `.mainBranch()`, or `.branch("main")` |
+| `VersionSelector(tag: "production")`, what is deployed | `.deployed(to: "production")`, `.released(in: "production")` or `.deployedOrReleased()` |
+| `VersionSelector(tag: feature, fallbackTag: "main")`, with the provider on a branch of the same name (the only form of `fallbackTag:` that has a 2.0 equivalent) | `[.matchingBranch(), .mainBranch()]` with `PactBroker(providerBranch: feature)` |
+| `latest: false` (every version with a tag) | no equivalent |
+| `consumer:` | `consumer:`, on every selector |
+
+- `PactBroker(consumerTags:)` becomes `consumerVersionSelectors:`, and `VersionSelector` becomes `ConsumerVersionSelector`, made with a static function. It is not `Codable`. An empty array, the default, leaves the selection to the broker, as `consumerTags: nil` did.
+- `providerBranch:` and `providerTags:` are on `PactBroker`. The core sends them when it fetches the pacts, with or without publishing, and puts a published provider version on that branch and those tags. `.matchingBranch()` needs `providerBranch:`, and so does `includeWIP:` unless you pass provider tags; without them `verify` throws `invalidOptions`.
+- `providerTags:` is deprecated and removed in 3.0, because branches and environments have replaced tags in the Pact Broker. It is a separate initialiser, `PactBroker(url:auth:providerName:providerBranch:providerTags:…)`, that warns where it is called. Migrate to `providerBranch:`, record deployments with `record-deployment`, and check with `can-i-deploy --to-environment`.
+- `includePending:` is a `Bool` with the default `false`. Drop an explicit `includePending: nil`.
+
+<!-- not compiled: 1.x -->
+```swift
+let pactBroker = PactBroker(
+  url: URL(string: "https://broker.url/")!,
+  auth: .token(PactBroker.APIToken("auth-token")),
+  providerName: "Your API Service Name",
+  consumerTags: [VersionSelector(tag: "main"), VersionSelector(tag: "production")],
+  publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3", providerTags: ["main"])
+)
+```
+
+<!-- compiled: migration-consumer-version-selectors -->
+```swift
+let pactBroker = PactBroker(
+  url: URL(string: "https://broker.url/")!,
+  auth: .token(PactBroker.APIToken("auth-token")),
+  providerName: "Your API Service Name",
+  providerBranch: "main",
+  consumerVersionSelectors: [.mainBranch(), .deployed(to: "production")],
+  publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3")
+)
 ```
 
 ## Public enums that may gain cases

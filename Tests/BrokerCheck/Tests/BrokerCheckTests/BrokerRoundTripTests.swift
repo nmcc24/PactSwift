@@ -7,20 +7,23 @@ import UsersProvider
 
 /// A pact written by PactSwift, published to a real Pact Broker, verified from the broker with the results published
 /// back, and the results read from the broker's matrix. Scripts/broker-check starts the broker and runs this.
-@Suite(.timeLimit(.minutes(3))) struct BrokerRoundTripTests {
+// Serialized: the broker's SQLite database is locked by a second writer, which answers 500 to the first PUT.
+@Suite(.serialized, .timeLimit(.minutes(3))) struct BrokerRoundTripTests {
   /// Names that are unique to a run: the broker keeps what it is given, and the container may be reused by hand.
   private struct Names {
     let consumer: String
     let provider: String
     let version: String
-    let tag: String
+    let branch: String
+    let environment: String
 
     init() {
       let run = String(UUID().uuidString.prefix(8)).lowercased()
       consumer = "user-client-\(run)"
       provider = "users-\(run)"
       version = "rt-\(run)"
-      tag = "rt-\(run)"
+      branch = "rt-\(run)"
+      environment = "production-\(run)"
     }
   }
 
@@ -29,15 +32,15 @@ import UsersProvider
     let broker = BrokerAPI(config: config)
     let names = Names()
 
-    // 1 and 2: the consumer writes the pact, and it is published and tagged.
+    // 1 and 2: the consumer writes the pact, and it is published on its branch.
     try await withTemporaryDirectory { directory in
-      let file = try await writePact(names, into: directory)
+      let file = try await writePact(names, consumer: names.consumer, into: directory)
       try await broker.publishPact(
         file: file, consumer: names.consumer, provider: names.provider, version: names.version)
-      try await broker.tag(consumer: names.consumer, version: names.version, tag: names.tag)
+      try await broker.branch(consumer: names.consumer, version: names.version, branch: names.branch)
     }
 
-    // 3 and 4: the provider at release v1 verifies what the broker holds for the tag, and the result is published.
+    // 3 and 4: the provider at release v1 verifies what the broker holds for the branch, and the result is published.
     try await withProvider(release: .v1) { server in
       let report = try await ProviderVerifier().verify(
         options: options(for: server, names: names, config: config, providerVersion: "pv-1"))
@@ -68,17 +71,100 @@ import UsersProvider
     #expect(bad.first?.verificationResult?.success == false)
   }
 
+  /// A consumer as 1.x left it migrates: its version is published and tagged, and no branch selector finds it. The
+  /// version is then put on branch `main`, which becomes the consumer's main branch, and deployed, and each of
+  /// `.mainBranch`, `.branch("main")`, `.matchingBranch`, `.deployed` and `.deployedOrReleased` finds it. Each
+  /// selector runs alone and without published results: one combined run would not prove that each selector
+  /// matched, because the broker merges identical pacts that several selectors select. The default selection, with
+  /// no selectors, finds both consumers, so it finds 4 interactions. A second consumer is never migrated,
+  /// and none of the five selectors finds it.
+  @Test func migratedConsumerIsSelected() async throws {
+    let config = try BrokerConfig.fromEnvironment()
+    let broker = BrokerAPI(config: config)
+    let names = Names()
+    let migrating = names.consumer
+    let unmigrated = "\(names.consumer)-unmigrated"
+
+    try await withTemporaryDirectory { directory in
+      for (consumer, version) in [(migrating, names.version), (unmigrated, "\(names.version)-unmigrated")] {
+        let file = try await writePact(names, consumer: consumer, into: directory)
+        try await broker.publishPact(file: file, consumer: consumer, provider: names.provider, version: version)
+        try await broker.tag(consumer: consumer, version: version, tag: "main")
+      }
+    }
+    let environment = try await broker.createEnvironment(name: names.environment)
+
+    func selectors(of consumer: String) -> [ConsumerVersionSelector] {
+      [
+        .mainBranch(consumer: consumer),
+        .branch("main", consumer: consumer),
+        .matchingBranch(consumer: consumer),
+        .deployed(to: names.environment, consumer: consumer),
+        .deployedOrReleased(consumer: consumer),
+      ]
+    }
+
+    try await withProvider(release: .v1) { server in
+      func verification(_ selectors: [ConsumerVersionSelector]) -> ProviderVerifier.Options {
+        options(for: server, names: names, config: config, selectors: selectors, providerBranch: "main")
+      }
+
+      /// The run finds no pact: the report carries the core's text for it, not the broker's.
+      func expectNoPacts(_ selector: ConsumerVersionSelector) async throws {
+        let error = await failure(of: verification([selector]))
+        guard case .verificationFailed(let report) = try #require(error) else {
+          Issue.record("expected verificationFailed, got \(String(describing: error))")
+          return
+        }
+        #expect(report.interactions.isEmpty)
+        let text = "No pacts found for provider '\(names.provider)' matching the given consumer version selectors"
+        #expect(report.sourceFailures.contains { $0.contains(text) })
+      }
+
+      /// Each pact has two interactions, so a selector scoped to one consumer finds 2, and the default selection, which
+      /// finds both consumers, finds 4.
+      func expectPacts(_ selectors: [ConsumerVersionSelector], interactions: Int) async throws {
+        let report = try await ProviderVerifier().verify(options: verification(selectors))
+        #expect(report.passed)
+        #expect(report.interactions.count == interactions)
+      }
+
+      // Before: published and tagged only. No selector finds the consumer, and the default selection does.
+      for selector in selectors(of: migrating) { try await expectNoPacts(selector) }
+      try await expectPacts([], interactions: 4)
+
+      // The migration: the version is put on a branch, the branch is the main branch, and the version is deployed.
+      try await broker.branch(consumer: migrating, version: names.version, branch: "main")
+      try await broker.setMainBranch(consumer: migrating, branch: "main")
+      try await broker.recordDeployment(consumer: migrating, version: names.version, environmentUUID: environment)
+
+      // After: each selector finds the consumer, and the consumer that did not migrate is still found by none.
+      for selector in selectors(of: migrating) { try await expectPacts([selector], interactions: 2) }
+      for selector in selectors(of: unmigrated) { try await expectNoPacts(selector) }
+    }
+  }
+
   private func options(
     for server: HTTPServer, names: Names, config: BrokerConfig, providerVersion: String
+  ) -> ProviderVerifier.Options {
+    options(
+      for: server, names: names, config: config,
+      selectors: [.branch(names.branch, consumer: names.consumer)], providerBranch: "main",
+      publishResults: .init(
+        providerVersion: providerVersion, buildURL: URL(string: "https://ci.example/broker-check")))
+  }
+
+  private func options(
+    for server: HTTPServer, names: Names, config: BrokerConfig, selectors: [ConsumerVersionSelector],
+    providerBranch: String, publishResults: PactBroker.VerificationResults? = nil
   ) -> ProviderVerifier.Options {
     let source = PactBroker(
       url: config.baseURL,
       auth: .auth(.init(username: config.username, password: config.password)),
       providerName: names.provider,
-      consumerTags: [VersionSelector(tag: names.tag, consumer: names.consumer)],
-      publishResults: .init(
-        providerVersion: providerVersion, providerBranch: "main",
-        buildURL: URL(string: "https://ci.example/broker-check")))
+      providerBranch: providerBranch,
+      consumerVersionSelectors: selectors,
+      publishResults: publishResults)
     return ProviderVerifier.Options(
       provider: .init(name: names.provider, url: server.baseURL, port: Int(server.port)),
       pactsSource: .broker(source),
@@ -87,9 +173,9 @@ import UsersProvider
     )
   }
 
-  /// The consumer side: two of the users contract's interactions, written with the unique names.
-  private func writePact(_ names: Names, into directory: URL) async throws -> URL {
-    let pact = Pact(consumer: names.consumer, provider: names.provider, directory: directory)
+  /// The consumer side: two of the users contract's interactions, written for `consumer` and the unique provider name.
+  private func writePact(_ names: Names, consumer: String, into directory: URL) async throws -> URL {
+    let pact = Pact(consumer: consumer, provider: names.provider, directory: directory)
 
     let mary = Interaction("a request for a user")
       .given("a user exists", ["name": "Mary"])
@@ -117,6 +203,6 @@ import UsersProvider
     }
     #expect(users.count == 1)
 
-    return directory.appending(path: "\(names.consumer)-\(names.provider).json")
+    return directory.appending(path: "\(consumer)-\(names.provider).json")
   }
 }

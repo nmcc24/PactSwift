@@ -70,8 +70,8 @@ struct PactBrokerTests {
   func publishingSetsVersionAndTags() throws {
     let tags = ["test-tags", "dev-tag"]
     let broker = PactBroker(
-      url: try #require(URL(string: "http://test.url/")), auth: .token(.init("test-token")),
-      providerName: "test provider", publishResults: .init(providerVersion: "unit-test-version", providerTags: tags))
+      withProviderTags: tags, url: try #require(URL(string: "http://test.url/")), auth: .token(.init("test-token")),
+      providerName: "test provider", publishResults: .init(providerVersion: "unit-test-version"))
     let calls = try plan(broker)
     let source = try brokerSource(in: calls)
 
@@ -103,9 +103,9 @@ struct PactBrokerTests {
     let broker = PactBroker(
       url: try #require(URL(string: "http://test.pact.broker")), auth: .token(.init("some-test-token")),
       providerName: "Test API Provider",
-      consumerTags: [VersionSelector(tag: "SIT"), VersionSelector(tag: "prod")])
+      consumerVersionSelectors: [.branch("SIT"), .deployed(to: "prod")])
     let source = try brokerSource(in: try plan(broker))
 
-    #expect(source.selectors == [#"{"latest":true,"tag":"SIT"}"#, #"{"latest":true,"tag":"prod"}"#])
+    #expect(source.selectors == [#"{"branch":"SIT"}"#, #"{"deployed":true,"environment":"prod"}"#])
   }
 }
