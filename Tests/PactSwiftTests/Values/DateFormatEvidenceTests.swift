@@ -6,12 +6,13 @@ import Testing
 /// Checks PactSwift's date format table against the Pact core, row by row, with the probe data in
 /// `DateFormatCases.swift`.
 ///
-/// Limits: one instant, one locale (`en_US_POSIX`), and generated values in the runner's zone. The core reads
-/// offset hours only up to 11, so on a machine at +12:00 or more (for example Pacific/Auckland in summer) the
-/// generated `Z`, `X` and `x` values fail the core's own matcher and those rows go red. That is a known core limit,
-/// not flakiness; never skip the rows. Hosted runners are UTC. Quoting, separators,
-/// digits, brackets and the empty format are covered by the invalid-argument unit rows, not by the core. Crashing
-/// rows are never run in process.
+/// Limits: one instant, one locale (`en_US_POSIX`), and generated values in the runner's zone. Offsets from -12:00 to
+/// +14:00 are covered by examples written in fixed zones, so a hosted runner at UTC checks them on every run. The
+/// generated value is written in the runner's zone, which CI also runs at +14:00 (Pacific/Kiritimati), -12:00
+/// (Etc/GMT+12) and +12:45 or +13:45 (Pacific/Chatham, by season). A core that reads offset hours only up to 11, as
+/// Pact core 0.5.13 does, turns the offset-letter rows red; never skip the rows. Quoting, separators, digits,
+/// brackets and the empty format are covered by the invalid-argument unit rows, not by the core. Crashing rows are
+/// never run in process.
 @Suite("Date format evidence", .serialized, .timeLimit(.minutes(2)))
 struct DateFormatEvidenceTests {
   @Test(arguments: DateFormatCases.all)
@@ -21,11 +22,17 @@ struct DateFormatEvidenceTests {
       #expect(throws: Never.self, "PactSwift should accept \(row)") {
         try DateFormatPattern.validate(row.pattern, kind: row.kind, constructor: "evidence")
       }
-      let plusOne = try #require(TimeZone(secondsFromGMT: 3600))
-      for (name, zone) in [("UTC", TimeZone.gmt), ("+01:00", plusOne)] {
-        let failing = coreFailures(row, zone: zone)
-        let all = failing.core + failing.foundation
-        #expect(all.isEmpty, "\(row) in \(name) failed: \(all.joined(separator: "; "))")
+      // The whole check once, in UTC. The generated value is in the runner's zone whatever `zone` is, so the
+      // other zones only check the example, the one part that depends on `zone`.
+      let failing = coreFailures(row, zone: .gmt)
+      let all = failing.core + failing.foundation
+      #expect(all.isEmpty, "\(row) failed (example in UTC, generated value in the runner's zone): \(all.joined(separator: "; "))")
+      for (name, seconds) in Self.exampleZones {
+        let zone = try #require(TimeZone(secondsFromGMT: seconds), "no zone at \(name)")
+        let exampleFailing = exampleFailures(row, zone: zone)
+        #expect(
+          exampleFailing.isEmpty,
+          "\(row) with the example in \(name) failed: \(exampleFailing.joined(separator: "; "))")
       }
 
     case .rejectedCoreFails:
@@ -116,6 +123,20 @@ struct DateFormatEvidenceTests {
     #expect(outcome.generatedMatches)
   }
 
+  /// Proves that the runner's zone reaches the core. If `TZ` named a zone that the system does not know, both
+  /// Foundation and the core would fall back to UTC without an error and the zone step of CI would pass without
+  /// testing anything. The core writes `xxx` as `%:z`, never `Z`, so its value is comparable with Foundation's at UTC
+  /// too. Both sides use the probe instant, so a daylight saving change cannot differ between them.
+  @Test(arguments: [DateFormatKind.time, DateFormatKind.timestamp])
+  func generatedOffsetIsTheRunnersOffset(kind: DateFormatKind) throws {
+    let expected = exampleFormatter("xxx", timeZone: .current).string(from: Self.probeDate)
+    let example = exampleFormatter("xxx", timeZone: .gmt).string(from: Self.probeDate)
+    let outcome = DateFormatProbe.check(
+      kind: kind.rawValue, format: "xxx", example: example, baseISO8601: DateFormatCases.probeInstant)
+    let generated = try #require(outcome.generated, "the core generated no value for xxx")
+    #expect(generated == expected, "the core wrote \(generated), Foundation's offset of the runner's zone is \(expected)")
+  }
+
   @Test func quotedTextReachesTheCore() {
     let outcome = DateFormatProbe.check(
       kind: "timestamp", format: "yyyy-MM-dd'T'HH:mm", example: "2026-03-05T06:08",
@@ -168,6 +189,26 @@ struct DateFormatEvidenceTests {
     }
     return (core, foundation)
   }
+
+  /// The checks that fail for a row when only the example is written in `zone`: the core accepts the rule and
+  /// generator, and its matcher accepts the example. Nothing here depends on the runner's zone.
+  private func exampleFailures(_ row: DateFormatCase, zone: TimeZone) -> [String] {
+    let example = exampleFormatter(row.pattern, timeZone: zone).string(from: Self.probeDate)
+    let outcome = DateFormatProbe.check(
+      kind: row.kind.rawValue, format: row.pattern, example: example,
+      baseISO8601: row.base ?? DateFormatCases.probeInstant)
+    var failures: [String] = []
+    if !outcome.parsed { failures.append("the core did not accept the rule and generator") }
+    if !outcome.exampleMatches { failures.append("the core's matcher rejected the example \"\(example)\"") }
+    return failures
+  }
+
+  /// The zones in which the example is written besides UTC: +01:00, and the extremes of the real offsets, with
+  /// Chatham's quarter hour.
+  private static let exampleZones: [(name: String, seconds: Int)] = [
+    ("+01:00", 3600), ("+12:00", 12 * 3600), ("+13:00", 13 * 3600), ("+13:45", 13 * 3600 + 45 * 60),
+    ("+14:00", 14 * 3600), ("-12:00", -12 * 3600),
+  ]
 
   private static let probeDate: Date = {
     let formatter = ISO8601DateFormatter()

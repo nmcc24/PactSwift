@@ -23,7 +23,9 @@ struct DateFormatCase: Sendable, Hashable, CustomTestStringConvertible {
 }
 
 /// A probe of libpact_ffi 0.5.13 on 2026-11-30, recorded here row by row.
-/// Replace this file when the probe is run again. It is evidence: do not edit a row to make a test pass.
+/// DateFormatEvidenceTests runs every row against the bundled core (0.5.14 with the offset patch); a row that the
+/// core now reads differently turns it red. Replace this file when the probe is run again. It is evidence: do not edit a row to make a
+/// test pass.
 enum DateFormatCases {
   static let all: [DateFormatCase] = supported + rejected
 
