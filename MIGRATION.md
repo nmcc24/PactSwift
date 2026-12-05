@@ -64,7 +64,7 @@ let pact = Pact(
 - `given("…")` compiles as before. It now takes optional parameters: `given(_ state: String, _ params: [String: PactValue] = [:])`. `given(ProviderState...)` and `given([ProviderState])` stay.
 - `ProviderState(description:params: [String: String])` becomes `ProviderState(_ name:params: [String: PactValue])`. The parameters are plain values: a matcher or a generator throws.
 - `PactHTTPMethod` (`.GET`) becomes `HTTPMethod` (`.get`). The raw value is the upper-case method. If you import Alamofire, which has its own `HTTPMethod`, write `PactSwift.HTTPMethod`.
-- `withRequest(method:path: PactPathParameter, query: [String: [Any]]?, headers: [String: Any]?, body: Any?)` becomes `withRequest(method:path: PactValue, query: [String: [PactValue]] = [:], headers: [String: PactValue] = [:], body: PactValue? = nil)`. `headers: nil` is left out. `willRespondWith(status:headers:body:)` changes the same way. `PactPathParameter` is gone: a path is a `PactValue`, either a string or a matcher or generator.
+- `withRequest(method:path: PactPathParameter, query: [String: [Any]]?, headers: [String: Any]?, body: Any?)` becomes `withRequest(method:path: PactValue, query: [String: [PactValue]] = [:], headers: [String: PactValue] = [:], body: PactValue? = nil)`. `headers: nil` is left out. `willRespondWith(status:headers:body:)` changes the same way. `PactPathParameter` is gone: a path is a `PactValue`, either a string or a matcher; a generator function throws (see "New checks before a run").
 
 <!-- not compiled: 1.x -->
 ```swift
@@ -224,7 +224,7 @@ The 1.x types `Matcher.*` and `ExampleGenerator.*` become static functions on `P
 | `ExampleGenerator.RandomDecimal(digits:)` | `.randomDecimal(digits:)` | More than 9 digits throw (1.x capped them at 9). |
 | `ExampleGenerator.RandomHexadecimal(digits: UInt8)` | `.randomHexadecimal(digits: Int)` | 1 to 65535. |
 | `ExampleGenerator.RandomInt(min: Int, max: Int)` | `.randomInt(min: Int32, max: Int32)` | The core's range. |
-| `ExampleGenerator.RandomString(size:)` and `(regex:)` | `.randomString(size:)` and `.randomString(regex:)` | Size 0 to 65535. |
+| `ExampleGenerator.RandomString(size:)` and `(regex:)` | `.randomString(size:)` and `.randomString(regex:example:)` | Size 0 to 65535. The regex form takes the example the pact file holds. |
 | `ExampleGenerator.RandomUUID(format: .uppercaseHyphenated)` | `.randomUUID(format: .uppercaseHyphenated)` | `ExampleGenerator.RandomUUID.Format` is now `UUIDFormat`. |
 | `ExampleGenerator.DateTime(format:use:)` | `.dateTime(format:example:)` | |
 | `ExampleGenerator.DateTimeExpression(expression:format:)` | `.dateTimeExpression(_:format:)` | |
@@ -247,7 +247,7 @@ let body: PactValue = [
 ]
 ```
 
-The example that a generator writes into the pact file is random, or the current time for the date generators, so the pact file changes on every run and a Pact Broker records a new pact version for each publish. 1.x behaved the same, so this is not a regression. Use a value with a fixed example where the file must stay the same (see the [README](README.md#matchers-and-generators)). A random generator at the request path is an equality match on its random example that your client cannot send: use `.regex(_:example:)` or `.fromProviderState(_:example:)`.
+The example that a generator function writes into the pact file is fixed, so the file changes only when the contract does and a Pact Broker records a new pact version only then (see the table in the [README](README.md#matchers-and-generators)). The Pact core still generates a fresh value at run time. 1.x wrote random examples, so the first 2.0 run changes every generated example once. A generator function at the request path, also inside a matcher, throws: use `.regex(_:example:)` for a path your client builds, or `.fromProviderState(_:example:)` when the provider supplies the value.
 
 ## Generators verify by type
 
@@ -268,7 +268,7 @@ Inside `eachLike`, 1.x effectively verified a generated value by type, so `.exac
 
 | Check | What throws | What 1.x did | The fix |
 |---|---|---|---|
-| Regex examples | A `.regex` whose example the pattern does not match as a whole, or a pattern that the core rejects. The same for the example of `randomString(regex:)` and of `includes(.or, generate:)`. In a header, the value is trimmed, and multi-value headers are checked per element. | It checked that the example contained a match, with Foundation, and `RandomString(regex:)` crashed when it could not generate a string. | Make the example match the whole pattern. |
+| Regex examples | A `.regex` whose example the pattern does not match as a whole, or a pattern that the core rejects. The same for the example of `randomString(regex:example:)` and of `includes(.or, generate:)`. In a header, the value is trimmed, and multi-value headers are checked per element. | It checked that the example contained a match, with Foundation, and `RandomString(regex:)` crashed when it could not generate a string. | Make the example match the whole pattern. |
 | `eachLike` bounds | `min` above `max`, `min` below 0, `max` below 1, a negative `count`, or an example of more than 1000 elements. | It swapped `min` and `max`. No other check. | Pass the bounds in order, not negative, with `max` at least 1. |
 | Generator ranges | `randomDecimal(digits:)` below 1 or above 9. `randomInt` with `min` above `max`, or `min` equal to `Int32.max`. `randomString(size:)` and `randomHexadecimal(digits:)` outside their ranges. | It capped `digits` at 9. `randomDecimal` with fewer than 1 digit, `randomInt` with `min` above `max` and a negative string size crashed. | Stay within the ranges in "Matchers and generators". |
 | Empty lists and maps | `includes([])`, `oneOf([])` and `eachKeyLike([:])`. A `oneOf` value that is not a string, a number or a boolean. | No check. | Give at least one value. |
@@ -276,7 +276,7 @@ Inside `eachLike`, 1.x effectively verified a generated value by type, so `.exac
 | Interaction shape | An empty description, no request, no response, or a status outside 100 to 599. | No check. | Complete the interaction. |
 | Empty or repeated names | An empty provider state name. An empty query parameter name, or an empty list of values for one (use `[.null]`). An empty header name, or a header name repeated with other letter case. | No check. | Name every state, parameter and header once. |
 | NUL | A NUL character in any text that goes to the core. | No check. | Remove it. |
-| Path | A plain path that is not a string starting with `/`, or a matcher or generator whose example does not. A `fromProviderState` expression with `${` must start with `/` or `${`. | The path was sent as text, unchecked. | Start the path with `/`. |
+| Path | A plain path that is not a string starting with `/`, or a matcher whose example does not. A generator function (`randomInt` … `dateTimeExpression`), also inside a matcher. A `fromProviderState` expression with `${` must start with `/` or `${`. | The path was sent as text, unchecked. A generator at the path matched by equality on its example, while the provider was sent a newly generated path, so the interaction could not pass both sides. | Start the path with `/`. Use `.regex(_:example:)` or `.fromProviderState(_:example:)` instead of a generator. |
 | Header and query values | An array or an object as a header or query value, or a matcher or generator that holds one. A plain `null`, or a matcher that holds `null`, outside a query. A matcher or generator on more than one value of a query parameter. | No check. | Use one plain value, or a matcher, per value. |
 | `Content-Type` and bodies | A `Content-Type` matcher or generator with a non-JSON example when there is a body. A plain `Content-Type` that is not a string. A non-JSON `Content-Type` with a body that is not a plain string. | The body was sent as JSON, and the value as text. | Give a JSON example (for `includes`, pass `generate:`), or a plain string `Content-Type`. Use a string body for a non-JSON type. |
 | Reserved keys and state parameters | An object key that starts with `pact:` in a body or in provider state parameters. A matcher or generator in provider state parameters. | Keys were written as given. State parameters were `[String: String]`. | Rename the key. Use plain parameter values. |
@@ -305,7 +305,7 @@ For the same test, a 2.0 pact differs from a 1.x pact in these ways:
 - `oneOf` escapes `-` and the other special characters of a regular expression.
 - A key that is not a plain identifier is written in bracket form, for example `['3rd_level_nested']`. It is the same location.
 - A query integer is written as `42`, not as `"[42]"`, which was a 1.x bug.
-- A request and a response of one interaction get different random examples, where 1.x wrote one. This is not a difference in the contract.
+- Generators write fixed examples (README, "Matchers and generators") where 1.x wrote random ones; a request and a response of one interaction get the same one. This is not a difference in the contract.
 - `metadata.pactSwift.version` names the 2.0 version.
 
 A provider that verifies these pacts sees the same contract, except where a bullet says otherwise: `.exactExample` inside `eachLike` is stricter than 1.x was.

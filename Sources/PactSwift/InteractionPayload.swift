@@ -152,12 +152,21 @@ private struct PayloadBuilder {
         )
       }
     case .null, .array, .object, .generated:
-      // `null`, arrays and objects throw while encoding; a generator is checked below.
+      // `null`, arrays and objects throw while encoding; a generator is rejected below.
       break
+    }
+    // Before the path is encoded, so a generator nested in a matcher gets the same message, and a regex generator
+    // never reaches the Pact core.
+    if let generator = request.path.firstGenerator {
+      throw failure(
+        "path: \(generator.kind.constructorName) is a generator, and a generator cannot be at the path: the mock server "
+          + "matches the path by equality on its example, and the provider is sent a newly generated path; use "
+          + "regex(_:example:) for a path the client builds, or fromProviderState(_:example:) when the provider supplies it"
+      )
     }
     let path = try parameter(request.path, at: .path, location: "path")
     if let example = path.matcherExample, !startsWithSlash(example) {
-      throw failure("path: the example of a matcher or generator at the path must start with '/', got '\(example)'")
+      throw failure("path: the example of a matcher at the path must start with '/', got '\(example)'")
     }
 
     var query: [ParameterPayload] = []

@@ -162,7 +162,7 @@ A value in a request or response is a `PactValue`. Plain values are literals (`"
 | `fromProviderState(_:example:)` | Takes the value from a provider state parameter, such as `${userId}`. |
 | `randomInt(min:max:verification:)` | A random integer. `min` and `max` are `Int32`. |
 | `randomDecimal(digits:)`, `randomHexadecimal(digits:)` | A random decimal or hexadecimal number with the given number of digits. |
-| `randomString(size:)`, `randomString(regex:)` | A random string of a size, or one that matches a pattern. |
+| `randomString(size:)`, `randomString(regex:example:)` | A random string of a size, or one that matches a pattern. |
 | `randomUUID(format:)`, `randomBool()` | A random UUID in one of four formats, or a random boolean. |
 | `randomDate(format:)`, `randomTime(format:)`, `randomDateTime(format:)` | A random date, time, or date and time. |
 | `dateTime(format:example:)`, `dateTimeExpression(_:format:)` | A date and time with a fixed example, or one from an expression such as `today + 1 day`. |
@@ -193,9 +193,24 @@ let interaction = Interaction("a request for order 17")
 
 A generator makes the provider return a value of the example's type, not the example itself. Pass `verification: .exactExample` to make the provider return the example exactly, as 1.x did. A `.regex` is checked against its example with the Pact core's own matcher before the server starts, as a whole-value match. The documentation comment of each function gives its limits.
 
-The example that a generator (`randomInt`, `randomDecimal`, `randomHexadecimal`, `randomString`, `randomUUID`, `randomBool`, `randomDate`, `randomTime`, `randomDateTime`, `dateTimeExpression`) writes into the pact file is random, or for the date generators the current time, so the pact file changes on every run. A Pact Broker then records a new pact version for each publish, and earlier verification results do not carry over. Use a value with a fixed example (`.integerLike(5)`, `.regex(_:example:)`, or the generator `dateTime(format:example:)`, whose example in the file is fixed although the core still generates the current time at run time) where the file must stay the same.
+Each generator function (`randomInt`, `randomDecimal`, `randomHexadecimal`, `randomString`, `randomUUID`, `randomBool`, `randomDate`, `randomTime`, `randomDateTime`, `dateTimeExpression`) writes the same example into the pact file on every run, so the file, and the pact version that a Pact Broker records, changes only when the contract does. The Pact core still generates a fresh value at run time, so your client receives a new value on each call, and the provider is verified as before. These are the examples:
 
-At the request path every random generator becomes an equality match on that random example, which your client cannot know, so no request matches. Use `.regex(_:example:)` for a path your client builds, or `.fromProviderState(_:example:)` when the provider supplies the value.
+| Generator | Example in the pact file |
+|---|---|
+| `randomInt(min:max:)` | `min`, so `randomInt()` gives `0` |
+| `randomDecimal(digits:)` | the first `digits` digits of `123456789` with the point after the first: `1.0` for 1 digit, `1.23456` for the default 6, `1.23456789` for 9 |
+| `randomHexadecimal(digits:)` | the first `digits` characters of `0123456789ABCDEF`, repeated when there are more: `01234567` for the default 8 |
+| `randomString(size:)` | the first `size` characters of `a` to `z`, `A` to `Z` and `0` to `9`, repeated when there are more: `abcdefghijklmnopqrst` for the default 20 |
+| `randomString(regex:example:)` | your `example` |
+| `randomUUID(format:)` | `00000000-0000-4000-8000-000000000000` in the format, such as `00000000000040008000000000000000` for `.simple` |
+| `randomBool()` | `true` |
+| `randomDate(format:)`, `randomTime(format:)`, `randomDateTime(format:)` | 2000-02-03T16:05:06.5Z in the format, formatted in UTC: `2000-02-03`, `16:05:06Z` and `2000-02-03T16:05:06Z` by default |
+| `dateTimeExpression(_:format:)` | the same instant, not the expression applied to it |
+| `dateTime(format:example:)` | your `example` |
+
+1.x wrote random examples, so the first 2.0 run changes every generated example once. A request and a response of one interaction get the same example, and so do two generators of one kind. Where the pact file must hold distinct or realistic values, use `.like`, `.regex(_:example:)` or `dateTime(format:example:)`. With `verification: .exactExample` in a request, your client must send the example from the table, while the provider receives a freshly generated value.
+
+A generator function at the request path, including `dateTime(format:example:)`, also inside a matcher, throws `PactError.invalidInteraction` naming it. The mock server matches the path by equality on the example, and the provider is sent a newly generated path, so the interaction could not pass both sides. Use `.regex(_:example:)` for a path your client builds, or `.fromProviderState(_:example:)` when the provider supplies the value.
 
 ### Request and response bodies
 
@@ -209,7 +224,7 @@ Known limit: the Pact core reads an XML or form-urlencoded body whose text looks
 
 The date and time generators accept a subset of the date-format letters. The documentation comments of `randomDate(format:)`, `randomTime(format:)` and `randomDateTime(format:)` list them, and any other letter or width throws `invalidInteraction` naming it. Three letters that Foundation accepts are refused on purpose, because the Pact core writes them differently and the example in the pact file would not match your own formatter: `Y` (the core writes the calendar year, so write `y`), and `e` and `c` (the core numbers weekdays from Monday, Foundation from Sunday, so write the name with `E` or `EEEE`).
 
-The example written into the pact file is formatted in UTC, so it does not depend on the machine's time zone. The examples of `randomDate`, `randomTime`, `randomDateTime` and `dateTimeExpression` are the current time, so they differ on every run; `dateTime(format:example:)` keeps a fixed one. At run time the Pact core generates the value in the time zone of the machine that runs the test (the simulator uses the Mac's), so your client receives local times. Use an offset letter (`XXX`, `XXXXX` or `Z`) when the client needs an instant: a literal `'Z'` in the format only labels a local time as UTC.
+The example written into the pact file is formatted in UTC, so it does not depend on the machine's time zone. The examples of `randomDate`, `randomTime`, `randomDateTime` and `dateTimeExpression` are 2000-02-03T16:05:06.5Z, formatted in UTC; `dateTime(format:example:)` keeps the one that you give. At run time the Pact core generates the value in the time zone of the machine that runs the test (the simulator uses the Mac's), so your client receives local times. Use an offset letter (`XXX`, `XXXXX` or `Z`) when the client needs an instant: a literal `'Z'` in the format only labels a local time as UTC.
 
 Offsets from -12:00 to +14:00 work with the Pact core that PactSwift bundles, in a value that your app sends to the mock server, in a value that a provider returns to `PactSwiftVerifier`, and in a value that the core generates on a machine in New Zealand, Fiji, Tonga, Samoa or Kiribati. Upstream's `pact_models` 1.3.18 reads offset hours only up to 11, so PactSwift's core is built with one patch for it; THIRD_PARTY_NOTICES and the release notes of the core name it. A provider that another Rust-core verifier checks (`pact_verifier_cli`, or another wrapper of the FFI library, up to at least libpact_ffi 0.5.14 and `pact_verifier_cli` 1.5.2) still rejects offsets of 12 hours or more on the provider side until upstream fixes `pact_models`. Such a provider needs an offset below 12 hours in the values it sends, for example UTC.
 

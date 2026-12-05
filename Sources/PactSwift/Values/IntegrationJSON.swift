@@ -1,53 +1,46 @@
-public import Foundation
+import Foundation
 
-/// The source of the example values that generators write into the pact.
+/// The checks that need the Pact core. Examples are fixed (see `FixedExample`).
 ///
-/// `ExampleSource()` is the system source. Tests inject fixed closures. Regex examples and regex checks need the
-/// Pact core, so the caller supplies `regexExample` and `regexMatcherCheck`; the defaults give no example and
-/// accept every regex. `Pact.run` uses `ExampleSource.pactCore()`.
+/// A regex generator needs the core to say that it can generate a value from the pattern, and a regex matcher is
+/// checked with the core's matcher. The caller supplies `regexExample` and `regexMatcherCheck`; the defaults give no
+/// example (the core is missing) and accept every regex. Tests inject fixed closures. `Pact.run` uses
+/// `ExampleSource.pactCore()`.
 package struct ExampleSource: Sendable {
-  /// A random integer in the range.
-  package var nextInt: @Sendable (ClosedRange<Int>) -> Int
-  package var uuid: @Sendable () -> UUID
-  package var now: @Sendable () -> Date
-  /// Used for the formats of date and time generators. Examples are written in UTC by default, so a pact is the
-  /// same on every machine.
-  package var timeZone: TimeZone
+  /// A value that the core generates from the pattern, or why it cannot.
   package var regexExample: @Sendable (String) -> Result<String, RegexExampleFailure>
-  /// Checks a `.regex` matcher with the Pact core's matcher: nil accepts it; otherwise the reason, without the
-  /// location. The default accepts every regex.
-  package var regexMatcherCheck: @Sendable (_ pattern: String, _ example: String) -> String?
+  /// Checks a `.regex` matcher with the Pact core's matcher: nil accepts it; otherwise why not. The default accepts
+  /// every regex.
+  package var regexMatcherCheck: @Sendable (_ pattern: String, _ example: String) -> RegexCheckFailure?
 
   package init(
-    nextInt: @escaping @Sendable (ClosedRange<Int>) -> Int = { Int.random(in: $0) },
-    uuid: @escaping @Sendable () -> UUID = { UUID() },
-    now: @escaping @Sendable () -> Date = { Date() },
-    timeZone: TimeZone = .gmt,
     regexExample: @escaping @Sendable (String) -> Result<String, RegexExampleFailure> = { _ in .failure(.noCore) },
-    regexMatcherCheck: @escaping @Sendable (_ pattern: String, _ example: String) -> String? = { _, _ in nil }
+    regexMatcherCheck: @escaping @Sendable (_ pattern: String, _ example: String) -> RegexCheckFailure? = { _, _ in nil }
   ) {
-    self.nextInt = nextInt
-    self.uuid = uuid
-    self.now = now
-    self.timeZone = timeZone
     self.regexExample = regexExample
     self.regexMatcherCheck = regexMatcherCheck
   }
 
-  package func randomBool() -> Bool { nextInt(0...1) == 0 }
-
-  package func randomString(count: Int, from alphabet: String) -> String {
-    let characters = Array(alphabet)
-    guard !characters.isEmpty, count > 0 else { return "" }
-    var result = ""
-    for _ in 0..<count {
-      let index = Swift.min(Swift.max(nextInt(0...(characters.count - 1)), 0), characters.count - 1)
-      result.append(characters[index])
-    }
-    return result
-  }
-
   package func string(matchingRegex pattern: String) -> Result<String, RegexExampleFailure> { regexExample(pattern) }
+}
+
+/// Why the Pact core's regex matcher rejected an example. Each case holds the reason, without the location.
+package enum RegexCheckFailure: Sendable, Equatable {
+  /// The example does not match the pattern as a whole.
+  case noMatch(String)
+  /// The pattern or the example contains a NUL character.
+  case containsNUL(String)
+  /// Oniguruma cannot compile the pattern.
+  case invalidPattern(String)
+  /// Any other answer of the core.
+  case unexpected(String)
+
+  package var message: String {
+    switch self {
+    case .noMatch(let text), .containsNUL(let text), .invalidPattern(let text), .unexpected(let text):
+      return text
+    }
+  }
 }
 
 /// Why a regex example could not be made, as text for the reason of the error.
@@ -96,8 +89,7 @@ package enum IntegrationJSON {
   }
 
   /// The body JSON and its example, from one encode. The example is the body with every matcher and generator
-  /// replaced by its example value, which is what the Pact core writes into the pact file. A source with random
-  /// examples gives the same values in both texts.
+  /// replaced by its example value, which is what the Pact core writes into the pact file.
   package static func bodyAndExample(
     _ value: PactValue,
     examples: ExampleSource
@@ -120,7 +112,8 @@ package enum IntegrationJSON {
   /// parameter reads as "no value".
   ///
   /// Inside the object of a matcher or generator, a scalar `value` is written as a string, because headers,
-  /// queries and paths are text. At `.path` every generator uses an `equality` matcher. Arrays and objects throw
+  /// queries and paths are text. At `.path` every generator uses an `equality` matcher; `Interaction` rejects a
+  /// generator at the path before it gets here, so only package code reaches that encoding. Arrays and objects throw
   /// `notAParameterValue`, also as the `value` of a matcher (`.eachLike`, `.like(["a"])`). `.null` throws at
   /// `.header` and `.path`, also as the `value` of a matcher (`.matchNull()`).
   package static func parameter(
@@ -364,7 +357,7 @@ struct ValueEncoder {
       return .array(encoded)
     case .object(let members):
       var encoded: [String: JSONValue] = [:]
-      // Sorted, so that a stateful example source gives the same output on every run.
+      // Sorted, so the text is byte-identical on every run.
       for key in sortedKeys(of: members) {
         guard let member = members[key] else { continue }
         let child = try encode(member)

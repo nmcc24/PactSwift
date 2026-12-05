@@ -59,12 +59,12 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 | `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator_WithExpression` | `Values/Matchers/FromProviderStateTests.swift` | `generatorKeepsTheExampleAndExpression` | ported |
 | `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator_WithType` | `Values/Matchers/FromProviderStateTests.swift` | `generatorKeyIsPresent` | ported |
 | `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator_SetsRules` | `Values/Matchers/FromProviderStateTests.swift` | `generatorSetsRules` | ported |
-| `ExampleGenerators/RandomBooleanTests.swift` | `testBooleanExampleGenerator` | `Values/Generators/RandomBoolTests.swift` | `exampleIsABool` | ported |
-| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate` | `Values/Generators/RandomDateTests.swift` | `isoExampleWithoutAFormatKey` | ported |
-| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate_WithFormat` | `Values/Generators/RandomDateTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
+| `ExampleGenerators/RandomBooleanTests.swift` | `testBooleanExampleGenerator` | `Values/Generators/RandomBoolTests.swift` | `exampleIsTrue` | ported |
+| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate` | `Values/Generators/RandomDateTests.swift` | `defaultFormatIsExplicit` | ported |
+| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate_WithFormat` | `Values/Generators/RandomDateTests.swift` | `formattedExampleUsesTheFormat` | ported |
 | `ExampleGenerators/RandomDateTests.swift` | `testRandomDate_SetsRules` | `Values/Generators/RandomDateTests.swift` | `setsRules` | ported |
-| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime` | `Values/Generators/RandomDateTimeTests.swift` | `isoExampleWithoutAFormatKey` | ported |
-| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_WithFormat` | `Values/Generators/RandomDateTimeTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
+| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime` | `Values/Generators/RandomDateTimeTests.swift` | `defaultFormatIsExplicit` | ported |
+| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_WithFormat` | `Values/Generators/RandomDateTimeTests.swift` | `formattedExampleUsesTheFormat` | ported |
 | `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_SetsRules` | `Values/Generators/RandomDateTimeTests.swift` | `setsRules` | ported |
 | `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal` | `Values/Generators/RandomDecimalTests.swift` | `defaultHasSixDigits` | ported |
 | `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal_WithDigits` | `Values/Generators/RandomDecimalTests.swift` | `digitsAboveNineAreInvalid` | changed behaviour: digits above 9 throw (1.x capped them at 9) |
@@ -72,15 +72,15 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 | `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal` | `Values/Generators/RandomHexadecimalTests.swift` | `defaultHasEightCharacters` | ported |
 | `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal_WithDigits` | `Values/Generators/RandomHexadecimalTests.swift` | `sixteenCharacters` | ported |
 | `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal_SetsRules` | `Values/Generators/RandomHexadecimalTests.swift` | `setsRules` | ported |
-| `ExampleGenerators/RandomIntTests.swift` | `testRandomIntExampleGenerator` | `Values/Generators/RandomIntTests.swift` | `exampleIsAnIntInRange` | ported |
+| `ExampleGenerators/RandomIntTests.swift` | `testRandomIntExampleGenerator` | `Values/Generators/RandomIntTests.swift` | `exampleIsTheMinimum` | ported |
 | `ExampleGenerators/RandomIntTests.swift` | `testRandomInt_SetsRules` | `Values/Generators/RandomIntTests.swift` | `setsRules` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomString` | `Values/Generators/RandomStringTests.swift` | `defaultHasTwentyCharacters` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomString_WithSize` | `Values/Generators/RandomStringTests.swift` | `sizeOfManyCharacters` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomRegex` | `Values/Generators/RandomStringTests.swift` | `regexGenerator` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomString_SetsSizeRules` | `Values/Generators/RandomStringTests.swift` | `setsSizeRules` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomString_SetsRegexRules` | `Values/Generators/RandomStringTests.swift` | `setsRegexRules` | ported |
-| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime` | `Values/Generators/RandomTimeTests.swift` | `isoExampleWithoutAFormatKey` | ported |
-| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime_WithFormat` | `Values/Generators/RandomTimeTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
+| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime` | `Values/Generators/RandomTimeTests.swift` | `defaultFormatIsExplicit` | ported |
+| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime_WithFormat` | `Values/Generators/RandomTimeTests.swift` | `formattedExampleUsesTheFormat` | ported |
 | `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime_SetsRules` | `Values/Generators/RandomTimeTests.swift` | `setsRules` | ported |
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDExampleGenerator` | `Values/Generators/RandomUUIDTests.swift` | `exampleParsesAsAUUID` | ported |
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDDefaultFormat` | `Values/Generators/RandomUUIDTests.swift` | `defaultFormat` | ported |
@@ -106,12 +106,12 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 
 ## Regex matchers
 
-- `run` checks every `.regex` matcher with the Pact core's own matcher before the mock server starts. The core matches the whole value (Oniguruma's whole-string search, pinned by `PactFFITests/RegexMatcherCheckTests`). 1.x checked while encoding, but only that the example contained a match (`range(of:options: .regularExpression)`), so 2.0 is stricter: an example 1.x accepted can throw (as with D15's UUID, below), and so can a pattern that Foundation accepted and Oniguruma rejects. In a header the core trims the value, and splits and trims a multi-value header such as `Accept` or `Vary` on commas; the check matches each element, as the mock server does. The example of a `randomString(regex:)` generator that is verified by its pattern, and the `generate` example of `includes(.or, generate:)`, are checked as well. A pattern the core cannot compile, or an example the pattern does not match, throws `invalidInteraction` naming the place. A `randomString(regex:)` pattern the core refuses carries the core's message in the reason. New tests: `Pact/RegexMatcherRunTests`, `Values/RegexCheckEncodingTests`, `PactFFITests/RegexMatcherCheckTests`, `PactFFITests/RegexGeneratorRejectionTests`.
+- `run` checks every `.regex` matcher with the Pact core's own matcher before the mock server starts. The core matches the whole value (Oniguruma's whole-string search, pinned by `PactFFITests/RegexMatcherCheckTests`). 1.x checked while encoding, but only that the example contained a match (`range(of:options: .regularExpression)`), so 2.0 is stricter: an example 1.x accepted can throw (as with D15's UUID, below), and so can a pattern that Foundation accepted and Oniguruma rejects. In a header the core trims the value, and splits and trims a multi-value header such as `Accept` or `Vary` on commas; the check matches each element, as the mock server does. The example of a `randomString(regex:example:)` generator is checked under both verifications, and a NUL in it throws; under `.exactExample` it is checked as written (no trim, no split on commas in a header), because only an `equality` matcher is written. Under `.byType` (the default) a value that the Pact core generates for the pattern is checked too, because the mock server's matcher will see it; the draw is random, so a pattern whose generated values do not all match it as a whole (`v1|v10`) can throw on some runs. The `generate` example of `includes(.or, generate:)` is checked as well. A pattern the core cannot compile, or an example the pattern does not match, throws `invalidInteraction` naming the place. A `randomString(regex:example:)` pattern the core refuses carries the core's message in the reason. New tests: `Pact/RegexMatcherRunTests`, `Values/RegexCheckEncodingTests`, `PactFFITests/RegexMatcherCheckTests`, `PactFFITests/RegexGeneratorRejectionTests`.
 
 ## Repaired and misread arguments
 
 - `eachLike` with `min` greater than `max` throws; 1.x swapped the bounds. `randomDecimal(digits:)` above 9 throws; 1.x capped it at 9. `eachLike` with `max` alone still accepts an empty array (Pact's meaning of a maximum without a minimum), as 1.x's pact did, although its doc promised one element (`v1-final:Sources/Matchers/EachLike.swift:90`); it is pinned through the core.
-- A path must be a string that starts with `/`, or a matcher or generator whose example starts with `/` (a `fromProviderState` expression that holds `${` starts with `/` or `${`; a bare parameter name is not judged); 1.x did not check a path matcher's example. A `Content-Type` matcher or generator whose example is not a JSON type throws when the part has a body, and so does a plain `Content-Type` that is not a string; 1.x sent such a body as JSON without complaint. `BodyContentTypeTests.matcherValuedHeaderGivesJSON` still pins that a matcher never decides the body. New tests: `Pact/RepairedArgumentTests` (18 tests, 41 cases).
+- A path must be a string that starts with `/`, or a matcher whose example starts with `/`; a generator function at the path, also inside a matcher, throws, because the mock server matches the path by equality on its example and the provider is sent a newly generated path (a `fromProviderState` expression that holds `${` starts with `/` or `${`; a bare parameter name is not judged); 1.x did not check a path matcher's example. A `Content-Type` matcher or generator whose example is not a JSON type throws when the part has a body, and so does a plain `Content-Type` that is not a string; 1.x sent such a body as JSON without complaint. `BodyContentTypeTests.matcherValuedHeaderGivesJSON` still pins that a matcher never decides the body. New tests: `Pact/RepairedArgumentTests` (20 tests, 61 cases).
 
 ## Golden regression
 
@@ -166,7 +166,7 @@ The 131 golden files (149 interactions) in `Fixtures/golden-1x` are re-expressed
 - D13: `oneOf` escapes `-`, so `mid-day` becomes `mid\-day`.
 - D14: the core writes a key that is not a plain identifier (it starts with a digit, or contains `-`, for example `3rd_level_nested`) in bracket form, `$.array_of_arrays[*][3][*]['3rd_level_nested']`. 1.x passed its own path strings, and pact_models 1.1.9 kept them as given, so it wrote `.3rd_level_nested`. The location and the matchers are the same.
 - D15: the UUID example of `a request for roles with sub-roles` has 12 digits in its last group. 1.x's had 13, which its pattern `[0-9a-f]{12}` matches only as a substring; 2.0 checks the whole value since the regex check.
-- Observed, not a difference: 2.0 writes different random examples for the request and the response of one interaction, where 1.x wrote one. The examples are masked.
+- Observed, not a difference: 2.0 writes fixed examples, the same for the request and the response of one interaction, where 1.x wrote random ones. The examples are masked.
 - U1: `dateTime(format:example:)` has the fixed example `2020-09-13` in both versions, so it is compared and not masked.
 - N1: `oneOf([1, 2])` matches the text `"1"` too, because a regex on a number matches its text. Pinned by `oneOfIntegerMatchesItsTextAsAString`.
 
@@ -252,7 +252,7 @@ The 1.x model tests that are kept and rewritten number 10: `InteractionTests` (3
 | `Model/PactTests.swift` | `testPact_SetsInteractionResponseStatusCode` | | | deleted: as above |
 | `Model/PactTests.swift` | `testPact_SetsRequestBody` | | | deleted: as above |
 
-New in the model port, with no 1.x test: payload validation, ordering and content type (`InteractionTests`, `BodyContentTypeTests`), the error mapping (`PactErrorMappingTests`), the run and the file writer (`RunTests`, `PactFileWriterTests`, `ParallelRunTests`), both test runners (`XCTestRunTests`), and the integration JSON through the real core (`CoreSmokeTests` on the `roundTrip` helper in `Support/RoundTrip.swift`). In `Tests/PactFFITests`: `RegexExampleTests` and two tests in `MockServerTests`.
+New in the model port, with no 1.x test: payload validation, ordering and content type (`InteractionTests`, `BodyContentTypeTests`), the error mapping (`PactErrorMappingTests`), the run and the file writer (`RunTests`, `PactFileWriterTests`, `ParallelRunTests`), both test runners (`XCTestRunTests`), and the integration JSON through the real core (`CoreSmokeTests` on the `roundTrip` helper in `Support/RoundTrip.swift`). In `Tests/PactFFITests`: `RegexExampleTests` and two tests in `MockServerTests`. The fixed examples of the generators: `Values/FixedExampleTests` and `Pact/FixedExampleRunTests`.
 
 ### Changed behaviour
 

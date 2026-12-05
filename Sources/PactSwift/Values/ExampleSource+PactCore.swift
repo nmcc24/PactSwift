@@ -1,7 +1,7 @@
 internal import PactFFI
 
 extension ExampleSource {
-  /// The source `Pact.run` uses: random values, and regex examples and regex checks from the Pact core. It installs
+  /// The source `Pact.run` uses: regex examples and regex checks from the Pact core. It installs
   /// the core's logger first, so nothing the core logs in step 1 of `run` is lost.
   static func pactCore() -> ExampleSource {
     PactLogging.bootstrap()
@@ -25,17 +25,17 @@ extension ExampleSource {
         case nil:
           return nil
         case .containsNUL:
-          return "the pattern or the example contains a NUL character"
+          return .containsNUL("the pattern or the example contains a NUL character")
         case .invalidPattern(let message):
-          return "the pattern '\(pattern)' is not valid in the Pact core: \(message)"
+          return .invalidPattern("the pattern '\(pattern)' is not valid in the Pact core: \(message)")
         case .noMatch:
-          return
-            "the example '\(example)' does not match the pattern '\(pattern)'; the Pact core matches the whole value"
+          return .noMatch(
+            "the example '\(example)' does not match the pattern '\(pattern)'; the Pact core matches the whole value")
         case .unexpected(let message):
           // The core's panic guard answers with this text when Oniguruma gives up, for example at its retry limit.
           let hint =
             message.contains("function panicked") ? " (the pattern may backtrack too much for this example)" : ""
-          return "internal error in the Pact core's regex check: \(message)" + hint
+          return .unexpected("internal error in the Pact core's regex check: \(message)" + hint)
         }
       })
   }

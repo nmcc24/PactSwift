@@ -25,7 +25,7 @@ struct CoreResult: Sendable {
 /// 2. With `checkGeneratedReply`, a second server must accept the values that the core generated in its reply.
 /// 3. Each body in `matching` is accepted, and each in `notMatching` is rejected at its path.
 ///
-/// The body is encoded once, so a source with random examples gives the same values to the pact and to the request.
+/// The body is encoded once, so the pact and the request share one encode.
 @discardableResult
 func coreRoundTrip(
   _ body: PactValue,

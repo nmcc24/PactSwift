@@ -12,6 +12,9 @@ struct CoreRow: Sendable, CustomTestStringConvertible {
   var testDescription: String { name }
 }
 
+/// The examples are fixed in both kinds. They differ in how a regex generator is refused: both know the one pattern
+/// `\d{3}`, `.fixed` fails with `.unavailable` and `.system` with `.noCore`, so the rows also run when the example
+/// source cannot ask the core.
 enum SourceKind: Sendable, CaseIterable, CustomTestStringConvertible {
   case fixed, system
 
@@ -78,7 +81,7 @@ private let generatorRows: [CoreRow] = [
   CoreRow(name: "randomHexadecimal", value: .randomHexadecimal(), notMatching: mismatch(#"{"v":"xyz"}"#)),
   CoreRow(name: "randomString size", value: .randomString(size: 12)),
   CoreRow(
-    name: "randomString regex", value: .randomString(regex: #"\d{3}"#), notMatching: mismatch(#"{"v":"12a"}"#)),
+    name: "randomString regex", value: .randomString(regex: #"\d{3}"#, example: "456"), notMatching: mismatch(#"{"v":"12a"}"#)),
   CoreRow(
     name: "randomUUID simple", value: .randomUUID(format: .simple), notMatching: mismatch(#"{"v":"nope"}"#)),
   CoreRow(

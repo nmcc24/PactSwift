@@ -62,7 +62,7 @@ private func pactFile(_ directory: URL) -> URL {
 
 @Test(.timeLimit(.minutes(2))) func mergingTheSameInteractionTwice() async throws {
   try await withTemporaryDirectory { directory in
-    // Each run encodes a new random example for the UUID, so the two writes store different bodies.
+    // Each run writes the fixed example for the UUID, so the second write merges an identical interaction.
     let same = Interaction("same")
       .withRequest(method: .get, path: "/same")
       .willRespondWith(status: 200, body: ["id": .randomUUID()])
@@ -79,7 +79,8 @@ private func pactFile(_ directory: URL) -> URL {
     #expect(try readPact(at: pactFile(directory)).interactionDescriptions == ["same"])
     #expect(first != nil)
     #expect(second != nil)
-    #expect(first != second)
+    #expect(first == second)
+    #expect(first == "00000000-0000-4000-8000-000000000000")
   }
 }
 

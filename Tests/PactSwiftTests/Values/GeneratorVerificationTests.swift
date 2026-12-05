@@ -18,7 +18,7 @@ struct GeneratorCase: Sendable, CustomTestStringConvertible {
     GeneratorCase(name: "randomDecimal", make: { .randomDecimal(verification: $0) }, attributes: ["digits"], hasMatcherRegex: false),
     GeneratorCase(name: "randomHexadecimal", make: { .randomHexadecimal(verification: $0) }, attributes: ["digits"], hasMatcherRegex: true),
     GeneratorCase(name: "randomString(size:)", make: { .randomString(verification: $0) }, attributes: ["size"], hasMatcherRegex: true),
-    GeneratorCase(name: "randomString(regex:)", make: { .randomString(regex: #"\d{3}"#, verification: $0) }, attributes: ["regex"], hasMatcherRegex: false),
+    GeneratorCase(name: "randomString(regex:example:)", make: { .randomString(regex: #"\d{3}"#, example: "456", verification: $0) }, attributes: ["regex"], hasMatcherRegex: false),
     GeneratorCase(name: "randomUUID", make: { .randomUUID(verification: $0) }, attributes: ["format"], hasMatcherRegex: true),
     GeneratorCase(name: "randomBool", make: { .randomBool(verification: $0) }, attributes: [], hasMatcherRegex: false),
     GeneratorCase(name: "randomDate", make: { .randomDate(format: "dd-MM-yyyy", verification: $0) }, attributes: ["format"], hasMatcherRegex: false),
@@ -74,12 +74,12 @@ struct GeneratorVerificationTests {
   }
 
   @Test func exactExampleKeepsTheRegexOfTheRegexGenerator() throws {
-    let text = try encoded(.randomString(regex: #"\d{3}"#, verification: .exactExample))
-    #expect(text == #"{"pact:generator:type":"Regex","pact:matcher:type":"equality","regex":"\\d{3}","value":"123"}"#)
+    let text = try encoded(.randomString(regex: #"\d{3}"#, example: "456", verification: .exactExample))
+    #expect(text == #"{"pact:generator:type":"Regex","pact:matcher:type":"equality","regex":"\\d{3}","value":"456"}"#)
   }
 
   @Test func exactExampleDropsTheMatcherRegexOfAUUID() throws {
     let text = try encoded(.randomUUID(format: .simple, verification: .exactExample))
-    #expect(text == #"{"format":"simple","pact:generator:type":"Uuid","pact:matcher:type":"equality","value":"e621e1f8c36c495a93fc0c247a3e6e5f"}"#)
+    #expect(text == #"{"format":"simple","pact:generator:type":"Uuid","pact:matcher:type":"equality","value":"00000000000040008000000000000000"}"#)
   }
 }

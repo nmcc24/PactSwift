@@ -365,15 +365,21 @@ extension ValueEncoder {
   }
 
   /// Checks a regex matcher with the core, on each text the core will match. The reason names the element of a
-  /// list header.
+  /// list header. With `generated`, `example` is a value that the core generated from the pattern, and a text
+  /// that does not match is reported as such, not as the caller's example.
   func checkRegexMatcher(
-    pattern: String, example: String, constructor: String
+    pattern: String, example: String, constructor: String, generated: Bool = false
   ) throws(IntegrationJSONError) {
     let (texts, isList) = regexTexts(of: example)
     for text in texts {
       guard let problem = examples.regexMatcherCheck(pattern, text) else { continue }
       let element = isList && texts.count > 1 ? "element '\(text)' of the comma-separated header value: " : ""
-      throw .invalidArgument("\(constructor): " + element + problem)
+      if generated, case .noMatch = problem {
+        throw .invalidArgument(
+          "\(constructor): " + element + "the Pact core generated '\(text)' from the pattern '\(pattern)', which the "
+            + "pattern does not match as a whole; the Pact core matches the whole value")
+      }
+      throw .invalidArgument("\(constructor): " + element + problem.message)
     }
   }
 }

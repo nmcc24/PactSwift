@@ -198,7 +198,7 @@ private func failingRun() async throws {
   try await withTemporaryDirectory { directory in
     let nul = Interaction("nul regex")
       .withRequest(method: .get, path: "/x")
-      .willRespondWith(status: 200, body: ["code": .randomString(regex: #"[\x00-\x1F]"#)])
+      .willRespondWith(status: 200, body: ["code": .randomString(regex: #"[\x00-\x1F]"#, example: "a")])
     let error = await thrownPactError {
       try await makePact(directory).run(nul) { _ in }
     }
@@ -209,7 +209,7 @@ private func failingRun() async throws {
     #expect(description == "nul regex")
     #expect(
       reason
-        == #"response body: randomString(regex:): the pattern '[\x00-\x1F]' can produce a NUL character, which would abort the Pact core"#
+        == #"response body: randomString(regex:example:): the pattern '[\x00-\x1F]' can produce a NUL character, which would abort the Pact core"#
     )
   }
 }
