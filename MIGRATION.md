@@ -64,7 +64,7 @@ let pact = Pact(
 - `given("…")` compiles as before. It now takes optional parameters: `given(_ state: String, _ params: [String: PactValue] = [:])`. `given(ProviderState...)` and `given([ProviderState])` stay.
 - `ProviderState(description:params: [String: String])` becomes `ProviderState(_ name:params: [String: PactValue])`. The parameters are plain values: a matcher or a generator throws.
 - `PactHTTPMethod` (`.GET`) becomes `HTTPMethod` (`.get`). The raw value is the upper-case method. If you import Alamofire, which has its own `HTTPMethod`, write `PactSwift.HTTPMethod`.
-- `withRequest(method:path: PactPathParameter, query: [String: [Any]]?, headers: [String: Any]?, body: Any?)` becomes `withRequest(method:path: PactValue, query: [String: [PactValue]] = [:], headers: [String: PactValue] = [:], body: PactValue? = nil)`. `headers: nil` is left out. `willRespondWith(status:headers:body:)` changes the same way. `PactPathParameter` is gone: a path is a `PactValue`, either a string or a matcher or generator.
+- `withRequest(method:path: PactPathParameter, query: [String: [Any]]?, headers: [String: Any]?, body: Any?)` becomes `withRequest(method:path: PactValue, query: [String: [PactValue]] = [:], headers: [String: PactValue] = [:], body: PactValue? = nil)`. `headers: nil` is left out. `willRespondWith(status:headers:body:)` changes the same way. `PactPathParameter` is gone: a path is a `PactValue`, either a string or a matcher; a generator function throws (see "New checks before a run").
 
 <!-- not compiled: 1.x -->
 ```swift
@@ -247,7 +247,7 @@ let body: PactValue = [
 ]
 ```
 
-The example that a generator function writes into the pact file is fixed, so the file changes only when the contract does and a Pact Broker records a new pact version only then (see the table in the [README](README.md#matchers-and-generators)). The Pact core still generates a fresh value at run time. 1.x wrote random examples, so the first 2.0 run changes every generated example once.
+The example that a generator function writes into the pact file is fixed, so the file changes only when the contract does and a Pact Broker records a new pact version only then (see the table in the [README](README.md#matchers-and-generators)). The Pact core still generates a fresh value at run time. 1.x wrote random examples, so the first 2.0 run changes every generated example once. A generator function at the request path, also inside a matcher, throws: use `.regex(_:example:)` for a path your client builds, or `.fromProviderState(_:example:)` when the provider supplies the value.
 
 ## Generators verify by type
 
@@ -276,7 +276,7 @@ Inside `eachLike`, 1.x effectively verified a generated value by type, so `.exac
 | Interaction shape | An empty description, no request, no response, or a status outside 100 to 599. | No check. | Complete the interaction. |
 | Empty or repeated names | An empty provider state name. An empty query parameter name, or an empty list of values for one (use `[.null]`). An empty header name, or a header name repeated with other letter case. | No check. | Name every state, parameter and header once. |
 | NUL | A NUL character in any text that goes to the core. | No check. | Remove it. |
-| Path | A plain path that is not a string starting with `/`, or a matcher or generator whose example does not. A `fromProviderState` expression with `${` must start with `/` or `${`. | The path was sent as text, unchecked. | Start the path with `/`. |
+| Path | A plain path that is not a string starting with `/`, or a matcher whose example does not. A generator function (`randomInt` … `dateTimeExpression`), also inside a matcher. A `fromProviderState` expression with `${` must start with `/` or `${`. | The path was sent as text, unchecked. A generator at the path matched by equality on its example, while the provider was sent a newly generated path, so the interaction could not pass both sides. | Start the path with `/`. Use `.regex(_:example:)` or `.fromProviderState(_:example:)` instead of a generator. |
 | Header and query values | An array or an object as a header or query value, or a matcher or generator that holds one. A plain `null`, or a matcher that holds `null`, outside a query. A matcher or generator on more than one value of a query parameter. | No check. | Use one plain value, or a matcher, per value. |
 | `Content-Type` and bodies | A `Content-Type` matcher or generator with a non-JSON example when there is a body. A plain `Content-Type` that is not a string. A non-JSON `Content-Type` with a body that is not a plain string. | The body was sent as JSON, and the value as text. | Give a JSON example (for `includes`, pass `generate:`), or a plain string `Content-Type`. Use a string body for a non-JSON type. |
 | Reserved keys and state parameters | An object key that starts with `pact:` in a body or in provider state parameters. A matcher or generator in provider state parameters. | Keys were written as given. State parameters were `[String: String]`. | Rename the key. Use plain parameter values. |
