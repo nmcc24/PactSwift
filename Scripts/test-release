@@ -728,6 +728,7 @@ t3_check() {
   expect_rc 0
   expect_out "Additionally before a final release"
   expect_out "The soak agreed in the release policy has passed"
+  expect_out "No exception to the iOS 17 run or to the HTTPS provider verification on both macOS and the iOS"
 
   # Policy and plan identifiers stay out of everything the script and the docs print.
   local policy='[0-9]+[ -]days?|weeks?|F-[0-9]+|PR [A-Z]\b' hits

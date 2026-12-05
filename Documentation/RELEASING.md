@@ -37,7 +37,7 @@ No other pull request merges between the release pull request's merge and the `-
 - The golden pact-diff (`Scripts/pact-diff`), with every difference explained.
 - The multi-process test harness, if the repository has one.
 - The sample app, which depends on the release commit by `revision`: one `Pact.run` on macOS and on the simulator, and a build for a device.
-- One run of the full suite on an iOS 17 simulator runtime.
+- One run of the full suite on an iOS 17 simulator runtime. Xcode 27.2 cannot download that runtime, so install it before the release, from a runtime image with `xcrun simctl runtime add` or with an older Xcode.
 - Thread Sanitizer on `swift test` (`swift test --sanitize=thread`), with no report in PactSwift code; record the result in the release pull request. The prebuilt Rust core is not instrumented, so Thread Sanitizer sees the Swift side and the interceptors only.
 - `Scripts/broker-check` against the real Pact Broker, on macOS (the `--simulator` mode once, for the first beta). It uses basic auth, so token authentication is not exercised against a real broker.
 - One provider verification over HTTPS, on macOS and on the iOS simulator, against an HTTPS pact source or broker that you choose at release time; with `PACT_LOG_LEVEL=debug`, check that the core fetched it.
@@ -47,6 +47,7 @@ For a final release, also:
 - The 8-process x 2,000-run stress run.
 - Date-format evidence at an instant on 29-31 December for the supported letters.
 - The latest Pact core advisory check.
+- No exception to the iOS 17 run or to the HTTPS provider verification on both macOS and the iOS simulator, above.
 - `MIGRATION.md` and the changelog checked against the API listing.
 - The soak agreed in the release policy has passed, with evidence.
 
