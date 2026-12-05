@@ -70,6 +70,65 @@ private func verifyAgainstTheBroker(
   }
 }
 
+/// A pact of two interactions: user 1 needs a provider state, user 2 needs none.
+private func twoInteractionPact() -> String {
+  Pacts.pact(interactions: [
+    Pacts.Entry(description: "a request for user 1", states: [Pacts.State(name: "state A")], path: "/users/1"),
+    Pacts.Entry(description: "a request for user 2", path: "/users/2"),
+  ])
+}
+
+/// One filter of the two-interaction pact, with the descriptions of the interactions that it leaves, in the order of
+/// the pact.
+struct FilteredRun: Sendable, CustomTestStringConvertible {
+  let name: String
+  let filter: ProviderVerifier.Options.FilterPacts
+  let verified: [String]
+
+  var testDescription: String { name }
+}
+
+private let bothVerified = ["a request for user 1", "a request for user 2"]
+
+/// Filters that leave out one of the two interactions.
+private let filtersThatLeaveOneOut: [FilteredRun] = [
+  FilteredRun(name: "descriptions", filter: .descriptions(["for user 1"]), verified: ["a request for user 1"]),
+  FilteredRun(name: "states", filter: .states(["state A"]), verified: ["a request for user 1"]),
+  FilteredRun(name: "noState", filter: .noState, verified: ["a request for user 2"]),
+]
+
+/// Filters that leave out no interaction of the pact: the consumer filter drops whole pacts, and these two keep both.
+private let filtersThatKeepBoth: [FilteredRun] = [
+  FilteredRun(
+    name: "descriptions of both", filter: .descriptions(["for user 1", "for user 2"]), verified: bothVerified),
+  FilteredRun(name: "the pact's consumer", filter: .consumers([Pacts.consumer]), verified: bothVerified),
+]
+
+/// Verifies the two-interaction pact from a stub broker, with a filter, a provider branch and results to publish.
+/// Returns the report and the requests the broker saw, and checks that the stub served the pact, so that a missing
+/// POST is not just a broker that was never asked.
+private func verifyFiltered(
+  _ filter: ProviderVerifier.Options.FilterPacts
+) async throws -> (report: VerificationReport, requests: [StubRequest]) {
+  try await withStubServer(Pacts.publishingBroker(pact: twoInteractionPact())) { broker in
+    try await withStubServer(Pacts.provider()) { provider -> (report: VerificationReport, requests: [StubRequest]) in
+      let source = PactBroker(
+        url: broker.baseURL, auth: .token(.init("test-token")), providerName: Pacts.providerName,
+        providerBranch: "main", publishResults: .init(providerVersion: "1.2.3"))
+      let report = try await ProviderVerifier().verify(
+        options: provider.options(.broker(source), providerName: nil, filter: filter))
+      let requests = await broker.log.requests
+      #expect(requests.contains { $0.method == "GET" && $0.path == Pacts.consumerVersionPath })
+      return (report, requests)
+    }
+  }
+}
+
+/// The line that the core 0.5.14 writes when a pact is not published because only some of its interactions were
+/// verified.
+private let notPublishedLine =
+  "Cannot publish verification for \(Pacts.consumer) as not all interactions have been verified (1 of 2 were verified)"
+
 @Suite("BrokerRequest", .timeLimit(.minutes(1)))
 struct BrokerRequestTests {
   @Test
@@ -353,5 +412,36 @@ struct BrokerRequestTests {
         #expect(posts.count == 1)
       }
     }
+  }
+
+  /// The core 0.5.14 publishes the result of a pact only when every interaction of it was verified. A filter that
+  /// leaves one out gets no POST of the result, and no PUT of the provider branch either, which the core does inside
+  /// the same publish step. The core writes a warning into the output instead. Pact core 0.5.13 published such a
+  /// run's result as if it had verified the whole pact. If a later core changes the rule, this test fails and the
+  /// documentation of `publishResults` and `FilterPacts` changes with it.
+  @Test(arguments: filtersThatLeaveOneOut)
+  func aFilteredVerificationPublishesNothing(_ run: FilteredRun) async throws {
+    let (report, requests) = try await verifyFiltered(run.filter)
+    #expect(report.passed)
+    #expect(report.interactions.map(\.description) == run.verified)
+    #expect(!requests.contains { $0.path == Pacts.verificationResultsPath })
+    #expect(!requests.contains { $0.method == "PUT" })
+    #expect(report.output.contains(notPublishedLine), "the output was: \(report.output)")
+  }
+
+  /// The control of the test above: a filter that keeps both interactions, or one that only picks the pact's
+  /// consumer, still publishes, once, after putting the provider version on its branch. Without it the test above
+  /// could not tell a filter that is respected from a core that never publishes with a filter.
+  @Test(arguments: filtersThatKeepBoth)
+  func aFilterThatKeepsEveryInteractionStillPublishes(_ run: FilteredRun) async throws {
+    let (report, requests) = try await verifyFiltered(run.filter)
+    #expect(report.passed)
+    #expect(report.interactions.map(\.description).sorted() == run.verified)
+    #expect(requests.filter { $0.method == "POST" && $0.path == Pacts.verificationResultsPath }.count == 1)
+    #expect(
+      requests.filter { $0.method == "PUT" }.map(\.path) == [
+        Pacts.providerBranchVersionPath(branch: "main", version: "1.2.3")
+      ])
+    #expect(!report.output.contains("Cannot publish verification"), "the output was: \(report.output)")
   }
 }
