@@ -1,4 +1,4 @@
-internal import CPactFFI
+import CPactFFI
 
 /// Runs one date format through the Pact core's own matcher and generator, with no mock server. Only tests use
 /// it, to check which formats the core can round-trip. It lives here because the test target cannot import

@@ -1,4 +1,4 @@
-internal import PactFFI
+import PactFFI
 
 /// Verifies a provider against pacts. Every failure is thrown at the caller's `try await`: the library records no
 /// test issue itself, so it reports the same way under XCTest and Swift Testing.
