@@ -2059,7 +2059,7 @@
     {
       "id": "D10-dateTimeExpression-example",
       "kind": "masked",
-      "reason": "The 1.x example is now, not today + 1 day. 2.0 does the same, and the core regenerates the value anyway.",
+      "reason": "The 1.x example is now, not today + 1 day. 2.0 writes the fixed reference instant; the core regenerates the value anyway.",
       "where": [
         {
           "file": "dateTimeExpression-body.json",

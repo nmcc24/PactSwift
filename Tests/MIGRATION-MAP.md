@@ -59,12 +59,12 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 | `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator_WithExpression` | `Values/Matchers/FromProviderStateTests.swift` | `generatorKeepsTheExampleAndExpression` | ported |
 | `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator_WithType` | `Values/Matchers/FromProviderStateTests.swift` | `generatorKeyIsPresent` | ported |
 | `ExampleGenerators/ProviderStateGeneratorTests.swift` | `testProviderGenerator_SetsRules` | `Values/Matchers/FromProviderStateTests.swift` | `generatorSetsRules` | ported |
-| `ExampleGenerators/RandomBooleanTests.swift` | `testBooleanExampleGenerator` | `Values/Generators/RandomBoolTests.swift` | `exampleIsABool` | ported |
-| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate` | `Values/Generators/RandomDateTests.swift` | `isoExampleWithoutAFormatKey` | ported |
-| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate_WithFormat` | `Values/Generators/RandomDateTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
+| `ExampleGenerators/RandomBooleanTests.swift` | `testBooleanExampleGenerator` | `Values/Generators/RandomBoolTests.swift` | `exampleIsTrue` | ported |
+| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate` | `Values/Generators/RandomDateTests.swift` | `defaultFormatIsExplicit` | ported |
+| `ExampleGenerators/RandomDateTests.swift` | `testRandomDate_WithFormat` | `Values/Generators/RandomDateTests.swift` | `formattedExampleUsesTheFormat` | ported |
 | `ExampleGenerators/RandomDateTests.swift` | `testRandomDate_SetsRules` | `Values/Generators/RandomDateTests.swift` | `setsRules` | ported |
-| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime` | `Values/Generators/RandomDateTimeTests.swift` | `isoExampleWithoutAFormatKey` | ported |
-| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_WithFormat` | `Values/Generators/RandomDateTimeTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
+| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime` | `Values/Generators/RandomDateTimeTests.swift` | `defaultFormatIsExplicit` | ported |
+| `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_WithFormat` | `Values/Generators/RandomDateTimeTests.swift` | `formattedExampleUsesTheFormat` | ported |
 | `ExampleGenerators/RandomDateTimeTests.swift` | `testRandomDateTime_SetsRules` | `Values/Generators/RandomDateTimeTests.swift` | `setsRules` | ported |
 | `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal` | `Values/Generators/RandomDecimalTests.swift` | `defaultHasSixDigits` | ported |
 | `ExampleGenerators/RandomDecimalTests.swift` | `testRandomDecimal_WithDigits` | `Values/Generators/RandomDecimalTests.swift` | `digitsAboveNineAreInvalid` | changed behaviour: digits above 9 throw (1.x capped them at 9) |
@@ -72,15 +72,15 @@ The 80 non-Objective-C tests are ported to Swift Testing. The test display name 
 | `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal` | `Values/Generators/RandomHexadecimalTests.swift` | `defaultHasEightCharacters` | ported |
 | `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal_WithDigits` | `Values/Generators/RandomHexadecimalTests.swift` | `sixteenCharacters` | ported |
 | `ExampleGenerators/RandomHexadecimalTests.swift` | `testRandomHexadecimal_SetsRules` | `Values/Generators/RandomHexadecimalTests.swift` | `setsRules` | ported |
-| `ExampleGenerators/RandomIntTests.swift` | `testRandomIntExampleGenerator` | `Values/Generators/RandomIntTests.swift` | `exampleIsAnIntInRange` | ported |
+| `ExampleGenerators/RandomIntTests.swift` | `testRandomIntExampleGenerator` | `Values/Generators/RandomIntTests.swift` | `exampleIsTheMinimum` | ported |
 | `ExampleGenerators/RandomIntTests.swift` | `testRandomInt_SetsRules` | `Values/Generators/RandomIntTests.swift` | `setsRules` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomString` | `Values/Generators/RandomStringTests.swift` | `defaultHasTwentyCharacters` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomString_WithSize` | `Values/Generators/RandomStringTests.swift` | `sizeOfManyCharacters` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomRegex` | `Values/Generators/RandomStringTests.swift` | `regexGenerator` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomString_SetsSizeRules` | `Values/Generators/RandomStringTests.swift` | `setsSizeRules` | ported |
 | `ExampleGenerators/RandomStringTests.swift` | `testRandomString_SetsRegexRules` | `Values/Generators/RandomStringTests.swift` | `setsRegexRules` | ported |
-| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime` | `Values/Generators/RandomTimeTests.swift` | `isoExampleWithoutAFormatKey` | ported |
-| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime_WithFormat` | `Values/Generators/RandomTimeTests.swift` | `formattedExampleParsesWithTheFormat` | ported |
+| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime` | `Values/Generators/RandomTimeTests.swift` | `defaultFormatIsExplicit` | ported |
+| `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime_WithFormat` | `Values/Generators/RandomTimeTests.swift` | `formattedExampleUsesTheFormat` | ported |
 | `ExampleGenerators/RandomTimeTests.swift` | `testRandomTime_SetsRules` | `Values/Generators/RandomTimeTests.swift` | `setsRules` | ported |
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDExampleGenerator` | `Values/Generators/RandomUUIDTests.swift` | `exampleParsesAsAUUID` | ported |
 | `ExampleGenerators/RandomUuidTests.swift` | `testRandomUUIDDefaultFormat` | `Values/Generators/RandomUUIDTests.swift` | `defaultFormat` | ported |
@@ -166,7 +166,7 @@ The 131 golden files (149 interactions) in `Fixtures/golden-1x` are re-expressed
 - D13: `oneOf` escapes `-`, so `mid-day` becomes `mid\-day`.
 - D14: the core writes a key that is not a plain identifier (it starts with a digit, or contains `-`, for example `3rd_level_nested`) in bracket form, `$.array_of_arrays[*][3][*]['3rd_level_nested']`. 1.x passed its own path strings, and pact_models 1.1.9 kept them as given, so it wrote `.3rd_level_nested`. The location and the matchers are the same.
 - D15: the UUID example of `a request for roles with sub-roles` has 12 digits in its last group. 1.x's had 13, which its pattern `[0-9a-f]{12}` matches only as a substring; 2.0 checks the whole value since the regex check.
-- Observed, not a difference: 2.0 writes different random examples for the request and the response of one interaction, where 1.x wrote one. The examples are masked.
+- Observed, not a difference: 2.0 writes fixed examples, the same for the request and the response of one interaction, where 1.x wrote random ones. The examples are masked.
 - U1: `dateTime(format:example:)` has the fixed example `2020-09-13` in both versions, so it is compared and not masked.
 - N1: `oneOf([1, 2])` matches the text `"1"` too, because a regex on a number matches its text. Pinned by `oneOfIntegerMatchesItsTextAsAString`.
 
@@ -252,7 +252,7 @@ The 1.x model tests that are kept and rewritten number 10: `InteractionTests` (3
 | `Model/PactTests.swift` | `testPact_SetsInteractionResponseStatusCode` | | | deleted: as above |
 | `Model/PactTests.swift` | `testPact_SetsRequestBody` | | | deleted: as above |
 
-New in the model port, with no 1.x test: payload validation, ordering and content type (`InteractionTests`, `BodyContentTypeTests`), the error mapping (`PactErrorMappingTests`), the run and the file writer (`RunTests`, `PactFileWriterTests`, `ParallelRunTests`), both test runners (`XCTestRunTests`), and the integration JSON through the real core (`CoreSmokeTests` on the `roundTrip` helper in `Support/RoundTrip.swift`). In `Tests/PactFFITests`: `RegexExampleTests` and two tests in `MockServerTests`.
+New in the model port, with no 1.x test: payload validation, ordering and content type (`InteractionTests`, `BodyContentTypeTests`), the error mapping (`PactErrorMappingTests`), the run and the file writer (`RunTests`, `PactFileWriterTests`, `ParallelRunTests`), both test runners (`XCTestRunTests`), and the integration JSON through the real core (`CoreSmokeTests` on the `roundTrip` helper in `Support/RoundTrip.swift`). In `Tests/PactFFITests`: `RegexExampleTests` and two tests in `MockServerTests`. The fixed examples of the generators: `Values/FixedExampleTests` and `Pact/FixedExampleRunTests`.
 
 ### Changed behaviour
 
