@@ -1,5 +1,5 @@
-internal import CPactFFI
-internal import Dispatch
+import CPactFFI
+import Dispatch
 
 /// Runs one provider verification. `pactffi_verifier_execute` blocks its thread for the whole verification: it
 /// calls `block_on` on the core's one process-wide multi-threaded tokio runtime (the one its mock servers also

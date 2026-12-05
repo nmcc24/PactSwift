@@ -1,4 +1,4 @@
-internal import CPactFFI
+import CPactFFI
 
 /// The pinned Pact core that PactSwift links.
 package enum PactCore {

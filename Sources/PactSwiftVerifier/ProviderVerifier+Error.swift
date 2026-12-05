@@ -1,5 +1,5 @@
 public import Foundation
-internal import PactFFI
+import PactFFI
 
 extension ProviderVerifier {
   /// Why a verification did not pass.

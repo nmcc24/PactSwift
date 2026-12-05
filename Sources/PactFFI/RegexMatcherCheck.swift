@@ -1,4 +1,4 @@
-internal import CPactFFI
+import CPactFFI
 
 /// Runs the Pact core's own regex matcher, the one the mock server uses, on one pattern and example, with no mock
 /// server. The core matches the whole value (Oniguruma with a whole-string search), and compiles the pattern at

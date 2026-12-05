@@ -1,5 +1,5 @@
-internal import CPactFFI
-internal import Darwin
+import CPactFFI
+import Darwin
 
 // Every pointer in this file lives inside a closure or is copied into a String before the
 // function returns. No pointer escapes.
