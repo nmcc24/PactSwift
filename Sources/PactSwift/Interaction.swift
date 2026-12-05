@@ -88,8 +88,9 @@ public struct Interaction: Sendable, Hashable {
   ///   ``PactValue/fromProviderState(_:example:)`` expression that holds `${` starts with `/` or `${`; a bare
   ///   parameter name is not judged. A generator at the path is an equality match on a random example that the
   ///   consumer cannot send, so no request matches: use ``PactValue/regex(_:example:)`` or
-  ///   ``PactValue/fromProviderState(_:example:)``. A `randomString(regex:)` at `Content-Type` is checked on one
-  ///   random example.
+  ///   ``PactValue/fromProviderState(_:example:)``. A `randomString(regex:example:)` at `Content-Type` is checked on
+  ///   its example; the values that the core generates at run time from the pattern are not judged, so keep the
+  ///   pattern to JSON types.
   public func withRequest(
     method: HTTPMethod,
     path: PactValue,
