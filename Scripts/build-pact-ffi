@@ -7,8 +7,13 @@
 # Needs macOS with Xcode, rustup and the three Rust targets below installed
 # for the pinned Rust toolchain.
 #
+# Before building, every Scripts/pact-reference-patches/*.patch is applied to
+# the checkout, in name order (see that directory's README). A patch that does
+# not apply stops the build: on a Pact core bump, check whether upstream fixed
+# it and drop it, or refresh it.
+#
 # Environment:
-#   PACT_FFI_TAG         pact-reference tag that is built (default libpact_ffi-v0.5.13)
+#   PACT_FFI_TAG         pact-reference tag that is built (default libpact_ffi-v0.5.14)
 #   PACT_FFI_COMMIT      full commit SHA the tag points at; the checkout must be at it
 #   PACT_REFERENCE_DIR   checkout of pact-reference at that commit (default pact-reference)
 #   RUST_VERSION         exact rustc version to build with (default 1.99.1)
@@ -18,8 +23,8 @@
 
 set -euo pipefail
 
-PACT_FFI_TAG="${PACT_FFI_TAG:-libpact_ffi-v0.5.13}"
-PACT_FFI_COMMIT="${PACT_FFI_COMMIT:-3ae1f42f95435376299b557ef0a34a7cb3ea5162}"
+PACT_FFI_TAG="${PACT_FFI_TAG:-libpact_ffi-v0.5.14}"
+PACT_FFI_COMMIT="${PACT_FFI_COMMIT:-a24676b9830adfb45218496233a301e06493ad21}"
 RUST_VERSION="${RUST_VERSION:-1.99.1}"
 PACT_H_SHA256="${PACT_H_SHA256:-55910eee3f293debe8126e562ae7cdbb136c4ae9ad53e4811b319e985f18ea96}"
 PACT_REFERENCE_DIR="${PACT_REFERENCE_DIR:-pact-reference}"
@@ -92,6 +97,37 @@ fi
 WORK_DIR="$OUTPUT_DIR/work"
 rm -rf "$OUTPUT_DIR"
 mkdir -p "$WORK_DIR/include/CPactFFI" "$WORK_DIR/libs"
+
+# PactSwift's changes to the pinned sources. A patch whose reverse applies is
+# already in the checkout (a re-run on the same checkout); anything else must
+# apply cleanly. Each patch's SHA-256 goes into build-info.txt.
+PATCH_DIR="$ROOT/Scripts/pact-reference-patches"
+# Run from anywhere else, the build would silently skip the patches.
+[[ -d "$PATCH_DIR" ]] || fail "no $PATCH_DIR: run this script from the PactSwift repository root"
+# A re-run on the same checkout leaves Cargo.lock with the libc pin of the iOS
+# targets below; the macOS target must build with the lock as upstream has it.
+git -C "$PACT_REFERENCE_DIR" checkout -- rust/Cargo.lock || fail "cannot restore rust/Cargo.lock in $PACT_REFERENCE_DIR"
+PATCH_REPORT=""
+for patch in "$PATCH_DIR"/*.patch; do
+  [[ -f "$patch" ]] || continue
+  name="$(basename "$patch")"
+  if git -C "$PACT_REFERENCE_DIR" apply --check "$patch" 2>/dev/null; then
+    git -C "$PACT_REFERENCE_DIR" apply "$patch" || fail "applying $name failed"
+    echo "Applied $name"
+  elif git -C "$PACT_REFERENCE_DIR" apply --reverse --check "$patch" 2>/dev/null; then
+    # CI always checks out afresh, so there it means upstream took the fix: the
+    # patch must go, or the notices would claim a change PactSwift did not make.
+    [[ -z "${GITHUB_ACTIONS:-}" ]] || fail "$name is already in $PACT_FFI_TAG ($PACT_FFI_COMMIT): drop it"
+    echo "$name is already applied (a re-run on the same checkout)"
+  else
+    git -C "$PACT_REFERENCE_DIR" apply --check "$patch" || true
+    fail "$name does not apply to $PACT_FFI_TAG ($PACT_FFI_COMMIT): drop it if upstream fixed the bug, or refresh it"
+  fi
+  PATCH_REPORT+="$name $(shasum -a 256 "$patch" | awk '{print $1}')"$'\n'
+done
+PATCH_REPORT=${PATCH_REPORT%$'\n'}
+[[ -n "$PATCH_REPORT" ]] || PATCH_REPORT="none"
+
 cd "$PACT_REFERENCE_DIR/rust"
 
 # The build must run on exactly the pinned toolchain. RUSTUP_TOOLCHAIN (set by
@@ -127,6 +163,19 @@ count_warnings() {
   count=$((count - $(grep -c '^warning: .* generated [0-9]* warning' "$log" || true)))
   RUST_WARNINGS=$((RUST_WARNINGS + count))
 }
+
+# The patches carry unit tests (pact_models time_utils). Run them for the host
+# before anything is built, so a build never ships a patch whose tests fail.
+# cargo exits 0 when the filter matches no test, so check that they ran.
+if [[ "$PATCH_REPORT" != "none" ]]; then
+  echo "Running the pact_models time_utils tests for the patched sources"
+  test_log="$WORK_DIR/cargo-test-pact-models.log"
+  IPHONEOS_DEPLOYMENT_TARGET="" MACOSX_DEPLOYMENT_TARGET="$MACOS_MIN" \
+    cargo test --locked --package pact_models --lib time_utils 2>&1 | tee "$test_log" ||
+    fail "the pact_models time_utils tests failed"
+  grep -q '^test time_utils::tests::parse_timezone \.\.\. ok$' "$test_log" ||
+    fail "the pact_models time_utils tests did not run (no passing time_utils::tests::parse_timezone)"
+fi
 
 START="$(date +%s)"
 
@@ -317,6 +366,8 @@ echo "zip: $ZIP ($ZIP_MB MB)"
 echo "checksum: $CHECKSUM"
 echo "rust warnings: $RUST_WARNINGS"
 
+# The patches, one per line, indented for build-info.txt.
+PATCH_LINES=${PATCH_REPORT//$'\n'/$'\n'  }
 XCODE_VERSION="$(xcodebuild -version | tr '\n' ' ' | sed 's/ *$//')"
 # Read by the publish job for the release notes.
 cat >"$OUTPUT_DIR/build-info.txt" <<INFO
@@ -327,6 +378,8 @@ Xcode: $XCODE_VERSION
 iOS minimum: $IOS_MIN
 macOS minimum: $MACOS_MIN
 libc for iOS: $LIBC_VERSION_FOR_IOS
+PactSwift patches:
+  $PATCH_LINES
 checksum: $CHECKSUM
 INFO
 
@@ -339,6 +392,7 @@ summary "### PactFFI.xcframework ($PACT_FFI_TAG)" \
   "- Rust warnings (upstream code, not fatal): $RUST_WARNINGS" \
   "- cargo build, all targets: ${BUILD_SECONDS}s" \
   "- deployment targets: iOS $IOS_MIN, macOS $MACOS_MIN, libc pinned to $LIBC_VERSION_FOR_IOS for iOS" \
+  "- PactSwift patches (name, SHA-256): $(tr '\n' ';' <<<"$PATCH_REPORT" | sed 's/;$//; s/;/; /g')" \
   "" \
   "| Slice | Architecture | minos | pactffi_version | pactffi_ symbols | Size |" \
   "|---|---|---|---|---|---|" \
