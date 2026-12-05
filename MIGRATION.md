@@ -224,7 +224,7 @@ The 1.x types `Matcher.*` and `ExampleGenerator.*` become static functions on `P
 | `ExampleGenerator.RandomDecimal(digits:)` | `.randomDecimal(digits:)` | More than 9 digits throw (1.x capped them at 9). |
 | `ExampleGenerator.RandomHexadecimal(digits: UInt8)` | `.randomHexadecimal(digits: Int)` | 1 to 65535. |
 | `ExampleGenerator.RandomInt(min: Int, max: Int)` | `.randomInt(min: Int32, max: Int32)` | The core's range. |
-| `ExampleGenerator.RandomString(size:)` and `(regex:)` | `.randomString(size:)` and `.randomString(regex:)` | Size 0 to 65535. |
+| `ExampleGenerator.RandomString(size:)` and `(regex:)` | `.randomString(size:)` and `.randomString(regex:example:)` | Size 0 to 65535. The regex form takes the example the pact file holds. |
 | `ExampleGenerator.RandomUUID(format: .uppercaseHyphenated)` | `.randomUUID(format: .uppercaseHyphenated)` | `ExampleGenerator.RandomUUID.Format` is now `UUIDFormat`. |
 | `ExampleGenerator.DateTime(format:use:)` | `.dateTime(format:example:)` | |
 | `ExampleGenerator.DateTimeExpression(expression:format:)` | `.dateTimeExpression(_:format:)` | |
@@ -268,7 +268,7 @@ Inside `eachLike`, 1.x effectively verified a generated value by type, so `.exac
 
 | Check | What throws | What 1.x did | The fix |
 |---|---|---|---|
-| Regex examples | A `.regex` whose example the pattern does not match as a whole, or a pattern that the core rejects. The same for the example of `randomString(regex:)` and of `includes(.or, generate:)`. In a header, the value is trimmed, and multi-value headers are checked per element. | It checked that the example contained a match, with Foundation, and `RandomString(regex:)` crashed when it could not generate a string. | Make the example match the whole pattern. |
+| Regex examples | A `.regex` whose example the pattern does not match as a whole, or a pattern that the core rejects. The same for the example of `randomString(regex:example:)` and of `includes(.or, generate:)`. In a header, the value is trimmed, and multi-value headers are checked per element. | It checked that the example contained a match, with Foundation, and `RandomString(regex:)` crashed when it could not generate a string. | Make the example match the whole pattern. |
 | `eachLike` bounds | `min` above `max`, `min` below 0, `max` below 1, a negative `count`, or an example of more than 1000 elements. | It swapped `min` and `max`. No other check. | Pass the bounds in order, not negative, with `max` at least 1. |
 | Generator ranges | `randomDecimal(digits:)` below 1 or above 9. `randomInt` with `min` above `max`, or `min` equal to `Int32.max`. `randomString(size:)` and `randomHexadecimal(digits:)` outside their ranges. | It capped `digits` at 9. `randomDecimal` with fewer than 1 digit, `randomInt` with `min` above `max` and a negative string size crashed. | Stay within the ranges in "Matchers and generators". |
 | Empty lists and maps | `includes([])`, `oneOf([])` and `eachKeyLike([:])`. A `oneOf` value that is not a string, a number or a boolean. | No check. | Give at least one value. |
