@@ -94,9 +94,18 @@ private let generatorRows: [CoreRow] = [
   CoreRow(
     name: "randomDate with a format", value: .randomDate(format: "dd-MM-yyyy"),
     notMatching: mismatch(#"{"v":"2020/01/01"}"#)),
-  CoreRow(name: "randomTime", value: .randomTime()),
+  // Offsets of 12 hours or more, as an app under test sends them. The core's matcher reads them only with PactSwift's
+  // patch, and these run at UTC on every PR, so an unpatched core goes red here whatever the runner's zone.
+  CoreRow(
+    name: "randomTime", value: .randomTime(),
+    matching: [#"{"v":"19:08:09+13:00"}"#, #"{"v":"19:08:09+13:45"}"#, #"{"v":"19:08:09-12:00"}"#]),
   CoreRow(name: "randomTime with a format", value: .randomTime(format: "HH:mm")),
-  CoreRow(name: "randomDateTime", value: .randomDateTime()),
+  CoreRow(
+    name: "randomDateTime", value: .randomDateTime(),
+    matching: [
+      #"{"v":"2026-03-05T19:08:09+13:00"}"#, #"{"v":"2026-03-05T19:08:09+13:45"}"#,
+      #"{"v":"2026-03-05T19:08:09-12:00"}"#,
+    ]),
   CoreRow(
     name: "dateTime", value: .dateTime(format: "yyyy-MM-dd", example: Date(timeIntervalSince1970: 1_600_000_000))),
   CoreRow(name: "dateTimeExpression", value: .dateTimeExpression("today + 1 day", format: "yyyy-MM-dd")),
@@ -111,10 +120,11 @@ private let generatorRows: [CoreRow] = [
     notMatching: mismatch(#"{"v":"00000000-0000-0000-0000-000000000000"}"#), checkGeneratedReply: false),
 ]
 
-/// Sends every row through the real Pact core. The core reads offset hours only up to 11 and generates in the
-/// process's zone, so on a machine at +12:00 or more (for example Pacific/Auckland in summer) the default
-/// `randomTime()` and `randomDateTime()` rows and the `XXX`, `xxx` and `Z` rows of `acceptedFormatsRoundTrip` go
-/// red. That is a known core limit, not flakiness; never skip the rows. Hosted runners are UTC.
+/// Sends every row through the real Pact core. The core generates in the process's zone, so the default
+/// `randomTime()` and `randomDateTime()` rows and the `XXX`, `xxx` and `Z` rows of `acceptedFormatsRoundTrip` write an
+/// offset of 12 hours or more on a machine at +12:00 or beyond (for example Pacific/Auckland in summer). PactSwift's
+/// core (0.5.14 with the offset patch) reads such offsets; Pact core 0.5.13 does not, and those rows go red with it.
+/// CI runs this suite at +14:00, -12:00 and +12:45 or +13:45 as well as at UTC. Never skip the rows.
 @Suite("Core round trip", .serialized, .timeLimit(.minutes(2)))
 struct CoreRoundTripTests {
   @Test(arguments: coreRows, SourceKind.allCases)

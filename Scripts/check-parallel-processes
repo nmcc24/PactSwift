@@ -8,7 +8,7 @@
 # session adds 100 interactions to the one pact file.
 #
 # What it guards. The writes of the processes are serialised by the Pact core, which locks the pact file and holds the
-# lock from the read through the merged write (pact_models 1.3.17 or later; libpact_ffi 0.5.13 pins 1.3.18, 0.5.12 has
+# lock from the read through the merged write (pact_models 1.3.17 or later; libpact_ffi 0.5.14 pins 1.3.18, 0.5.12 has
 # 1.3.16 and loses updates). PactSwift must not reset the file in any process, and the core must not lose an update.
 # Each writer records when it started and finished writing. The check counts the PROCESSES that have a writer active
 # at the same time (the Swift Testing writers share one process, so they say nothing about the lock), prints the most,

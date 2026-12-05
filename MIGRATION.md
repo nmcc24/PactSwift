@@ -24,7 +24,7 @@ PactSwift 2.0 is a rewrite. It keeps what a Pact test does, and changes how you 
 
 - PactSwift is a Swift package, and SwiftPM is the only way to get it. The Xcode project, Carthage (`Scripts/carthage`) and the XCFramework distribution are gone.
 - The package URL is `https://github.com/nmcc24/PactSwift`. SwiftPM names a package by the last part of its URL, so it clashes with upstream's 1.x: remove the 1.x dependency first (see [Package identity](README.md#package-identity)).
-- 1.x depended on `PactSwiftServer` (the `PactSwiftMockServer` product). 2.0 depends on no package. It downloads its Pact core, version 0.5.13, as a binary target from a release of this repository.
+- 1.x depended on `PactSwiftServer` (the `PactSwiftMockServer` product). 2.0 depends on no package. It downloads its Pact core, version 0.5.14, as a binary target from a release of this repository.
 - Provider verification is the separate product `PactSwiftVerifier`, with `import PactSwiftVerifier`. In 1.x it was part of `PactSwift`. Add the product to the test targets that verify a provider, and only to those.
 
 ## From MockService to Pact
@@ -257,10 +257,10 @@ Inside `eachLike`, 1.x effectively verified a generated value by type, so `.exac
 
 ## Dates and times
 
-- The format letters and widths are limited to what the Pact core 0.5.13 reads and generates. `D`, `w`, `k`, `K`, `Y`, `e` and `c` are rejected (for `Y`, write `y`; for `e` and `c`, write the name with `E` or `EEEE`). `randomDate` takes date letters only, and `randomTime` takes time letters and offsets. The documentation comments of the three functions list them.
+- The format letters and widths are limited to what the Pact core 0.5.14 reads and generates. `D`, `w`, `k`, `K`, `Y`, `e` and `c` are rejected (for `Y`, write `y`; for `e` and `c`, write the name with `E` or `EEEE`). `randomDate` takes date letters only, and `randomTime` takes time letters and offsets. The documentation comments of the three functions list them.
 - A `format` key is always written. 1.x wrote none for the defaults, which are `yyyy-MM-dd`, `HH:mm:ssXXX` and `yyyy-MM-dd'T'HH:mm:ssXXX`.
 - 1.x's `YYYY-MM-DD` meant a week-based year and the day of the year. Write `yyyy-MM-dd`; 2.0 rejects `Y`.
-- The examples in the pact file are in UTC, and the values generated at run time are local. The [README](README.md#dates-and-times) explains both, and the limit at UTC+12 and more.
+- The examples in the pact file are in UTC, and the values generated at run time are local. The [README](README.md#dates-and-times) explains both, and says which offsets work (-12:00 to +14:00 with PactSwift's core).
 
 ## New checks before a run
 
@@ -382,7 +382,7 @@ No 2.0 selector finds a pact by its tag. With no selectors, the broker verifies 
 | `consumer:` | `consumer:`, on every selector |
 
 - `PactBroker(consumerTags:)` becomes `consumerVersionSelectors:`, and `VersionSelector` becomes `ConsumerVersionSelector`, made with a static function. It is not `Codable`. An empty array, the default, leaves the selection to the broker, as `consumerTags: nil` did.
-- `providerBranch:` and `providerTags:` are on `PactBroker`. The core sends them when it fetches the pacts, with or without publishing, and puts a published provider version on that branch and those tags. `.matchingBranch()` needs `providerBranch:`, and so does `includeWIP:` unless you pass provider tags; without them `verify` throws `invalidOptions`.
+- `providerBranch:` and `providerTags:` are on `PactBroker`. The core sends them when it fetches the pacts, with or without publishing, and puts a published provider version on that branch and those tags. A pact whose interactions were not all verified, because a `filter:` left some out, gets no published result (see the README, "Provider verification"). `.matchingBranch()` needs `providerBranch:`, and so does `includeWIP:` unless you pass provider tags; without them `verify` throws `invalidOptions`.
 - `providerTags:` is deprecated and removed in 3.0, because branches and environments have replaced tags in the Pact Broker. It is a separate initialiser, `PactBroker(url:auth:providerName:providerBranch:providerTags:…)`, that warns where it is called. Migrate to `providerBranch:`, record deployments with `record-deployment`, and check with `can-i-deploy --to-environment`.
 - `includePending:` is a `Bool` with the default `false`. Drop an explicit `includePending: nil`.
 

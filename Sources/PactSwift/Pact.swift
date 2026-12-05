@@ -42,7 +42,7 @@ internal import PactFFI
 /// states), can make the Pact core panic while it sorts the interactions to merge. The process's later mock servers
 /// then fail to start. Delete such a file before the test run.
 ///
-/// Several test processes can write one pact file at once: the Pact core (0.5.13, `pact_models` 1.3.17 or later)
+/// Several test processes can write one pact file at once: the Pact core (0.5.14, `pact_models` 1.3.17 or later)
 /// holds the file lock from the read through the merged write, so no write is lost to a concurrent one. A
 /// description reused across processes is still replaced silently, as above: `swift test --parallel` runs every
 /// XCTest test in a process of its own, so the checks above do not fire between XCTest tests, and descriptions must be

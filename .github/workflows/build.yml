@@ -174,21 +174,24 @@ jobs:
       || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)))
       && fromJSON('["self-hosted", "macOS", "ARM64", "pactswift-vm"]')
       || 'xcode-27' }}
-    # Worst case: about 14-17 min of steps before the simulator test (13-15 before, plus the usage-tracking step: cap 10,
-    # 1-2 min in practice, because the step before it has built the client package with the same flags), then the
+    # Worst case: about 19 min of steps before the simulator test (13-15 before the short steps named below, plus the
+    # usage-tracking step: cap 10, 1-2 min in practice, because the step before it has built the client package with
+    # the same flags, and the extreme-zone rerun: expected 1-2 min), then the
     # test step (20) and the report step (5), with the reaping inside the report step (up to 60 s for xcodebuild to
     # close its bundle, 5 s for tee, then xcresulttool and the report: well inside its 5). The steps after the report
     # (the device builds of the test targets and of the client package, the release build for the simulator, the
     # golden comparison, the uploads and the API check, which has its own 15) took about 4 min on the VM runner; a cold
     # hosted runner takes longer. The client package's simulator steps (10 for the tests, 5 for the report) come on top.
-    # A macOS hang skips the simulator steps. Two short steps come before the simulator test: the usage-tracking
-    # check (cap 10, 1-2 min in practice) and the PACTSWIFT_FFI_PATH check (cap 5, under 1 min). The API check builds
-    # both products inside its 15. The sum of every step's cap is far above any limit (over 110), so the limit rests
-    # on observed times: about 17 before the simulator test, the simulator test and its report at their caps (20 + 5),
-    # about 4 after, and the client package's simulator steps at their caps (10 + 5): about 61, which a healthy run
-    # never reaches because those steps rarely run to their caps. 60 holds every healthy run with room; the caps catch
-    # a hang. Re-check this sum when adding a step.
-    timeout-minutes: 60
+    # A macOS hang skips the simulator steps. Three short steps come before the simulator test: the usage-tracking
+    # check (cap 10, 1-2 min in practice), the PACTSWIFT_FFI_PATH check (cap 5, under 1 min) and the extreme-zone
+    # rerun of two test suites on the built products (cap 5, expected 1-2 min for its three zones: re-check it on the
+    # first runs). The API check builds both products inside its 15. The sum of every step's cap is far above any limit
+    # (over 115), so the limit rests on observed times: about 19 before the simulator test, the simulator test and its
+    # report at their caps (20 + 5), about 4 after, and the client package's simulator steps at their caps (10 + 5):
+    # about 63, which a healthy run never reaches because those steps rarely run to their caps. 65 holds every healthy
+    # run with room (it was 60 before the extreme-zone step); the caps catch a hang. Re-check this sum when adding a
+    # step.
+    timeout-minutes: 65
     steps:
       - name: "🧑‍💻 Checkout repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -300,6 +303,49 @@ jobs:
           for _ in 1 2 3 4 5; do pgrep -x script >/dev/null || break; sleep 1; done
           pkill -KILL -x script || true
           python3 -I Scripts/unfinished-tests "$RUNNER_TEMP/swift-test.log"
+
+      # The generated value of a date or time is written in the process's zone, and the Pact core's matcher once
+      # rejected offsets of 12 hours or more. The two suites that exercise this run again on the built products, with
+      # TZ set for the process (never inside the tests): Pacific/Kiritimati is +14:00, Etc/GMT+12 is -12:00 (the POSIX
+      # sign), Pacific/Chatham is +12:45 or +13:45 by season. One log per zone; the steps above run at the runner's
+      # own zone (UTC on hosted runners). A zone that the system does not know would fall back to UTC without an
+      # error, so each zone is checked with date(1) first (DateFormatEvidenceTests also asserts the core's offset).
+      # Every zone runs even when an earlier one fails, and the step fails at the end with the list of failed zones.
+      - name: "🧪 Test the date formats in extreme time zones"
+        timeout-minutes: 5
+        env:
+          NO_COLOR: "1"
+        run: |
+          failed=""
+          for tz in Pacific/Kiritimati Etc/GMT+12 Pacific/Chatham; do
+            echo "::group::$tz"
+            case "$tz:$(TZ="$tz" date +%z)" in
+              Pacific/Kiritimati:+1400 | Etc/GMT+12:-1200 | Pacific/Chatham:+1245 | Pacific/Chatham:+1345) ;;
+              *)
+                echo "error: $tz is not in effect (date +%z gives $(TZ="$tz" date +%z))" >&2
+                failed="$failed $tz"
+                echo "::endgroup::"
+                continue
+                ;;
+            esac
+            log="$RUNNER_TEMP/swift-test-zone-${tz//\//-}.log"
+            status=0
+            TZ="$tz" script -q -t 0 "$log" swift test --skip-build --filter 'DateFormatEvidenceTests|CoreRoundTripTests' </dev/null || status=$?
+            echo "::endgroup::"
+            if [ "$status" -ne 0 ]; then
+              echo "error: swift test exited with $status in $tz" >&2
+              failed="$failed $tz"
+            # swift test exits 0 when no test ran, so assert on the Swift Testing summary.
+            elif ! grep -Eq 'Test run with [1-9][0-9]* tests? .*passed' "$log" \
+              || grep -Eq 'Test run with .*failed' "$log"; then
+              echo "error: Swift Testing did not report at least one passed test and no failures in $tz" >&2
+              failed="$failed $tz"
+            fi
+          done
+          if [ -n "$failed" ]; then
+            echo "error: the date formats failed in these zones:$failed" >&2
+            exit 1
+          fi
 
       - name: "🔎 Check the compile failures"
         run: Scripts/check-compile-failures

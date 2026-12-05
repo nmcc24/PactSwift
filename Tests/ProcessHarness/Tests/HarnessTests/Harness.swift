@@ -5,7 +5,7 @@ import PactSwift
 /// interaction of its own, into one pact file.
 ///
 /// What keeps the processes from losing each other's interactions is the Pact core: it locks the pact file from the
-/// read through the merged write (`pact_models` 1.3.17 or later; `libpact_ffi` 0.5.13 pins 1.3.18, and 0.5.12 has
+/// read through the merged write (`pact_models` 1.3.17 or later; `libpact_ffi` 0.5.14 pins 1.3.18, and 0.5.12 has
 /// 1.3.16, which loses updates). Scripts/check-parallel-processes fails if an interaction is lost, and if no two
 /// processes wrote in the same period.
 enum Harness {

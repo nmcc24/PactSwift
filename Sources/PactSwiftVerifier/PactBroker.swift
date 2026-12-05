@@ -38,6 +38,12 @@ public struct PactBroker: Sendable, Hashable {
   /// Publishes the verification results to the broker: `pactffi_verifier_set_publish_options`, with
   /// ``PactBroker``'s `providerBranch` and, from the deprecated initialiser, its `providerTags`. Before it posts the
   /// results, the core puts the provider version on that branch and gives it those tags.
+  ///
+  /// The core publishes the result of a pact only when every interaction of that pact was verified. When a
+  /// `noState`, `states` or `descriptions` filter of the options leaves out at least one interaction of a pact,
+  /// nothing is published for it, neither the result nor the branch and tags, and the verification still passes. The
+  /// core writes "Cannot publish verification for <consumer> as not all interactions have been verified" into the
+  /// report's `output`. A `consumers` filter and a filter that selects every interaction of the pact still publish.
   public struct VerificationResults: Sendable, Hashable {
     let providerVersion: String
     let buildURL: URL?
@@ -87,7 +93,8 @@ public struct PactBroker: Sendable, Hashable {
   ///     initialiser's `providerTags`); without them the broker silently returns no WIP pacts, which is why the
   ///     options are rejected.
   ///     - Warning: Including WIP pacts also enables pending pacts (`enable_pending` is 1).
-  ///   - verificationResults: When given, publishes the results with these details.
+  ///   - verificationResults: When given, publishes the results with these details. A pact whose interactions were
+  ///     not all verified, because a `filter:` left some out, gets no result (see ``VerificationResults``).
   ///     - Note: The core only logs a failed publish: a broker that refuses the results, or a pact without the
   ///       broker links the core needs (`pb:publish-verification-results`, and `pb:provider` for a branch or tags),
   ///       does not fail the verification, and the report does not show it. Check the broker to confirm. The core
