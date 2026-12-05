@@ -1,6 +1,4 @@
-# The hosted macOS 27 runner label is newer than the labels actionlint knows; pactswift-vm is the owner's VM runner
-# (D8, see the apple job in build.yml).
+# The hosted macOS 27 runner label is newer than the labels actionlint knows.
 self-hosted-runner:
   labels:
     - xcode-27
-    - pactswift-vm
