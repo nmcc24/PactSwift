@@ -8,26 +8,30 @@ struct RandomStringTests {
 
   @Test("testRandomString")
   func defaultHasTwentyCharacters() throws {
-    for source in allExampleSources() {
-      let json = try parsed(.randomString(), using: source)
-      #expect(json["size"]?.number == 20)
-      #expect(json["pact:generator:type"]?.string == "RandomString")
-      #expect(json["pact:matcher:type"]?.string == "regex")
-      #expect(json["regex"]?.string == #"^[\s\S]*$"#)
-      let value = try #require(json["value"]?.string)
-      #expect(value.count == 20)
-      #expect(matches(value, regex: "[a-zA-Z0-9]+"))
-    }
-    #expect(try encoded(.randomString(size: 12)) == #"{"pact:generator:type":"RandomString","pact:matcher:type":"regex","regex":"^[\\s\\S]*$","size":12,"value":"aaaaaaaaaaaa"}"#)
+    let json = try parsed(.randomString())
+    #expect(json["size"]?.number == 20)
+    #expect(json["pact:generator:type"]?.string == "RandomString")
+    #expect(json["pact:matcher:type"]?.string == "regex")
+    #expect(json["regex"]?.string == #"^[\s\S]*$"#)
+    #expect(json["value"]?.string == "abcdefghijklmnopqrst")
+    #expect(try encoded(.randomString(size: 12)) == #"{"pact:generator:type":"RandomString","pact:matcher:type":"regex","regex":"^[\\s\\S]*$","size":12,"value":"abcdefghijkl"}"#)
   }
 
   @Test("testRandomString_WithSize")
   func sizeOfManyCharacters() throws {
-    for source in allExampleSources() {
-      let json = try parsed(.randomString(size: 1145), using: source)
-      #expect(json["size"]?.number == 1145)
-      #expect(json["value"]?.string?.count == 1145)
-    }
+    let json = try parsed(.randomString(size: 1145))
+    #expect(json["size"]?.number == 1145)
+    #expect(json["value"]?.string?.count == 1145)
+  }
+
+  @Test(arguments: [
+    (0, ""),
+    (12, "abcdefghijkl"),
+    (62, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"),
+    (70, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefgh"),
+  ])
+  func theExampleRepeatsTheAlphabet(size: Int, expected: String) throws {
+    #expect(try parsed(.randomString(size: size))["value"]?.string == expected)
   }
 
   @Test("testRandomRegex")

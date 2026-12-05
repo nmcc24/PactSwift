@@ -14,9 +14,9 @@ struct CompositionTests {
     let expected = [
       #"{"min":1,"pact:matcher:type":"type","value":[{"#,
       #""count":{"max":9,"min":1,"pact:generator:type":"RandomInt","pact:matcher:type":"integer","value":1},"#,
-      #""created":{"format":"yyyy-MM-dd'T'HH:mm:ssXXX","pact:generator:type":"DateTime","pact:matcher:type":"timestamp","value":"2020-09-13T12:26:40Z"},"#,
+      #""created":{"format":"yyyy-MM-dd'T'HH:mm:ssXXX","pact:generator:type":"DateTime","pact:matcher:type":"timestamp","value":"2000-02-03T16:05:06Z"},"#,
       #""id":{"format":"upper-case-hyphenated","pact:generator:type":"Uuid","pact:matcher:type":"regex","#,
-      #""regex":"^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$","value":"E621E1F8-C36C-495A-93FC-0C247A3E6E5F"},"#,
+      #""regex":"^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$","value":"00000000-0000-4000-8000-000000000000"},"#,
       #""state":{"expression":"${state}","pact:generator:type":"ProviderState","pact:matcher:type":"type","value":"open"}"#,
       #"}]}"#,
     ].joined()
@@ -50,17 +50,17 @@ struct CompositionTests {
   }
 
   @Test func copiesRepeatTheFirstElementsExample() throws {
-    for source in allExampleSources() {
-      let json = try parsed(.eachLike(.randomString(size: 8), count: 3), using: source)
-      let items = try #require(json["value"]?.items)
-      #expect(items.count == 3)
-      #expect(items[1] == items[0]["value"])
-      #expect(items[2] == items[0]["value"])
+    let json = try parsed(.eachLike(.randomString(size: 8), count: 3))
+    let items = try #require(json["value"]?.items)
+    #expect(items.count == 3)
+    #expect(items[1] == items[0]["value"])
+    #expect(items[2] == items[0]["value"])
+    #expect(items[1].string == "abcdefgh")
 
-      let example = try TestJSON.parse(IntegrationJSON.example(.eachLike(.randomString(size: 8), count: 3), examples: source))
-      let copies = try #require(example.items)
-      #expect(copies.count == 3)
-      #expect(Set(copies).count == 1)
-    }
+    let example = try TestJSON.parse(
+      IntegrationJSON.example(.eachLike(.randomString(size: 8), count: 3), examples: fixedSource()))
+    let copies = try #require(example.items)
+    #expect(copies.count == 3)
+    #expect(Set(copies).count == 1)
   }
 }

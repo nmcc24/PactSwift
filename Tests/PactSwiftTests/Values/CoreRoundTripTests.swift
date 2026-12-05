@@ -12,6 +12,8 @@ struct CoreRow: Sendable, CustomTestStringConvertible {
   var testDescription: String { name }
 }
 
+/// The examples are fixed in both kinds. They differ in how the fake core refuses a regex generator: `.fixed` accepts
+/// every pattern, `.system` knows only one, so the rows also run when the example source cannot ask the core.
 enum SourceKind: Sendable, CaseIterable, CustomTestStringConvertible {
   case fixed, system
 
