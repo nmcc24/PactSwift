@@ -112,7 +112,8 @@ package enum IntegrationJSON {
   /// parameter reads as "no value".
   ///
   /// Inside the object of a matcher or generator, a scalar `value` is written as a string, because headers,
-  /// queries and paths are text. At `.path` every generator uses an `equality` matcher. Arrays and objects throw
+  /// queries and paths are text. At `.path` every generator uses an `equality` matcher; `Interaction` rejects a
+  /// generator at the path before it gets here, so only package code reaches that encoding. Arrays and objects throw
   /// `notAParameterValue`, also as the `value` of a matcher (`.eachLike`, `.like(["a"])`). `.null` throws at
   /// `.header` and `.path`, also as the `value` of a matcher (`.matchNull()`).
   package static func parameter(
