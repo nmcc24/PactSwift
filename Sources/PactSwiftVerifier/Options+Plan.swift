@@ -52,8 +52,8 @@ extension ProviderVerifier.Options {
         disableSSLVerification: false, requestTimeoutMilliseconds: Self.milliseconds(requestTimeout)))
 
     if case .broker(let broker) = pactsSource, let results = broker.verificationResults {
-      // Core 0.5.13 publishes with these options' branch and tags: each pact it fetches from the broker source
-      // becomes a BrokerUrl source (pact_verifier lib.rs 1419), whose publish reads the publish options (lib.rs 1708).
+      // Core 0.5.14 publishes with these options' branch and tags: each pact it fetches from the broker source
+      // becomes a BrokerUrl source (pact_verifier lib.rs 1442), whose publish reads the publish options (lib.rs 1738).
       // The source call's branch and tags only go into the request for the pacts. Both calls need them.
       calls.append(
         .setPublishOptions(

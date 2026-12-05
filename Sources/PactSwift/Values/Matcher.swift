@@ -335,7 +335,7 @@ extension ValueEncoder {
   }
 }
 
-/// The names of the headers that the Pact core splits on commas, in `pact_models/src/headers.rs` of core 0.5.13
+/// The names of the headers that the Pact core splits on commas, in `pact_models/src/headers.rs` of core 0.5.14
 /// (`MULTI_VALUE_HEADERS`), lowercased.
 private let listHeaders: Set<String> = [
   "accept", "accept-encoding", "accept-language", "access-control-allow-headers", "access-control-allow-methods",

@@ -5,8 +5,8 @@ import PackageDescription
 // The Pact core, built by .github/workflows/build_libpact_ffi.yml. A rebuild gets a new
 // release tag (pact-ffi-<version>-<revision>), so the checksum of a tag never changes.
 // Scripts/check-pact-ffi-release reads both lines: keep them literal.
-let pactFFIURL = "https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.13-1/PactFFI.xcframework.zip"
-let pactFFIChecksum = "d479390521950e2637c68d4843737dfae528883ab738ac04fd5f81792b7c4527"
+let pactFFIURL = "https://github.com/nmcc24/PactSwift/releases/download/pact-ffi-0.5.14-1/PactFFI.xcframework.zip"
+let pactFFIChecksum = "32b31a708422889192cd53be28389363077ad57a67f8587df30607e38cefac26"
 
 // Maintainers only (CONTRIBUTING.md): PACTSWIFT_FFI_PATH selects a locally built core, and only in a clone where
 // Scripts/build-pact-ffi (or the downloaded workflow artifact) has filled build/pact-ffi. build/ is git-ignored, so a
