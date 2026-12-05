@@ -12,6 +12,9 @@ struct CoreRow: Sendable, CustomTestStringConvertible {
   var testDescription: String { name }
 }
 
+/// The examples are fixed in both kinds. They differ in how a regex generator is refused: both know the one pattern
+/// `\d{3}`, `.fixed` fails with `.unavailable` and `.system` with `.noCore`, so the rows also run when the example
+/// source cannot ask the core.
 enum SourceKind: Sendable, CaseIterable, CustomTestStringConvertible {
   case fixed, system
 
