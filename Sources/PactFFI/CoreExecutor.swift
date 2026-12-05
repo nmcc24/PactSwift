@@ -18,6 +18,19 @@ package import Dispatch
 /// waits on a default-QoS worker from above default. A higher configured QoS would put every cleanup in that position
 /// (Thread Performance Checker reports it as a priority inversion). The core builds its runtime on its first
 /// mock-server call, which therefore runs on this queue; its workers stay at default QoS whichever thread builds it.
+///
+/// Thread Sanitizer (`swift test --sanitize=thread`, seen with Xcode 27.2) can report a "Swift access race" between two
+/// jobs of this actor: both accesses under `swift::runJobInEstablishedExecutorContext`, on two GCD worker threads, with
+/// no mutex. It is a false positive. Thread Sanitizer records no order between the jobs that the Swift runtime runs on
+/// a `DispatchSerialQueue` executor (as far as we can tell, the runtime hands them to the queue through an entry point
+/// that Thread Sanitizer does not intercept), so it can report state isolated to this actor that two tasks reach with
+/// no other synchronisation between them: `PactFileRegistry` in the product and `CleanupWatch` in the tests. On the
+/// `CleanupWatch` path, in 10 runs with Thread Sanitizer, 3 of which reported the race, and 5 without, a
+/// `dispatchPrecondition(condition: .onQueue(queue))` and an overlap trap never fired: every reported access ran on
+/// this queue and no two overlapped. The same checks in `PactFileRegistry` never fired in 10 runs either, none of
+/// which reported the race. A 40-line global actor on a `DispatchSerialQueue` got the same report in 2 of 3 runs; the
+/// same actor with the default executor got none in 3. `Documentation/RELEASING.md` says how the release check treats
+/// these reports.
 @globalActor
 package actor PactCoreActor {
   package static let shared = PactCoreActor()
