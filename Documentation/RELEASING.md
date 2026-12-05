@@ -38,7 +38,7 @@ No other pull request merges between the release pull request's merge and the `-
 - The multi-process test harness, if the repository has one.
 - The sample app, which depends on the release commit by `revision`: one `Pact.run` on macOS and on the simulator, and a build for a device.
 - One run of the full suite on an iOS 17 simulator runtime. Xcode 27.2 cannot download that runtime, so install it before the release, from a runtime image with `xcrun simctl runtime add` or with an older Xcode.
-- Thread Sanitizer on `swift test` (`swift test --sanitize=thread`), with no report in PactSwift code; record the result in the release pull request. The prebuilt Rust core is not instrumented, so Thread Sanitizer sees the Swift side and the interceptors only.
+- Thread Sanitizer on `swift test` (`swift test --sanitize=thread`), with no report in PactSwift code except the known false positive on `PactCoreActor` (see "Thread Sanitizer" below); record the result, and every report, in the release pull request. The prebuilt Rust core is not instrumented, so Thread Sanitizer sees the Swift side and the interceptors only.
 - `Scripts/broker-check` against the real Pact Broker, on macOS (the `--simulator` mode once, for the first beta). It uses basic auth, so token authentication is not exercised against a real broker.
 - One provider verification over HTTPS, on macOS and on the iOS simulator, against an HTTPS pact source or broker that you choose at release time; with `PACT_LOG_LEVEL=debug`, check that the core fetched it.
 
@@ -52,6 +52,20 @@ For a final release, also:
 - The soak agreed in the release policy has passed, with evidence.
 
 For a final release, the release pull request must also update `SECURITY.md` (replace the beta sentence with the statement that the latest 2.x release is supported) and the README banner by hand. Amend those edits into the one release commit (`git commit --amend`) so the pull request stays a single commit; `check` warns when either file changed after the release commit it found.
+
+## Thread Sanitizer
+
+Thread Sanitizer reports a "Swift access race" now and then (about one full-suite run in three to five, with Xcode 27.2) between two jobs of `PactCoreActor`, the global actor whose executor is the serial dispatch queue `pactswift.pact-core`. It is a false positive: Thread Sanitizer does not see the order that a `DispatchSerialQueue` executor puts between the jobs it runs. `Sources/PactFFI/CoreExecutor.swift` has the evidence in brief.
+
+A report is this false positive when all of these hold:
+
+- both stacks end in `swift::runJobInEstablishedExecutorContext`, and the frames above it are functions isolated to `PactCoreActor` (so far `PactFileRegistry.check` and `write` in `Sources/PactSwift/PactFileWriter.swift`, and the `CleanupWatch` observer that `RunningServer.cleanUp` calls in the tests);
+- both threads are described as "a GCD worker thread";
+- no mutex is listed at either access.
+
+Record such a report in the release pull request as the known false positive. Treat any other report as a real race until shown otherwise. To show that a new report on `PactCoreActor` state is this false positive, put `dispatchPrecondition(condition: .onQueue(PactCoreActor.queue))` and an overlap trap (a relaxed atomic counter that must be 1 inside the function) in the reported functions on a scratch branch, and run the suite again with and without Thread Sanitizer: neither may fire.
+
+The two exit tests (`noNegatedClassPatternAbortsTheProcess` and `coreAbortsOnANULPatternWithoutTheCheck`) are disabled when the Thread Sanitizer runtime is loaded. Swift Testing runs an exit test's body in a child process that it launches without the sanitizer runtime injected, so the child aborts at startup ("Interceptors are not working") whatever the body does, and `TSAN_OPTIONS` cannot change that. `DYLD_INSERT_LIBRARIES` does not reach the test process either: macOS drops it when `swift` starts. The runs without Thread Sanitizer cover both tests.
 
 ## Recovery
 
