@@ -154,20 +154,17 @@ jobs:
   apple:
     name: "🍎 Build and test"
     runs-on: xcode-27
-    # Worst case: about 14-17 min of steps before the simulator test (13-15 before, plus the usage-tracking step: cap 10,
-    # 1-2 min in practice, because the step before it has built the client package with the same flags), then the test
-    # step (20) and the report step (5), with the reaping inside the report step (up to 60 s for xcodebuild to close its
-    # bundle, 5 s for tee, then xcresulttool and the report: well inside its 5). The steps after the report (the device
-    # builds of the test targets and of the client package, the release build for the simulator, the golden comparison,
-    # the uploads and the API check, which has its own 15) took about 4 min on a faster self-hosted Mac, no longer used.
-    # Re-check these figures on the hosted runner, which takes longer. The client package's simulator steps (10 for the
-    # tests, 5 for the report) come on top. A macOS hang skips the simulator steps. Two short steps come before the
-    # simulator test: the usage-tracking check (cap 10, 1-2 min in practice) and the PACTSWIFT_FFI_PATH check (cap 5,
-    # under 1 min). The API check builds both products inside its 15. The sum of every step's cap is far above any limit
-    # (over 110), so the limit rests on observed times: about 17 before the simulator test, the simulator test and its
-    # report at their caps (20 + 5), about 4 after, and the client package's simulator steps at their caps (10 + 5): about
-    # 61, which a healthy run never reaches because those steps rarely run to their caps. 60 holds every healthy run with
-    # room; the caps catch a hang. Re-check this sum when adding a step.
+    # Times measured on the hosted xcode-27 runner (run 47507814764, 25 min in all): about 17 min of steps before the
+    # simulator test (7 of them in xcodebuild -list, the first xcodebuild call), then the test step (cap 20) and the
+    # report step (cap 5), with the reaping inside the report step (up to 60 s for xcodebuild to close its bundle, 5 s
+    # for tee, then xcresulttool and the report: well inside its 5). The steps after the report (the device builds of
+    # the test targets and of the client package, the release build for the simulator, the golden comparison, the
+    # uploads and the API check, which has its own 15) took about 5 min. The client package's simulator steps (10 for
+    # the tests, 5 for the report) come on top. A macOS hang skips the simulator steps. The sum of every step's cap is
+    # far above any limit (over 110), so the limit rests on observed times: about 17 before the simulator test, the
+    # simulator test and its report at their caps (20 + 5), about 5 after, and the client package's simulator steps at
+    # their caps (10 + 5): about 62, which a healthy run never reaches because those steps rarely run to their caps. 60
+    # holds every healthy run with room; the caps catch a hang. Re-check this sum when adding a step.
     timeout-minutes: 60
     steps:
       - name: "🧑‍💻 Checkout repository"
