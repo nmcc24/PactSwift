@@ -35,6 +35,11 @@ extension ProviderVerifier {
 
     /// Limits the interactions that are verified. An empty array of values means no filter. Every value must be
     /// non-empty.
+    ///
+    /// A pact whose interactions were not all verified gets no published result: when a ``PactBroker`` publishes its
+    /// results, a `noState`, `states` or `descriptions` filter that leaves out at least one interaction of a pact
+    /// stops the core publishing for that pact, and the core writes a warning into the report's `output`.
+    /// `consumers` and a filter that selects every interaction of the pact still publish.
     @nonexhaustive
     public enum FilterPacts: Sendable, Hashable {
       /// Verifies only interactions without a provider state: `pactffi_verifier_set_filter_info` with
