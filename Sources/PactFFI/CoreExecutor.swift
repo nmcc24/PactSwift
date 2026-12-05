@@ -27,9 +27,10 @@ package import Dispatch
 /// no other synchronisation between them: `PactFileRegistry` in the product and `CleanupWatch` in the tests. On the
 /// `CleanupWatch` path, in 10 runs with Thread Sanitizer, 3 of which reported the race, and 5 without, a
 /// `dispatchPrecondition(condition: .onQueue(queue))` and an overlap trap never fired: every reported access ran on
-/// this queue and no two overlapped. The same checks in `PactFileRegistry` never fired in 10 runs either. A 40-line
-/// global actor on a `DispatchSerialQueue` got the same report in 2 of 3 runs; the same actor with the default
-/// executor got none in 3. `Documentation/RELEASING.md` says how the release check treats these reports.
+/// this queue and no two overlapped. The same checks in `PactFileRegistry` never fired in 10 runs either, none of
+/// which reported the race. A 40-line global actor on a `DispatchSerialQueue` got the same report in 2 of 3 runs; the
+/// same actor with the default executor got none in 3. `Documentation/RELEASING.md` says how the release check treats
+/// these reports.
 @globalActor
 package actor PactCoreActor {
   package static let shared = PactCoreActor()
