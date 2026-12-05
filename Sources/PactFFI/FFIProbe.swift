@@ -20,6 +20,16 @@ enum FFIProbe {
   }
 }
 
+#if os(macOS)
+extension FFIProbe {
+  /// Whether the Thread Sanitizer runtime is loaded (`swift test --sanitize=thread`). Under Thread Sanitizer the
+  /// child process of an exit test aborts at startup, whatever its body, because the sanitizer runtime is not
+  /// loaded into it early enough. Tests disable their exit tests when this is true; see `Documentation/RELEASING.md`,
+  /// "Thread Sanitizer".
+  static let threadSanitizerIsLoaded = unsafe dlsym(UnsafeMutableRawPointer(bitPattern: -2), "__tsan_init") != nil
+}
+#endif
+
 extension FFIProbe {
   /// A handle number the core has freed, so it no longer knows it.
   @PactCoreActor static func freedHandle() -> UInt16 {

@@ -58,7 +58,7 @@ func patternWithoutNULIsNotFlagged(_ pattern: String) {
 /// which would pass this test for the wrong reason.
 @Test(
   .timeLimit(.minutes(2)),
-  .disabled(if: threadSanitizerIsLoaded, "an exit test aborts at startup under Thread Sanitizer"))
+  .disabled(if: FFIProbe.threadSanitizerIsLoaded, "an exit test aborts at startup under Thread Sanitizer"))
 func coreAbortsOnANULPatternWithoutTheCheck() async {
   await #expect(processExitsWith: .failure) {
     _ = RegexExample.generateWithoutNULCheck(matching: #"\x00"#)

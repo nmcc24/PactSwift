@@ -13,7 +13,7 @@ struct RegexGeneratorRejectionTests {
     /// Evidence, not protection: it shows the core does not abort on these patterns, in a child process. A core
     /// that stopped rejecting one of them would also abort the runner through the in-process tests below, so on a
     /// core bump run this test alone first (`swift test --filter noNegatedClassPatternAbortsTheProcess`).
-    @Test(.disabled(if: threadSanitizerIsLoaded, "an exit test aborts at startup under Thread Sanitizer"))
+    @Test(.disabled(if: FFIProbe.threadSanitizerIsLoaded, "an exit test aborts at startup under Thread Sanitizer"))
     func noNegatedClassPatternAbortsTheProcess() async {
       await #expect(processExitsWith: .success) {
         for pattern in negatedClassPatterns { _ = RegexExample.example(matching: pattern) }
