@@ -24,6 +24,26 @@ struct Generator: Sendable, Hashable {
   internal let verification: GeneratorVerification
 }
 
+extension Generator.Kind {
+  /// The constructor, as the messages name it.
+  var constructorName: String {
+    switch self {
+    case .randomInt: return "randomInt(min:max:)"
+    case .randomDecimal: return "randomDecimal(digits:)"
+    case .randomHexadecimal: return "randomHexadecimal(digits:)"
+    case .randomString: return "randomString(size:)"
+    case .randomStringRegex: return "randomString(regex:example:)"
+    case .randomUUID: return "randomUUID(format:)"
+    case .randomBool: return "randomBool()"
+    case .randomDate: return "randomDate(format:)"
+    case .randomTime: return "randomTime(format:)"
+    case .randomDateTime: return "randomDateTime(format:)"
+    case .dateTime: return "dateTime(format:example:)"
+    case .dateTimeExpression: return "dateTimeExpression(_:format:)"
+    }
+  }
+}
+
 extension PactValue {
   private static func generator(_ kind: Generator.Kind, _ verification: GeneratorVerification) -> PactValue {
     PactValue(.generated(Generator(kind: kind, verification: verification)))

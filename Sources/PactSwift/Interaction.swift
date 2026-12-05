@@ -84,10 +84,11 @@ public struct Interaction: Sendable, Hashable {
   ///   JSON, so its example must be a JSON type, or `run` throws. Give it a JSON example (for
   ///   ``PactValue/includes(_:combine:generate:)``, pass `generate:`), or give `Content-Type` as a plain value. A
   ///   plain `Content-Type` that is not a string throws when there is a body.
-  /// - `path` is a string that starts with `/`, or a matcher or generator whose example starts with `/`. A
+  /// - `path` is a string that starts with `/`, or a matcher whose example starts with `/`. A
   ///   ``PactValue/fromProviderState(_:example:)`` expression that holds `${` starts with `/` or `${`; a bare
-  ///   parameter name is not judged. A generator at the path is an equality match on a random example that the
-  ///   consumer cannot send, so no request matches: use ``PactValue/regex(_:example:)`` or
+  ///   parameter name is not judged. A generator function (`randomInt` to `dateTimeExpression`) at the path, also
+  ///   inside a matcher, throws: the mock server matches the path by equality on its example, and the provider is
+  ///   sent a newly generated path. Use ``PactValue/regex(_:example:)`` or
   ///   ``PactValue/fromProviderState(_:example:)``. A `randomString(regex:example:)` at `Content-Type` is checked on
   ///   its example; the values that the core generates at run time from the pattern are not judged, so keep the
   ///   pattern to JSON types.

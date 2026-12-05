@@ -79,6 +79,45 @@ extension PactValue {
   }
 }
 
+extension PactValue {
+  /// The first generator function found here or below, through arrays, objects and every matcher that holds
+  /// values (`like`, `equalTo`, `eachLike`, `oneOf`, `eachKeyLike`, and the example of `fromProviderState`).
+  /// `fromProviderState` itself is not one: it is a matcher in Swift, although it writes a `ProviderState` generator.
+  /// Members are visited in key order, so the answer does not depend on the dictionary's order.
+  var firstGenerator: Generator? {
+    switch kind {
+    case .generated(let generator):
+      return generator
+    case .array(let items):
+      return Self.firstGeneratorAmong(items)
+    case .object(let members):
+      return Self.firstGeneratorAmong(sortedKeys(of: members).compactMap { members[$0] })
+    case .matched(let matcher):
+      switch matcher.kind {
+      case .like(let value), .equalTo(let value), .eachLike(let value, _, _, _):
+        return value.firstGenerator
+      case .oneOf(let values):
+        return Self.firstGeneratorAmong(values)
+      case .eachKeyLike(let members):
+        return Self.firstGeneratorAmong(sortedKeys(of: members).compactMap { members[$0] })
+      case .fromProviderState(_, let example):
+        return example.firstGenerator
+      case .integerLike, .decimalLike, .matchNull, .regex, .includes:
+        return nil
+      }
+    case .string, .int, .double, .decimal, .bool, .null:
+      return nil
+    }
+  }
+
+  private static func firstGeneratorAmong(_ values: [PactValue]) -> Generator? {
+    for value in values {
+      if let generator = value.firstGenerator { return generator }
+    }
+    return nil
+  }
+}
+
 /// How the Pact core checks a generated value during provider verification.
 ///
 /// By default the Pact core verifies a generated value by type. Pass `verification: .exactExample` to pin the
