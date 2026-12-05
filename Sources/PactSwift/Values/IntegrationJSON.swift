@@ -14,9 +14,9 @@ package struct ExampleSource: Sendable {
   /// same on every machine.
   package var timeZone: TimeZone
   package var regexExample: @Sendable (String) -> Result<String, RegexExampleFailure>
-  /// Checks a `.regex` matcher with the Pact core's matcher: nil accepts it; otherwise the reason, without the
-  /// location. The default accepts every regex.
-  package var regexMatcherCheck: @Sendable (_ pattern: String, _ example: String) -> String?
+  /// Checks a `.regex` matcher with the Pact core's matcher: nil accepts it; otherwise why not. The default accepts
+  /// every regex.
+  package var regexMatcherCheck: @Sendable (_ pattern: String, _ example: String) -> RegexCheckFailure?
 
   package init(
     nextInt: @escaping @Sendable (ClosedRange<Int>) -> Int = { Int.random(in: $0) },
@@ -24,7 +24,7 @@ package struct ExampleSource: Sendable {
     now: @escaping @Sendable () -> Date = { Date() },
     timeZone: TimeZone = .gmt,
     regexExample: @escaping @Sendable (String) -> Result<String, RegexExampleFailure> = { _ in .failure(.noCore) },
-    regexMatcherCheck: @escaping @Sendable (_ pattern: String, _ example: String) -> String? = { _, _ in nil }
+    regexMatcherCheck: @escaping @Sendable (_ pattern: String, _ example: String) -> RegexCheckFailure? = { _, _ in nil }
   ) {
     self.nextInt = nextInt
     self.uuid = uuid
@@ -48,6 +48,25 @@ package struct ExampleSource: Sendable {
   }
 
   package func string(matchingRegex pattern: String) -> Result<String, RegexExampleFailure> { regexExample(pattern) }
+}
+
+/// Why the Pact core's regex matcher rejected an example. Each case holds the reason, without the location.
+package enum RegexCheckFailure: Sendable, Equatable {
+  /// The example does not match the pattern as a whole.
+  case noMatch(String)
+  /// The pattern or the example contains a NUL character.
+  case containsNUL(String)
+  /// Oniguruma cannot compile the pattern.
+  case invalidPattern(String)
+  /// Any other answer of the core.
+  case unexpected(String)
+
+  package var message: String {
+    switch self {
+    case .noMatch(let text), .containsNUL(let text), .invalidPattern(let text), .unexpected(let text):
+      return text
+    }
+  }
 }
 
 /// Why a regex example could not be made, as text for the reason of the error.

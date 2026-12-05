@@ -21,7 +21,7 @@ private func firstInteraction(_ pact: TestJSON) -> TestJSON? {
         "X-Plain": "p",
         "X-Regex": .regex("[a-z]+", example: "abc"),
         "X-Id": .randomUUID(),
-        "X-Code": .randomString(regex: #"\d{3}"#),
+        "X-Code": .randomString(regex: #"\d{3}"#, example: "123"),
       ]
     )
     .willRespondWith(status: 200)

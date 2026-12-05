@@ -2,15 +2,17 @@ import Foundation
 import PactSwift
 
 /// Deterministic examples, so that the tests can assert exact JSON strings: integers are the lower bound, strings
-/// repeat the first character of the alphabet, and the clock and the UUID are constants.
-func fixedSource(regexExamples: [String: String] = [#"\d{3}"#: "123"]) -> ExampleSource {
+/// repeat the first character of the alphabet, and the clock and the UUID are constants. The fake Pact core
+/// "generates" the value 123 for each pattern of `generatablePatterns` and refuses every other pattern.
+func fixedSource(generatablePatterns: Set<String> = [#"\d{3}"#]) -> ExampleSource {
   ExampleSource(
     nextInt: { $0.lowerBound },
     uuid: { UUID(uuidString: "E621E1F8-C36C-495A-93FC-0C247A3E6E5F") ?? UUID() },
     now: { Date(timeIntervalSince1970: 1_600_000_000) },
     timeZone: TimeZone(secondsFromGMT: 0) ?? .gmt,
     regexExample: { pattern in
-      regexExamples[pattern].map { .success($0) } ?? .failure(.unavailable(reason: "no fixed example for \(pattern)"))
+      generatablePatterns.contains(pattern)
+        ? .success("123") : .failure(.unavailable(reason: "no fixed example for \(pattern)"))
     })
 }
 
