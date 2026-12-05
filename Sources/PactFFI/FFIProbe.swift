@@ -1,7 +1,7 @@
 #if DEBUG
 
-internal import CPactFFI
-internal import Darwin
+import CPactFFI
+import Darwin
 
 /// Read-only checks that the core still knows a server or a handle, and the test-only helpers that need the core's
 /// C interface. Only tests use them, to prove that nothing leaks and nothing is freed twice. They live here because

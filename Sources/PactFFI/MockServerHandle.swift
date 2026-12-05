@@ -1,5 +1,5 @@
-internal import CPactFFI
-internal import Foundation
+import CPactFFI
+import Foundation
 
 /// A running mock server. It owns the server and the pact handle it was started from. Its owner ends it with
 /// ``shutdown()``, which `Pact.run` awaits on every path; a server dropped without it is still cleaned up, later, on

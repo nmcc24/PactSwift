@@ -1,5 +1,5 @@
 public import Foundation
-internal import PactFFI
+import PactFFI
 
 /// A consumer, a provider, and the directory of their pact file. `run` serves the
 /// interactions from a mock server for the scope of a test body, verifies them, and writes the pact file.

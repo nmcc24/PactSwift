@@ -1,4 +1,4 @@
-internal import Foundation
+import Foundation
 package import PactFFI
 
 /// What a verification found.

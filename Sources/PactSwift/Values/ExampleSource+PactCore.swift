@@ -1,4 +1,4 @@
-internal import PactFFI
+import PactFFI
 
 extension ExampleSource {
   /// The source `Pact.run` uses: regex examples and regex checks from the Pact core. It installs

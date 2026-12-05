@@ -1,4 +1,4 @@
-internal import Foundation
+import Foundation
 
 /// Turns off the Pact core's anonymous usage tracking, unless the user opts in with `PACT_DO_NOT_TRACK=false`.
 ///

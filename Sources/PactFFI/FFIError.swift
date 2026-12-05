@@ -1,4 +1,4 @@
-internal import CPactFFI
+import CPactFFI
 
 /// A failure reported by the Pact core, with the FFI code and message where the core gives them.
 package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
