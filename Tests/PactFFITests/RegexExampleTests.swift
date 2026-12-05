@@ -54,8 +54,12 @@ func patternWithoutNULIsNotFlagged(_ pattern: String) {
 
 #if os(macOS)
 /// Why the check exists: without it the core panics in a function that has no panic guard, and the process
-/// exits. Exit tests are not available on iOS.
-@Test(.timeLimit(.minutes(2))) func coreAbortsOnANULPatternWithoutTheCheck() async {
+/// exits. Exit tests are not available on iOS. Under Thread Sanitizer every exit test's child aborts at startup,
+/// which would pass this test for the wrong reason.
+@Test(
+  .timeLimit(.minutes(2)),
+  .disabled(if: FFIProbe.threadSanitizerIsLoaded, "an exit test aborts at startup under Thread Sanitizer"))
+func coreAbortsOnANULPatternWithoutTheCheck() async {
   await #expect(processExitsWith: .failure) {
     _ = RegexExample.generateWithoutNULCheck(matching: #"\x00"#)
   }
