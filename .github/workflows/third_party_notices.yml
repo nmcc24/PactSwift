@@ -13,6 +13,7 @@ on:
       - ".github/workflows/build_libpact_ffi.yml"
       - "Scripts/build-pact-ffi"
       - "Scripts/generate-third-party-notices"
+      - "Scripts/pact-reference-patches/**"
       - "Scripts/third-party-notices/**"
       - "THIRD_PARTY_NOTICES"
   push:
@@ -22,6 +23,7 @@ on:
       - ".github/workflows/build_libpact_ffi.yml"
       - "Scripts/build-pact-ffi"
       - "Scripts/generate-third-party-notices"
+      - "Scripts/pact-reference-patches/**"
       - "Scripts/third-party-notices/**"
       - "THIRD_PARTY_NOTICES"
   workflow_dispatch:

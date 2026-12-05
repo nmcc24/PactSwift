@@ -11,6 +11,7 @@ on:
     paths:
       - ".github/workflows/build_libpact_ffi.yml"
       - "Scripts/build-pact-ffi"
+      - "Scripts/pact-reference-patches/**"
   workflow_dispatch:
     inputs:
       publish:
@@ -28,11 +29,12 @@ concurrency:
 env:
   # What is built: the tag names the version, the commit is what is checked out
   # (a tag can be moved), and the build asserts the tag still points at it.
-  PACT_FFI_TAG: libpact_ffi-v0.5.13
-  PACT_FFI_COMMIT: 3ae1f42f95435376299b557ef0a34a7cb3ea5162
-  PACT_FFI_VERSION: 0.5.13
+  PACT_FFI_TAG: libpact_ffi-v0.5.14
+  PACT_FFI_COMMIT: a24676b9830adfb45218496233a301e06493ad21
+  PACT_FFI_VERSION: 0.5.14
   # Bump when the same Pact core version is rebuilt (new deployment target,
-  # toolchain, Lua fix): the release tag is pact-ffi-<version>-<revision>.
+  # toolchain, Lua fix, a changed Scripts/pact-reference-patches): the release
+  # tag is pact-ffi-<version>-<revision>.
   BUILD_REVISION: "1"
   # The Rust toolchain every target is built with, and the SHA-256 of the
   # pact.h that the tag publishes.
@@ -185,7 +187,7 @@ jobs:
         run: |
           tag="pact-ffi-${PACT_FFI_VERSION}-${BUILD_REVISION}"
           {
-            echo "PactFFI.xcframework built from pact-reference ${PACT_FFI_TAG}. Pin the checksum in PactFFI.xcframework.zip.sha256."
+            echo "PactFFI.xcframework built from pact-reference ${PACT_FFI_TAG} with the patches in Scripts/pact-reference-patches at ${GITHUB_SHA} (listed under \"PactSwift patches\" below). Pin the checksum in PactFFI.xcframework.zip.sha256."
             echo
             echo "Verify it with: gh attestation verify PactFFI.xcframework.zip --repo ${GH_REPO} --signer-workflow ${GH_REPO}/.github/workflows/build_libpact_ffi.yml --source-ref refs/heads/main"
             echo
