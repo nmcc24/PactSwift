@@ -1,5 +1,5 @@
-internal import Foundation
-internal import PactFFI
+import Foundation
+import PactFFI
 
 /// Writes the pact file of a run, and checks it for conflicts first.
 struct PactFileWriter: Sendable, Hashable {

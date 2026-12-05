@@ -1,5 +1,5 @@
-internal import CPactFFI
-internal import Foundation
+import CPactFFI
+import Foundation
 
 /// A log level, in the core's terms. It is mapped to the core's `LevelFilter` in one place.
 enum LogLevel: Sendable, Equatable {

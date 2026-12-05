@@ -1,5 +1,5 @@
-internal import CPactFFI
-internal import Dispatch
+import CPactFFI
+import Dispatch
 
 /// A provider state of an interaction. `paramsJSON`, when set, is a JSON object.
 package struct ProviderStatePayload: Sendable, Hashable {
