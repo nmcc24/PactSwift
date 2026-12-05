@@ -162,7 +162,7 @@ A value in a request or response is a `PactValue`. Plain values are literals (`"
 | `fromProviderState(_:example:)` | Takes the value from a provider state parameter, such as `${userId}`. |
 | `randomInt(min:max:verification:)` | A random integer. `min` and `max` are `Int32`. |
 | `randomDecimal(digits:)`, `randomHexadecimal(digits:)` | A random decimal or hexadecimal number with the given number of digits. |
-| `randomString(size:)`, `randomString(regex:)` | A random string of a size, or one that matches a pattern. |
+| `randomString(size:)`, `randomString(regex:example:)` | A random string of a size, or one that matches a pattern. |
 | `randomUUID(format:)`, `randomBool()` | A random UUID in one of four formats, or a random boolean. |
 | `randomDate(format:)`, `randomTime(format:)`, `randomDateTime(format:)` | A random date, time, or date and time. |
 | `dateTime(format:example:)`, `dateTimeExpression(_:format:)` | A date and time with a fixed example, or one from an expression such as `today + 1 day`. |

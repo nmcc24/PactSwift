@@ -23,7 +23,7 @@ extension Golden {
     }
     cases += text("randomHexadecimal", .randomHexadecimal(digits: 8, verification: exact), bad: "abcdef12")
     cases += text("randomStringSize", .randomString(size: 12, verification: exact), bad: "------------")
-    cases += text("randomStringRegex", .randomString(regex: #"\d{3}-[a-z]{2}"#, verification: exact), bad: "12-ab")
+    cases += text("randomStringRegex", .randomString(regex: #"\d{3}-[a-z]{2}"#, example: "123-ab", verification: exact), bad: "12-ab")
     cases += text("randomUuidSimple", .randomUUID(format: .simple, verification: exact), bad: "00000000000000000000000000000000")
     cases += text(
       "randomUuidLower", .randomUUID(format: .lowercaseHyphenated, verification: exact),

@@ -383,7 +383,7 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
       "randomDecimal": .randomDecimal(digits: 4),
       "randomHex": .randomHexadecimal(digits: 14),
       "randomString": .randomString(size: 38),
-      "randomRegex": .randomString(regex: #"\d{3}/\d{4,8}"#),
+      "randomRegex": .randomString(regex: #"\d{3}/\d{4,8}"#, example: "123/4567"),
       "randomDate": .randomDate(format: "yyyy/MM"),
       "randomTime": .randomTime(format: "HH:mm - ss"),
       "randomDateTime": .randomDateTime(format: "HH:mm - dd.MM.yy"),

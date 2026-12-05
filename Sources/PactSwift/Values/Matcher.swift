@@ -365,15 +365,22 @@ extension ValueEncoder {
   }
 
   /// Checks a regex matcher with the core, on each text the core will match. The reason names the element of a
-  /// list header.
+  /// list header. With `lenient`, a pattern that Oniguruma cannot compile and an unexpected answer of the core are
+  /// accepted: only a text that does not match, or that holds NUL, throws. `suffix` ends the thrown reason.
   func checkRegexMatcher(
-    pattern: String, example: String, constructor: String
+    pattern: String, example: String, constructor: String, lenient: Bool = false, suffix: String = ""
   ) throws(IntegrationJSONError) {
     let (texts, isList) = regexTexts(of: example)
     for text in texts {
       guard let problem = examples.regexMatcherCheck(pattern, text) else { continue }
+      if lenient {
+        switch problem {
+        case .noMatch, .containsNUL: break
+        case .invalidPattern, .unexpected: continue
+        }
+      }
       let element = isList && texts.count > 1 ? "element '\(text)' of the comma-separated header value: " : ""
-      throw .invalidArgument("\(constructor): " + element + problem)
+      throw .invalidArgument("\(constructor): " + element + problem.message + suffix)
     }
   }
 }

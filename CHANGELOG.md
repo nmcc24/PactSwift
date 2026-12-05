@@ -1,4 +1,5 @@
 # 2.0.0 (unreleased)
+* Breaking: `randomString(regex:)` is `randomString(regex:example:)`: the example in the pact file is yours, because the Pact core can only generate a random one. The example must match the pattern as a whole, as for `.regex(_:example:)`; under `verification: .exactExample` it is checked when Oniguruma can compile the pattern. The pattern is still checked with the Pact core, so a pattern that it cannot generate from, or that can produce a NUL character, still throws `PactError.invalidInteraction`. See MIGRATION.md, "Matchers and generators".
 # 2.0.0-beta.1
 * Built on Pact core 0.5.13. THIRD_PARTY_NOTICES lists the licences of the Rust crates it is built from.
 * Known issue: the Pact core 0.5.13 reads time-zone offsets only up to 11 hours. On a machine at UTC+12 or more, for example New Zealand all year, a generated date or time whose format has `Z`, `X` or `x` fails the core's own matcher, and the test fails. Run such tests at a smaller offset, for example with `TZ=UTC` (`TEST_RUNNER_TZ=UTC` for `xcodebuild`).

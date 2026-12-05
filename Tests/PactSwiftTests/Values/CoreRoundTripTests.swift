@@ -78,7 +78,7 @@ private let generatorRows: [CoreRow] = [
   CoreRow(name: "randomHexadecimal", value: .randomHexadecimal(), notMatching: mismatch(#"{"v":"xyz"}"#)),
   CoreRow(name: "randomString size", value: .randomString(size: 12)),
   CoreRow(
-    name: "randomString regex", value: .randomString(regex: #"\d{3}"#), notMatching: mismatch(#"{"v":"12a"}"#)),
+    name: "randomString regex", value: .randomString(regex: #"\d{3}"#, example: "456"), notMatching: mismatch(#"{"v":"12a"}"#)),
   CoreRow(
     name: "randomUUID simple", value: .randomUUID(format: .simple), notMatching: mismatch(#"{"v":"nope"}"#)),
   CoreRow(

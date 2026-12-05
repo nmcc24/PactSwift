@@ -137,12 +137,12 @@ struct RegexMatcherRunTests {
   func aRefusedGeneratorPatternIsExplained(_ pattern: String) async throws {
     let interaction = Interaction("a regex")
       .withRequest(method: .get, path: "/r")
-      .willRespondWith(status: 200, body: ["v": .randomString(regex: pattern)])
+      .willRespondWith(status: 200, body: ["v": .randomString(regex: pattern, example: "a")])
     let reason = try await rejectionBeforeTheBody(interaction) ?? ""
     if pattern == #"\x00"# {
       #expect(
         reason
-          == #"response body: randomString(regex:): the pattern '\x00' can produce a NUL character, which would abort the Pact core"#
+          == #"response body: randomString(regex:example:): the pattern '\x00' can produce a NUL character, which would abort the Pact core"#
       )
     } else {
       #expect(reason.hasPrefix(corePrefix(pattern)), "\(reason)")
@@ -224,11 +224,11 @@ struct RegexMatcherRunTests {
     let pattern = "(?P<y>[0-9]{4})"
     let interaction = Interaction("a regex")
       .withRequest(method: .get, path: "/r")
-      .willRespondWith(status: 200, body: ["v": .randomString(regex: pattern)])
+      .willRespondWith(status: 200, body: ["v": .randomString(regex: pattern, example: "2024")])
     let reason = try await rejectionBeforeTheBody(interaction) ?? ""
     #expect(
       reason.hasPrefix(
-        "response body: randomString(regex:): the pattern '\(pattern)' is not valid in the Pact core: '\(pattern)' is not a valid regular expression"
+        "response body: randomString(regex:example:): the pattern '\(pattern)' is not valid in the Pact core: '\(pattern)' is not a valid regular expression"
       ), "\(reason)")
   }
 
@@ -237,7 +237,7 @@ struct RegexMatcherRunTests {
   @Test func aGeneratorPatternWithAnExactExampleStillRuns() async throws {
     let interaction = Interaction("a regex")
       .withRequest(method: .get, path: "/ok")
-      .willRespondWith(status: 200, body: ["v": .randomString(regex: "(?P<y>[0-9]{4})", verification: .exactExample)])
+      .willRespondWith(status: 200, body: ["v": .randomString(regex: "(?P<y>[0-9]{4})", example: "2024", verification: .exactExample)])
     try await withTemporaryDirectory { directory in
       try await makePact(directory).run(interaction) { server in
         let reply = try await call(server, "/ok")

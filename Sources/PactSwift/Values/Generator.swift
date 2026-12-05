@@ -10,7 +10,7 @@ struct Generator: Sendable, Hashable {
     case randomDecimal(digits: Int)
     case randomHexadecimal(digits: Int)
     case randomString(size: Int)
-    case randomStringRegex(String)
+    case randomStringRegex(pattern: String, example: String)
     case randomUUID(UUIDFormat)
     case randomBool
     case randomDate(format: String?)
@@ -62,21 +62,27 @@ extension PactValue {
   }
 
   /// A random string that matches the regular expression `regex`. 1.x: `RandomString(regex:)`, the `Regex` generator.
-  /// The example comes from the Pact core, so encoding with a source that has no regex example throws
-  /// `regexExampleNeedsCore`. When the matcher is verified by its pattern, the core's matcher also checks the
-  /// pattern against that example, so a pattern that the generator reads and the matcher does not (such as
-  /// `(?P<name>...)`) throws too.
+  /// `example` is the example that the pact file holds, because the Pact core can only generate a random one. It
+  /// must match the pattern as a whole, as for ``regex(_:example:)``. When the matcher is verified by its pattern,
+  /// the core's matcher checks it, and a pattern that the generator reads and the matcher does not (such as
+  /// `(?P<name>...)`) throws. Under `.exactExample` the example is checked against the pattern when Oniguruma can
+  /// compile it. A NUL character in the example throws.
   ///
-  /// The core starts with Unicode off, so it generates examples only for ASCII patterns without `.`, `\S`, `\W`,
-  /// `\D` or negated classes:
+  /// The pattern is also checked with the Pact core, which must be able to generate a value from it: the core
+  /// starts with Unicode off, so it generates values only for ASCII patterns without `.`, `\S`, `\W`, `\D` or negated
+  /// classes:
   /// `".+"` and `"[^/]+"` fail, and `Pact.run` then throws `PactError.invalidInteraction`. Write the pattern
   /// with explicit classes, such as `"[A-Za-z0-9]+"`. A pattern that can produce a NUL character makes the core
   /// abort the whole process. `Pact.run` rejects, before the core sees them, the patterns that spell NUL out
   /// (`\x00`, `\x{0}`, `\u0000`, `[\x00-\x1F]`, `[[:cntrl:]]`, `[[:ascii:]]`) and inline flag groups that switch on
   /// Unicode (`(?u)`) or verbose mode (`(?x)`); the core itself rejects those that reach NUL through a negated
   /// class (`[^\x01-\x7F]`). The thrown reason carries the core's message.
-  public static func randomString(regex: String, verification: GeneratorVerification = .byType) -> PactValue {
-    generator(.randomStringRegex(regex), verification)
+  public static func randomString(
+    regex: String,
+    example: String,
+    verification: GeneratorVerification = .byType
+  ) -> PactValue {
+    generator(.randomStringRegex(pattern: regex, example: example), verification)
   }
 
   /// A random UUID in the given format. 1.x: `RandomUUID`.
@@ -166,13 +172,8 @@ extension ValueEncoder {
   static var maximumStoredSize: Int { 65_535 }
 
   func encodeGenerator(_ generator: Generator) throws(IntegrationJSONError) -> JSONValue {
-    let parts = try generatorParts(generator.kind)
     let exact = atPath || generator.verification == .exactExample
-    // The example comes from the core's generator (Rust syntax). The matcher is Oniguruma's (Ruby syntax), but only
-    // when a regex matcher is written: under `equality` only the generator reads the pattern.
-    if !exact, case .randomStringRegex(let pattern) = generator.kind, case .string(let example) = parts.value {
-      try checkRegexMatcher(pattern: pattern, example: example, constructor: "randomString(regex:)")
-    }
+    let parts = try generatorParts(generator.kind, exact: exact)
 
     var object = parts.attributes
     object[generatorTypeKey] = .string(parts.generatorType)
@@ -184,7 +185,7 @@ extension ValueEncoder {
     return .object(object)
   }
 
-  private func generatorParts(_ kind: Generator.Kind) throws(IntegrationJSONError) -> GeneratorParts {
+  private func generatorParts(_ kind: Generator.Kind, exact: Bool) throws(IntegrationJSONError) -> GeneratorParts {
     switch kind {
     case .randomInt(let lower, let upper):
       guard lower <= upper else {
@@ -239,17 +240,34 @@ extension ValueEncoder {
           examples.randomString(
             count: size, from: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")))
 
-    case .randomStringRegex(let pattern):
-      let example: String
+    case .randomStringRegex(let pattern, let example):
+      let constructor = "randomString(regex:example:)"
+      // `JSONWriter` writes NUL as `\u0000`, so the check on the body text never sees it.
+      guard !example.utf8.contains(0) else {
+        throw .invalidArgument("\(constructor): the example contains a NUL character")
+      }
+      // The core's generator (Rust syntax) has to be able to read the pattern. Its value is never written.
+      let generated: String
       switch examples.string(matchingRegex: pattern) {
       case .success(let text):
-        example = text
+        generated = text
       case .failure(.noCore):
         throw .regexExampleNeedsCore(pattern: pattern)
       case .failure(.unavailable(let reason)):
         throw .regexExampleUnavailable(pattern: pattern, reason: reason)
       case .failure(.refusedBeforeTheCore(let reason)):
-        throw .invalidArgument("randomString(regex:): " + reason)
+        throw .invalidArgument("\(constructor): " + reason)
+      }
+      if exact {
+        // Only the generator reads the pattern under `equality`. Oniguruma cannot compile every pattern that the
+        // generator reads, so such a pattern is accepted.
+        try checkRegexMatcher(pattern: pattern, example: example, constructor: constructor, lenient: true)
+      } else {
+        // The matcher is Oniguruma's (Ruby syntax). It judges the example, and the value that the core generates at
+        // run time, which the mock server's matcher then sees.
+        try checkRegexMatcher(pattern: pattern, example: example, constructor: constructor)
+        try checkRegexMatcher(
+          pattern: pattern, example: generated, constructor: constructor, suffix: " (a value the Pact core generates)")
       }
       return GeneratorParts(
         generatorType: "Regex", matcherType: "regex", regex: pattern, keepsRegexWhenExact: true,
