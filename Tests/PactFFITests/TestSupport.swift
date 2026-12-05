@@ -3,6 +3,14 @@ import Foundation
 
 let testPactSwiftVersion = "2.0.0-dev"
 
+#if os(macOS)
+  /// Whether the Thread Sanitizer runtime is loaded (`swift test --sanitize=thread`). An exit test's child process
+  /// aborts at startup under Thread Sanitizer, whatever its body: Swift Testing launches it without the sanitizer
+  /// runtime injected, and the runtime's interceptor check calls `Die`. So the exit tests are disabled when it is
+  /// loaded; see `Documentation/RELEASING.md`, "Thread Sanitizer".
+  let threadSanitizerIsLoaded = unsafe dlsym(UnsafeMutableRawPointer(bitPattern: -2), "__tsan_init") != nil
+#endif
+
 /// Any JSON value, to read the pact files the tests write.
 indirect enum JSONValue: Hashable, Decodable {
   case string(String)
