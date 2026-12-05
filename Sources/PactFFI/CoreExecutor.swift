@@ -21,13 +21,15 @@ package import Dispatch
 ///
 /// Thread Sanitizer (`swift test --sanitize=thread`, seen with Xcode 27.2) can report a "Swift access race" between two
 /// jobs of this actor: both accesses under `swift::runJobInEstablishedExecutorContext`, on two GCD worker threads, with
-/// no mutex. It is a false positive. Thread Sanitizer does not see the order that a `DispatchSerialQueue` executor puts
-/// between the jobs it runs, so state isolated to this actor that two tasks reach with no other synchronisation between
-/// them can be reported, in product code (`PactFileRegistry`) and in tests (`CleanupWatch`) alike. With
-/// `dispatchPrecondition(condition: .onQueue(queue))` and an overlap trap in the reported functions, no reported access
-/// ran off this queue and no two overlapped, and a 40-line actor on a `DispatchSerialQueue` gets the same report where
-/// the same actor with the default executor gets none. `Documentation/RELEASING.md` says how the release check treats
-/// these reports.
+/// no mutex. It is a false positive. Thread Sanitizer records no order between the jobs that the Swift runtime runs on
+/// a `DispatchSerialQueue` executor (as far as we can tell, the runtime hands them to the queue through an entry point
+/// that Thread Sanitizer does not intercept), so it can report state isolated to this actor that two tasks reach with
+/// no other synchronisation between them: `PactFileRegistry` in the product and `CleanupWatch` in the tests. On the
+/// `CleanupWatch` path, in 10 runs with Thread Sanitizer, 3 of which reported the race, and 5 without, a
+/// `dispatchPrecondition(condition: .onQueue(queue))` and an overlap trap never fired: every reported access ran on
+/// this queue and no two overlapped. The same checks in `PactFileRegistry` never fired in 10 runs either. A 40-line
+/// global actor on a `DispatchSerialQueue` got the same report in 2 of 3 runs; the same actor with the default
+/// executor got none in 3. `Documentation/RELEASING.md` says how the release check treats these reports.
 @globalActor
 package actor PactCoreActor {
   package static let shared = PactCoreActor()

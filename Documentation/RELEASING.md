@@ -55,17 +55,17 @@ For a final release, the release pull request must also update `SECURITY.md` (re
 
 ## Thread Sanitizer
 
-Thread Sanitizer reports a "Swift access race" now and then (about one full-suite run in three to five, with Xcode 27.2) between two jobs of `PactCoreActor`, the global actor whose executor is the serial dispatch queue `pactswift.pact-core`. It is a false positive: Thread Sanitizer does not see the order that a `DispatchSerialQueue` executor puts between the jobs it runs. `Sources/PactFFI/CoreExecutor.swift` has the evidence in brief.
+Thread Sanitizer sometimes reports a "Swift access race" between two jobs of `PactCoreActor`, the global actor whose executor is the serial dispatch queue `pactswift.pact-core`: in 8 of 39 runs of the suite (some with extra checks or some tests skipped) on the Mac with Xcode 27.2, in December 2026. It is a false positive: Thread Sanitizer records no order between the jobs that the Swift runtime runs on a `DispatchSerialQueue` executor. `Sources/PactFFI/CoreExecutor.swift` gives the evidence in brief. A run with such a report exits with status 1 although every test passed.
 
-A report is this false positive when all of these hold:
+A report is this false positive only when all of these hold:
 
-- both stacks end in `swift::runJobInEstablishedExecutorContext`, and the frames above it are functions isolated to `PactCoreActor` (so far `PactFileRegistry.check` and `write` in `Sources/PactSwift/PactFileWriter.swift`, and the `CleanupWatch` observer that `RunningServer.cleanUp` calls in the tests);
-- both threads are described as "a GCD worker thread";
-- no mutex is listed at either access.
+- both accesses are to the stored state of one of these, and to nothing else: `PactFileRegistry` (its `files` and `owners`, read and written by `check` and `write` in `Sources/PactSwift/PactFileWriter.swift`) or the tests' `CleanupWatch.pending` (written by the observer that `RunningServer.cleanUp` calls);
+- frame #0 of each stack is one of those functions or that observer, all isolated to `PactCoreActor`, and the last frame of each stack is `swift::runJobInEstablishedExecutorContext`;
+- both threads are described as "a GCD worker thread", and no mutex is listed at either access.
 
-Record such a report in the release pull request as the known false positive. Treat any other report as a real race until shown otherwise. To show that a new report on `PactCoreActor` state is this false positive, put `dispatchPrecondition(condition: .onQueue(PactCoreActor.queue))` and an overlap trap (a relaxed atomic counter that must be 1 inside the function) in the reported functions on a scratch branch, and run the suite again with and without Thread Sanitizer: neither may fire.
+Record such a report in the release pull request as the known false positive, with the run's log. Treat any other report as a real race until shown otherwise, including a report on other `PactCoreActor` state. To show that such a report is the same false positive, put `dispatchPrecondition(condition: .onQueue(PactCoreActor.queue))` and an overlap trap (a relaxed atomic counter that must be 1 inside the function) in the functions at frame #0 on a scratch branch. Run the full suite at least 10 times with Thread Sanitizer, until the report has come back at least once, and 5 times without: neither check may fire. Then add the state to the list above in the same pull request that records it.
 
-The two exit tests (`noNegatedClassPatternAbortsTheProcess` and `coreAbortsOnANULPatternWithoutTheCheck`) are disabled when the Thread Sanitizer runtime is loaded. Swift Testing runs an exit test's body in a child process that it launches without the sanitizer runtime injected, so the child aborts at startup ("Interceptors are not working") whatever the body does, and `TSAN_OPTIONS` cannot change that. `DYLD_INSERT_LIBRARIES` does not reach the test process either: macOS drops it when `swift` starts. The runs without Thread Sanitizer cover both tests.
+The two exit tests (`noNegatedClassPatternAbortsTheProcess` and `coreAbortsOnANULPatternWithoutTheCheck`) are disabled when the Thread Sanitizer runtime is loaded. Under Thread Sanitizer the child process of an exit test aborts at startup ("Interceptors are not working"), even with an empty body, because the sanitizer runtime is not loaded into it early enough; `TSAN_OPTIONS` cannot change that. Setting `DYLD_INSERT_LIBRARIES` does not help either: macOS drops it when `swift` starts. The runs without Thread Sanitizer cover both tests.
 
 ## Recovery
 
