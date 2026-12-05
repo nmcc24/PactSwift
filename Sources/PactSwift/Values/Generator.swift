@@ -109,6 +109,11 @@ extension PactValue {
   /// The format may use time letters and offsets only, in the widths the Pact core reads and writes: `a` (1), `h`,
   /// `H`, `m` and `s` (1-2), `S` (3), `Z` (1-3) and `X` and `x` (3, 5). Text in single quotes is literal. Every other
   /// letter or width is an invalid argument that names it.
+  ///
+  /// The core writes the value in the time zone of the machine that runs the test. Offsets from -12:00 to +14:00
+  /// work with PactSwift's core, which carries a patch for offsets of 12 hours or more. A provider that another
+  /// Rust-core verifier checks (`pact_verifier_cli`, other wrappers of the FFI library, up to at least libpact_ffi
+  /// 0.5.14) still rejects such offsets until upstream fixes `pact_models`.
   public static func randomTime(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomTime(format: format), verification)
   }
@@ -118,7 +123,8 @@ extension PactValue {
   ///
   /// The format may use the date letters of ``randomDate(format:verification:)`` and the time letters and offsets
   /// of ``randomTime(format:verification:)``; every other letter or width is an invalid argument that names it.
-  /// Examples are written in UTC.
+  /// Examples are written in UTC. Offsets from -12:00 to +14:00 work with PactSwift's core; see
+  /// ``randomTime(format:verification:)`` for other verifiers.
   public static func randomDateTime(format: String? = nil, verification: GeneratorVerification = .byType) -> PactValue {
     generator(.randomDateTime(format: format), verification)
   }

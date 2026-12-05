@@ -11,10 +11,10 @@ package enum DateFormatKind: String, Sendable, CaseIterable {
 /// Checks a date format before any example is written with it.
 ///
 /// The Pact core reads and writes its own subset of the ICU date patterns. The subset below comes from probing
-/// libpact_ffi 0.5.13 (the rows of Tests/PactSwiftTests/Values/DateFormatCases.swift, checked by
-/// DateFormatEvidenceTests): a letter and width is supported only when the core accepts the rule, the core's
-/// matcher accepts the Foundation example, the core's generated value matches its own matcher, and Foundation reads
-/// that value back.
+/// libpact_ffi 0.5.13 (the rows of Tests/PactSwiftTests/Values/DateFormatCases.swift). The bundled core is 0.5.14
+/// with PactSwift's offset patch, and DateFormatEvidenceTests runs every row against it. A letter and width is
+/// supported only when the core accepts the rule, the core's matcher accepts the Foundation example, the core's
+/// generated value matches its own matcher, and Foundation reads that value back.
 ///
 /// `Y`, `e` and `c` are excluded on other evidence, because the core's own checks pass for them. `Y`: `pact_models`
 /// 1.3.18 `time_utils.rs` (`year_pattern` reads `y`, `Y` and `u` as one year token, and the generator writes it with
