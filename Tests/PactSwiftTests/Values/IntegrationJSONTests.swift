@@ -1,5 +1,4 @@
 import Foundation
-import os
 import PactSwift
 import Testing
 
@@ -130,34 +129,24 @@ struct IntegrationJSONTests {
   }
 
   @Test func bodyAndExampleShareOneEncode() throws {
-    let counter = Counter()
-    let source = ExampleSource(nextInt: { $0.lowerBound + 7 + counter.next() })
-    let pair = try IntegrationJSON.bodyAndExample(["v": .randomInt(min: 0, max: 100)], examples: source)
+    let pair = try IntegrationJSON.bodyAndExample(["v": .randomInt(min: 3, max: 100)], examples: fixedSource())
     let body = try TestJSON.parse(pair.body)
     let example = try TestJSON.parse(pair.example)
-    #expect(body["v"]?["value"]?.number == 7)
-    #expect(example["v"]?.number == 7)
+    #expect(body["v"]?["value"]?.number == 3)
+    #expect(example["v"]?.number == 3)
   }
 
-  @Test func dateExamplesUseUTCByDefault() throws {
-    let source = ExampleSource(now: { Date(timeIntervalSince1970: 1_600_000_000) })
-    #expect(try parsed(.randomDateTime(), using: source)["value"]?.string == "2020-09-13T12:26:40Z")
-    #expect(source.timeZone == .gmt)
+  /// The example is the reference instant in UTC, with no source to set it (`formatted` hard-codes `TimeZone.gmt`).
+  @Test func dateExamplesUseUTC() throws {
+    #expect(try parsed(.randomDateTime(), using: ExampleSource())["value"]?.string == "2000-02-03T16:05:06Z")
   }
 
-  @Test func systemExampleSourceShapes() {
+  @Test func theDefaultExampleSourceHasNoCore() {
     let source = ExampleSource()
-    #expect((1...3).contains(source.nextInt(1...3)))
-    #expect(source.randomString(count: 5, from: "ab").count == 5)
-    #expect(source.randomString(count: 0, from: "ab").isEmpty)
-    #expect(source.randomString(count: 3, from: "").isEmpty)
     #expect((try? source.string(matchingRegex: "x").get()) == nil)
-    let custom = ExampleSource(timeZone: .gmt, regexExample: { _ in .success("from-core") })
+    #expect(source.regexMatcherCheck("x", "y") == nil)
+    let custom = ExampleSource(regexExample: { _ in .success("from-core") })
     #expect((try? custom.string(matchingRegex: "x").get()) == "from-core")
-    #expect(custom.timeZone == .gmt)
-    #expect(source.randomString(count: 4, from: "x") == "xxxx")
-    _ = source.uuid()
-    _ = source.randomBool()
   }
 }
 
@@ -195,30 +184,6 @@ struct InvalidArgumentTests {
 
   @Test func nullIsNoValueForAQuery() throws {
     #expect(try IntegrationJSON.parameter(.null, at: .query, examples: fixedSource()) == nil)
-  }
-
-  @Test func objectMembersGetExamplesInKeyOrder() throws {
-    let members: [String: PactValue] = [
-      "c": .randomInt(min: 0, max: 100), "a": .randomInt(min: 0, max: 100), "b": .randomInt(min: 0, max: 100),
-      "é": .randomInt(min: 0, max: 100), "B": .randomInt(min: 0, max: 100),
-    ]
-    for value in [PactValue.object(members), .eachKeyLike(members)] {
-      for _ in 0..<10 {
-        let counter = Counter()
-        let source = ExampleSource(nextInt: { $0.lowerBound + counter.next() })
-        let json = try parsed(value, using: source)
-        let object = (json["value"] ?? json)
-        let numbers = ["B", "a", "b", "c", "é"].map { object[$0]?["value"]?.number }
-        #expect(numbers == [0, 1, 2, 3, 4])
-      }
-    }
-  }
-
-  @Test func randomStringClampsAnOutOfRangeIndex() {
-    let source = ExampleSource(nextInt: { _ in 99 })
-    #expect(source.randomString(count: 3, from: "ab") == "bbb")
-    let negative = ExampleSource(nextInt: { _ in -5 })
-    #expect(negative.randomString(count: 2, from: "ab") == "aa")
   }
 
   @Test(arguments: invalidCases)
@@ -320,15 +285,3 @@ let invalidCases: [InvalidCase] = [
   InvalidCase(constructor: "eachKeyLike", value: .eachKeyLike(["k": [.integerLike(1), "a"]])),
   InvalidCase(constructor: "fromProviderState", value: .fromProviderState("${x}", example: [.like(1), 2])),
 ]
-
-/// A thread-safe counter for a stateful example source.
-final class Counter: Sendable {
-  private let state = OSAllocatedUnfairLock(initialState: 0)
-
-  func next() -> Int {
-    state.withLock { value in
-      defer { value += 1 }
-      return value
-    }
-  }
-}

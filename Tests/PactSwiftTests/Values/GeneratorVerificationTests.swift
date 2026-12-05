@@ -80,6 +80,6 @@ struct GeneratorVerificationTests {
 
   @Test func exactExampleDropsTheMatcherRegexOfAUUID() throws {
     let text = try encoded(.randomUUID(format: .simple, verification: .exactExample))
-    #expect(text == #"{"format":"simple","pact:generator:type":"Uuid","pact:matcher:type":"equality","value":"e621e1f8c36c495a93fc0c247a3e6e5f"}"#)
+    #expect(text == #"{"format":"simple","pact:generator:type":"Uuid","pact:matcher:type":"equality","value":"00000000000040008000000000000000"}"#)
   }
 }

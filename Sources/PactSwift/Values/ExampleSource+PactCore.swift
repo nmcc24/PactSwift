@@ -1,7 +1,7 @@
 internal import PactFFI
 
 extension ExampleSource {
-  /// The source `Pact.run` uses: random values, and regex examples and regex checks from the Pact core. It installs
+  /// The source `Pact.run` uses: regex examples and regex checks from the Pact core. It installs
   /// the core's logger first, so nothing the core logs in step 1 of `run` is lost.
   static func pactCore() -> ExampleSource {
     PactLogging.bootstrap()

@@ -247,7 +247,7 @@ let body: PactValue = [
 ]
 ```
 
-The example that a generator writes into the pact file is random, or the current time for the date generators, so the pact file changes on every run and a Pact Broker records a new pact version for each publish. 1.x behaved the same, so this is not a regression. Use a value with a fixed example where the file must stay the same (see the [README](README.md#matchers-and-generators)). A random generator at the request path is an equality match on its random example that your client cannot send: use `.regex(_:example:)` or `.fromProviderState(_:example:)`.
+The example that a generator function writes into the pact file is fixed, so the file changes only when the contract does and a Pact Broker records a new pact version only then (see the table in the [README](README.md#matchers-and-generators)). The Pact core still generates a fresh value at run time. 1.x wrote random examples, so the first 2.0 run changes every generated example once.
 
 ## Generators verify by type
 
@@ -305,7 +305,7 @@ For the same test, a 2.0 pact differs from a 1.x pact in these ways:
 - `oneOf` escapes `-` and the other special characters of a regular expression.
 - A key that is not a plain identifier is written in bracket form, for example `['3rd_level_nested']`. It is the same location.
 - A query integer is written as `42`, not as `"[42]"`, which was a 1.x bug.
-- A request and a response of one interaction get different random examples, where 1.x wrote one. This is not a difference in the contract.
+- Generators write fixed examples (README, "Matchers and generators") where 1.x wrote random ones; a request and a response of one interaction get the same one. This is not a difference in the contract.
 - `metadata.pactSwift.version` names the 2.0 version.
 
 A provider that verifies these pacts sees the same contract, except where a bullet says otherwise: `.exactExample` inside `eachLike` is stricter than 1.x was.

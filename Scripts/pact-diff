@@ -26,7 +26,7 @@ ABSENT = "<absent>"
 GENERATED = "<generated>"
 SUGGEST_MARKER = "--- suggested entries ---"
 
-# The generators whose example is random or taken from the clock. Their value is replaced by a placeholder.
+# The generators whose example is random or taken from the clock in 1.x. Their value is replaced by a placeholder.
 # `ProviderState` is not here: its example is the same in both versions, so it is always compared.
 MASKED_TYPES = {
     "RandomInt",
