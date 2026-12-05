@@ -700,6 +700,7 @@ t3_check() {
   expect_out "Checklist for 2.0.0-beta.1 at $release_sha"
   expect_out "One run of the full suite on an iOS 17 simulator runtime."
   expect_out "Thread Sanitizer on swift test (swift test --sanitize=thread)"
+  expect_out "the known PactCoreActor false positive"
   expect_out "Scripts/broker-check against the real Pact Broker, on macOS"
   expect_out "One provider verification over HTTPS, on macOS and on the iOS simulator"
   expect_out "No other PR merges until \`Scripts/release start-dev 2.0.0-beta.1\` has merged"
