@@ -210,7 +210,7 @@ Each generator function (`randomInt`, `randomDecimal`, `randomHexadecimal`, `ran
 
 1.x wrote random examples, so the first 2.0 run changes every generated example once. A request and a response of one interaction get the same example, and so do two generators of one kind. Where the pact file must hold distinct or realistic values, use `.like`, `.regex(_:example:)` or `dateTime(format:example:)`. With `verification: .exactExample` in a request, your client must send the example from the table, while the provider receives a freshly generated value.
 
-At the request path every random generator becomes an equality match on that random example, which your client cannot know, so no request matches. Use `.regex(_:example:)` for a path your client builds, or `.fromProviderState(_:example:)` when the provider supplies the value.
+A generator function at the request path, including `dateTime(format:example:)`, also inside a matcher, throws `PactError.invalidInteraction` naming it. The mock server matches the path by equality on the example, and the provider is sent a newly generated path, so the interaction could not pass both sides. Use `.regex(_:example:)` for a path your client builds, or `.fromProviderState(_:example:)` when the provider supplies the value.
 
 ### Request and response bodies
 

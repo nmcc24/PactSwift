@@ -23,7 +23,6 @@ private let slashlessPathMatchers: [Row] = [
   Row(label: "like of a number", value: .like(1), expected: "1"),
   Row(label: "empty example", value: .regex(".*", example: "")),
   Row(label: "provider state", value: .fromProviderState("/users/${id}", example: "users/1"), expected: "users/1"),
-  Row(label: "generator", value: .randomInt(min: 1, max: 9), expected: "1"),
 ]
 
 private let slashedPathMatchers: [Row] = [
@@ -39,6 +38,50 @@ private let slashlessExpressions: [Row] = [
   Row(
     label: "template", value: .fromProviderState("api/${version}/users", example: "/api/1/users"),
     expected: "api/${version}/users"),
+]
+
+/// A generator function at the path, and the constructor that the reason names.
+private struct GeneratorPathCase: Sendable, CustomTestStringConvertible {
+  let label: String
+  let value: PactValue
+  let constructor: String
+  var testDescription: String { label }
+}
+
+private let generatorsAtThePath: [GeneratorPathCase] = [
+  GeneratorPathCase(label: "randomInt", value: .randomInt(), constructor: "randomInt(min:max:)"),
+  GeneratorPathCase(label: "randomDecimal", value: .randomDecimal(), constructor: "randomDecimal(digits:)"),
+  GeneratorPathCase(label: "randomHexadecimal", value: .randomHexadecimal(), constructor: "randomHexadecimal(digits:)"),
+  GeneratorPathCase(label: "randomString(size:)", value: .randomString(), constructor: "randomString(size:)"),
+  // The examples of these two start with a slash, so the old check on the example accepted them.
+  GeneratorPathCase(
+    label: "randomString(regex:example:)", value: .randomString(regex: "/users/[0-9]+", example: "/users/1"),
+    constructor: "randomString(regex:example:)"),
+  GeneratorPathCase(label: "randomUUID", value: .randomUUID(), constructor: "randomUUID(format:)"),
+  GeneratorPathCase(label: "randomBool", value: .randomBool(), constructor: "randomBool()"),
+  GeneratorPathCase(label: "randomDate", value: .randomDate(format: "'/'yyyy"), constructor: "randomDate(format:)"),
+  GeneratorPathCase(label: "randomTime", value: .randomTime(), constructor: "randomTime(format:)"),
+  GeneratorPathCase(label: "randomDateTime", value: .randomDateTime(), constructor: "randomDateTime(format:)"),
+  GeneratorPathCase(
+    label: "dateTime", value: .dateTime(format: "'/'yyyy", example: Date(timeIntervalSince1970: 0)),
+    constructor: "dateTime(format:example:)"),
+  GeneratorPathCase(
+    label: "dateTimeExpression", value: .dateTimeExpression("today", format: "'/'yyyy"),
+    constructor: "dateTimeExpression(_:format:)"),
+  GeneratorPathCase(label: "in like", value: .like(.randomUUID()), constructor: "randomUUID(format:)"),
+  GeneratorPathCase(label: "in equalTo", value: .equalTo(.randomInt()), constructor: "randomInt(min:max:)"),
+  GeneratorPathCase(label: "in eachLike", value: .eachLike(.randomUUID()), constructor: "randomUUID(format:)"),
+  GeneratorPathCase(label: "in oneOf", value: .oneOf([.randomInt()]), constructor: "randomInt(min:max:)"),
+  GeneratorPathCase(label: "in eachKeyLike", value: .eachKeyLike(["k": .randomBool()]), constructor: "randomBool()"),
+  GeneratorPathCase(label: "in an array", value: [.randomDecimal()], constructor: "randomDecimal(digits:)"),
+  // The members are walked in key order, so "a" is found before "b".
+  GeneratorPathCase(
+    label: "in an object, in key order", value: ["b": .randomBool(), "a": .randomInt()],
+    constructor: "randomInt(min:max:)"),
+  GeneratorPathCase(
+    label: "in the example of fromProviderState",
+    value: .fromProviderState("/u/${id}", example: .randomString(regex: "/u/[0-9]+", example: "/u/1")),
+    constructor: "randomString(regex:example:)"),
 ]
 
 private struct ContentTypeCase: Sendable, CustomTestStringConvertible {
@@ -145,7 +188,7 @@ struct RepairedArgumentTests {
     let interaction = ping().withRequest(method: .get, path: row.value)
     #expect(
       rejection(of: interaction)
-        == "path: the example of a matcher or generator at the path must start with '/', got '\(row.expected)'"
+        == "path: the example of a matcher at the path must start with '/', got '\(row.expected)'"
     )
   }
 
@@ -164,12 +207,31 @@ struct RepairedArgumentTests {
     )
   }
 
-  @Test func aGeneratorAtThePathIsCheckedOnItsExample() {
-    let interaction = ping().withRequest(method: .get, path: .randomUUID())
+  @Test(arguments: generatorsAtThePath)
+  fileprivate func aGeneratorAtThePathIsRejected(_ row: GeneratorPathCase) {
+    let interaction = ping().withRequest(method: .get, path: row.value)
     #expect(
-      rejection(of: interaction)?.hasPrefix("path: the example of a matcher or generator at the path must start with '/'")
-        == true
+      rejection(of: interaction)
+        == "path: \(row.constructor) is a generator, and a generator cannot be at the path: the mock server matches the path by equality on its example, and the provider is sent a newly generated path; use regex(_:example:) for a path the client builds, or fromProviderState(_:example:) when the provider supplies it"
     )
+  }
+
+  /// `rejection(of:)` uses a source with a fake Pact core that refuses `.+`. So this shows that the path check runs
+  /// before the pattern is probed, not that the real core is avoided.
+  @Test func aRegexGeneratorAtThePathIsRejectedBeforeEncoding() {
+    let interaction = ping().withRequest(method: .get, path: .randomString(regex: ".+", example: "/x"))
+    #expect(
+      rejection(of: interaction)
+        == "path: randomString(regex:example:) is a generator, and a generator cannot be at the path: the mock server matches the path by equality on its example, and the provider is sent a newly generated path; use regex(_:example:) for a path the client builds, or fromProviderState(_:example:) when the provider supplies it"
+    )
+  }
+
+  @Test func generatorsInQueryAndHeadersAreAccepted() {
+    let queries: [PactValue] = [.randomUUID(), .randomInt(verification: .exactExample)]
+    for value in queries {
+      #expect(rejection(of: ping().withRequest(method: .get, path: "/x", query: ["q": [value]])) == nil)
+      #expect(rejection(of: ping().withRequest(method: .get, path: "/x", headers: ["X-Q": value])) == nil)
+    }
   }
 
   @Test func aSlashFollowedByACombiningMarkIsStillASlash() {

@@ -281,7 +281,7 @@
     {
       "id": "D2-equality-beside-generator",
       "kind": "diff",
-      "reason": "2.0 writes a matcher with every generator (the core ignores a generator alone). .exactExample makes it equality, which verifies as 1.x did where 1.x had no rule at or above the value. At the path it is always equality.",
+      "reason": "2.0 writes a matcher with every generator (the core ignores a generator alone). .exactExample makes it equality, which verifies as 1.x did where 1.x had no rule at or above the value. A generator function at the path throws.",
       "golden": "<absent>",
       "generated": {
         "combine": "AND",
