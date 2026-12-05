@@ -970,7 +970,8 @@ print_checklist() {
   say "  [ ] The sample app: add this dependency line, then build and run one Pact.run on macOS and on the"
   say "      simulator, and build for a device:"
   say "        .package(url: \"https://github.com/$REPO.git\", revision: \"$sha\")"
-  say "  [ ] One run of the full suite on an iOS 17 simulator runtime."
+  say "  [ ] One run of the full suite on an iOS 17 simulator runtime. Xcode 27.2 cannot download that runtime, so"
+  say "      install it before the release, from a runtime image with xcrun simctl runtime add or with an older Xcode."
   say "  [ ] Thread Sanitizer on swift test (swift test --sanitize=thread), with no report in PactSwift code; record"
   say "      the result in the release pull request. The prebuilt Rust core is not instrumented, so Thread Sanitizer"
   say "      sees the Swift side and the interceptors only."
@@ -984,6 +985,8 @@ print_checklist() {
     say "  [ ] The 8-process x 2,000-run stress run."
     say "  [ ] Date-format evidence at an instant on 29-31 December for the supported letters."
     say "  [ ] The latest Pact core advisory check."
+    say "  [ ] No exception to the iOS 17 run or to the HTTPS provider verification on both macOS and the iOS"
+    say "      simulator, above."
     say "  [ ] MIGRATION.md and the changelog checked against the API listing."
     say "  [ ] The soak agreed in the release policy has passed, with evidence."
   fi
