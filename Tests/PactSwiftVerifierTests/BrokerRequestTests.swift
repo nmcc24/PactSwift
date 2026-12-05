@@ -174,7 +174,7 @@ struct BrokerRequestTests {
     }
   }
 
-  /// Core 0.5.13 publishes with the publish options' branch and tags, not with those of the broker source, which
+  /// Core 0.5.14 publishes with the publish options' branch and tags, not with those of the broker source, which
   /// only go into the request for the pacts. This test pins that across a core upgrade: if the publish switches to
   /// the source's values, it fails, and the comment in `plan()` must change with it.
   @Test

@@ -139,7 +139,7 @@ struct VerificationTests {
     }
   }
 
-  /// Core 0.5.13 accepts a state filter that is not a valid regular expression, matches no interaction and returns 0,
+  /// Core 0.5.14 accepts a state filter that is not a valid regular expression, matches no interaction and returns 0,
   /// so the zero-interaction rule is what fails the run.
   @Test
   func invalidStateRegexVerifiesNothing() async throws {
