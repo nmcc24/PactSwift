@@ -417,6 +417,7 @@ let pactBroker = PactBroker(
 - `.directories([String])` and `.files([String])` become `.directories([URL])` and `.files([URL])`.
 - Each URL must be an absolute file URL. 1.x read a relative path such as `"Pacts"` from the working directory, which is the package under `swift test`, inside DerivedData under Xcode, and the app's container on the simulator. `URL(filePath: "Pacts")` is relative to the working directory too and throws `invalidOptions`, as does a URL that is not a file URL, has user information or a port, has a query or fragment, or has an encoded `/` or NUL in its path. For a file whose name contains `?` or `#`, use `URL(filePath:)`.
 - Build the URL from `#filePath`, as for `Pact`'s `directory:`.
+- A `.files` or `.directories` pact that declares a Pact plugin throws `invalidOptions` unless `Options(allowPlugins: true)`; 1.x let the core download and run the plugin.
 
 <!-- compiled: migration-pact-sources -->
 ```swift
