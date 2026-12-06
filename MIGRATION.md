@@ -200,7 +200,7 @@ func testGetUsersWithACompletionHandler() async throws {
 
 - 1.x reported failures with `XCTFail`, through `ErrorReportable`. `ErrorReportable` and `FileString` are gone. 2.0 throws: a `PactError` for the pact, the body's own error unchanged, and `verificationFailed(mismatches:bodyError:)` when the mock server saw a wrong request. After a wrong request, an `XCTSkip` or a `Test.cancel()` in the body is reported as that failure, because the wrong request is usually the cause. `run` has untyped `throws`.
 - Assert on the fields of `Mismatch` (`kind`, `method`, `path` and `details`), not on message text.
-- `serverStartFailed` and `pactFileWriteFailed` carry one struct each, `PactError.StartFailure` (`code`, `message`) and `PactError.WriteFailure` (`path`, `code`, `message`), and `ProviderVerifier.VerificationError.coreFailure` carries `CoreFailure` (`code`, `message`). Each struct can gain properties in 2.x. Write `catch PactError.serverStartFailed(let failure)` and read `failure.code`.
+- `serverStartFailed` and `pactFileWriteFailed` carry one struct each, `PactError.StartFailure` (`code`, `message`, `coreReason`) and `PactError.WriteFailure` (`path`, `code`, `message`), and `ProviderVerifier.VerificationError.coreFailure` carries `CoreFailure` (`code`, `message`). Each struct can gain properties in 2.x. Write `catch PactError.serverStartFailed(let failure)` and read `failure.code`.
 - A failing or throwing run writes nothing. 1.x could still write the interaction.
 
 ## Matchers and generators

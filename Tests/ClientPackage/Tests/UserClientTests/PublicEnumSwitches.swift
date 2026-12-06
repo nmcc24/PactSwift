@@ -32,6 +32,9 @@ func outcome(of pact: Pact, _ interaction: Interaction) async -> String {
   }
 }
 
+/// A client that reads the reason that the Pact core logged for a failure to start.
+func reasonOfAStartFailure(_ failure: PactError.StartFailure) -> String? { failure.coreReason }
+
 /// A client that reads the code of a failure to start, as the README shows.
 func codeOfAPortFailure(_ run: () async throws -> Void) async -> Int32? {
   do {

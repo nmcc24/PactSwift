@@ -90,6 +90,9 @@ package struct RunningServer: ~Copyable, Sendable {
 
   @PactCoreActor
   private static func cleanUp(port: UInt16, pact: UInt16, path: CleanupReport.Path) {
+    // The core keeps this server's ERROR lines under its ID in its in-memory log; this empties them. The pointer
+    // belongs to the server and `pactffi_cleanup_mock_server` frees it, so it is neither read nor freed here.
+    _ = unsafe pactffi_mock_server_logs(Int32(port))
     if !pactffi_cleanup_mock_server(Int32(port)) {
       PactLogging.error("pactffi_cleanup_mock_server did not find a mock server on port \(port)")
     }
