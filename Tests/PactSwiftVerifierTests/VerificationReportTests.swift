@@ -17,6 +17,17 @@ private enum Documents {
     {"errors":[{"interaction":"Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1","mismatch":{"interactionId":"","mismatches":[{"actual":"\"one\"","expected":"1","mismatch":"Expected 'one' (String) to be an integer","path":"$.id","type":"BodyMismatch"}],"type":"mismatches"}}],"interactionResults":[{"consumer":"VerifierTestConsumer","description":"a request for user 1","duration":"2ms","mismatch":{"interactionId":"","mismatches":[{"actual":"\"one\"","expected":"1","mismatch":"Expected 'one' (String) to be an integer","path":"$.id","type":"BodyMismatch"}],"type":"mismatches"},"pending":false,"provider":"VerifierTestProvider","providerStates":[],"result":"Error"}],"notices":[],"output":["\nVerifying a pact between VerifierTestConsumer and VerifierTestProvider","","  a request for user 1 (0s loading, 2ms verification)","    returns a response which","      has status code 200 (OK)","      includes headers","        \"Content-Type\" with value \"application/json\" (OK)","      has a matching body (FAILED)","","\nFailures:\n","1) Verifying a pact between VerifierTestConsumer and VerifierTestProvider - a request for user 1","    1.1) has a matching body","           $.id -> Expected 'one' (String) to be an integer","\nThere were 1 pact failures\n"],"pendingErrors":[],"result":false}
     """#
 
+  /// A failed pending interaction: the core returns 0 for it, with its mismatch in the interaction.
+  static let pendingFailure = statusMismatch
+    .replacingOccurrences(of: #""pending":false"#, with: #""pending":true"#)
+    .replacingOccurrences(of: #""result":false"#, with: #""result":true"#)
+
+  /// The same, with a `mismatch` of a shape that this code does not know.
+  static let pendingFailureWithUnknownMismatch = pendingFailure
+    .replacingOccurrences(
+      of: #""mismatch":{"interactionId":"","mismatches":[{"actual":500,"expected":200,"mismatch":"expected 200 but was 500","type":"StatusMismatch"}],"type":"mismatches"},"pending""#,
+      with: #""mismatch":{"unknown":[1,2]},"pending""#)
+
   static let brokerWithoutPacts = #"""
     {"errors":[{"interaction":"Failed to load pact","mismatch":{"interactionId":"","message":"No pacts found for provider 'VerifierTestProvider' matching the given consumer version selectors in pact broker 'http://127.0.0.1:9'","type":"error"}}],"interactionResults":[],"notices":[],"output":[""],"pendingErrors":[],"result":false}
     """#
@@ -106,9 +117,9 @@ struct VerificationReportTests {
   }
 
   @Test
-  func undecodableJSONKeepsTheCodesVerdict() {
+  func undecodableJSONDoesNotPass() {
     let report = makeReport(#"{"interactionResults": 5}"#, code: 0)
-    #expect(report.passed)
+    #expect(!report.passed)
     #expect(report.interactions.isEmpty)
     #expect(report.sourceFailures.isEmpty)
   }
@@ -125,7 +136,7 @@ struct VerificationReportTests {
   @Test
   func missingJSONFallsBackToTheOutput() {
     let passing = makeReport(nil, code: 0, output: "all good")
-    #expect(passing.passed)
+    #expect(!passing.passed)
     #expect(passing.output == "all good")
     let failing = makeReport(nil, code: 1, output: "it failed")
     #expect(!failing.passed)
@@ -187,5 +198,89 @@ struct VerificationReportTests {
     #expect(Failure.coreFailure(.init(code: nil, message: "boom")).description == "the Pact core's verifier failed: boom")
     #expect(Failure.cancelled.description == "the verification was cancelled before it started")
     #expect(Failure.cancelled.errorDescription == Failure.cancelled.description)
+  }
+}
+
+/// What `ProviderVerifier.verdict` throws for an outcome, or nil when it returns a report.
+private func thrown(by outcome: VerifierOutcome) -> ProviderVerifier.VerificationError? {
+  do throws(ProviderVerifier.VerificationError) {
+    _ = try ProviderVerifier.verdict(outcome)
+    return nil
+  } catch {
+    return error
+  }
+}
+
+@Suite("ProviderVerifier.verdict", .timeLimit(.minutes(1)))
+struct VerdictTests {
+  @Test
+  func anUnreadableSuccessIsACoreFailure() {
+    let error = thrown(by: VerifierOutcome(code: 0, output: "out", json: nil))
+    guard case .coreFailure(let failure)? = error else {
+      Issue.record("expected coreFailure, got \(String(describing: error))")
+      return
+    }
+    #expect(failure.code == 0)
+    #expect(failure.message.hasPrefix("the Pact core returned success, but its JSON report could not be read"))
+    #expect(failure.message.hasSuffix("follows:\nout"))
+  }
+
+  @Test
+  func anUndecodableSuccessIsACoreFailure() {
+    let error = thrown(by: VerifierOutcome(code: 0, output: nil, json: #"{"interactionResults": 5}"#))
+    guard case .coreFailure(let failure)? = error else {
+      Issue.record("expected coreFailure, got \(String(describing: error))")
+      return
+    }
+    #expect(failure.code == 0)
+    #expect(failure.message.hasPrefix("the Pact core returned success, but its JSON report could not be read"))
+    #expect(!failure.message.contains("follows"))
+  }
+
+  @Test
+  func aPassingRunReturnsItsReport() throws {
+    let report = try ProviderVerifier.verdict(VerifierOutcome(code: 0, output: nil, json: Documents.passingRun))
+    #expect(report.passed)
+    #expect(report.interactions.count == 1)
+  }
+
+  @Test(arguments: [Documents.pendingFailure, Documents.pendingFailureWithUnknownMismatch])
+  func aFailedPendingInteractionStillReturnsTheReport(json: String) throws {
+    let report = try ProviderVerifier.verdict(VerifierOutcome(code: 0, output: nil, json: json))
+    #expect(report.passed)
+    #expect(report.interactions.count == 1)
+    #expect(report.interactions.first?.passed == false)
+    #expect(report.interactions.first?.pending == true)
+  }
+
+  @Test
+  func aRunThatVerifiedNothingFails() {
+    let error = thrown(by: VerifierOutcome(code: 0, output: nil, json: Documents.nothingVerified))
+    guard case .verificationFailed? = error else {
+      Issue.record("expected verificationFailed, got \(String(describing: error))")
+      return
+    }
+  }
+
+  @Test
+  func aPanicIsACoreFailure() {
+    let error = thrown(by: VerifierOutcome(code: 1, output: nil, json: nil, coreMessage: "panic"))
+    guard case .coreFailure(let failure)? = error else {
+      Issue.record("expected coreFailure, got \(String(describing: error))")
+      return
+    }
+    #expect(failure.code == 1)
+    #expect(failure.message == "panic")
+  }
+
+  @Test
+  func codeTwoIsACoreFailure() {
+    let error = thrown(by: VerifierOutcome(code: 2, output: "x", json: nil))
+    guard case .coreFailure(let failure)? = error else {
+      Issue.record("expected coreFailure, got \(String(describing: error))")
+      return
+    }
+    #expect(failure.code == 2)
+    #expect(failure.message == "x")
   }
 }

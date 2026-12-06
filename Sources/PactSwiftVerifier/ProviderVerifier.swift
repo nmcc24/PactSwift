@@ -1,4 +1,4 @@
-import PactFFI
+package import PactFFI
 
 /// Verifies a provider against pacts. Every failure is thrown at the caller's `try await`: the library records no
 /// test issue itself, so it reports the same way under XCTest and Swift Testing.
@@ -21,9 +21,10 @@ public struct ProviderVerifier: Sendable {
   /// log as well as in the report. With several verifications at once, their texts interleave there.
   ///
   /// - Parameter options: What to verify, and how to reach the provider.
-  /// - Returns: The report of a run in which every interaction passed.
-  /// - Throws: ``VerificationError`` when the options are invalid, a verification fails, the core fails, or the
-  ///   task was cancelled before the run started.
+  /// - Returns: The report of a passed run: the core returned 0, and its JSON report shows at least one verified
+  ///   interaction. With pending pacts, the report can hold failed interactions whose `pending` is true.
+  /// - Throws: ``VerificationError`` when the options are invalid, a verification fails, the core fails or returns
+  ///   success with a report that PactSwift cannot read, or the task was cancelled before the run started.
   @discardableResult
   public func verify(options: Options) async throws(VerificationError) -> VerificationReport {
     let plan = try options.plan()
@@ -36,10 +37,25 @@ public struct ProviderVerifier: Sendable {
     } catch {
       throw VerificationError(error)
     }
+    return try Self.verdict(outcome)
+  }
+
+  /// What a run's outcome means: the report of a passed run, or the error that `verify` throws. Package, so that
+  /// tests can feed it outcomes.
+  package static func verdict(_ outcome: VerifierOutcome) throws(VerificationError) -> VerificationReport {
     let report = VerificationReport(outcome)
 
     switch outcome.code {
     case 0:
+      // Without a readable report PactSwift cannot tell whether any interaction was verified, so this fails closed.
+      guard report.isDecoded else {
+        throw .coreFailure(
+          .init(
+            code: 0,
+            message: "the Pact core returned success, but its JSON report could not be read, so PactSwift cannot "
+              + "confirm that any interaction was verified"
+              + (report.output.isEmpty ? "" : "; the verifier's output follows:\n" + report.output)))
+      }
       // The core returns 0 for an empty directory, for a directory with no pact for the provider's name, and when
       // a filter selects nothing. Such a run is not `passed`, so it is a failure here.
       if report.passed { return report }
