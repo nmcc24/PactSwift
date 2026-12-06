@@ -228,7 +228,7 @@ The example written into the pact file is formatted in UTC, so it does not depen
 
 Offsets from -12:00 to +14:00 work with the Pact core that PactSwift bundles, in a value that your app sends to the mock server, in a value that a provider returns to `PactSwiftVerifier`, and in a value that the core generates on a machine in New Zealand, Fiji, Tonga, Samoa or Kiribati. Upstream's `pact_models` 1.3.18 reads offset hours only up to 11, so PactSwift's core is built with one patch for it; THIRD_PARTY_NOTICES and the release notes of the core name it. A provider that another Rust-core verifier checks (`pact_verifier_cli`, or another wrapper of the FFI library, up to at least libpact_ffi 0.5.14 and `pact_verifier_cli` 1.5.2) still rejects offsets of 12 hours or more on the provider side until upstream fixes `pact_models`. Such a provider needs an offset below 12 hours in the values it sends, for example UTC.
 
-`dateTime(format:example:)` keeps the example in the file, and the core still generates the current time at run time, as in 1.x.
+`dateTime(format:example:)` keeps the example in the file, and the core still generates the current time at run time, as in 1.x. `dateTimeExpression` is not checked before the run: with a mistyped expression the core keeps the example (2000-02-03T16:05:06.5Z, formatted in UTC) and logs a warning.
 
 ## Errors
 

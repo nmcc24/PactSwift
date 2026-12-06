@@ -186,6 +186,11 @@ extension PactValue {
   /// A date and time from a date-time expression such as `today + 1 day`, written with `format`.
   /// The example in the pact file is 2000-02-03T16:05:06.5Z formatted in UTC, not the expression applied to it: the
   /// Pact core evaluates the expression at run time, in the machine's time zone. 1.x: `DateTimeExpression`.
+  ///
+  /// PactSwift does not check the expression: the Pact core has no way to check one before the run. A mistyped
+  /// expression, such as `tomorow`, is written into the pact file as it is; at run time the core logs that it cannot
+  /// evaluate it and keeps the example, so a consumer test still passes and the value is the example, not the date
+  /// the expression meant. Check new expressions once by reading the value your test receives.
   public static func dateTimeExpression(
     _ expression: String,
     format: String,
