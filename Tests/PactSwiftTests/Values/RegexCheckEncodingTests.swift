@@ -91,6 +91,7 @@ struct RegexCheckEncodingTests {
   @Test func anOrIncludesExampleIsChecked() {
     #expect(reason(.includes(["x"], combine: .or, generate: "bad")) == "includes(_:combine:generate:): bad text")
     #expect(reason(.includes(["x"], combine: .or)) == nil)
+    #expect(reason(.includes(["bad"], combine: .or)) == "includes(_:combine:generate:): bad text")
   }
 
   /// Under `.exactExample` only an `equality` matcher is written, so a header example is checked as written, once:

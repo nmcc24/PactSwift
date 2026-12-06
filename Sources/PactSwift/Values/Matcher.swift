@@ -120,6 +120,9 @@ extension PactValue {
   /// form, even for one value, so the example can differ from the substring. `.or` becomes a regular
   /// expression, `.*(a|b).*`, with each value escaped; that expression does not match across newlines. The example is `generate`, or the values joined by a space.
   /// An empty list is an invalid argument.
+  ///
+  /// `Pact.run` checks that the example contains every value (for `.and`, byte for byte, as the Pact core compares) or
+  /// matches the expression (for `.or`); otherwise it throws ``PactError/invalidInteraction(description:reason:)``.
   public static func includes(_ values: [String], combine: Combine = .and, generate: String? = nil) -> PactValue {
     PactValue(.matched(Matcher(kind: .includes(values: values, combine: combine, generate: generate))))
   }
@@ -191,17 +194,18 @@ extension ValueEncoder {
       guard !values.isEmpty else {
         throw .invalidArgument("includes(_:combine:generate:): the list of values is empty")
       }
-      let example = JSONValue.string(generate ?? values.joined(separator: " "))
+      let exampleText = generate ?? values.joined(separator: " ")
+      let example = JSONValue.string(exampleText)
       switch combine {
       case .and:
+        try checkIncludesAll(values, example: exampleText)
         return .object([matcherTypeKey: includeAllMatcherType(values), "value": example])
       case .or:
         let alternatives = values.map { IntegrationJSON.escapeRegex($0) }.joined(separator: "|")
-        if generate != nil {
-          try checkRegexMatcher(
-            pattern: ".*(" + alternatives + ").*", example: generate ?? "",
-            constructor: "includes(_:combine:generate:)")
-        }
+        // Checked with or without `generate`: when two values hold a newline, no alternative leaves the rest of the
+        // joined example free of newlines, which `.` does not match.
+        try checkRegexMatcher(
+          pattern: ".*(" + alternatives + ").*", example: exampleText, constructor: "includes(_:combine:generate:)")
         return .object([matcherTypeKey: .string("regex"), "regex": .string(".*(" + alternatives + ").*"), "value": example])
       }
 
@@ -362,6 +366,34 @@ extension ValueEncoder {
     while let first = view.first, first.properties.isWhitespace { view.removeFirst() }
     while let last = view.last, last.properties.isWhitespace { view.removeLast() }
     return String(view)
+  }
+
+  /// The `.and` form writes one `include` matcher per value, and the core's include matcher is Rust's
+  /// `str::contains`: a substring test on UTF-8 bytes. So each text that the core matches (see `regexTexts(of:)`) must
+  /// contain every value byte for byte, not by Swift's character equivalence.
+  private func checkIncludesAll(_ values: [String], example: String) throws(IntegrationJSONError) {
+    let (texts, isList) = regexTexts(of: example)
+    for text in texts {
+      guard let missing = values.first(where: { !Self.containsUTF8(text, $0) }) else { continue }
+      let subject =
+        isList && texts.count > 1 ? "element '\(text)' of the comma-separated header value" : "the example '\(text)'"
+      throw .invalidArgument(
+        "includes(_:combine:generate:): \(subject) does not contain '\(missing)', so the matcher would reject its own "
+          + "example")
+    }
+  }
+
+  /// Whether `text` holds `part` as a run of UTF-8 bytes, as Rust's `str::contains` decides.
+  static func containsUTF8(_ text: String, _ part: String) -> Bool {
+    let haystack = Array(text.utf8)
+    let needle = Array(part.utf8)
+    guard !needle.isEmpty else { return true }
+    guard needle.count <= haystack.count else { return false }
+    for start in 0...(haystack.count - needle.count)
+    where haystack[start..<(start + needle.count)].elementsEqual(needle) {
+      return true
+    }
+    return false
   }
 
   /// Checks a regex matcher with the core, on each text the core will match. The reason names the element of a
