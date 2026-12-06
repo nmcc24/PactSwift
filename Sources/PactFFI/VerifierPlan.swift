@@ -9,10 +9,10 @@ package enum VerifierCall: Sendable, Hashable {
   /// `pactffi_verifier_add_directory_source`.
   case addDirectorySource(String)
   /// `pactffi_verifier_url_source`.
-  case urlSource(url: String, username: String?, password: String?, token: String?)
+  case urlSource(url: String, username: String?, password: Redacted?, token: Redacted?)
   /// `pactffi_verifier_broker_source_with_selectors`. Each selector is one JSON object as text.
   case brokerSourceWithSelectors(
-    url: String, username: String?, password: String?, token: String?,
+    url: String, username: String?, password: Redacted?, token: Redacted?,
     enablePending: Bool, includeWIPPactsSince: String?,
     providerTags: [String], providerBranch: String?,
     consumerVersionSelectors: [String], consumerVersionTags: [String])

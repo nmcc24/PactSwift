@@ -227,8 +227,8 @@ extension ProviderVerifier.Options {
 
   private func brokerSource(_ broker: PactBroker) throws(ProviderVerifier.VerificationError) -> VerifierCall {
     var username: String?
-    var password: String?
-    var token: String?
+    var password: Redacted?
+    var token: Redacted?
     switch broker.authentication {
     case .auth(let auth):
       username = auth.username

@@ -1,4 +1,5 @@
 public import Foundation
+import PactFFI
 
 /// A Pact Broker to fetch the pacts from, and optionally to publish the verification results to.
 public struct PactBroker: Sendable, Hashable {
@@ -14,24 +15,24 @@ public struct PactBroker: Sendable, Hashable {
   /// A user name and password for the broker.
   public struct SimpleAuth: Sendable, Hashable {
     let username: String
-    let password: String
+    let password: Redacted
 
     /// - Parameters:
     ///   - username: The user name to authenticate with.
     ///   - password: The password to authenticate with.
     public init(username: String, password: String) {
       self.username = username
-      self.password = password
+      self.password = Redacted(password)
     }
   }
 
   /// An API token for the broker (Pactflow).
   public struct APIToken: Sendable, Hashable {
-    let token: String
+    let token: Redacted
 
     /// - Parameter token: The token, sent as `Authorization: Bearer <token>`.
     public init(_ token: String) {
-      self.token = token
+      self.token = Redacted(token)
     }
   }
 
@@ -74,7 +75,11 @@ public struct PactBroker: Sendable, Hashable {
   ///
   /// - Parameters:
   ///   - url: The broker's URL (`url`).
-  ///   - auth: How to authenticate (`username` and `password`, or `token`).
+  ///   - auth: How to authenticate (`username` and `password`, or `token`). Printing the broker or the options shows
+  ///     `<redacted>` for the password and the token.
+  ///     - Note: At `PACT_LOG_LEVEL=debug` or `trace` the Pact core logs the first four characters and the length of
+  ///       the password or token (a secret of four characters or fewer in full). Do not use those levels in a log
+  ///       that others can read.
   ///   - providerName: The provider's name at the broker. It names the provider the core asks the broker about
   ///     (`name` of `pactffi_verifier_set_provider_info`) and must not be empty.
   ///   - providerBranch: The branch of the provider version under verification. The core sends it when it fetches

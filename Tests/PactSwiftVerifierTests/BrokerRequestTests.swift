@@ -243,7 +243,7 @@ struct BrokerRequestTests {
         let plan = VerifierPlan(calls: [
           .setProviderInfo(name: Pacts.providerName, scheme: "http", host: "127.0.0.1", port: provider.port, path: nil),
           .brokerSourceWithSelectors(
-            url: broker.baseURL.absoluteString, username: nil, password: nil, token: "test-token",
+            url: broker.baseURL.absoluteString, username: nil, password: nil, token: Redacted("test-token"),
             enablePending: false, includeWIPPactsSince: nil,
             providerTags: ["source-t"], providerBranch: "source-b",
             consumerVersionSelectors: [], consumerVersionTags: []),
