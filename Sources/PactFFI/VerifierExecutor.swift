@@ -86,8 +86,8 @@ package actor VerifierExecutor {
     case .urlSource(let url, let username, let password, let token):
       try unsafe withCString(url, argument: "url") { (u) throws(FFIError) -> Void in
         try unsafe withOptionalCString(username, argument: "username") { (n) throws(FFIError) -> Void in
-          try unsafe withOptionalCString(password, argument: "password") { (p) throws(FFIError) -> Void in
-            try unsafe withOptionalCString(token, argument: "token") { (t) throws(FFIError) -> Void in
+          try unsafe withOptionalCString(password?.value, argument: "password") { (p) throws(FFIError) -> Void in
+            try unsafe withOptionalCString(token?.value, argument: "token") { (t) throws(FFIError) -> Void in
               unsafe pactffi_verifier_url_source(handle, u, n, p, t)
             }
           }
@@ -99,8 +99,8 @@ package actor VerifierExecutor {
       let providerTags, let providerBranch, let consumerVersionSelectors, let consumerVersionTags):
       let code = try unsafe withCString(url, argument: "url") { (u) throws(FFIError) -> Int32 in
         try unsafe withOptionalCString(username, argument: "username") { (n) throws(FFIError) -> Int32 in
-          try unsafe withOptionalCString(password, argument: "password") { (p) throws(FFIError) -> Int32 in
-            try unsafe withOptionalCString(token, argument: "token") { (t) throws(FFIError) -> Int32 in
+          try unsafe withOptionalCString(password?.value, argument: "password") { (p) throws(FFIError) -> Int32 in
+            try unsafe withOptionalCString(token?.value, argument: "token") { (t) throws(FFIError) -> Int32 in
               try unsafe withOptionalCString(
                 includeWIPPactsSince, argument: "include_wip_pacts_since"
               ) { (since) throws(FFIError) -> Int32 in

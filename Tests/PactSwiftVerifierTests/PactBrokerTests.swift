@@ -29,7 +29,8 @@ private func brokerSource(in calls: [VerifierCall]) throws -> BrokerSource {
       let providerBranch, let selectors, _) = call
     {
       return BrokerSource(
-        url: url, username: username, password: password, token: token, enablePending: enablePending, since: since,
+        url: url, username: username, password: password?.value, token: token?.value,
+        enablePending: enablePending, since: since,
         providerTags: providerTags, providerBranch: providerBranch, selectors: selectors)
     }
   }

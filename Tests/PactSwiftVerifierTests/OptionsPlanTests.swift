@@ -48,7 +48,8 @@ private func brokerCall(
   selectors: [String] = []
 ) -> VerifierCall {
   .brokerSourceWithSelectors(
-    url: url, username: username, password: password, token: token, enablePending: enablePending,
+    url: url, username: username, password: password.map(Redacted.init), token: token.map(Redacted.init),
+    enablePending: enablePending,
     includeWIPPactsSince: since, providerTags: providerTags, providerBranch: providerBranch,
     consumerVersionSelectors: selectors, consumerVersionTags: [])
 }
@@ -290,7 +291,7 @@ struct OptionsPlanTests {
       try calls(options) == [
         .setProviderInfo(name: "API Provider Name", scheme: "http", host: "127.0.0.1", port: 8080, path: nil),
         .brokerSourceWithSelectors(
-          url: "https://broker.url", username: nil, password: nil, token: "test-token",
+          url: "https://broker.url", username: nil, password: nil, token: Redacted("test-token"),
           enablePending: true, includeWIPPactsSince: "2024-12-30",
           providerTags: ["test"], providerBranch: "main",
           consumerVersionSelectors: [

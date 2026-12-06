@@ -406,6 +406,8 @@ let options = ProviderVerifier.Options(
 
 The Pact core logs to standard error. Set `PACT_LOG_LEVEL` to `trace`, `debug`, `info`, `warn`, `error` (the default) or `off`, in the scheme's Test environment or in the shell. The variable that 1.x used, `PACT_ENABLE_LOGGING=all`, still means `debug`. The verifier also prints its own text to standard output during a run.
 
+At `debug` or `trace`, the Pact core logs each pact source of a verification, including the first four characters and the length of a broker password or token (all of it when it has four characters or fewer). Use those levels only where nobody else reads the log. Printing a `PactBroker` or `ProviderVerifier.Options` shows `<redacted>` for the password and token given to `PactBroker(auth:)`. A URL prints as written, including a user name or password in it (`print(options)` shows it), so pass broker credentials only as `PactBroker(auth:)`.
+
 ## Usage tracking
 
 The Pact core can send an anonymous usage event to `google-analytics.com`. PactSwift turns that off. At its first call into the core, it sets `PACT_DO_NOT_TRACK=true` in the test process, unless the value the core reads is `true` or `false` already. The core reads `PACT_DO_NOT_TRACK`, and `pact_do_not_track` only when the upper-case name is not set. One variable gates both send paths:
