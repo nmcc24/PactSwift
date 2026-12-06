@@ -133,7 +133,7 @@ final class UserPactXCTests: XCTestCase {
 }
 ```
 
-The `executionTimeAllowance = 60` in the example applies only when test timeouts are enabled; `swift test` ignores it (see [Errors](#errors)).
+The `executionTimeAllowance = 60` in the example applies only when test timeouts are enabled; `swift test` ignores it (see [Errors](#errors)). In a test target with `MainActor` default isolation, declare an `XCTestCase` subclass `nonisolated` (its inherited initializers are nonisolated) and mark the test methods that use main-actor state `@MainActor`.
 
 Failures are thrown at `try await`, so they are reported the same way under both frameworks. PactSwift never calls `XCTFail`.
 
