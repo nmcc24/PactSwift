@@ -53,3 +53,8 @@ func brokerWithProviderTags() -> PactBroker {
 
 // Hashable, from another package.
 let selectorSet: Set<ConsumerVersionSelector> = [.mainBranch(), .matchingBranch()]
+
+// A provider that verifies a pact which declares a Pact plugin allows it explicitly.
+func optionsThatAllowPlugins() -> ProviderVerifier.Options {
+  ProviderVerifier.Options(provider: .init(name: "P", port: 8080), pactsSource: .files([]), allowPlugins: true)
+}

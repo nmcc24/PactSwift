@@ -429,6 +429,10 @@ PACT_DO_NOT_TRACK=false swift test
 
 Any other value, `1`, `TRUE` and `yes` included, leaves tracking off. An empty `PACT_DO_NOT_TRACK` is replaced by `true`, even if `pact_do_not_track` is `false`.
 
+## Pact plugins
+
+PactSwift's consumer side never writes pacts that need a Pact plugin. A pact from elsewhere can declare one, and verifying it makes the Pact core download and run the plugin. PactSwift refuses such pacts from files and directories unless `ProviderVerifier.Options(allowPlugins: true)`, and cannot check pacts from a broker or a URL. See [SECURITY.md](SECURITY.md).
+
 ## Versioning and support
 
 PactSwift follows semantic versioning. In 2.x releases the deployment targets stay iOS 17 and macOS 14 and the architecture stays arm64: raising them waits for 3.0. A 2.x minor release may require a newer Xcode, or raise the package's `swift-tools-version`; the changelog announces such a change one release ahead. Enums marked `@nonexhaustive` may gain cases in a minor release, so a `switch` over one needs `@unknown default:`. The deprecated completion-handler `run` stays in every 2.x release and is removed in 3.0. From 2.0.0 on, CI compares each change with the public API of the latest 2.x release.
