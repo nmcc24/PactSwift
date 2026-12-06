@@ -1,3 +1,4 @@
+import Foundation
 import PactFFI
 import PactSwift
 import Testing
@@ -69,7 +70,7 @@ private let mappingCases: [MappingCase] = [
       PactError(startFailure: .serverStartFailed(code: -3, reason: .couldNotStart, message: "could not start"))
     },
     check: {
-      if case .serverStartFailed(let code, let message) = $0 { code == -3 && message == "could not start" } else { false }
+      if case .serverStartFailed(let failure) = $0 { failure.code == -3 && failure.message == "could not start" } else { false }
     }
   ),
   MappingCase(
@@ -93,8 +94,8 @@ private let mappingCases: [MappingCase] = [
       PactError(writeFailure: .pactFileWriteFailed(code: 2, reason: .notWritten, message: "not written"), path: "/p/a-b.json")
     },
     check: {
-      if case .pactFileWriteFailed(let path, let code, let message) = $0 {
-        path == "/p/a-b.json" && code == 2 && message == "not written"
+      if case .pactFileWriteFailed(let failure) = $0 {
+        failure.path == "/p/a-b.json" && failure.code == 2 && failure.message == "not written"
       } else { false }
     }
   ),
@@ -102,8 +103,8 @@ private let mappingCases: [MappingCase] = [
     name: "write: invalidCString",
     make: { PactError(writeFailure: .invalidCString(argument: "directory"), path: "/p/a-b.json") },
     check: {
-      if case .pactFileWriteFailed(_, let code, let message) = $0 {
-        code == nil && message == "argument 'directory' contains a NUL character"
+      if case .pactFileWriteFailed(let failure) = $0 {
+        failure.code == nil && failure.message == "argument 'directory' contains a NUL character"
       } else { false }
     }
   ),
@@ -225,12 +226,54 @@ private func decodeMismatches(_ json: String) throws -> [Mismatch] {
   #expect(text == "the mock server reports that not all requests matched, but returned no mismatch details\nThen the test body threw: BodyFailure()")
 }
 
-@Test(.timeLimit(.minutes(2))) func startAndWriteDescriptionsPointToTheLog() {
-  let start = PactError.serverStartFailed(code: -3, message: "the mock server could not be started").description
-  let write = PactError.pactFileWriteFailed(path: "/p/a-b.json", code: 2, message: "not written").description
-  let notFromTheCore = PactError.pactFileWriteFailed(path: "/p/a-b.json", code: nil, message: "no directory").description
-  #expect(start.hasSuffix("; see the Pact core log on stderr (PACT_LOG_LEVEL)"))
-  #expect(write.hasSuffix("; see the Pact core log on stderr (PACT_LOG_LEVEL)"))
-  #expect(!notFromTheCore.contains("PACT_LOG_LEVEL"))
+private let logHint = "see the Pact core log on stderr (PACT_LOG_LEVEL)"
+
+@Test(.timeLimit(.minutes(2))) func startFailureDescriptionNamesTheCauseOnce() {
+  let error = PactError.serverStartFailed(
+    .init(code: -3, message: "the port could not be bound, or TLS could not be set up"))
+  let text = error.description
+  #expect(
+    text
+      == "the mock server could not be started (code -3): the port could not be bound, or TLS could not be set up; "
+      + "a macOS test hosted by a sandboxed app needs the entitlements com.apple.security.network.server and "
+      + "com.apple.security.network.client, and many parallel runs can run out of open files; \(logHint)")
+  #expect(text.components(separatedBy: "could not be started").count == 2)
+  #expect(error.errorDescription == text)
+}
+
+@Test(.timeLimit(.minutes(2))) func startFailureDescriptionForAPanic() {
+  let text = PactError.serverStartFailed(.init(code: -4, message: "the core panicked")).description
+  #expect(
+    text
+      == "the mock server could not be started (code -4): the core panicked; "
+      + "after a panic the Pact core can fail every later start in this process, so the first failing test shows "
+      + "the cause; \(logHint)")
+}
+
+@Test(.timeLimit(.minutes(2))) func startFailureDescriptionWithoutAHint() {
+  let text = PactError.serverStartFailed(.init(code: -1, message: "an invalid pact handle was received")).description
+  #expect(
+    text
+      == "the mock server could not be started (code -1): an invalid pact handle was received; "
+      + "see the Pact core log on stderr (PACT_LOG_LEVEL)")
+}
+
+@Test(.timeLimit(.minutes(2))) func writeFailureDescriptions() {
+  let fromTheCore = PactError.pactFileWriteFailed(
+    .init(path: "/p/a-b.json", code: 2, message: "the Pact core reported an I/O error")
+  ).description
+  #expect(
+    fromTheCore
+      == "the pact file /p/a-b.json could not be written (code 2): the Pact core reported an I/O error; \(logHint)")
+  let notFromTheCore = PactError.pactFileWriteFailed(.init(path: "/p/a-b.json", code: nil, message: "no directory"))
+    .description
+  #expect(notFromTheCore == "the pact file /p/a-b.json could not be written: no directory")
+}
+
+@Test(.timeLimit(.minutes(2))) func caseDescriptionIsThePayloadDescription() {
+  let start = PactError.StartFailure(code: -3, message: "m")
+  #expect(PactError.serverStartFailed(start).description == start.description)
+  let write = PactError.WriteFailure(path: "/p/a-b.json", code: 2, message: "m")
+  #expect(PactError.pactFileWriteFailed(write).description == write.description)
   #expect(PactError.invalidPact(reason: "x").errorDescription == PactError.invalidPact(reason: "x").description)
 }

@@ -200,6 +200,7 @@ func testGetUsersWithACompletionHandler() async throws {
 
 - 1.x reported failures with `XCTFail`, through `ErrorReportable`. `ErrorReportable` and `FileString` are gone. 2.0 throws: a `PactError` for the pact, the body's own error unchanged, and `verificationFailed(mismatches:bodyError:)` when the mock server saw a wrong request. After a wrong request, an `XCTSkip` or a `Test.cancel()` in the body is reported as that failure, because the wrong request is usually the cause. `run` has untyped `throws`.
 - Assert on the fields of `Mismatch` (`kind`, `method`, `path` and `details`), not on message text.
+- `serverStartFailed` and `pactFileWriteFailed` carry one struct each, `PactError.StartFailure` (`code`, `message`) and `PactError.WriteFailure` (`path`, `code`, `message`), and `ProviderVerifier.VerificationError.coreFailure` carries `CoreFailure` (`code`, `message`). Each struct can gain properties in 2.x. Write `catch PactError.serverStartFailed(let failure)` and read `failure.code`.
 - A failing or throwing run writes nothing. 1.x could still write the interaction.
 
 ## Matchers and generators
@@ -325,7 +326,7 @@ A provider that verifies these pacts sees the same contract, except where a bull
 - Provider verification is the product `PactSwiftVerifier`, with its own import.
 - The Pact core's usage tracking is off unless you set `PACT_DO_NOT_TRACK=false`. See [Usage tracking](README.md#usage-tracking).
 - `ProviderVerifier` is a struct. `verify(options:)` is `async throws(VerificationError)` and returns a `VerificationReport`. The `file:`, `line:` and `completionBlock:` parameters and the `Result<Bool, VerificationError>` return value are gone, and nothing calls `XCTFail`.
-- `VerificationError.error(String)` becomes `invalidOptions(reason:)`, `verificationFailed(VerificationReport)`, `coreFailure(code:message:)` and `cancelled`.
+- `VerificationError.error(String)` becomes `invalidOptions(reason:)`, `verificationFailed(VerificationReport)`, `coreFailure(CoreFailure)` and `cancelled`.
 - A run that verifies no interaction fails with `verificationFailed`. That includes a directory with no pact for the provider, and a filter that matches nothing or is not a valid regular expression.
 - `Provider(url:port:)` becomes `Provider(name:url:port:)`. A `.directories` source needs `name`. The URL is split into scheme, host and base path. A URL with another port, a query, a fragment or a user name or password is rejected.
 - `Options(logLevel:)` and `Options.LogLevel` are gone: set `PACT_LOG_LEVEL`. `Options(requestTimeout:)` is new, with a default of 5 seconds.

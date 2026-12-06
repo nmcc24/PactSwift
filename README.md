@@ -246,12 +246,12 @@ private func explain(_ error: PactError) -> String {
     "invalid pact: \(reason)"
   case .invalidInteraction(let description, let reason):
     "invalid interaction '\(description)': \(reason)"
-  case .serverStartFailed(let code, let message):
-    "the mock server did not start (\(code)): \(message)"
+  case .serverStartFailed(let failure):
+    "the mock server did not start (\(failure.code)): \(failure.message)"
   case .verificationFailed(let mismatches, let bodyError):
     "\(mismatches.count) mismatches; the body threw \(bodyError.map { "\($0)" } ?? "nothing")"
-  case .pactFileWriteFailed(let path, _, let message):
-    "the pact file \(path) was not written: \(message)"
+  case .pactFileWriteFailed(let failure):
+    "the pact file \(failure.path) was not written: \(failure.message)"
   case .coreFailure(let message):
     "the Pact core failed: \(message)"
   @unknown default:
@@ -259,6 +259,8 @@ private func explain(_ error: PactError) -> String {
   }
 }
 ```
+
+`serverStartFailed` and `pactFileWriteFailed` carry a struct, `PactError.StartFailure` and `PactError.WriteFailure`, that may gain properties in 2.x; `catch PactError.serverStartFailed(let failure) where failure.code == -3` reads one. Code -3 means the port could not be bound or TLS could not be set up. On macOS, a test bundle hosted by an app with App Sandbox needs the network entitlements `com.apple.security.network.server` and `com.apple.security.network.client` in the host app; without them a mock server can fail to start with -3. Code -4 means the Pact core panicked, which can make every later start in the process fail: look at the first test that failed.
 
 `run` has no time limit of its own. Under Swift Testing, use `.timeLimit`, which Swift Testing enforces under `swift test` and in Xcode (in whole minutes). XCTest's `executionTimeAllowance` is enforced only when test timeouts are on: the test plan's Test Timeouts setting, or `xcodebuild … -test-timeouts-enabled YES`. It is rounded up to whole minutes, and `swift test` never enforces it, so under `swift test` an XCTest test has no per-test limit: rely on the CI step's timeout, or write the test with Swift Testing. For the Pact core's log, see Logging below.
 

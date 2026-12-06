@@ -159,7 +159,7 @@ final class PactFileRegistry {
     do {
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     } catch {
-      throw .pactFileWriteFailed(path: shownPath, code: nil, message: String(describing: error))
+      throw .pactFileWriteFailed(.init(path: shownPath, code: nil, message: String(describing: error)))
     }
 
     // 2. The key.

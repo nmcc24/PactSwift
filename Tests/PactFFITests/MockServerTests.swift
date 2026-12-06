@@ -427,7 +427,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
       return
     }
     #expect(code == 2)
-    #expect(message == "the pact file could not be written", "\(message)")
+    #expect(message == "the Pact core reported an I/O error", "\(message)")
   }
   await server.shutdown()
 }

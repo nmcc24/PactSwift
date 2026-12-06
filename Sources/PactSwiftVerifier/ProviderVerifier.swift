@@ -47,7 +47,7 @@ public struct ProviderVerifier: Sendable {
     case 1:
       // The core catches a panic and returns the same code as a failed verification, with the panic's text as its
       // last error.
-      if let message = outcome.coreMessage { throw .coreFailure(code: 1, message: message) }
+      if let message = outcome.coreMessage { throw .coreFailure(.init(code: 1, message: message)) }
       throw .verificationFailed(report)
     default:
       // Code 2: the core's verification call itself returned an error, for example a plugin failure. The core
@@ -55,7 +55,7 @@ public struct ProviderVerifier: Sendable {
       let message =
         outcome.coreMessage
         ?? (report.output.isEmpty ? "pactffi_verifier_execute returned \(outcome.code)" : report.output)
-      throw .coreFailure(code: outcome.code, message: message)
+      throw .coreFailure(.init(code: outcome.code, message: message))
     }
   }
 }

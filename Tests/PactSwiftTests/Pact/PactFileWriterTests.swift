@@ -46,7 +46,7 @@ private func pactFile(_ directory: URL) -> URL {
     let pact = makePact(directory)
     let error = await thrownPactError { try await run(pact, interaction("lost")) }
     // The run must fail at the write itself, so the registry is the thing under test.
-    guard case .pactFileWriteFailed(_, let code, _)? = error, code == 2 else {
+    guard case .pactFileWriteFailed(let failure)? = error, failure.code == 2 else {
       Issue.record("expected pactFileWriteFailed with code 2, got \(String(describing: error))")
       return
     }
