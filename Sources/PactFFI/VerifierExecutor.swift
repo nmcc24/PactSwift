@@ -56,6 +56,9 @@ package actor VerifierExecutor {
 
     let output = unsafe takeOwnedConstCString(pactffi_verifier_output(handle, 1))
     let json = unsafe takeOwnedConstCString(pactffi_verifier_json(handle))
+    // The core keeps the run's ERROR lines under `verify:<provider>` in its in-memory log; nothing reads them, and
+    // they would stay for the life of the process. The string is ours to free.
+    _ = unsafe takeOwnedConstCString(pactffi_verifier_logs(handle))
     return VerifierOutcome(code: code, output: output, json: json, coreMessage: coreMessage)
   }
 

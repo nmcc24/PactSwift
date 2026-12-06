@@ -67,10 +67,22 @@ private let mappingCases: [MappingCase] = [
   MappingCase(
     name: "start: serverStartFailed",
     make: {
-      PactError(startFailure: .serverStartFailed(code: -3, reason: .couldNotStart, message: "could not start"))
+      PactError(
+        startFailure: .serverStartFailed(code: -3, reason: .couldNotStart, message: "could not start", coreReason: nil))
     },
     check: {
       if case .serverStartFailed(let failure) = $0 { failure.code == -3 && failure.message == "could not start" } else { false }
+    }
+  ),
+  MappingCase(
+    name: "start: serverStartFailed with a core reason",
+    make: {
+      PactError(
+        startFailure: .serverStartFailed(
+          code: -3, reason: .couldNotStart, message: "m", coreReason: "Address already in use (os error 48)"))
+    },
+    check: {
+      if case .serverStartFailed(let failure) = $0 { failure.coreReason == "Address already in use (os error 48)" } else { false }
     }
   ),
   MappingCase(
@@ -239,6 +251,19 @@ private let logHint = "see the Pact core log on stderr (PACT_LOG_LEVEL)"
       + "com.apple.security.network.client, and many parallel runs can run out of open files; \(logHint)")
   #expect(text.components(separatedBy: "could not be started").count == 2)
   #expect(error.errorDescription == text)
+}
+
+@Test(.timeLimit(.minutes(2))) func startFailureDescriptionUsesTheCoreReason() {
+  let text = PactError.serverStartFailed(
+    .init(
+      code: -3, message: "the port could not be bound, or TLS could not be set up",
+      coreReason: "Address already in use (os error 48)")
+  ).description
+  #expect(
+    text
+      == "the mock server could not be started (code -3): Address already in use (os error 48); "
+      + "a macOS test hosted by a sandboxed app needs the entitlements com.apple.security.network.server and "
+      + "com.apple.security.network.client, and many parallel runs can run out of open files; \(logHint)")
 }
 
 @Test(.timeLimit(.minutes(2))) func startFailureDescriptionForAPanic() {

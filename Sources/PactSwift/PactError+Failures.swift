@@ -7,14 +7,18 @@ extension PactError {
     public let code: Int32
     /// What PactSwift and the Pact core know about the failure.
     public let message: String
+    /// The reason the Pact core logged, for example "Address already in use (os error 48)". Nil when the core logged
+    /// none, or when the host app installed its own logger before PactSwift's first call into the core.
+    public let coreReason: String?
 
-    package init(code: Int32, message: String) {
+    package init(code: Int32, message: String, coreReason: String? = nil) {
       self.code = code
       self.message = message
+      self.coreReason = coreReason
     }
 
     public var description: String {
-      var text = "the mock server could not be started (code \(code)): \(message)"
+      var text = "the mock server could not be started (code \(code)): \(coreReason ?? message)"
       if let hint = Self.hint(for: code) { text += "; \(hint)" }
       return text + "; \(PactError.logHint)"
     }

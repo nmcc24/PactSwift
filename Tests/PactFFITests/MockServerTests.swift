@@ -224,7 +224,7 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
     _ = try handle.start(address: "not-an-address", port: 0, transport: "http")
     Issue.record("an invalid address should not start a server")
   } catch {
-    guard case .serverStartFailed(let code, let reason, let message) = error else {
+    guard case .serverStartFailed(let code, let reason, let message, _) = error else {
       Issue.record("unexpected error \(error)")
       return
     }
@@ -247,13 +247,17 @@ func bindsAnEphemeralLoopbackPort(_ index: Int) throws {
     _ = try second.start(address: "127.0.0.1", port: boundPort, transport: "http")
     Issue.record("a second server on a bound port should not start")
   } catch {
-    guard case .serverStartFailed(let code, let reason, let message) = error else {
+    guard case .serverStartFailed(let code, let reason, let message, let coreReason) = error else {
       Issue.record("unexpected error \(error)")
       return
     }
     #expect(code == -3)
     #expect(reason == .couldNotStart)
     #expect(!message.isEmpty)
+    // Unconditional: this is what catches a core upgrade that changes the marker text, or a logger that was
+    // installed before PactSwift's.
+    #expect(PactLogging.installation.applyStatus == 0)
+    #expect(coreReason?.contains("Address already in use") == true, "\(String(describing: coreReason))")
   }
   // Keeps the first server alive until here.
   let stillBound = a.port

@@ -6,7 +6,7 @@ package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
   case pactRejected(function: String, message: String)
   case interactionRejected(function: String, interaction: String, message: String)
   case invalidProviderStateParameters(interaction: String, message: String)
-  case serverStartFailed(code: Int32, reason: StartFailure, message: String)
+  case serverStartFailed(code: Int32, reason: StartFailure, message: String, coreReason: String?)
   case mockServerNotFound(port: UInt16)
   case malformedMismatches(json: String, message: String)
   case pactFileWriteFailed(code: Int32, reason: WriteFailure, message: String)
@@ -25,7 +25,7 @@ package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
   /// The raw FFI code, where there is one.
   package var code: Int32? {
     switch self {
-    case .serverStartFailed(let code, _, _), .pactFileWriteFailed(let code, _, _), .verifierRejected(_, let code): code
+    case .serverStartFailed(let code, _, _, _), .pactFileWriteFailed(let code, _, _), .verifierRejected(_, let code): code
     default: nil
     }
   }
@@ -40,8 +40,8 @@ package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
       "\(function) failed for interaction '\(interaction)': \(message)"
     case .invalidProviderStateParameters(let interaction, let message):
       "provider state parameters of interaction '\(interaction)' are invalid: \(message)"
-    case .serverStartFailed(let code, _, let message):
-      "pactffi_create_mock_server_for_transport failed (code \(code)): \(message)"
+    case .serverStartFailed(let code, _, let message, let coreReason):
+      "pactffi_create_mock_server_for_transport failed (code \(code)): \(message)" + (coreReason.map { " (\($0))" } ?? "")
     case .mockServerNotFound(let port):
       "no mock server on port \(port)"
     case .malformedMismatches(_, let message):
@@ -60,7 +60,7 @@ package enum FFIError: Error, Sendable, Hashable, CustomStringConvertible {
 
 extension FFIError {
   /// The header text of a `pactffi_create_mock_server_for_transport` failure code.
-  static func startFailure(code: Int32, message: String? = nil) -> FFIError {
+  static func startFailure(code: Int32, message: String? = nil, coreReason: String? = nil) -> FFIError {
     let reason: StartFailure
     let header: String
     switch code {
@@ -71,7 +71,7 @@ extension FFIError {
     case -5: (reason, header) = (.invalidAddress, "the address is not valid")
     default: (reason, header) = (.unknown, "unknown error")
     }
-    return .serverStartFailed(code: code, reason: reason, message: compose(header, message))
+    return .serverStartFailed(code: code, reason: reason, message: compose(header, message), coreReason: coreReason)
   }
 
   /// The header text of a `pactffi_write_pact_file` failure code.

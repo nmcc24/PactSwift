@@ -20,7 +20,7 @@ private let writeCases: [(Int32, FFIError.WriteFailure)] = [
 @Test(.timeLimit(.minutes(2)), arguments: startCases)
 func startCodeTable(_ code: Int32, _ expected: FFIError.StartFailure) {
   let error = FFIError.startFailure(code: code, message: "core said so")
-  guard case .serverStartFailed(let actualCode, let reason, let message) = error else {
+  guard case .serverStartFailed(let actualCode, let reason, let message, _) = error else {
     Issue.record("unexpected error \(error)")
     return
   }
@@ -30,6 +30,11 @@ func startCodeTable(_ code: Int32, _ expected: FFIError.StartFailure) {
   #expect(error.code == code)
   #expect(error.description.contains("code \(code)"))
   #expect(error.description.contains(message))
+}
+
+@Test(.timeLimit(.minutes(2)))
+func startFailureDescriptionEndsWithTheCoreReason() {
+  #expect(FFIError.startFailure(code: -3, coreReason: "r").description.hasSuffix("(r)"))
 }
 
 @Test(.timeLimit(.minutes(2)), arguments: writeCases)

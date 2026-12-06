@@ -20,10 +20,13 @@ enum LogLevel: Sendable, Equatable {
 /// What the one-time installation of the core's logger did. `applyStatus` is nil when the sink failed.
 struct LogInstallation: Sendable, Equatable {
   let sinkStatus: Int32
+  /// The in-memory sink's status; nil when the stderr sink failed first.
+  let bufferStatus: Int32?
   let applyStatus: Int32?
 }
 
-/// Routes the Pact core's log to stderr, once per process. The first call also decides the core's usage tracking
+/// Routes the Pact core's log to stderr, once per process, and keeps its ERROR lines in the core's in-memory buffer as
+/// well, which PactSwift empties (see `CoreLog`). The first call also decides the core's usage tracking
 /// (`UsageTracking.apply()`), before the core's logger or runtime exists.
 ///
 /// The level comes from `PACT_LOG_LEVEL` (trace, debug, info, warn, error, off). Without it,
@@ -45,14 +48,20 @@ package enum PactLogging {
     let attached = unsafe pactffi_logger_attach_sink("stderr", filter)
     guard attached == 0 else {
       PactLogging.report("could not attach the log sink (code \(attached)); logging stays off")
-      return LogInstallation(sinkStatus: attached, applyStatus: nil)
+      return LogInstallation(sinkStatus: attached, bufferStatus: nil, applyStatus: nil)
+    }
+    // A second sink, at ERROR whatever PACT_LOG_LEVEL says, so that a failed start can say why: the core logs the
+    // reason of a failed start, with no log ID, into its "global" buffer, which `CoreLog.drainGlobal()` empties.
+    let buffered = unsafe pactffi_logger_attach_sink("buffer", LevelFilter_Error)
+    if buffered != 0 {
+      PactLogging.report("could not attach the in-memory log sink (code \(buffered)); a failed start will not say why")
     }
     let applied = pactffi_logger_apply()
     if applied != 0 {
       // -1: a logger is installed already, for example by the host app. Not an error.
       PactLogging.report("could not apply the logger (code \(applied)); logging stays as it is")
     }
-    return LogInstallation(sinkStatus: attached, applyStatus: applied)
+    return LogInstallation(sinkStatus: attached, bufferStatus: buffered, applyStatus: applied)
   }()
 
   static func level(from environment: [String: String]) -> LogLevel {

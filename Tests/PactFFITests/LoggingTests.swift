@@ -32,6 +32,7 @@ func levelFromEnvironment(_ row: LogLevelCase) {
   PactLogging.bootstrap()
   let installation = PactLogging.installation
   #expect(installation.sinkStatus == 0)
-  // -1 means a logger was installed already, for example by another test.
-  #expect(installation.applyStatus == 0 || installation.applyStatus == -1)
+  #expect(installation.bufferStatus == 0)
+  // Nothing in this package installs another logger. A -1 here would make the start-reason checks vacuous.
+  #expect(installation.applyStatus == 0)
 }

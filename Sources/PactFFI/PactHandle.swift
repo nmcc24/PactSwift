@@ -213,6 +213,9 @@ package struct PactHandle: ~Copyable {
   @PactCoreActor
   consuming func start(address: String, port: UInt16, transport: String) throws(FFIError) -> RunningServer {
     let raw = self.raw
+    // Older lines out, so that only this start's lines are read below. Starts run one at a time on this executor.
+    // Before clearing the core's last error, so that nothing runs between the clear and the start but the start.
+    _ = CoreLog.drainGlobal()
     FFIError.clearCoreMessage()
     let result: Int32
     do throws(FFIError) {
@@ -227,7 +230,9 @@ package struct PactHandle: ~Copyable {
       throw error
     }
     guard result > 0, result <= Int32(UInt16.max) else {
-      let error = FFIError.startFailure(code: result, message: FFIError.coreMessage())
+      let message = FFIError.coreMessage()
+      let coreReason = CoreLog.startReason(in: CoreLog.drainGlobal())
+      let error = FFIError.startFailure(code: result, message: message, coreReason: coreReason)
       _ = consume self
       throw error
     }

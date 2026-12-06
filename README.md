@@ -260,7 +260,7 @@ private func explain(_ error: PactError) -> String {
 }
 ```
 
-`serverStartFailed` and `pactFileWriteFailed` carry a struct, `PactError.StartFailure` and `PactError.WriteFailure`, that may gain properties in 2.x; `catch PactError.serverStartFailed(let failure) where failure.code == -3` reads one. Code -3 means the port could not be bound or TLS could not be set up. On macOS, a test bundle hosted by an app with App Sandbox needs the network entitlements `com.apple.security.network.server` and `com.apple.security.network.client` in the host app; without them a mock server can fail to start with -3. Code -4 means the Pact core panicked, which can make every later start in the process fail: look at the first test that failed.
+`serverStartFailed` and `pactFileWriteFailed` carry a struct, `PactError.StartFailure` and `PactError.WriteFailure`, that may gain properties in 2.x; `catch PactError.serverStartFailed(let failure) where failure.code == -3` reads one. Code -3 means the port could not be bound or TLS could not be set up. On macOS, a test bundle hosted by an app with App Sandbox needs the network entitlements `com.apple.security.network.server` and `com.apple.security.network.client` in the host app; without them a mock server can fail to start with -3. `failure.coreReason` holds the reason the Pact core logged, such as `Operation not permitted (os error 1)` for a missing entitlement or `Address already in use (os error 48)`. Code -4 means the Pact core panicked, which can make every later start in the process fail: look at the first test that failed.
 
 `run` has no time limit of its own. Under Swift Testing, use `.timeLimit`, which Swift Testing enforces under `swift test` and in Xcode (in whole minutes). XCTest's `executionTimeAllowance` is enforced only when test timeouts are on: the test plan's Test Timeouts setting, or `xcodebuild … -test-timeouts-enabled YES`. It is rounded up to whole minutes, and `swift test` never enforces it, so under `swift test` an XCTest test has no per-test limit: rely on the CI step's timeout, or write the test with Swift Testing. For the Pact core's log, see Logging below.
 
@@ -409,6 +409,8 @@ let options = ProviderVerifier.Options(
 The Pact core logs to standard error. Set `PACT_LOG_LEVEL` to `trace`, `debug`, `info`, `warn`, `error` (the default) or `off`, in the scheme's Test environment or in the shell. The variable that 1.x used, `PACT_ENABLE_LOGGING=all`, still means `debug`. The verifier also prints its own text to standard output during a run.
 
 At `debug` or `trace`, the Pact core logs each pact source of a verification, including the first four characters and the length of a broker password or token (all of it when it has four characters or fewer). Use those levels only where nobody else reads the log. Printing a `PactBroker` or `ProviderVerifier.Options` shows `<redacted>` for the password and token given to `PactBroker(auth:)`. A URL prints as written, including a user name or password in it (`print(options)` shows it), so pass broker credentials only as `PactBroker(auth:)`.
+
+PactSwift also keeps the core's ERROR lines in the core's memory, to say why a mock server did not start, and empties that copy at each start, at each mock server's cleanup and after each verification. `PACT_LOG_LEVEL=off` silences standard error, not that copy.
 
 ## Usage tracking
 

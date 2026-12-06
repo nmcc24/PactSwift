@@ -90,8 +90,8 @@ extension PactError {
   /// From `PactHandle.start`.
   package init(startFailure error: FFIError) {
     switch error {
-    case .serverStartFailed(let code, _, let message):
-      self = .serverStartFailed(StartFailure(code: code, message: message))
+    case .serverStartFailed(let code, _, let message, let coreReason):
+      self = .serverStartFailed(StartFailure(code: code, message: message, coreReason: coreReason))
     default:
       self = .coreFailure(message: error.description)
     }
