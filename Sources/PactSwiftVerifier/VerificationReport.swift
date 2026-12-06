@@ -10,8 +10,9 @@ public struct VerificationReport: Sendable, Hashable {
   /// Pact sources that failed before any of their interactions ran, one line each as
   /// `<what failed>: <message>`, for example `Failed to load pact: No pacts found for provider …`.
   public let sourceFailures: [String]
-  /// True when the core returned 0 and verified at least one interaction. When the core's JSON report did not
-  /// decode, true when the core returned 0.
+  /// True when the core returned 0 and its JSON report decoded and shows at least one verified interaction. The core
+  /// does not fail a run for a pending interaction (`PactBroker(includePending:)`, WIP pacts), so a passed report can
+  /// hold interactions whose `passed` is false; their `pending` is true.
   public let passed: Bool
   /// Whether the core's JSON report decoded.
   let isDecoded: Bool
@@ -41,8 +42,9 @@ public struct VerificationReport: Sendable, Hashable {
     interactions = results
     sourceFailures = decoded.map(Self.failedSources(in:)) ?? []
     isDecoded = decoded != nil
-    // The zero-interaction guard: a run that returns 0 without verifying an interaction has verified nothing.
-    passed = outcome.code == 0 && (decoded == nil || !results.isEmpty)
+    // The zero-interaction guard: a run that returns 0 without verifying an interaction has verified nothing, and a
+    // report that cannot be read cannot show that it did.
+    passed = outcome.code == 0 && decoded != nil && !results.isEmpty
   }
 
   private static func failedSources(in report: CoreReport) -> [String] {
@@ -108,7 +110,9 @@ private struct CoreInteraction: Decodable {
     providerStates = try container.decodeIfPresent([String].self, forKey: .providerStates) ?? []
     result = try container.decode(String.self, forKey: .result)
     pending = try container.decodeIfPresent(Bool.self, forKey: .pending) ?? false
-    mismatch = try container.decodeIfPresent(CoreMismatch.self, forKey: .mismatch)
+    // Lenient, as `errors` is: the details of a failed pending interaction, the one case where a run that returned 0
+    // holds a mismatch, must not make a passing report unreadable, and so turn a passing run into a failure.
+    mismatch = (try? container.decodeIfPresent(CoreMismatch.self, forKey: .mismatch)) ?? nil
   }
 }
 

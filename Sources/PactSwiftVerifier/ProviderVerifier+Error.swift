@@ -35,7 +35,8 @@ extension ProviderVerifier {
     public struct CoreFailure: Sendable, CustomStringConvertible {
       /// The code the Pact core returned, or nil when it returned none.
       public let code: Int32?
-      /// The core's message, or the verifier's output when the core gave no message.
+      /// The core's message, or the verifier's output when the core gave no message. For code 0 it is PactSwift's own
+      /// text: the core returned success, but its report could not be read.
       public let message: String
 
       package init(code: Int32?, message: String) {
