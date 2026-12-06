@@ -46,4 +46,67 @@ struct IncludesTests {
     let text = try encoded(.includes(["Foo", "B.r"], combine: .or))
     #expect(text == #"{"pact:matcher:type":"regex","regex":".*(Foo|B\\.r).*","value":"Foo B.r"}"#)
   }
+
+  // MARK: - The example contains every value
+
+  /// A matcher check that models the core's regex matching of the whole text, in which `.` does not match a newline.
+  private static let wholeTextSource = ExampleSource(regexMatcherCheck: { pattern, text in
+    guard let expression = try? NSRegularExpression(pattern: "^(?:" + pattern + ")$") else { return nil }
+    let range = NSRange(text.startIndex..<text.endIndex, in: text)
+    return expression.firstMatch(in: text, range: range) == nil ? .noMatch("no match") : nil
+  })
+
+  private func reason(_ value: PactValue, header: String? = nil, using source: ExampleSource = fixedSource()) -> String? {
+    do {
+      _ = try IntegrationJSON.parameter(
+        value, at: header == nil ? .query : .header, examples: source, headerName: header)
+      return nil
+    } catch {
+      if case .invalidArgument(let message) = error { return message }
+      return "\(error)"
+    }
+  }
+
+  @Test func andExampleWithEveryValueIsWritten() throws {
+    _ = try encoded(.includes(["paid", "open"], generate: "paid and open"))
+  }
+
+  @Test func andExampleMissingAValueThrows() {
+    #expect(
+      reason(.includes(["paid"], generate: "Order is open"))
+        == "includes(_:combine:generate:): the example 'Order is open' does not contain 'paid', so the matcher would reject its own example"
+    )
+  }
+
+  @Test func andComparesUTF8BytesNotCharacters() {
+    // `"e\u{301}" == "\u{e9}"` in Swift, but the core compares bytes.
+    #expect(
+      reason(.includes(["e\u{301}"], generate: "caf\u{e9}"))
+        == "includes(_:combine:generate:): the example 'caf\u{e9}' does not contain 'e\u{301}', so the matcher would reject its own example"
+    )
+    #expect(reason(.includes(["e"], generate: "e\u{301}")) == nil)
+    #expect(reason(.includes(["\u{e9}"], generate: "caf\u{e9}")) == nil)
+  }
+
+  @Test func andInAListHeaderChecksEachElement() {
+    #expect(
+      reason(.includes(["json"], generate: "text/html, application/json"), header: "Accept")
+        == "includes(_:combine:generate:): element 'text/html' of the comma-separated header value does not contain 'json', so the matcher would reject its own example"
+    )
+  }
+
+  @Test func andInAPlainHeaderUsesTheTrimmedValue() {
+    #expect(reason(.includes(["json"], generate: " application/json "), header: "Content-Type") == nil)
+  }
+
+  @Test func orWithOneNewlineValueIsAccepted() {
+    // The newline is inside the chosen alternative, so `.*` on both sides matches nothing.
+    #expect(reason(.includes(["a\nb"], combine: .or), using: Self.wholeTextSource) == nil)
+  }
+
+  @Test func orWithTwoNewlineValuesThrows() throws {
+    // Whichever alternative is chosen, the other value's newline is left for a `.*`, which does not match it.
+    let text = try #require(reason(.includes(["a\nb", "c\nd"], combine: .or), using: Self.wholeTextSource))
+    #expect(text.hasPrefix("includes(_:combine:generate:): "))
+  }
 }
