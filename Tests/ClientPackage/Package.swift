@@ -2,8 +2,10 @@
 import PackageDescription
 
 // A client of PactSwift and PactSwiftVerifier, built in CI the way an app or a library uses it. It depends on PactSwift
-// by path here; the release checklist resolves it by URL. It sets no Swift settings (the language mode is the tools'
-// default), which shows that PactSwift needs none from a client. CI adds warnings as errors from the command line.
+// by path here; the release checklist resolves it by URL. It sets no Swift settings on the main targets (the language
+// mode is the tools' default), which shows that PactSwift needs none from a client. Two test targets compile a client
+// the way many app test targets are set up: Swift 5 language mode, and `MainActor` default isolation. CI adds warnings
+// as errors from the command line.
 // The package holds a consumer (UserClient) and the provider it talks to (UsersProvider), and UsersRoundTripTests
 // checks one against the other through a pact file. UsersProvider is a product too, for Tests/BrokerCheck. With two
 // products Xcode makes the scheme UserClient-Package, the only one that tests every target.
@@ -35,6 +37,22 @@ let package = Package(
         .product(name: "PactSwift", package: "PactSwift"),
         .product(name: "PactSwiftVerifier", package: "PactSwift"),
       ]
+    ),
+    .testTarget(
+      name: "Swift5ClientTests",
+      dependencies: [
+        .product(name: "PactSwift", package: "PactSwift"),
+        .product(name: "PactSwiftVerifier", package: "PactSwift"),
+      ],
+      swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
+    .testTarget(
+      name: "MainActorClientTests",
+      dependencies: [
+        .product(name: "PactSwift", package: "PactSwift"),
+        .product(name: "PactSwiftVerifier", package: "PactSwift"),
+      ],
+      swiftSettings: [.defaultIsolation(MainActor.self)]
     ),
   ],
   swiftLanguageModes: [.v6]
