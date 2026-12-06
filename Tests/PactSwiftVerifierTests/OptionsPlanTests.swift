@@ -39,8 +39,25 @@ private func rejection(_ options: Options) -> String? {
   }
 }
 
+/// Records an issue when `reason` repeats a part of `url`: its scheme (unless it is `http` or `https`, which the
+/// messages name as the right ones), user name, password, host, port, path, query or fragment. A part shorter than
+/// three characters is not checked, because it can occur in any text.
+private func expectNoURLText(_ reason: String, from url: URL, sourceLocation: SourceLocation = #_sourceLocation) {
+  var parts: [String] = []
+  if let scheme = url.scheme, scheme != "http", scheme != "https" { parts.append(scheme) }
+  parts.append(contentsOf: [
+    url.user(percentEncoded: true), url.password(percentEncoded: true), url.host(percentEncoded: true),
+    url.port.map(String.init), url.path(percentEncoded: true), url.query(percentEncoded: true),
+    url.fragment(percentEncoded: true),
+  ].compactMap { $0 })
+  for part in parts where part.count >= 3 {
+    #expect(!reason.contains(part), "the reason repeats '\(part)': \(reason)", sourceLocation: sourceLocation)
+  }
+}
+
 private let directory = Options.PactsSource.directories([URL(filePath: "/tmp/pacts", directoryHint: .isDirectory)])
 private let namedProvider = Provider(name: "API Provider", port: 8080)
+private let webBroker = URL(string: "https://broker.url")!
 
 private func brokerCall(
   url: String = "https://broker.url", username: String? = nil, password: String? = nil, token: String? = nil,
@@ -346,30 +363,150 @@ struct OptionsPlanTests {
 
   @Test
   func ruleSchemeIsHTTP() throws {
-    let ftp = Options(
-      provider: .init(url: try #require(URL(string: "ftp://127.0.0.1")) as URL, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
-    #expect(rejection(ftp) == "the provider URL must use http or https, not ftp")
-    let none = Options(
-      provider: .init(url: try #require(URL(string: "127.0.0.1")) as URL, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
-    #expect(rejection(none) == "the provider URL must use http or https, not no scheme")
+    let files = Options.PactsSource.files([URL(filePath: "/a.json")])
+    let ftp = try #require(URL(string: "ftp://127.0.0.1"))
+    let reason = try #require(rejection(Options(provider: .init(url: ftp, port: 8080), pactsSource: files)))
+    #expect(reason == "the provider URL must use http or https, but it has another scheme")
+    expectNoURLText(reason, from: ftp)
+    let none = try #require(URL(string: "127.0.0.1"))
+    let noScheme = try #require(rejection(Options(provider: .init(url: none, port: 8080), pactsSource: files)))
+    #expect(noScheme == "the provider URL must use http or https, but it has no scheme")
+    expectNoURLText(noScheme, from: none)
   }
 
-  @Test
-  func ruleHostQueryAndFragment() throws {
-    for text in ["http://[::1]", "http://127.0.0.1?x=1", "http://127.0.0.1#top"] {
-      let options = Options(
-        provider: .init(url: try #require(URL(string: text)) as URL, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
-      #expect(
-        rejection(options) == "the provider URL needs a host name or IPv4 address and no query or fragment: \(text)")
-    }
+  @Test(arguments: [
+    ("http://[::1]", "the provider URL has an IPv6 host, which the Pact core cannot use"),
+    ("http://127.0.0.1?x=1", "the provider URL has a query, which is not supported"),
+    ("http://127.0.0.1#top", "the provider URL has a fragment, which is not supported"),
+    (
+      "http://alice:s3cr3t@127.0.0.1",
+      "the provider URL has a user name or password, which the Pact core does not send to the provider"
+    ),
+    (
+      "http://alice@127.0.0.1",
+      "the provider URL has a user name or password, which the Pact core does not send to the provider"
+    ),
+    ("http:///users", "the provider URL has no host"),
+  ])
+  func ruleProviderURLPartsAreNamedWithoutTheURL(_ text: String, _ expected: String) throws {
+    let url = try #require(URL(string: text))
+    let options = Options(provider: .init(url: url, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
+    let reason = try #require(rejection(options))
+    #expect(reason == expected)
+    expectNoURLText(reason, from: url)
   }
 
   @Test
   func ruleURLPortMatchesThePort() throws {
-    let options = Options(
-      provider: .init(url: try #require(URL(string: "http://127.0.0.1:9000")) as URL, port: 8080),
-      pactsSource: .files([URL(filePath: "/a.json")]))
-    #expect(rejection(options) == "the provider URL's port 9000 differs from the provider port 8080")
+    let url = try #require(URL(string: "http://127.0.0.1:9000"))
+    let options = Options(provider: .init(url: url, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
+    let reason = try #require(rejection(options))
+    #expect(reason == "the provider URL's port differs from the provider port 8080")
+    #expect(!reason.contains("9000"))
+  }
+
+  @Test
+  func aProviderURLWithAPathIsValid() throws {
+    let url = try #require(URL(string: "http://127.0.0.1/api/v1"))
+    let options = Options(provider: .init(url: url, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
+    #expect(rejection(options) == nil)
+    #expect(try calls(options).first == .setProviderInfo(name: nil, scheme: "http", host: "127.0.0.1", port: 8080, path: "/api/v1"))
+  }
+
+  @Test(arguments: [
+    ("broker.example.com", "the broker URL must use http or https, but it has no scheme"),
+    ("ftp://broker.example.com", "the broker URL must use http or https, but it has another scheme"),
+    ("https:///x", "the broker URL has no host"),
+    (
+      "https://ci:secret@broker.example.com",
+      "the broker URL has a user name or password; pass them as PactBroker(auth:) instead"
+    ),
+  ])
+  func ruleBrokerURLIsAWebURL(_ text: String, _ expected: String) throws {
+    let options = Options(provider: .init(port: 8080), pactsSource: .broker(try broker(url: text)))
+    let reason = try #require(rejection(options))
+    #expect(reason == expected)
+    expectNoURLText(reason, from: try #require(URL(string: text)))
+  }
+
+  @Test
+  func ruleStateChangeURLIsAWebURL() throws {
+    func reason(_ url: URL) throws -> String {
+      let options = Options(provider: namedProvider, pactsSource: directory, stateChangeURL: url)
+      let text = try #require(rejection(options))
+      expectNoURLText(text, from: url)
+      return text
+    }
+    #expect(
+      try reason(try #require(URL(string: "localhost:8080/state")))
+        == "the state change URL must use http or https, but it has another scheme; write it with 'http://' or 'https://' in front"
+    )
+    // A file URL has no host either, and gets no hint.
+    #expect(
+      try reason(URL(filePath: "/state")) == "the state change URL must use http or https, but it has another scheme")
+    #expect(
+      try reason(try #require(URL(string: "http://u@127.0.0.1:9/state")))
+        == "the state change URL has a user name or password, which PactSwift does not accept in a URL")
+  }
+
+  @Test
+  func rulePactURLsAreWebURLs() throws {
+    let valid = try #require(URL(string: "http://127.0.0.1:9/p.json"))
+    func reason(_ urls: [URL]) throws -> String {
+      try #require(rejection(Options(provider: .init(port: 8080), pactsSource: .urls(urls))))
+    }
+    let ftp = try #require(URL(string: "ftp://x/p.json"))
+    let ftpReason = try reason([valid, ftp])
+    #expect(ftpReason == "pact URL 2 must use http or https, but it has another scheme")
+    expectNoURLText(ftpReason, from: ftp)
+    let credentials = try #require(URL(string: "http://u:p@127.0.0.1:9/p.json"))
+    let credentialsReason = try reason([credentials])
+    #expect(
+      credentialsReason
+        == "pact URL 1 has a user name or password, which PactSwift does not accept in a URL; "
+        + "to fetch pacts with credentials, use a .broker source with PactBroker(auth:)")
+    expectNoURLText(credentialsReason, from: credentials)
+  }
+
+  @Test
+  func aSchemeThatIsAUserNameIsNotPrinted() throws {
+    let url = try #require(URL(string: "ci-user:tok3n@ci.example/p.json"))
+    let reason = try #require(rejection(Options(provider: .init(port: 8080), pactsSource: .urls([url]))))
+    #expect(reason == "pact URL 1 must use http or https, but it has another scheme; write it with 'http://' or 'https://' in front")
+    #expect(!reason.contains("ci-user"))
+    #expect(!reason.contains("tok3n"))
+    expectNoURLText(reason, from: url)
+  }
+
+  @Test(arguments: [
+    ("https://ci:tok3n@ci.example/b/1", "the build URL has a user name or password, which would be published to the broker"),
+    ("ci.example/b/1", "the build URL must use http or https, but it has no scheme"),
+  ])
+  func ruleBuildURLIsAWebURLWithoutCredentials(_ text: String, _ expected: String) throws {
+    let url = try #require(URL(string: text))
+    let source = try broker(publishResults: .init(providerVersion: "1.2.3", buildURL: url))
+    let reason = try #require(rejection(Options(provider: .init(port: 8080), pactsSource: .broker(source))))
+    #expect(reason == expected)
+    expectNoURLText(reason, from: url)
+  }
+
+  @Test
+  func webURLsWithoutCredentialsAreAccepted() throws {
+    let pact = try #require(URL(string: "http://127.0.0.1:9/p.json"))
+    let state = try #require(URL(string: "http://127.0.0.1:9/state"))
+    let urls = Options(provider: .init(port: 8080), pactsSource: .urls([pact]), stateChangeURL: state)
+    #expect(rejection(urls) == nil)
+    let plan = try calls(urls)
+    #expect(plan.contains(.urlSource(url: "http://127.0.0.1:9/p.json", username: nil, password: nil, token: nil)))
+    #expect(plan.contains(.setProviderState(url: "http://127.0.0.1:9/state", teardown: false, body: true)))
+
+    let build = try #require(URL(string: "https://ci.example/b/1"))
+    let source = try broker(publishResults: .init(providerVersion: "1.2.3", buildURL: build))
+    let withBuild = Options(provider: .init(port: 8080), pactsSource: .broker(source))
+    #expect(rejection(withBuild) == nil)
+    #expect(
+      try calls(withBuild).contains(
+        .setPublishOptions(providerVersion: "1.2.3", buildURL: "https://ci.example/b/1", providerTags: [], providerBranch: nil)))
   }
 
   @Test
@@ -421,7 +558,7 @@ struct OptionsPlanTests {
     let reason = try #require(rejection(sourceOptions(kind, [url])))
     switch example {
     case "scheme":
-      #expect(reason == "the \(kind) source must hold file URLs, got the scheme 'https'")
+      #expect(reason == "the \(kind) source must hold file URLs, but it holds a URL with another scheme")
     case "no scheme":
       #expect(reason == "the \(kind) source must hold file URLs, but it has no scheme")
     case "filePath", "fileURLWithPath":
@@ -431,9 +568,7 @@ struct OptionsPlanTests {
           + "pass an absolute file URL, such as base.appending(path:)")
     case "host":
       #expect(
-        reason
-          == "the \(kind) source holds a file URL with the host 'server'; "
-          + "only file URLs without a host, or with 'localhost', are supported")
+        reason == "the \(kind) source holds a file URL with a host other than 'localhost', which is not supported")
     case "user", "port":
       #expect(reason == "the \(kind) source holds a file URL with user information or a port, which are not supported")
     case "query", "fragment":
@@ -455,7 +590,7 @@ struct OptionsPlanTests {
   func theSchemeMessageDoesNotRepeatCredentials() throws {
     // The second has no scheme and still carries user information; the third carries a secret in its query.
     let examples = [
-      ("https://user:secret@example.com/p.json", "got the scheme 'https'"),
+      ("https://user:secret@example.com/p.json", "but it holds a URL with another scheme"),
       ("//user:secret@example.com/p.json", "but it has no scheme"),
       ("Pacts/p.json?token=secret", "but it has no scheme"),
     ]
@@ -472,6 +607,7 @@ struct OptionsPlanTests {
         let reason = try #require(rejection(sourceOptions(kind, [url])))
         #expect(reason == "the \(kind) source must hold file URLs, \(ending)")
         #expect(!reason.contains("secret"))
+        #expect(!reason.contains("https"))
       }
     }
   }
@@ -519,24 +655,30 @@ struct OptionsPlanTests {
     (Options(provider: .init(name: "", port: 8080), pactsSource: .files([URL(filePath: "/a.json")])), "the provider name is empty"),
     (
       Options(
+        provider: .init(name: "", port: 8080),
+        pactsSource: .broker(PactBroker(url: webBroker, auth: .token(.init("t")), providerName: "P"))),
+      "the provider name is empty"
+    ),
+    (
+      Options(
         provider: .init(port: 8080),
         pactsSource: .broker(
           PactBroker(
-            withProviderTags: ["", "x"], url: URL(filePath: "/broker"), auth: .token(.init("t")), providerName: "P"))),
+            withProviderTags: ["", "x"], url: webBroker, auth: .token(.init("t")), providerName: "P"))),
       "a provider tag is empty"
     ),
     (
       Options(
         provider: .init(port: 8080),
         pactsSource: .broker(
-          PactBroker(url: URL(filePath: "/broker"), auth: .token(.init("t")), providerName: "P", providerBranch: ""))),
+          PactBroker(url: webBroker, auth: .token(.init("t")), providerName: "P", providerBranch: ""))),
       "the provider branch is empty or blank"
     ),
     (
       Options(
         provider: .init(port: 8080),
         pactsSource: .broker(
-          PactBroker(url: URL(filePath: "/broker"), auth: .token(.init("t")), providerName: "P", providerBranch: " "))),
+          PactBroker(url: webBroker, auth: .token(.init("t")), providerName: "P", providerBranch: " "))),
       "the provider branch is empty or blank"
     ),
   ])

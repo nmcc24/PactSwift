@@ -90,7 +90,7 @@ struct PactNameAndDirectoryTests {
       let ran = RunCounter()
       let url = try #require(URL(string: "https://example.com/pacts"))
       let reason = await invalidPactReason(makePact(url), ran: ran)
-      #expect(reason == "the directory must be a file URL, got the scheme 'https'")
+      #expect(reason == "the directory must be a file URL, but it has another scheme")
       #expect(ran.value == 0)
       try expectNothingWritten(in: directory)
     }
@@ -181,7 +181,7 @@ struct PactNameAndDirectoryTests {
       let ran = RunCounter()
       let url = try #require(URL(string: "file://server/tmp/pacts"))
       let reason = await invalidPactReason(makePact(url), ran: ran)
-      #expect(reason?.hasPrefix("the directory has the host 'server'") == true)
+      #expect(reason == "the directory has a host other than 'localhost', which is not supported")
       #expect(ran.value == 0)
       try expectNothingWritten(in: directory)
     }

@@ -6,14 +6,18 @@ extension ProviderVerifier {
   /// Options are validated before the Pact core runs: an invalid option throws
   /// ``VerificationError/invalidOptions(reason:)`` and nothing is sent to the provider. The rejections are: a port
   /// outside 1 to 65535; a provider URL that is not `http` or `https`, has no host, has an IPv6 host, has a query or
-  /// fragment, or names another port; a `.directories` source without ``Provider/init(name:url:port:)``'s `name`; a
+  /// fragment, or names another port; a provider, broker, state change, `.urls` or build URL that is not `http` or
+  /// `https`, has no host, or has a user name or password (for a broker, pass them as `PactBroker(auth:)`); a
+  /// `.directories` source without ``Provider/init(name:url:port:)``'s `name`; a
   /// `.directories` or `.files` URL that is not a file URL, is relative to a base URL, has a host other than
   /// `localhost`, has user information or a port, has a query or fragment, has an encoded `/` or NUL in its path, or
   /// has a path that is not absolute; a broker source whose provider name differs from ``Provider``'s or is empty; an
   /// empty source or filter value; an empty provider name, provider tag or provider version to publish; an empty or
   /// blank provider branch, or name in a consumer version selector;
   /// ``ConsumerVersionSelector/matchingBranch(consumer:)`` without a provider branch; WIP pacts without a provider
-  /// branch or provider tags; and a request timeout under one millisecond.
+  /// branch or provider tags; and a request timeout under one millisecond. No `invalidOptions` message prints a URL or
+  /// any part of one. The Pact core's own output, which `verificationFailed` and `coreFailure` include, can name the
+  /// broker and pact URLs, so do not put a secret in the path or query of a URL.
   public struct Options: Sendable, Hashable {
     /// Where the pacts come from.
     @nonexhaustive
@@ -29,7 +33,9 @@ extension ProviderVerifier {
       /// Pact files: `pactffi_verifier_add_file_source`, one call per file, with the URL's path. Each must be an
       /// absolute file URL, as for ``directories(_:)``.
       case files([URL])
-      /// Pacts served over HTTP: `pactffi_verifier_url_source`, one call per URL, without authentication.
+      /// Pacts served over HTTP: `pactffi_verifier_url_source`, one call per URL, without authentication. A URL must be
+      /// `http` or `https` with a host, without a user name or password. To fetch pacts with credentials, use a
+      /// `.broker` source with `PactBroker(auth:)`.
       case urls([URL])
     }
 
@@ -74,7 +80,8 @@ extension ProviderVerifier {
     ///   - stateChangeURL: The URL the core posts provider state changes to, as JSON in the body, before each
     ///     interaction and without a teardown request: `pactffi_verifier_set_provider_state` with `url`, `teardown`
     ///     0 and `body` 1. The core retries a request that fails with a 5xx, 408 or 429 response up to 8 times with
-    ///     back-off (`PACT_PROVIDER_STATE_CHANGE_RETRIES` changes that).
+    ///     back-off (`PACT_PROVIDER_STATE_CHANGE_RETRIES` changes that). It must be `http` or `https` with a host,
+    ///     and without a user name or password.
     ///   - requestTimeout: How long each request to the provider may take, from 1 millisecond: `request_timeout` of
     ///     `pactffi_verifier_set_verification_options`, in milliseconds. It also bounds the state change requests.
     ///     The core has no timeout for the verification as a whole.

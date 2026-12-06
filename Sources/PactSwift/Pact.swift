@@ -238,8 +238,9 @@ public struct Pact: Sendable {
   private static func checkDirectory(_ directory: URL) throws(PactError) {
     guard directory.isFileURL else {
       throw .invalidPact(
-        reason: directory.scheme.map { "the directory must be a file URL, got the scheme '\($0)'" }
-          ?? "the directory must be a file URL, but it has no scheme"
+        reason: directory.scheme == nil
+          ? "the directory must be a file URL, but it has no scheme"
+          : "the directory must be a file URL, but it has another scheme"
       )
     }
     // A URL made with `URL(fileURLWithPath:)` for a relative path carries the working directory as its base URL,
@@ -251,7 +252,7 @@ public struct Pact: Sendable {
     }
     if let host = directory.host(percentEncoded: false), !host.isEmpty, host != "localhost" {
       throw .invalidPact(
-        reason: "the directory has the host '\(host)'; only file URLs without a host, or with 'localhost', are supported"
+        reason: "the directory has a host other than 'localhost', which is not supported"
       )
     }
     // The path is all that is used, so user information, a port, a query or a fragment would be dropped without a word.
