@@ -82,32 +82,47 @@ extension ProviderVerifier.Options {
     }
 
     if let url = provider.url {
-      let scheme = url.scheme?.lowercased()
-      guard scheme == "http" || scheme == "https" else {
-        throw invalid("the provider URL must use http or https, not \(url.scheme ?? "no scheme")")
-      }
+      // No message prints the URL or a part of it: it can carry credentials in its user information and its query.
+      try validateWebURL(
+        url, "the provider URL",
+        userInformation: "the provider URL has a user name or password, which the Pact core does not send to the provider")
       // Foundation returns an IPv6 host without its brackets, and the core cannot use one.
-      guard let host = url.host(percentEncoded: false), !host.isEmpty, !host.contains(":"),
-        url.query(percentEncoded: true) == nil, url.fragment(percentEncoded: true) == nil
-      else {
-        throw invalid(
-          "the provider URL needs a host name or IPv4 address and no query or fragment: \(url.absoluteString)")
+      if url.host(percentEncoded: false)?.contains(":") == true {
+        throw invalid("the provider URL has an IPv6 host, which the Pact core cannot use")
+      }
+      if url.query(percentEncoded: true) != nil { throw invalid("the provider URL has a query, which is not supported") }
+      if url.fragment(percentEncoded: true) != nil {
+        throw invalid("the provider URL has a fragment, which is not supported")
       }
       if let urlPort = url.port, urlPort != provider.port {
-        throw invalid("the provider URL's port \(urlPort) differs from the provider port \(provider.port)")
+        throw invalid("the provider URL's port differs from the provider port \(provider.port)")
       }
     }
 
     if provider.name == "" { throw invalid("the provider name is empty") }
 
+    if let stateChangeURL {
+      try validateWebURL(
+        stateChangeURL, "the state change URL",
+        userInformation: "the state change URL has a user name or password, which PactSwift does not accept in a URL")
+    }
+
     switch pactsSource {
     case .broker(let broker):
+      try validateWebURL(
+        broker.url, "the broker URL",
+        userInformation: "the broker URL has a user name or password; pass them as PactBroker(auth:) instead")
       if broker.providerName.isEmpty { throw invalid("the broker's provider name is empty") }
       if let name = provider.name, name != broker.providerName {
         throw invalid("the provider name \(name) differs from the broker's provider name \(broker.providerName)")
       }
       if broker.verificationResults?.providerVersion.isEmpty == true {
         throw invalid("the provider version to publish is empty")
+      }
+      if let buildURL = broker.verificationResults?.buildURL {
+        try validateWebURL(
+          buildURL, "the build URL",
+          userInformation: "the build URL has a user name or password, which would be published to the broker")
       }
       if let branch = broker.providerBranch, isBlank(branch) {
         throw invalid("the provider branch is empty or blank")
@@ -137,6 +152,12 @@ extension ProviderVerifier.Options {
       try validateFileURLs(files, kind: "files")
     case .urls(let urls):
       if urls.isEmpty { throw invalid("the urls source is empty") }
+      for (index, url) in urls.enumerated() {
+        try validateWebURL(
+          url, "pact URL \(index + 1)",
+          userInformation: "pact URL \(index + 1) has a user name or password, which PactSwift does not accept in a "
+            + "URL; to fetch pacts with credentials, use a .broker source with PactBroker(auth:)")
+      }
     }
 
     switch filter {
@@ -160,11 +181,12 @@ extension ProviderVerifier.Options {
     if urls.isEmpty { throw invalid("the \(kind) source is empty") }
     for url in urls {
       guard url.isFileURL else {
-        // Only the scheme, and no URL text when there is none: a URL can carry credentials in its user information,
-        // also without a scheme (`//user:secret@host/p.json`), and in its query.
+        // Neither the scheme nor any other part: a URL can carry credentials in its user information, also without a
+        // scheme (`//user:secret@host/p.json`), and in its query, and its scheme can be a user name.
         throw invalid(
-          url.scheme.map { "the \(kind) source must hold file URLs, got the scheme '\($0)'" }
-            ?? "the \(kind) source must hold file URLs, but it has no scheme")
+          url.scheme == nil
+            ? "the \(kind) source must hold file URLs, but it has no scheme"
+            : "the \(kind) source must hold file URLs, but it holds a URL with another scheme")
       }
       // A URL made with `URL(filePath: "Pacts")` carries the working directory as its base URL, which cannot be told
       // apart from an absolute base that the caller chose.
@@ -174,9 +196,7 @@ extension ProviderVerifier.Options {
             + "pass an absolute file URL, such as base.appending(path:)")
       }
       if let host = url.host(percentEncoded: false), !host.isEmpty, host != "localhost" {
-        throw invalid(
-          "the \(kind) source holds a file URL with the host '\(host)'; "
-            + "only file URLs without a host, or with 'localhost', are supported")
+        throw invalid("the \(kind) source holds a file URL with a host other than 'localhost', which is not supported")
       }
       // The core receives the path only, so user information, a port, a query or a fragment would be dropped without a
       // word, as they are not for the provider URL, which rejects a query and a fragment.
@@ -202,6 +222,25 @@ extension ProviderVerifier.Options {
             + "receive as the URL spells it")
       }
     }
+  }
+
+  /// Checks that `url` is an `http` or `https` URL with a host and without a user name or password. The messages name
+  /// the URL by its role and print no part of it, not even its scheme: in `ci-user:tok3n@host` the scheme is
+  /// `ci-user`, and a URL can carry credentials in its user information and its query. `userInformation` is the
+  /// message for a URL with a user name or password, because the right advice depends on the role.
+  private func validateWebURL(
+    _ url: URL, _ role: String, userInformation reason: String
+  ) throws(ProviderVerifier.VerificationError) {
+    let scheme = url.scheme?.lowercased()
+    guard scheme == "http" || scheme == "https" else {
+      guard url.scheme != nil else { throw invalid("\(role) must use http or https, but it has no scheme") }
+      // `localhost:8080/state` parses with the scheme `localhost` and no host.
+      let hint =
+        url.host(percentEncoded: true) == nil && !url.isFileURL ? "; write it with 'http://' or 'https://' in front" : ""
+      throw invalid("\(role) must use http or https, but it has another scheme" + hint)
+    }
+    if url.user(percentEncoded: true) != nil || url.password(percentEncoded: true) != nil { throw invalid(reason) }
+    guard url.host(percentEncoded: false)?.isEmpty == false else { throw invalid("\(role) has no host") }
   }
 
   // MARK: - Calls

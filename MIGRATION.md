@@ -327,13 +327,14 @@ A provider that verifies these pacts sees the same contract, except where a bull
 - `ProviderVerifier` is a struct. `verify(options:)` is `async throws(VerificationError)` and returns a `VerificationReport`. The `file:`, `line:` and `completionBlock:` parameters and the `Result<Bool, VerificationError>` return value are gone, and nothing calls `XCTFail`.
 - `VerificationError.error(String)` becomes `invalidOptions(reason:)`, `verificationFailed(VerificationReport)`, `coreFailure(code:message:)` and `cancelled`.
 - A run that verifies no interaction fails with `verificationFailed`. That includes a directory with no pact for the provider, and a filter that matches nothing or is not a valid regular expression.
-- `Provider(url:port:)` becomes `Provider(name:url:port:)`. A `.directories` source needs `name`. The URL is split into scheme, host and base path. A URL with another port, a query or a fragment is rejected.
+- `Provider(url:port:)` becomes `Provider(name:url:port:)`. A `.directories` source needs `name`. The URL is split into scheme, host and base path. A URL with another port, a query, a fragment or a user name or password is rejected.
 - `Options(logLevel:)` and `Options.LogLevel` are gone: set `PACT_LOG_LEVEL`. `Options(requestTimeout:)` is new, with a default of 5 seconds.
 - `PactBroker.Either<SimpleAuth, APIToken>` becomes `PactBroker.Authentication`. The cases `.auth` and `.token` are unchanged.
 - `PactBroker.VerificationResults(providerVersion:providerTags:)` becomes `VerificationResults(providerVersion:buildURL:)`. The provider tags move to `PactBroker(providerTags:)`, which is deprecated and removed in 3.0, beside the new `providerBranch:` (see "Consumer version selectors"). Publishing with an empty provider version throws. 1.x skipped publishing without a message.
 - `WIPPacts(since:providerVersion:)` becomes `WIPPacts(since:)`. The date uses the calendar year. 1.x's week-based year gave the wrong year in late December.
 - Every broker source uses the pacts-for-verification request. Several `.states` or `.descriptions` values are one alternation.
 - Options are validated before the core runs: an empty provider name or tag, an empty or blank branch, and an IPv6 host, are rejected.
+- The broker URL, `stateChangeURL`, each `.urls` URL and `VerificationResults(buildURL:)` must be `http` or `https` with a host and without a user name or password (pass a broker's as `PactBroker(auth:)`). 1.x passed them on unchecked, and the Pact core failed later in its own words, or used the credentials of a `.urls` or state change URL as basic authentication.
 - The core prints the verifier's text to standard output.
 
 The broker example of the 1.x README, in 2.0:

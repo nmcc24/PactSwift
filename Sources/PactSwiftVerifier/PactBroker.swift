@@ -51,7 +51,8 @@ public struct PactBroker: Sendable, Hashable {
 
     /// - Parameters:
     ///   - version: The provider's version (`provider_version`). It must not be empty.
-    ///   - buildURL: A link to the CI build, sent with the results (`build_url`).
+    ///   - buildURL: A link to the CI build, sent with the results (`build_url`). It must be `http` or `https` with a
+    ///     host, and without a user name or password, which would be published to the broker.
     public init(providerVersion version: String, buildURL: URL? = nil) {
       self.providerVersion = version
       self.buildURL = buildURL
@@ -74,7 +75,8 @@ public struct PactBroker: Sendable, Hashable {
   /// [Pactflow](https://pactflow.io/) by default; a self-hosted broker needs configuration for them.
   ///
   /// - Parameters:
-  ///   - url: The broker's URL (`url`).
+  ///   - url: The broker's URL (`url`). It must be `http` or `https` with a host, and without a user name or
+  ///     password: pass those as `auth:`.
   ///   - auth: How to authenticate (`username` and `password`, or `token`). Printing the broker or the options shows
   ///     `<redacted>` for the password and the token.
   ///     - Note: At `PACT_LOG_LEVEL=debug` or `trace` the Pact core logs the first four characters and the length of
