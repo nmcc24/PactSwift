@@ -6,7 +6,9 @@ package import PactFFI
 /// Swift Testing. An error thrown by the test body is not wrapped: `run` rethrows it unchanged, or carries it in
 /// ``verificationFailed(mismatches:bodyError:)`` when the mock server had received a wrong request first.
 ///
-/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
+/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`. The
+/// payloads ``StartFailure`` and ``WriteFailure`` may gain properties in a 2.x release; the other cases' values are
+/// fixed.
 @nonexhaustive
 public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError {
   /// The consumer or provider name, or the directory, is not usable, two different pairs of names give one pact
@@ -15,13 +17,14 @@ public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError 
   /// An interaction failed validation or encoding, the core refused it, its description was reused, or one pact
   /// file would get it both with and without provider states.
   case invalidInteraction(description: String, reason: String)
-  case serverStartFailed(code: Int32, message: String)
+  /// The mock server did not start. ``StartFailure`` has the Pact core's code and what is known about the cause.
+  case serverStartFailed(StartFailure)
   /// The mock server did not get every expected request, or got others. `bodyError` is what the test body threw
   /// after the mock server had received a request that no interaction expects or that did not match; it is nil when
   /// the body returned. `mismatches` includes the expected requests that never arrived.
   case verificationFailed(mismatches: [Mismatch], bodyError: (any Error)?)
-  /// `code` is nil when the failure did not come from the Pact core.
-  case pactFileWriteFailed(path: String, code: Int32?, message: String)
+  /// The pact file was not written. ``WriteFailure`` has the file and the cause.
+  case pactFileWriteFailed(WriteFailure)
   /// The Pact core broke its own contract.
   case coreFailure(message: String)
 
@@ -33,16 +36,12 @@ public enum PactError: Error, Sendable, CustomStringConvertible, LocalizedError 
       "invalid pact: \(reason)"
     case .invalidInteraction(let description, let reason):
       "invalid interaction '\(description)': \(reason)"
-    case .serverStartFailed(let code, let message):
-      "the mock server could not be started (code \(code)): \(message); \(Self.logHint)"
+    case .serverStartFailed(let failure):
+      failure.description
     case .verificationFailed(let mismatches, let bodyError):
       Self.verificationText(mismatches) + (bodyError.map { "\nThen the test body threw: \($0)" } ?? "")
-    case .pactFileWriteFailed(let path, let code, let message):
-      if let code {
-        "the pact file \(path) could not be written (code \(code)): \(message); \(Self.logHint)"
-      } else {
-        "the pact file \(path) could not be written: \(message)"
-      }
+    case .pactFileWriteFailed(let failure):
+      failure.description
     case .coreFailure(let message):
       "the Pact core failed: \(message)"
     }
@@ -92,7 +91,7 @@ extension PactError {
   package init(startFailure error: FFIError) {
     switch error {
     case .serverStartFailed(let code, _, let message):
-      self = .serverStartFailed(code: code, message: message)
+      self = .serverStartFailed(StartFailure(code: code, message: message))
     default:
       self = .coreFailure(message: error.description)
     }
@@ -107,9 +106,9 @@ extension PactError {
   package init(writeFailure error: FFIError, path: String) {
     switch error {
     case .pactFileWriteFailed(let code, _, let message):
-      self = .pactFileWriteFailed(path: path, code: code, message: message)
+      self = .pactFileWriteFailed(WriteFailure(path: path, code: code, message: message))
     case .invalidCString:
-      self = .pactFileWriteFailed(path: path, code: nil, message: error.description)
+      self = .pactFileWriteFailed(WriteFailure(path: path, code: nil, message: error.description))
     default:
       self = .coreFailure(message: error.description)
     }

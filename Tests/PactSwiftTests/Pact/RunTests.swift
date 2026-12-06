@@ -253,12 +253,12 @@ private func failingRun() async throws {
         _ = try await call(server, "/users/1")
       }
     }
-    guard case .pactFileWriteFailed(let path, let code, _)? = error else {
+    guard case .pactFileWriteFailed(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
-    #expect(code == nil)
-    #expect(path == file.path + "/web-users.json")
+    #expect(failure.code == nil)
+    #expect(failure.path == file.path + "/web-users.json")
   }
 }
 
@@ -273,11 +273,11 @@ private func failingRun() async throws {
         _ = try await call(server, "/users/1")
       }
     }
-    guard case .pactFileWriteFailed(_, let code, _)? = error else {
+    guard case .pactFileWriteFailed(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
-    #expect(code == 2)
+    #expect(failure.code == 2)
   }
 }
 

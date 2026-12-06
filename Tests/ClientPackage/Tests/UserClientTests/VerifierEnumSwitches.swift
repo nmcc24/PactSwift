@@ -10,7 +10,7 @@ func describe(_ error: ProviderVerifier.VerificationError) -> String {
   switch error {
   case .invalidOptions(let reason): "invalidOptions: \(reason)"
   case .verificationFailed(let report): "verificationFailed: \(report.interactions.count) interactions"
-  case .coreFailure(let code, let message): "coreFailure \(code.map { "\($0)" } ?? "none"): \(message)"
+  case .coreFailure(let failure): "coreFailure \(failure.code.map { "\($0)" } ?? "none"): \(failure.message)"
   case .cancelled: "cancelled"
   @unknown default: "a VerificationError this client does not know"
   }

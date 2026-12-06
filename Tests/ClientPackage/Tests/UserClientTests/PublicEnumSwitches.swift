@@ -10,11 +10,11 @@ func describe(_ error: PactError) -> String {
   switch error {
   case .invalidPact(let reason): "invalidPact: \(reason)"
   case .invalidInteraction(let description, let reason): "invalidInteraction \(description): \(reason)"
-  case .serverStartFailed(let code, let message): "serverStartFailed \(code): \(message)"
+  case .serverStartFailed(let failure): "serverStartFailed \(failure.code): \(failure.message)"
   case .verificationFailed(let mismatches, let bodyError):
     "verificationFailed: \(mismatches.count) mismatches, body error \(bodyError.map { "\($0)" } ?? "none")"
-  case .pactFileWriteFailed(let path, let code, let message):
-    "pactFileWriteFailed \(path) \(String(describing: code)): \(message)"
+  case .pactFileWriteFailed(let failure):
+    "pactFileWriteFailed \(failure.path) \(String(describing: failure.code)): \(failure.message)"
   case .coreFailure(let message): "coreFailure: \(message)"
   @unknown default: "a PactError this client does not know"
   }
@@ -29,6 +29,18 @@ func outcome(of pact: Pact, _ interaction: Interaction) async -> String {
     return describe(error)
   } catch {
     return "the body threw \(error)"
+  }
+}
+
+/// A client that reads the code of a failure to start, as the README shows.
+func codeOfAPortFailure(_ run: () async throws -> Void) async -> Int32? {
+  do {
+    try await run()
+    return nil
+  } catch PactError.serverStartFailed(let failure) where failure.code == -3 {
+    return failure.code
+  } catch {
+    return nil
   }
 }
 

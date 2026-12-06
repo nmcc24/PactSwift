@@ -66,7 +66,7 @@ extension FFIError {
     switch code {
     case -1: (reason, header) = (.invalidHandle, "an invalid pact handle was received")
     case -2: (reason, header) = (.invalidTransportConfig, "the transport config is not valid JSON")
-    case -3: (reason, header) = (.couldNotStart, "the mock server could not be started")
+    case -3: (reason, header) = (.couldNotStart, "the port could not be bound, or TLS could not be set up")
     case -4: (reason, header) = (.panicked, "the core panicked")
     case -5: (reason, header) = (.invalidAddress, "the address is not valid")
     default: (reason, header) = (.unknown, "unknown error")
@@ -80,7 +80,7 @@ extension FFIError {
     let header: String
     switch code {
     case 1: (reason, header) = (.panicked, "the core panicked")
-    case 2: (reason, header) = (.notWritten, "the pact file could not be written")
+    case 2: (reason, header) = (.notWritten, "the Pact core reported an I/O error")
     case 3: (reason, header) = (.serverNotFound, "no mock server was found on the port")
     default: (reason, header) = (.unknown, "unknown error")
     }

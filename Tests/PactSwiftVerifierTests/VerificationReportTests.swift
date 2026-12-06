@@ -183,8 +183,8 @@ struct VerificationReportTests {
   func descriptionsOfTheOtherErrors() {
     typealias Failure = ProviderVerifier.VerificationError
     #expect(Failure.invalidOptions(reason: "the port is wrong").description == "invalid verification options: the port is wrong")
-    #expect(Failure.coreFailure(code: 2, message: "boom").description == "the Pact core's verifier failed (code 2): boom")
-    #expect(Failure.coreFailure(code: nil, message: "boom").description == "the Pact core's verifier failed: boom")
+    #expect(Failure.coreFailure(.init(code: 2, message: "boom")).description == "the Pact core's verifier failed (code 2): boom")
+    #expect(Failure.coreFailure(.init(code: nil, message: "boom")).description == "the Pact core's verifier failed: boom")
     #expect(Failure.cancelled.description == "the verification was cancelled before it started")
     #expect(Failure.cancelled.errorDescription == Failure.cancelled.description)
   }

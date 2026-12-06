@@ -71,7 +71,7 @@ public struct Pact: Sendable {
   ///     example from `#filePath`. On the iOS simulator, do not use the temporary directory: it does not survive
   ///     to the next test run, and with parallel testing not even to the end of the run. On a physical iOS device
   ///     the directory must be writable by the app, such as the temporary directory, or the write throws
-  ///     ``PactError/pactFileWriteFailed(path:code:message:)``.
+  ///     ``PactError/pactFileWriteFailed(_:)``.
   ///   - transport: ``Transport/http`` (the default) or ``Transport/https`` for the mock server.
   ///
   /// `run` checks these and throws ``PactError/invalidPact(reason:)``.

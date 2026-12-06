@@ -47,12 +47,12 @@ private func explain(_ error: PactError) -> String {
     "invalid pact: \(reason)"
   case .invalidInteraction(let description, let reason):
     "invalid interaction '\(description)': \(reason)"
-  case .serverStartFailed(let code, let message):
-    "the mock server did not start (\(code)): \(message)"
+  case .serverStartFailed(let failure):
+    "the mock server did not start (\(failure.code)): \(failure.message)"
   case .verificationFailed(let mismatches, let bodyError):
     "\(mismatches.count) mismatches; the body threw \(bodyError.map { "\($0)" } ?? "nothing")"
-  case .pactFileWriteFailed(let path, _, let message):
-    "the pact file \(path) was not written: \(message)"
+  case .pactFileWriteFailed(let failure):
+    "the pact file \(failure.path) was not written: \(failure.message)"
   case .coreFailure(let message):
     "the Pact core failed: \(message)"
   @unknown default:

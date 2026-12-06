@@ -2,7 +2,8 @@ public import Foundation
 import PactFFI
 
 extension ProviderVerifier {
-  /// Why a verification did not pass.
+  /// Why a verification did not pass. The payload ``CoreFailure`` may gain properties in a 2.x release; the other
+  /// cases' values are fixed.
   @nonexhaustive
   public enum VerificationError: Error, Sendable, CustomStringConvertible, LocalizedError {
     /// The options cannot be verified; nothing was sent to the provider.
@@ -10,7 +11,7 @@ extension ProviderVerifier {
     /// The core ran, and at least one interaction or pact source failed, or no interaction was verified.
     case verificationFailed(VerificationReport)
     /// The core's verifier failed in a way other than a failed verification.
-    case coreFailure(code: Int32?, message: String)
+    case coreFailure(CoreFailure)
     /// The task was cancelled before the verification started.
     case cancelled
 
@@ -20,15 +21,33 @@ extension ProviderVerifier {
         return "invalid verification options: \(reason)"
       case .verificationFailed(let report):
         return Self.describe(report)
-      case .coreFailure(let code, let message):
-        guard let code else { return "the Pact core's verifier failed: \(message)" }
-        return "the Pact core's verifier failed (code \(code)): \(message)"
+      case .coreFailure(let failure):
+        return failure.description
       case .cancelled:
         return "the verification was cancelled before it started"
       }
     }
 
     public var errorDescription: String? { description }
+
+    /// A failure of the Pact core's verifier. It may gain properties, and conformances such as `Equatable`, in a 2.x
+    /// release. Only PactSwift creates one.
+    public struct CoreFailure: Sendable, CustomStringConvertible {
+      /// The code the Pact core returned, or nil when it returned none.
+      public let code: Int32?
+      /// The core's message, or the verifier's output when the core gave no message.
+      public let message: String
+
+      package init(code: Int32?, message: String) {
+        self.code = code
+        self.message = message
+      }
+
+      public var description: String {
+        guard let code else { return "the Pact core's verifier failed: \(message)" }
+        return "the Pact core's verifier failed (code \(code)): \(message)"
+      }
+    }
 
     /// A failure of the core call itself: unusable options come back as `invalidOptions`, everything else as a
     /// `coreFailure`.
@@ -37,7 +56,7 @@ extension ProviderVerifier {
       case .invalidCString, .tooManyValues:
         self = .invalidOptions(reason: error.description)
       default:
-        self = .coreFailure(code: error.code, message: error.description)
+        self = .coreFailure(CoreFailure(code: error.code, message: error.description))
       }
     }
 
