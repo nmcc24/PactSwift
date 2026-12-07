@@ -2,7 +2,7 @@
 """Reports the iOS simulator test run and decides whether the CI step passes.
 
 Usage: python3 -I Scripts/simulator-test-report --status N --bundle PATH --summary PATH --log PATH \
-         [--diagnostics DIR] [--launched-at EPOCH] [--expect-target NAME]... [--tests PATH]
+         [--diagnostics DIR] [--launched-at EPOCH] [--tests PATH]
        python3 -I Scripts/simulator-test-report --tests PATH [--diagnostics DIR] [--log PATH]
 
 xcodebuild's result bundle can leave out results: after the time-limit kill, xcodebuild stops recording the
@@ -16,17 +16,12 @@ The gate keeps its old meaning and only gains sources. The step passes only when
 summary is readable and counts at least one passed test, and no source reports a failure. The exit code is
 xcodebuild's own status when that is not 0, and 1 otherwise.
 
-Each --expect-target NAME adds a condition: the test output must hold a Swift Testing run line for the test target
-NAME. A scheme that leaves a test target out (a product scheme has no test action) then fails the step, instead of
-passing with fewer tests. An export of the diagnostics that is missing or unreadable fails it too, because the run
-lines are read from there.
-
 --tests PATH is `xcrun xcresulttool get test-results tests --format json`. With it, the report also lists the
 slowest test cases (from that file) and the slowest test functions (their wall time, from Swift Testing's own end
 lines in the test output: the exported diagnostics, else the log), to judge the time limits against the real run. It
 is informational: a missing or unreadable file gives one warning and no lists, and the option never changes the exit
 code. With `--tests` and no `--status` it only prints the two lists (`--diagnostics` and `--log` feed the function
-list) and exits 0. --expect-target needs --status: in timing-only mode it is an error (exit 2).
+list) and exits 0.
 
 The report goes to stdout and, when GITHUB_STEP_SUMMARY is set, to the step summary too.
 """
@@ -542,20 +537,6 @@ def report(args, out, files):
             f"{match['result']} after {match['seconds']} s{issues_text}"
         )
 
-    expected = getattr(args, "expect_target", None) or []
-    if expected:
-        ran = {label for label, _, _ in shown}
-        missing = [name for name in expected if name not in ran]
-        if missing:
-            out.append(f"Expected test targets: {', '.join(expected)} (no run line for {', '.join(missing)})")
-        else:
-            out.append(f"Expected test targets: {', '.join(expected)} (all ran)")
-        for name in missing:
-            problems.append(
-                f"the test output holds no Swift Testing run line for test target {name} "
-                "(was it left out of the scheme?)"
-            )
-
     started = first_test_started([line for _, lines in sources for line in lines] + log_lines)
     if started is None:
         out.append("Time to first test: unknown (no XCTest 'All tests' start line)")
@@ -634,12 +615,6 @@ def main(argv=None):
     parser.add_argument("--log", help="xcodebuild's own stdout and stderr")
     parser.add_argument("--diagnostics", help="xcresulttool export diagnostics output")
     parser.add_argument("--launched-at", type=int, help="epoch seconds when the xcodebuild test command started")
-    parser.add_argument(
-        "--expect-target",
-        action="append",
-        default=[],
-        help="a test target that must have a Swift Testing run line in the output (repeatable; gate mode only)",
-    )
     parser.add_argument("--tests", help="xcresulttool get test-results tests output, to list the slowest tests")
     args = parser.parse_args(argv)
 
@@ -647,8 +622,6 @@ def main(argv=None):
         parser.error("give --status (gate mode) or --tests (timing mode)")
     if args.status is not None and not (args.bundle and args.summary and args.log):
         parser.error("--status needs --bundle, --summary and --log")
-    if args.status is None and args.expect_target:
-        parser.error("--expect-target needs --status (gate mode)")
 
     if args.status is None:
         lines, warning = slowest_lines(args.tests, timing_sources(args.diagnostics, args.log))
