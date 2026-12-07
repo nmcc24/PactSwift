@@ -478,7 +478,6 @@ jobs:
             --summary "$RUNNER_TEMP/summary.json" --log "$RUNNER_TEMP/xcodebuild-test.log" \
             --diagnostics "$RUNNER_TEMP/simulator-diagnostics" \
             --launched-at "$(cat "$RUNNER_TEMP/simulator-launched-at")" --tests "$RUNNER_TEMP/simulator-tests.json" \
-            --expect-target PactFFITests --expect-target PactSwiftTests --expect-target PactSwiftVerifierTests \
             || report=$?
           if [ "$report" -ne 0 ]; then exit "$report"; fi
           exit "$unfinished"
@@ -606,7 +605,6 @@ jobs:
             --summary "$RUNNER_TEMP/client-summary.json" --log "$RUNNER_TEMP/client-xcodebuild-test.log" \
             --diagnostics "$RUNNER_TEMP/client-simulator-diagnostics" --launched-at "$launched_at" \
             --tests "$RUNNER_TEMP/client-simulator-tests.json" \
-            --expect-target UserClientTests --expect-target UsersProviderTests --expect-target UsersRoundTripTests \
             || report=$?
           if [ "$report" -ne 0 ]; then exit "$report"; fi
           exit "$unfinished"

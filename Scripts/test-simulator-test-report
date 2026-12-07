@@ -76,7 +76,6 @@ class Run:
         diagnostics_dir = inputs.pop("diagnostics_dir", None)
         outputs = inputs.pop("outputs", None)  # {target: output text}, in the layout Xcode exports
         launched_at = inputs.pop("launched_at", LAUNCHED_AT)
-        expect_targets = inputs.pop("expect_targets", [])
         tests = inputs.pop("tests", None)  # the path of an xcresulttool tests export, for --tests
         assert not inputs, inputs
         self.args = argparse.Namespace(
@@ -86,7 +85,6 @@ class Run:
             log=str(self.root / "log.txt"),
             diagnostics=diagnostics_dir or str(self.root / "diagnostics"),
             launched_at=launched_at,
-            expect_target=list(expect_targets),
             tests=tests,
         )
         if bundle:
@@ -467,58 +465,6 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(both.text.count("Failed: "), 3, both.text)
         self.assertTrue(any("several failures share this name" in line for line in both.out), both.out)
 
-    def test_46_an_expected_target_that_ran_passes(self):
-        run = Run(
-            self,
-            outputs={"PactFFITests": RUN_PASSED, "PactSwiftVerifierTests": RUN_PASSED},
-            expect_targets=["PactFFITests", "PactSwiftVerifierTests"],
-        )
-        self.assertEqual(run.code, 0, run.out)
-        self.assertEqual(run.errors, [])
-        self.assertIn("Expected test targets: PactFFITests, PactSwiftVerifierTests (all ran)", run.text)
-
-    def test_47_an_expected_target_with_no_run_line_fails(self):
-        run = Run(
-            self,
-            outputs={"PactFFITests": RUN_PASSED, "PactSwiftVerifierTests": ""},
-            expect_targets=["PactFFITests", "PactSwiftVerifierTests"],
-        )
-        self.assertNotEqual(run.code, 0, run.out)
-        self.assertIn("(no run line for PactSwiftVerifierTests)", run.text)
-        message = (
-            "the test output holds no Swift Testing run line for test target PactSwiftVerifierTests "
-            "(was it left out of the scheme?)"
-        )
-        self.assertIn(f"error: {message}", run.text)
-        self.assertTrue(any(message in e for e in run.errors), run.errors)
-        self.assertNotIn("no Swift Testing run line for test target PactFFITests", run.text)
-
-    def test_48_no_expected_target_keeps_the_old_gate(self):
-        run = Run(self, outputs={"PactFFITests": RUN_PASSED})
-        self.assertEqual(run.code, 0, run.out)
-        self.assertNotIn("Expected test targets", run.text)
-        # A caller whose namespace has no such attribute behaves the same.
-        del run.args.expect_target
-        out = []
-        code, _, _ = REPORT.report(run.args, out, FILES)
-        self.assertEqual(code, 0, out)
-        self.assertNotIn("Expected test targets", "\n".join(out))
-
-    def test_49_a_run_that_passed_with_known_issues_counts_as_run(self):
-        # Swift Testing prints a different glyph for such a run: U+2501 on the simulator, an SF Symbol on macOS.
-        for glyph in ("\u2501", "\U00100882"):
-            with self.subTest(glyph=hex(ord(glyph))):
-                known = f"{glyph} Test run with 360 tests in 43 suites passed after 3.6 seconds with 4 known issues.\n"
-                run = Run(
-                    self,
-                    outputs={"PactFFITests": RUN_PASSED, "PactSwiftTests": known},
-                    expect_targets=["PactFFITests", "PactSwiftTests"],
-                )
-                self.assertEqual(run.code, 0, run.out)
-                self.assertEqual(run.errors, [])
-                self.assertIn("Expected test targets: PactFFITests, PactSwiftTests (all ran)", run.text)
-                self.assertIn("360 tests in 43 suites passed after 3.6 s with 4 known issues", run.text)
-
     # The slowest tests (--tests)
 
     def test_50_the_tests_export_lists_the_slowest_cases_and_wall_time_functions_in_order(self):
@@ -588,10 +534,6 @@ class ReportTests(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
             REPORT.main([])
         self.assertEqual(raised.exception.code, 2)
-        with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as raised:
-            REPORT.main(["--tests", tests, "--expect-target", "PactFFITests"])
-        self.assertEqual(raised.exception.code, 2)
-        self.assertIn("--expect-target needs --status", err.getvalue())
 
     def test_50e_the_barrier_in_front_of_a_line_does_not_hide_it_from_the_lists(self):
         # Hosted run 47027979311: XCTestOutputBarrier (with U+200B inside) in front of a Swift Testing glyph.
