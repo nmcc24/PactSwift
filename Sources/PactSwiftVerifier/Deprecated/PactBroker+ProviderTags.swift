@@ -19,7 +19,7 @@ extension PactBroker {
   )
   public init(
     url: URL,
-    auth: Authentication,
+    auth: Authentication? = nil,
     providerName: String,
     providerBranch: String? = nil,
     providerTags: [String],

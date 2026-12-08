@@ -8,7 +8,7 @@ private typealias Provider = ProviderVerifier.Provider
 
 private func broker(
   url: String = "https://broker.url",
-  auth: PactBroker.Authentication = .token(.init("test-token")),
+  auth: PactBroker.Authentication? = .token(.init("test-token")),
   providerName: String = "API Provider Name",
   providerBranch: String? = nil,
   providerTags: [String] = [],
@@ -172,6 +172,19 @@ struct OptionsPlanTests {
     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(try broker())))
     #expect(plan.contains(.setProviderInfo(name: "API Provider Name", scheme: nil, host: nil, port: 1234, path: nil)))
     #expect(plan.contains(brokerCall(token: "test-token")))
+  }
+
+  @Test
+  func brokerWithoutAuthentication() throws {
+    let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(try broker(auth: nil))))
+    #expect(plan.contains(brokerCall()))
+  }
+
+  @Test
+  func anEmptyPasswordIsAccepted() throws {
+    let source = try broker(auth: .auth(.init(username: "ci-user", password: "")))
+    let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
+    #expect(plan.contains(brokerCall(username: "ci-user", password: "")))
   }
 
   @Test("testArgsWithPactBrokerBasicAuth")

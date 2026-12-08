@@ -60,7 +60,7 @@ public struct PactBroker: Sendable, Hashable {
   }
 
   let url: URL
-  let authentication: Authentication
+  let authentication: Authentication?
   let providerName: String
   let providerBranch: String?
   let providerTags: [String]
@@ -77,8 +77,9 @@ public struct PactBroker: Sendable, Hashable {
   /// - Parameters:
   ///   - url: The broker's URL (`url`). It must be `http` or `https` with a host, and without a user name or
   ///     password: pass those as `auth:`.
-  ///   - auth: How to authenticate (`username` and `password`, or `token`). Printing the broker or the options shows
-  ///     `<redacted>` for the password and the token.
+  ///   - auth: How to authenticate (`username` and `password`, or `token`). Nil, the default, sends no
+  ///     `Authorization` header, for a broker that needs none. Printing the broker or the options shows `<redacted>`
+  ///     for the password and the token.
   ///     - Note: At `PACT_LOG_LEVEL=debug` or `trace` the Pact core logs the first four characters and the length of
   ///       the password or token (a secret of four characters or fewer in full). Do not use those levels in a log
   ///       that others can read.
@@ -108,7 +109,7 @@ public struct PactBroker: Sendable, Hashable {
   ///       retries a broker that answers 5xx for about two minutes before it gives up, so `verify` takes that long.
   public init(
     url: URL,
-    auth: Authentication,
+    auth: Authentication? = nil,
     providerName: String,
     providerBranch: String? = nil,
     consumerVersionSelectors: [ConsumerVersionSelector] = [],
@@ -129,7 +130,7 @@ public struct PactBroker: Sendable, Hashable {
   package init(
     withProviderTags providerTags: [String],
     url: URL,
-    auth: Authentication,
+    auth: Authentication? = nil,
     providerName: String,
     providerBranch: String? = nil,
     consumerVersionSelectors: [ConsumerVersionSelector] = [],

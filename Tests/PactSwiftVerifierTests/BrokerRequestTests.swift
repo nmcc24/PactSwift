@@ -177,6 +177,18 @@ struct BrokerRequestTests {
     }
   }
 
+  @Test
+  func brokerWithoutAuthSendsNoAuthorizationHeader() async throws {
+    try await verifyAgainstTheBroker(
+      { server in PactBroker(url: server.baseURL, providerName: Pacts.providerName) }
+    ) { _, requests in
+      #expect(!requests.isEmpty)
+      for request in requests {
+        #expect(request.headers["authorization"] == nil)
+      }
+    }
+  }
+
   /// The core drops a selector it cannot deserialise without an error (pact_verifier selectors.rs); if it dropped
   /// them all it would post an empty list, the broker's default selection, and the run could pass against the wrong
   /// pacts. This test fails in either case.

@@ -36,6 +36,15 @@ func shortestBroker() -> PactBroker {
   PactBroker(url: URL(string: "https://broker.example.com")!, auth: .token(PactBroker.APIToken("t")), providerName: "P")
 }
 
+// A broker without authentication leaves out `auth:`, or passes nil.
+func brokerWithoutAuthentication() -> PactBroker {
+  PactBroker(url: URL(string: "https://broker.example.com")!, providerName: "P")
+}
+
+func brokerWithExplicitNoAuthentication() -> PactBroker {
+  PactBroker(url: URL(string: "https://broker.example.com")!, auth: nil, providerName: "P")
+}
+
 // Provider tags are deprecated, removed in 3.0. The initialiser that takes them warns, and this package builds with
 // warnings as errors, so the call sits in a function that is itself deprecated: that is how a client keeps a call
 // until it migrates, and it pins that the deprecated initialiser still compiles from another package.
