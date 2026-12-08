@@ -60,10 +60,12 @@ struct GoldenRegressionTests {
         try await makePact(directory).run(interaction) { _ in Issue.record("the body ran") }
       }
       #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
-      guard case .invalidInteraction(let description, let reason)? = error else {
+      guard case .invalidInteraction(let failure)? = error else {
         Issue.record("expected invalidInteraction, got \(String(describing: error))")
         return nil
       }
+      let description = failure.interactionDescription
+      let reason = failure.reason
       #expect(description == "a request with a regex")
       return reason
     }

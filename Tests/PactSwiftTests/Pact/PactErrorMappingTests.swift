@@ -15,12 +15,12 @@ private let mappingCases: [MappingCase] = [
   MappingCase(
     name: "handle: invalidCString",
     make: { PactError(handleFailure: .invalidCString(argument: "consumer")) },
-    check: { if case .invalidPact(let reason) = $0 { reason == "consumer contains a NUL character" } else { false } }
+    check: { if case .invalidPact(let failure) = $0 { failure.reason == "consumer contains a NUL character" } else { false } }
   ),
   MappingCase(
     name: "handle: pactRejected",
     make: { PactError(handleFailure: .pactRejected(function: "pactffi_new_pact", message: "no")) },
-    check: { if case .invalidPact(let reason) = $0 { reason == "pactffi_new_pact failed: no" } else { false } }
+    check: { if case .invalidPact(let failure) = $0 { failure.reason == "pactffi_new_pact failed: no" } else { false } }
   ),
   MappingCase(
     name: "handle: other",
@@ -31,8 +31,8 @@ private let mappingCases: [MappingCase] = [
     name: "add: invalidCString",
     make: { PactError(addFailure: .invalidCString(argument: "body"), description: "d") },
     check: {
-      if case .invalidInteraction(let description, let reason) = $0 {
-        description == "d" && reason == "body contains a NUL character"
+      if case .invalidInteraction(let failure) = $0 {
+        failure.interactionDescription == "d" && failure.reason == "body contains a NUL character"
       } else { false }
     }
   ),
@@ -45,8 +45,8 @@ private let mappingCases: [MappingCase] = [
       )
     },
     check: {
-      if case .invalidInteraction(let description, let reason) = $0 {
-        description == "d" && reason == "pactffi_with_request failed: m"
+      if case .invalidInteraction(let failure) = $0 {
+        failure.interactionDescription == "d" && failure.reason == "pactffi_with_request failed: m"
       } else { false }
     }
   ),
@@ -54,8 +54,8 @@ private let mappingCases: [MappingCase] = [
     name: "add: invalidProviderStateParameters",
     make: { PactError(addFailure: .invalidProviderStateParameters(interaction: "d", message: "m"), description: "d") },
     check: {
-      if case .invalidInteraction(_, let reason) = $0 {
-        reason == "provider state parameters are invalid: m"
+      if case .invalidInteraction(let failure) = $0 {
+        failure.reason == "provider state parameters are invalid: m"
       } else { false }
     }
   ),
@@ -93,7 +93,7 @@ private let mappingCases: [MappingCase] = [
   MappingCase(
     name: "mismatches: mockServerNotFound",
     make: { PactError(mismatchFailure: .mockServerNotFound(port: 7)) },
-    check: { if case .coreFailure(let message) = $0 { message == "no mock server on port 7" } else { false } }
+    check: { if case .coreFailure(let failure) = $0 { failure.message == "no mock server on port 7" } else { false } }
   ),
   MappingCase(
     name: "mismatches: malformedMismatches",
@@ -129,8 +129,8 @@ private let mappingCases: [MappingCase] = [
     name: "encoding: invalidArgument",
     make: { PactError(encodingFailure: .invalidArgument("size -1"), description: "d", location: "request body") },
     check: {
-      if case .invalidInteraction(let description, let reason) = $0 {
-        description == "d" && reason == "request body: size -1"
+      if case .invalidInteraction(let failure) = $0 {
+        failure.interactionDescription == "d" && failure.reason == "request body: size -1"
       } else { false }
     }
   ),
@@ -138,7 +138,7 @@ private let mappingCases: [MappingCase] = [
     name: "encoding: nonFiniteNumber",
     make: { PactError(encodingFailure: .nonFiniteNumber, description: "d", location: "request body") },
     check: {
-      if case .invalidInteraction(_, let reason) = $0 { reason == "request body: a number is NaN or infinite" } else { false }
+      if case .invalidInteraction(let failure) = $0 { failure.reason == "request body: a number is NaN or infinite" } else { false }
     }
   ),
   MappingCase(
@@ -149,8 +149,8 @@ private let mappingCases: [MappingCase] = [
         location: "response body")
     },
     check: {
-      if case .invalidInteraction(_, let reason) = $0 {
-        reason
+      if case .invalidInteraction(let failure) = $0 {
+        failure.reason
           == #"response body: the Pact core could not generate an example for regex .+ (it generates examples only for ASCII patterns without '.', \S, \W, \D or negated classes): core says no"#
       } else { false }
     }
@@ -161,8 +161,8 @@ private let mappingCases: [MappingCase] = [
       PactError(encodingFailure: .regexExampleNeedsCore(pattern: ".+"), description: "d", location: "response body")
     },
     check: {
-      if case .invalidInteraction(_, let reason) = $0 {
-        reason == "response body: no example for regex .+: this example source has no Pact core"
+      if case .invalidInteraction(let failure) = $0 {
+        failure.reason == "response body: no example for regex .+: this example source has no Pact core"
       } else { false }
     }
   ),
@@ -176,8 +176,8 @@ private let mappingCases: [MappingCase] = [
       )
     },
     check: {
-      if case .invalidInteraction(_, let reason) = $0 {
-        reason == "request header 'X': an array cannot be a header value"
+      if case .invalidInteraction(let failure) = $0 {
+        failure.reason == "request header 'X': an array cannot be a header value"
       } else { false }
     }
   ),
@@ -209,13 +209,13 @@ private func decodeMismatches(_ json: String) throws -> [Mismatch] {
       == "request-mismatch POST /users:\n  BodyMismatch at $.name: expected \"Mary\", got \"Bob\" (Expected 'Mary' to equal 'Bob')"
   )
   #expect(mismatches[1].description == "missing-request GET /other")
-  let text = PactError.verificationFailed(mismatches: mismatches, bodyError: nil).description
+  let text = PactError.verificationFailed(.init(mismatches: mismatches, bodyError: nil)).description
   #expect(text.contains("request-mismatch POST /users:"))
   #expect(text.contains("missing-request GET /other"))
 }
 
 @Test(.timeLimit(.minutes(2))) func emptyVerificationFailureExplainsItself() {
-  let text = PactError.verificationFailed(mismatches: [], bodyError: nil).description
+  let text = PactError.verificationFailed(.init(mismatches: [], bodyError: nil)).description
   #expect(text.contains("the mock server reports that not all requests matched, but returned no mismatch details"))
 }
 
@@ -234,7 +234,7 @@ private func decodeMismatches(_ json: String) throws -> [Mismatch] {
 
 @Test(.timeLimit(.minutes(2))) func verificationFailureNamesTheBodyError() {
   struct BodyFailure: Error {}
-  let text = PactError.verificationFailed(mismatches: [], bodyError: BodyFailure()).description
+  let text = PactError.verificationFailed(.init(mismatches: [], bodyError: BodyFailure())).description
   #expect(text == "the mock server reports that not all requests matched, but returned no mismatch details\nThen the test body threw: BodyFailure()")
 }
 
@@ -300,5 +300,21 @@ private let logHint = "see the Pact core log on stderr (PACT_LOG_LEVEL)"
   #expect(PactError.serverStartFailed(start).description == start.description)
   let write = PactError.WriteFailure(path: "/p/a-b.json", code: 2, message: "m")
   #expect(PactError.pactFileWriteFailed(write).description == write.description)
-  #expect(PactError.invalidPact(reason: "x").errorDescription == PactError.invalidPact(reason: "x").description)
+  #expect(PactError.invalidPact(.init(reason: "x")).errorDescription == PactError.invalidPact(.init(reason: "x")).description)
+  let invalidPact = PactError.InvalidPact(reason: "x")
+  #expect(PactError.invalidPact(invalidPact).description == invalidPact.description)
+  let invalidInteraction = PactError.InvalidInteraction(interactionDescription: "d", reason: "r")
+  #expect(PactError.invalidInteraction(invalidInteraction).description == invalidInteraction.description)
+  let verification = PactError.VerificationFailure(mismatches: [], bodyError: nil)
+  #expect(PactError.verificationFailed(verification).description == verification.description)
+  let core = PactError.CoreFailure(message: "m")
+  #expect(PactError.coreFailure(core).description == core.description)
+}
+
+@Test(.timeLimit(.minutes(2))) func payloadDescriptionsKeepTheirText() {
+  #expect(PactError.InvalidPact(reason: "the consumer name is empty").description == "invalid pact: the consumer name is empty")
+  #expect(
+    PactError.InvalidInteraction(interactionDescription: "a request", reason: "path: bad").description
+      == "invalid interaction 'a request': path: bad")
+  #expect(PactError.CoreFailure(message: "boom").description == "the Pact core failed: boom")
 }

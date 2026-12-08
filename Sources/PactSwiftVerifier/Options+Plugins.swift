@@ -48,12 +48,12 @@ extension ProviderVerifier.Options {
       return words.isEmpty ? "(unnamed)" : Self.shown(words.joined(separator: " "))
     }
     let consumer = ((pact["consumer"] as? [String: Any])?["name"] as? String).map(Self.shown) ?? "an unnamed consumer"
-    throw .invalidOptions(
+    throw .invalidOptions(.init(
       reason:
         "the pact between \(consumer) and \(pactProvider.map(Self.shown) ?? "an unnamed provider") needs the Pact plugin"
         + (names.count == 1 ? " " : "s ") + names.joined(separator: ", ")
         + ", which the Pact core would download and run if it is not installed; "
-        + "pass Options(allowPlugins: true) to verify it")
+        + "pass Options(allowPlugins: true) to verify it"))
   }
 
   /// A name from an untrusted pact file, cut to 100 characters, so that a message stays readable.

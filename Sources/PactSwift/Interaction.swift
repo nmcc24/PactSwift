@@ -14,7 +14,7 @@ public enum HTTPMethod: String, Sendable, Hashable, CaseIterable {
 /// A state the provider must be in for an interaction to make sense.
 public struct ProviderState: Sendable, Hashable {
   public let name: String
-  /// Plain values only. `run` throws ``PactError/invalidInteraction(description:reason:)`` for a matcher or a
+  /// Plain values only. `run` throws ``PactError/invalidInteraction(_:)`` for a matcher or a
   /// generator.
   public let params: [String: PactValue]
 
@@ -41,7 +41,7 @@ struct ResponseSpec: Sendable, Hashable {
 /// One request and the response the provider gives to it, as a plain value.
 ///
 /// The builders never throw. Every check happens when the interaction is given to `Pact.run`,
-/// which throws ``PactError/invalidInteraction(description:reason:)`` naming what is wrong.
+/// which throws ``PactError/invalidInteraction(_:)`` naming what is wrong.
 public struct Interaction: Sendable, Hashable {
   public let description: String
   var states: [ProviderState] = []

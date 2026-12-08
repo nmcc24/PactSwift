@@ -37,9 +37,9 @@ final class XCTestBodyErrorTests: XCTestCase {
           throw XCTSkip("skipped inside the body")
         }
         XCTFail("the run should have thrown")
-      } catch PactError.verificationFailed(let mismatches, let bodyError?) {
-        XCTAssertTrue(bodyError is XCTSkip)
-        XCTAssertTrue(mismatches.contains { $0.kind == .requestNotFound })
+      } catch PactError.verificationFailed(let failure) where failure.bodyError != nil {
+        XCTAssertTrue(failure.bodyError is XCTSkip)
+        XCTAssertTrue(failure.mismatches.contains { $0.kind == .requestNotFound })
       } catch {
         XCTFail("expected verificationFailed carrying the XCTSkip, got \(error)")
       }

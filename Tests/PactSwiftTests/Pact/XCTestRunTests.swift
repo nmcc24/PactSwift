@@ -28,8 +28,8 @@ final class XCTestRunTests: XCTestCase {
           _ = try await call(server, "/other")
         }
         XCTFail("the run should have thrown")
-      } catch PactError.verificationFailed(let mismatches, nil) {
-        XCTAssertFalse(mismatches.isEmpty)
+      } catch PactError.verificationFailed(let failure) where failure.bodyError == nil {
+        XCTAssertFalse(failure.mismatches.isEmpty)
       }
       XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
     }

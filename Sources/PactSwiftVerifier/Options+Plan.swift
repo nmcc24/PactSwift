@@ -73,7 +73,7 @@ extension ProviderVerifier.Options {
   }
 
   private func invalid(_ reason: String) -> ProviderVerifier.VerificationError {
-    .invalidOptions(reason: reason)
+    .invalidOptions(.init(reason: reason))
   }
 
   private func validate() throws(ProviderVerifier.VerificationError) {

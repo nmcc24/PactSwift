@@ -42,10 +42,11 @@ import UserClient
         try await pact(directory).run(interaction) { _ in }
         Issue.record("the run should have thrown")
       } catch let error as PactError {
-        guard case .verificationFailed(let mismatches, nil) = error else {
+        guard case .verificationFailed(let failure) = error, failure.bodyError == nil else {
           Issue.record("expected verificationFailed without a body error, got \(error)")
           return
         }
+        let mismatches = failure.mismatches
         #expect(!mismatches.isEmpty)
       } catch {
         Issue.record("expected a PactError, got \(error)")

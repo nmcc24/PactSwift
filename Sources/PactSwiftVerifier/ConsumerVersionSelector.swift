@@ -13,7 +13,7 @@
 /// the API, so a 2.x release can add selectors without breaking a caller.
 ///
 /// A selector's values are checked when ``ProviderVerifier/verify(options:)`` runs, with the other options: an empty
-/// or blank name throws ``ProviderVerifier/VerificationError/invalidOptions(reason:)`` before anything is sent.
+/// or blank name throws ``ProviderVerifier/VerificationError/invalidOptions(_:)`` before anything is sent.
 public struct ConsumerVersionSelector: Sendable, Hashable {
   private enum Kind: Sendable, Hashable {
     case mainBranch

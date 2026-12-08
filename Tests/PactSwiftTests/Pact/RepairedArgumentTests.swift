@@ -155,10 +155,12 @@ struct RepairedArgumentTests {
           Issue.record("the body ran")
         }
       }
-      guard case .invalidInteraction(let description, let reason)? = error else {
+      guard case .invalidInteraction(let failure)? = error else {
         Issue.record("unexpected result \(String(describing: error))")
         return
       }
+      let description = failure.interactionDescription
+      let reason = failure.reason
       #expect(description == "tags")
       #expect(reason == Self.reversedBounds)
       #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))

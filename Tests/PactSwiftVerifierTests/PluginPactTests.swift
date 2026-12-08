@@ -38,8 +38,8 @@ private func refusal(_ options: Options) -> String? {
     try options.refusePluginPacts()
     return nil
   } catch {
-    guard case .invalidOptions(let reason) = error else { return nil }
-    return reason
+    guard case .invalidOptions(let invalid) = error else { return nil }
+    return invalid.reason
   }
 }
 
@@ -213,10 +213,11 @@ struct PluginPactTests {
         _ = try await ProviderVerifier().verify(options: options(.files([file])))
         Issue.record("verify should have thrown")
       } catch let error as ProviderVerifier.VerificationError {
-        guard case .invalidOptions(let reason) = error else {
+        guard case .invalidOptions(let failure) = error else {
           Issue.record("unexpected error \(error)")
           return
         }
+        let reason = failure.reason
         #expect(reason == expectedReason.replacingOccurrences(of: "protobuf", with: "pactswift-test-no-such-plugin"))
       } catch {
         Issue.record("unexpected error \(error)")

@@ -232,7 +232,7 @@ Offsets from -12:00 to +14:00 work with the Pact core that PactSwift bundles, in
 
 ## Errors
 
-Every failure is thrown from `run`. A failure of the pact is a `PactError`: `invalidPact`, `invalidInteraction`, `serverStartFailed`, `verificationFailed(mismatches:bodyError:)`, `pactFileWriteFailed` or `coreFailure`. An error that the body throws comes back unchanged, so `#require`, `XCTSkip`, `XCTUnwrap` and `#expect(throws:)` work in the body.
+Every failure is thrown from `run`. A failure of the pact is a `PactError`: `invalidPact`, `invalidInteraction`, `serverStartFailed`, `verificationFailed`, `pactFileWriteFailed` or `coreFailure`. Every case carries one struct (`PactError.InvalidPact`, `InvalidInteraction`, `StartFailure`, `VerificationFailure`, `WriteFailure` and `CoreFailure`). An error that the body throws comes back unchanged, so `#require`, `XCTSkip`, `XCTUnwrap` and `#expect(throws:)` work in the body.
 
 There is one exception. When the mock server received a request that no interaction expects, or that did not match, `run` throws `verificationFailed` carrying the body's error and the mismatches, because that request is usually the cause. Nothing is written when `run` throws.
 
@@ -242,25 +242,25 @@ There is one exception. When the mock server received a request that no interact
 ```swift
 private func explain(_ error: PactError) -> String {
   switch error {
-  case .invalidPact(let reason):
-    "invalid pact: \(reason)"
-  case .invalidInteraction(let description, let reason):
-    "invalid interaction '\(description)': \(reason)"
+  case .invalidPact(let failure):
+    "invalid pact: \(failure.reason)"
+  case .invalidInteraction(let failure):
+    "invalid interaction '\(failure.interactionDescription)': \(failure.reason)"
   case .serverStartFailed(let failure):
     "the mock server did not start (\(failure.code)): \(failure.message)"
-  case .verificationFailed(let mismatches, let bodyError):
-    "\(mismatches.count) mismatches; the body threw \(bodyError.map { "\($0)" } ?? "nothing")"
+  case .verificationFailed(let failure):
+    "\(failure.mismatches.count) mismatches; the body threw \(failure.bodyError.map { "\($0)" } ?? "nothing")"
   case .pactFileWriteFailed(let failure):
     "the pact file \(failure.path) was not written: \(failure.message)"
-  case .coreFailure(let message):
-    "the Pact core failed: \(message)"
+  case .coreFailure(let failure):
+    "the Pact core failed: \(failure.message)"
   @unknown default:
     "a failure that this version does not know: \(error)"
   }
 }
 ```
 
-`serverStartFailed` and `pactFileWriteFailed` carry a struct, `PactError.StartFailure` and `PactError.WriteFailure`, that may gain properties in 2.x; `catch PactError.serverStartFailed(let failure) where failure.code == -3` reads one. Code -3 means the port could not be bound or TLS could not be set up. On macOS, a test bundle hosted by an app with App Sandbox needs the network entitlements `com.apple.security.network.server` and `com.apple.security.network.client` in the host app; without them a mock server can fail to start with -3. `failure.coreReason` holds the reason the Pact core logged, such as `Operation not permitted (os error 1)` for a missing entitlement or `Address already in use (os error 48)`. Code -4 means the Pact core panicked, which can make every later start in the process fail: look at the first test that failed.
+Each of these structs may gain properties in 2.x, and none has a public initialiser; `catch PactError.serverStartFailed(let failure) where failure.code == -3` reads one. `InvalidInteraction` names the interaction as `interactionDescription`, and `VerificationFailure` holds `mismatches` and `bodyError`. Code -3 means the port could not be bound or TLS could not be set up. On macOS, a test bundle hosted by an app with App Sandbox needs the network entitlements `com.apple.security.network.server` and `com.apple.security.network.client` in the host app; without them a mock server can fail to start with -3. `failure.coreReason` holds the reason the Pact core logged, such as `Operation not permitted (os error 1)` for a missing entitlement or `Address already in use (os error 48)`. Code -4 means the Pact core panicked, which can make every later start in the process fail: look at the first test that failed.
 
 `run` has no time limit of its own. Under Swift Testing, use `.timeLimit`, which Swift Testing enforces under `swift test` and in Xcode (in whole minutes). XCTest's `executionTimeAllowance` is enforced only when test timeouts are on: the test plan's Test Timeouts setting, or `xcodebuild … -test-timeouts-enabled YES`. It is rounded up to whole minutes, and `swift test` never enforces it, so under `swift test` an XCTest test has no per-test limit: rely on the CI step's timeout, or write the test with Swift Testing. For the Pact core's log, see Logging below.
 
@@ -402,7 +402,7 @@ let options = ProviderVerifier.Options(
 )
 ```
 
-`verify(options:)` is `async throws`. It throws a `ProviderVerifier.VerificationError`: `invalidOptions`, `verificationFailed(VerificationReport)` or `coreFailure`. It throws `CancellationError` when the task was cancelled before the run started, so catch that apart: `catch let error as ProviderVerifier.VerificationError { … } catch is CancellationError { … }`.
+`verify(options:)` is `async throws`. It throws a `ProviderVerifier.VerificationError`: `invalidOptions` (with `reason`), `verificationFailed(VerificationReport)` or `coreFailure`. It throws `CancellationError` when the task was cancelled before the run started, so catch that apart: `catch let error as ProviderVerifier.VerificationError { … } catch is CancellationError { … }`.
 
 ## Logging
 

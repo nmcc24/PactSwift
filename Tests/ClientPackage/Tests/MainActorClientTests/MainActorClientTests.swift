@@ -140,21 +140,21 @@ nonisolated final class MainActorClientXCTests: XCTestCase {
 
 func mainActorDescribePactError(_ error: PactError) -> String {
   switch error {
-  case .invalidPact(let reason): "invalidPact: \(reason)"
-  case .invalidInteraction(let description, let reason): "invalidInteraction \(description): \(reason)"
+  case .invalidPact(let failure): "invalidPact: \(failure.reason)"
+  case .invalidInteraction(let failure): "invalidInteraction \(failure.interactionDescription): \(failure.reason)"
   case .serverStartFailed(let failure): "serverStartFailed \(failure.code): \(failure.message)"
-  case .verificationFailed(let mismatches, let bodyError):
-    "verificationFailed: \(mismatches.count) mismatches, body error \(bodyError.map { "\($0)" } ?? "none")"
+  case .verificationFailed(let failure):
+    "verificationFailed: \(failure.mismatches.count) mismatches, body error \(failure.bodyError.map { "\($0)" } ?? "none")"
   case .pactFileWriteFailed(let failure):
     "pactFileWriteFailed \(failure.path) \(String(describing: failure.code)): \(failure.message)"
-  case .coreFailure(let message): "coreFailure: \(message)"
+  case .coreFailure(let failure): "coreFailure: \(failure.message)"
   @unknown default: "a PactError this client does not know"
   }
 }
 
 func mainActorDescribeVerificationError(_ error: ProviderVerifier.VerificationError) -> String {
   switch error {
-  case .invalidOptions(let reason): "invalidOptions: \(reason)"
+  case .invalidOptions(let failure): "invalidOptions: \(failure.reason)"
   case .verificationFailed(let report): "verificationFailed: \(report.interactions.count) interactions"
   case .coreFailure(let failure): "coreFailure \(failure.code.map { "\($0)" } ?? "none"): \(failure.message)"
   @unknown default: "a VerificationError this client does not know"

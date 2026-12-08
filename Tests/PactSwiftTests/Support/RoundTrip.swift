@@ -45,10 +45,11 @@ func roundTrip(
         },
         sourceLocation: sourceLocation
       )
-      guard case .verificationFailed(let mismatches, nil)? = error else {
+      guard case .verificationFailed(let failure)? = error, failure.bodyError == nil else {
         Issue.record("expected verificationFailed, got \(String(describing: error))", sourceLocation: sourceLocation)
         return
       }
+      let mismatches = failure.mismatches
       if let expectedDetail {
         let types = mismatches.flatMap(\.details).map(\.type)
         #expect(

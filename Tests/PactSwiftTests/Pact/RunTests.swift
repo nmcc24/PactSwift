@@ -28,10 +28,11 @@ private struct BodyFailure: Error {}
         _ = try await call(server, "/other")
       }
     }
-    guard case .verificationFailed(let mismatches, nil)? = error else {
+    guard case .verificationFailed(let failure)? = error, failure.bodyError == nil else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let mismatches = failure.mismatches
     #expect(!mismatches.isEmpty)
     #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
   }
@@ -42,10 +43,11 @@ private struct BodyFailure: Error {}
     let error = await thrownPactError {
       try await makePact(directory).run(getUser) { _ in }
     }
-    guard case .verificationFailed(let mismatches, nil)? = error else {
+    guard case .verificationFailed(let failure)? = error, failure.bodyError == nil else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let mismatches = failure.mismatches
     #expect(mismatches.contains { $0.kind == .missingRequest })
     #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
   }
@@ -59,10 +61,12 @@ private struct BodyFailure: Error {}
         if reply.status == 500 { throw BodyFailure() }
       }
     }
-    guard case .verificationFailed(let mismatches, let bodyError)? = error else {
+    guard case .verificationFailed(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let mismatches = failure.mismatches
+    let bodyError = failure.bodyError
     #expect(bodyError is BodyFailure)
     #expect(mismatches.contains { $0.kind == .requestNotFound })
     #expect(mismatches.contains { $0.kind == .missingRequest })  // the missing requests are carried too
@@ -150,8 +154,8 @@ private func failingRun() async throws {
   await #expect {
     try await failingRun()
   } throws: { error in
-    guard case PactError.verificationFailed(let mismatches, nil) = error else { return false }
-    return !mismatches.isEmpty
+    guard case PactError.verificationFailed(let failure) = error, failure.bodyError == nil else { return false }
+    return !failure.mismatches.isEmpty
   }
 }
 
@@ -159,10 +163,11 @@ private func failingRun() async throws {
   try await withTemporaryDirectory { directory in
     let none: [Interaction] = []
     let error = await thrownPactError { try await makePact(directory).run(none) { _ in } }
-    guard case .invalidPact(let reason)? = error else {
+    guard case .invalidPact(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let reason = failure.reason
     #expect(reason == "run needs at least one interaction")
   }
 }
@@ -172,10 +177,12 @@ private func failingRun() async throws {
     let error = await thrownPactError {
       try await makePact(directory).run(getUser, getUser) { _ in }
     }
-    guard case .invalidInteraction(let description, let reason)? = error else {
+    guard case .invalidInteraction(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let description = failure.interactionDescription
+    let reason = failure.reason
     #expect(description == "get a user")
     #expect(reason == "appears twice in this run")
   }
@@ -186,10 +193,11 @@ private func failingRun() async throws {
     let error = await thrownPactError {
       try await makePact(directory, consumer: "we\0b").run(getUser) { _ in }
     }
-    guard case .invalidPact(let reason)? = error else {
+    guard case .invalidPact(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let reason = failure.reason
     #expect(reason == "the consumer name contains a NUL character")
   }
 }
@@ -202,10 +210,12 @@ private func failingRun() async throws {
     let error = await thrownPactError {
       try await makePact(directory).run(nul) { _ in }
     }
-    guard case .invalidInteraction(let description, let reason)? = error else {
+    guard case .invalidInteraction(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let description = failure.interactionDescription
+    let reason = failure.reason
     #expect(description == "nul regex")
     #expect(
       reason
@@ -223,10 +233,12 @@ private func failingRun() async throws {
     let error = await thrownPactError {
       try await makePact(directory).run(bad) { _ in ran.value += 1 }
     }
-    guard case .invalidInteraction(let description, let reason)? = error else {
+    guard case .invalidInteraction(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let description = failure.interactionDescription
+    let reason = failure.reason
     #expect(description == "bad header")
     #expect(reason.hasPrefix("response header 'X-Bad' contains the control character U+000D"))
     #expect(ran.value == 0)
@@ -243,10 +255,11 @@ private func failingRun() async throws {
     let error = await thrownPactError {
       try await makePact(directory).run(noResponse) { _ in ran.value += 1 }
     }
-    guard case .invalidInteraction(_, let reason)? = error else {
+    guard case .invalidInteraction(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let reason = failure.reason
     #expect(reason == "has no response")
     #expect(ran.value == 0)
     let entries = try FileManager.default.contentsOfDirectory(atPath: directory.path)

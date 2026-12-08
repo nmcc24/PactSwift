@@ -39,10 +39,12 @@ private func response(_ value: PactValue, description: String) -> Interaction {
     let error = await thrownPactError {
       try await makePact(directory).run(interaction) { _ in ran.value += 1 }
     }
-    guard case .invalidInteraction(let description, let reason)? = error else {
+    guard case .invalidInteraction(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let description = failure.interactionDescription
+    let reason = failure.reason
     #expect(description == "an or example")
     #expect(reason.hasPrefix("response body: includes(_:combine:generate:): "), "\(reason)")
     // The no-match text, so this is a real no-match and not a definition that the core could not read.

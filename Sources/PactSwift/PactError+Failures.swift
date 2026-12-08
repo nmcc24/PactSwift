@@ -59,4 +59,75 @@ extension PactError {
       return "the pact file \(path) could not be written (code \(code)): \(message); \(PactError.logHint)"
     }
   }
+
+  /// Why a pact cannot be built or written: a name, the directory or the interactions of a run are not usable. It may
+  /// gain properties, and conformances such as `Equatable`, in a 2.x release. Only PactSwift creates one.
+  public struct InvalidPact: Sendable, CustomStringConvertible {
+    /// What is wrong. It never prints a URL or a path of the directory.
+    public let reason: String
+
+    package init(reason: String) {
+      self.reason = reason
+    }
+
+    public var description: String { "invalid pact: \(reason)" }
+  }
+
+  /// Why an interaction cannot be used. It may gain properties, and conformances such as `Equatable`, in a 2.x
+  /// release. Only PactSwift creates one.
+  public struct InvalidInteraction: Sendable, CustomStringConvertible {
+    /// The description of the interaction. It is not called `description`, which is the text of the failure.
+    public let interactionDescription: String
+    /// What is wrong, naming the place in the interaction when it can.
+    public let reason: String
+
+    package init(interactionDescription: String, reason: String) {
+      self.interactionDescription = interactionDescription
+      self.reason = reason
+    }
+
+    public var description: String { "invalid interaction '\(interactionDescription)': \(reason)" }
+  }
+
+  /// Why the mock server did not get every expected request, or got others. It may gain properties, and
+  /// conformances such as `Equatable`, in a 2.x release. Only PactSwift creates one.
+  public struct VerificationFailure: Sendable, CustomStringConvertible {
+    /// Every mismatch, including the expected requests that never arrived. It can be empty when the mock server
+    /// reports a failure and returns no details.
+    public let mismatches: [Mismatch]
+    /// What the test body threw after the mock server had received a request that no interaction expects or that did
+    /// not match; nil when the body returned.
+    public let bodyError: (any Error)?
+
+    package init(mismatches: [Mismatch], bodyError: (any Error)?) {
+      self.mismatches = mismatches
+      self.bodyError = bodyError
+    }
+
+    public var description: String {
+      Self.text(of: mismatches) + (bodyError.map { "\nThen the test body threw: \($0)" } ?? "")
+    }
+
+    private static func text(of mismatches: [Mismatch]) -> String {
+      if mismatches.isEmpty {
+        "the mock server reports that not all requests matched, but returned no mismatch details"
+      } else {
+        "the mock server did not receive the expected requests:\n"
+          + mismatches.map(\.description).joined(separator: "\n")
+      }
+    }
+  }
+
+  /// The Pact core broke its own contract. It may gain properties, and conformances such as `Equatable`, in a 2.x
+  /// release. Only PactSwift creates one.
+  public struct CoreFailure: Sendable, CustomStringConvertible {
+    /// What PactSwift and the Pact core know about the failure.
+    public let message: String
+
+    package init(message: String) {
+      self.message = message
+    }
+
+    public var description: String { "the Pact core failed: \(message)" }
+  }
 }

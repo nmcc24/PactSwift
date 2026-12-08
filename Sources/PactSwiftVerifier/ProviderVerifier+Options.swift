@@ -4,7 +4,7 @@ extension ProviderVerifier {
   /// What to verify and how to reach the provider.
   ///
   /// Options are validated before the Pact core runs: an invalid option throws
-  /// ``VerificationError/invalidOptions(reason:)`` and nothing is sent to the provider. The rejections are: a port
+  /// ``VerificationError/invalidOptions(_:)`` and nothing is sent to the provider. The rejections are: a port
   /// outside 1 to 65535, in ``Provider`` or in its URL; a provider URL that is not `http` or `https`, has no host, has
   /// an IPv6 host, has a query or fragment, or has a port that differs from ``Provider/init(name:url:port:)``'s
   /// `port`; a provider, broker, state change, `.urls` or build URL that is not `http` or `https`, has no host, or has
@@ -93,7 +93,7 @@ extension ProviderVerifier {
     ///     list in their metadata). When the Pact core verifies such a pact and the plugin is not installed in
     ///     `~/.pact/plugins` (or `$PACT_PLUGIN_DIR`, when set), the core downloads it from the Pact Foundation's plugin
     ///     index and runs it as a child process. With `false`, the default, a `.files` or `.directories` source that
-    ///     holds such a pact throws ``VerificationError/invalidOptions(reason:)`` before anything runs. Every pact of
+    ///     holds such a pact throws ``VerificationError/invalidOptions(_:)`` before anything runs. Every pact of
     ///     the source is checked, also one that a `.consumers` filter leaves out.
     ///
     ///     - Important: Only local files are checked. For `.broker` and `.urls` sources the core downloads the pacts

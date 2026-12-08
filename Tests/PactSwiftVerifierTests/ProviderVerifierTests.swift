@@ -26,10 +26,11 @@ struct ProviderVerifierTests {
   func invalidOptionsThrowBeforeTheCore() async {
     let options = ProviderVerifier.Options(provider: .init(port: 0), pactsSource: .files([URL(filePath: "/a.json")]))
     let error = await failure(of: options)
-    guard case .invalidOptions(let reason)? = error else {
+    guard case .invalidOptions(let invalid)? = error else {
       Issue.record("expected invalidOptions, got \(String(describing: error))")
       return
     }
+    let reason = invalid.reason
     #expect(reason == "the provider port 0 is not in 1...65535")
   }
 

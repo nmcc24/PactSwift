@@ -136,10 +136,11 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
       let error = await thrownPactError {
         try await makePact(directory).completionRun([getUser]) { _, done in done() }
       }
-      guard case .verificationFailed(let mismatches, nil)? = error else {
+      guard case .verificationFailed(let failure)? = error, failure.bodyError == nil else {
         Issue.record("expected verificationFailed, got \(String(describing: error))")
         return
       }
+      let mismatches = failure.mismatches
       #expect(!mismatches.isEmpty)
       #expect(!pactFileExists(in: directory))
     }
@@ -279,10 +280,11 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
           getInBackground(baseURL.appending(path: "other")) { _ in done() }
         }
       }
-      guard case .verificationFailed(let mismatches, nil)? = error else {
+      guard case .verificationFailed(let failure)? = error, failure.bodyError == nil else {
         Issue.record("expected verificationFailed, got \(String(describing: error))")
         return
       }
+      let mismatches = failure.mismatches
       #expect(!mismatches.isEmpty)
       #expect(!pactFileExists(in: directory))
     }
@@ -305,10 +307,12 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
       let first = await replies.next()
       #expect(first == 500)
       timer.fire()
-      guard case .verificationFailed(let mismatches, let bodyError)? = await task.value as? PactError else {
+      guard case .verificationFailed(let failure)? = await task.value as? PactError else {
         Issue.record("expected verificationFailed")
         return
       }
+      let mismatches = failure.mismatches
+      let bodyError = failure.bodyError
       #expect((bodyError as? Pact.CompletionTimeout)?.seconds == 0.5)
       #expect(mismatches.contains { $0.kind == .requestNotFound })
       #expect(!pactFileExists(in: directory))
@@ -347,10 +351,11 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
           called.value += 1
         }
       }
-      guard case .invalidPact(let reason)? = error else {
+      guard case .invalidPact(let failure)? = error else {
         Issue.record("expected invalidPact, got \(String(describing: error))")
         return
       }
+      let reason = failure.reason
       #expect(reason.contains("timeout"))
       #expect(called.value == 0)
     }

@@ -11,7 +11,7 @@ extension ProviderVerifier {
     ///
     /// The port is the URL's port. Without one in the URL, it is `port`, and without that it is 80 for `http` and
     /// 443 for `https`. Pass `port` only for a URL that has none: a URL and a `port` that differ throw
-    /// ``ProviderVerifier/VerificationError/invalidOptions(reason:)``.
+    /// ``ProviderVerifier/VerificationError/invalidOptions(_:)``.
     ///
     /// - Parameters:
     ///   - name: The provider's name as written in the pacts, passed as `name` of

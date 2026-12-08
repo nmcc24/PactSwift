@@ -2,12 +2,12 @@ public import Foundation
 import PactFFI
 
 extension ProviderVerifier {
-  /// Why a verification did not pass. The payload ``CoreFailure`` may gain properties in a 2.x release; the other
-  /// cases' values are fixed.
+  /// Why a verification did not pass. Every payload is a struct that may gain properties in a 2.x release;
+  /// ``VerificationReport`` is the payload of `verificationFailed`.
   @nonexhaustive
   public enum VerificationError: Error, Sendable, CustomStringConvertible, LocalizedError {
     /// The options cannot be verified; nothing was sent to the provider.
-    case invalidOptions(reason: String)
+    case invalidOptions(InvalidOptions)
     /// The core ran, and at least one interaction or pact source failed, or no interaction was verified.
     case verificationFailed(VerificationReport)
     /// The core's verifier failed in a way other than a failed verification.
@@ -15,8 +15,8 @@ extension ProviderVerifier {
 
     public var description: String {
       switch self {
-      case .invalidOptions(let reason):
-        return "invalid verification options: \(reason)"
+      case .invalidOptions(let failure):
+        return failure.description
       case .verificationFailed(let report):
         return Self.describe(report)
       case .coreFailure(let failure):
@@ -25,6 +25,19 @@ extension ProviderVerifier {
     }
 
     public var errorDescription: String? { description }
+
+    /// Why the options cannot be verified. It may gain properties, and conformances such as `Equatable`, in a 2.x
+    /// release. Only PactSwift creates one.
+    public struct InvalidOptions: Sendable, CustomStringConvertible {
+      /// What is wrong. No reason prints a URL or any part of one.
+      public let reason: String
+
+      package init(reason: String) {
+        self.reason = reason
+      }
+
+      public var description: String { "invalid verification options: \(reason)" }
+    }
 
     /// A failure of the Pact core's verifier. It may gain properties, and conformances such as `Equatable`, in a 2.x
     /// release. Only PactSwift creates one.
@@ -51,7 +64,7 @@ extension ProviderVerifier {
     init(_ error: FFIError) {
       switch error {
       case .invalidCString, .tooManyValues:
-        self = .invalidOptions(reason: error.description)
+        self = .invalidOptions(.init(reason: error.description))
       default:
         self = .coreFailure(CoreFailure(code: error.code, message: error.description))
       }
