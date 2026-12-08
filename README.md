@@ -402,7 +402,7 @@ let options = ProviderVerifier.Options(
 )
 ```
 
-`verify(options:)` throws a `ProviderVerifier.VerificationError`: `invalidOptions`, `verificationFailed(VerificationReport)`, `coreFailure` or `cancelled`.
+`verify(options:)` is `async throws`. It throws a `ProviderVerifier.VerificationError`: `invalidOptions`, `verificationFailed(VerificationReport)` or `coreFailure`. It throws `CancellationError` when the task was cancelled before the run started, so catch that apart: `catch let error as ProviderVerifier.VerificationError { … } catch is CancellationError { … }`.
 
 ## Logging
 

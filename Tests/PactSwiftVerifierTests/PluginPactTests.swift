@@ -209,15 +209,17 @@ struct PluginPactTests {
       let file = try write(
         pluginPact.replacingOccurrences(of: "protobuf", with: "pactswift-test-no-such-plugin"),
         named: "pact.json", in: directory)
-      do throws(ProviderVerifier.VerificationError) {
+      do {
         _ = try await ProviderVerifier().verify(options: options(.files([file])))
         Issue.record("verify should have thrown")
-      } catch {
+      } catch let error as ProviderVerifier.VerificationError {
         guard case .invalidOptions(let reason) = error else {
           Issue.record("unexpected error \(error)")
           return
         }
         #expect(reason == expectedReason.replacingOccurrences(of: "protobuf", with: "pactswift-test-no-such-plugin"))
+      } catch {
+        Issue.record("unexpected error \(error)")
       }
     }
   }

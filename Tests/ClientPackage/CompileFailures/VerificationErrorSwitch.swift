@@ -8,6 +8,5 @@ func exhaustive(_ value: ProviderVerifier.VerificationError) -> Int {
   case .invalidOptions: 1
   case .verificationFailed: 2
   case .coreFailure: 3
-  case .cancelled: 4
   }
 }

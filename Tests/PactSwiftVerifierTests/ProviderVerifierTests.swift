@@ -33,6 +33,29 @@ struct ProviderVerifierTests {
     #expect(reason == "the provider port 0 is not in 1...65535")
   }
 
+  @Test
+  func invalidOptionsAreReportedBeforeCancellation() async {
+    let options = ProviderVerifier.Options(provider: .init(port: 0), pactsSource: .files([URL(filePath: "/a.json")]))
+    let task = Task {
+      // Cancelling ends the sleep at once; the options are still checked before the cancellation.
+      _ = try? await Task.sleep(for: .seconds(60))
+      return try await ProviderVerifier().verify(options: options)
+    }
+    task.cancel()
+
+    do {
+      _ = try await task.value
+      Issue.record("invalid options should throw")
+    } catch let error as ProviderVerifier.VerificationError {
+      guard case .invalidOptions = error else {
+        Issue.record("expected invalidOptions, got \(error)")
+        return
+      }
+    } catch {
+      Issue.record("expected invalidOptions before the cancellation, got \(error)")
+    }
+  }
+
   @Test("testVerifyingProviderFailureTriggersCompletionBlock")
   func failedVerificationThrowsWithTheMismatch() async throws {
     try await withTemporaryDirectory { directory in

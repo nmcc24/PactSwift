@@ -12,8 +12,6 @@ extension ProviderVerifier {
     case verificationFailed(VerificationReport)
     /// The core's verifier failed in a way other than a failed verification.
     case coreFailure(CoreFailure)
-    /// The task was cancelled before the verification started.
-    case cancelled
 
     public var description: String {
       switch self {
@@ -23,8 +21,6 @@ extension ProviderVerifier {
         return Self.describe(report)
       case .coreFailure(let failure):
         return failure.description
-      case .cancelled:
-        return "the verification was cancelled before it started"
       }
     }
 

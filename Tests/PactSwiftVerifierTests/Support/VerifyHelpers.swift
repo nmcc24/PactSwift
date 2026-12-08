@@ -1,5 +1,6 @@
 import Foundation
 import PactSwiftVerifier
+import Testing
 
 extension StubServer {
   /// Options that verify `source` against this server as the provider (`http://127.0.0.1:<port>`).
@@ -26,11 +27,14 @@ extension StubServer {
 
 /// What `verify` throws, or nil when it returns.
 func failure(of options: ProviderVerifier.Options) async -> ProviderVerifier.VerificationError? {
-  do throws(ProviderVerifier.VerificationError) {
+  do {
     _ = try await ProviderVerifier().verify(options: options)
     return nil
-  } catch {
+  } catch let error as ProviderVerifier.VerificationError {
     return error
+  } catch {
+    Issue.record("unexpected error \(error)")
+    return nil
   }
 }
 
