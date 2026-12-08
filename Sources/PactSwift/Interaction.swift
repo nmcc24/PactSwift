@@ -86,7 +86,12 @@ public struct Interaction: Sendable, Hashable {
   ///   plain `Content-Type` that is not a string throws when there is a body.
   /// - `path` is a string that starts with `/`, or a matcher whose example starts with `/`. A
   ///   ``PactValue/fromProviderState(_:example:)`` expression that holds `${` starts with `/` or `${`; a bare
-  ///   parameter name is not judged. A generator function (`randomInt` to `dateTimeExpression`) at the path, also
+  ///   parameter name is not judged. The path is matched exactly as the client sends it, percent-encoded (`/a%20b`,
+  ///   `/caf%C3%A9`; `%3F` and `%23` are allowed). A `?` or `#` in a plain path, in the example of a matcher at the
+  ///   path, or in a `fromProviderState` expression that holds `${` throws: give query parameters as `query:`, and
+  ///   leave out the fragment, which a client never sends. A space, a control character or non-ASCII text in a
+  ///   plain path or in the example of a matcher at the path throws too, with the percent-encoded spelling to use
+  ///   instead. A generator function (`randomInt` to `dateTimeExpression`) at the path, also
   ///   inside a matcher, throws: the mock server matches the path by equality on its example, and the provider is
   ///   sent a newly generated path. Use ``PactValue/regex(_:example:)`` or
   ///   ``PactValue/fromProviderState(_:example:)``. A `randomString(regex:example:)` at `Content-Type` is checked on

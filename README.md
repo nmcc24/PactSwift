@@ -141,7 +141,7 @@ Failures are thrown at `try await`, so they are reported the same way under both
 
 ## Interactions
 
-`Interaction` is a value. Build one with `given(_:_:)`, `withRequest(method:path:query:headers:body:)` and `willRespondWith(status:headers:body:)`, and keep the result: each builder returns a changed copy. Nothing throws until you pass the interactions to `run`, which throws `PactError.invalidInteraction` naming the problem. Pass several interactions to one `run` as `run(a, b)` or `run([a, b])`.
+`Interaction` is a value. Build one with `given(_:_:)`, `withRequest(method:path:query:headers:body:)` and `willRespondWith(status:headers:body:)`, and keep the result: each builder returns a changed copy. Nothing throws until you pass the interactions to `run`, which throws `PactError.invalidInteraction` naming the problem. Pass several interactions to one `run` as `run(a, b)` or `run([a, b])`. A request path is matched exactly as the client sends it, percent-encoded (`/a%20b`, `/caf%C3%A9`): a `?` or `#` in a plain path, or in the example of a matcher at the path, throws, so give query parameters as `query:`.
 
 ### Matchers and generators
 
