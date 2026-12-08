@@ -30,7 +30,6 @@ private let slashedPathMatchers: [Row] = [
   Row(label: "provider state", value: .fromProviderState("/users/${id}", example: "/users/1")),
   Row(label: "provider state parameter name", value: .fromProviderState("userPath", example: "/users/1")),
   Row(label: "provider state variable first", value: .fromProviderState("${base}/users", example: "/users")),
-  Row(label: "slash and a combining mark", value: .regex(".*", example: "/\u{0301}x")),
 ]
 
 private let slashlessExpressions: [Row] = [
@@ -234,8 +233,14 @@ struct RepairedArgumentTests {
     }
   }
 
-  @Test func aSlashFollowedByACombiningMarkIsStillASlash() {
-    #expect(rejection(of: ping().withRequest(method: .get, path: "/\u{0301}x")) == nil)
+  /// A raw combining mark is never a valid path byte, so the path is still rejected. The message shows that the slash
+  /// check passed: the rejection is the one for an unencoded path, not the one for a missing '/'.
+  @Test(arguments: [PactValue.string("/\u{0301}x"), .regex(".*", example: "/\u{0301}x")])
+  func aSlashFollowedByACombiningMarkIsStillASlash(_ path: PactValue) {
+    #expect(
+      rejection(of: ping().withRequest(method: .get, path: path))
+        == "path: a plain path is matched exactly as a client sends it, percent-encoded; write '/%CC%81x' instead of '/\u{0301}x'"
+    )
   }
 
   @Test(arguments: nonJSONContentTypeMatchers)

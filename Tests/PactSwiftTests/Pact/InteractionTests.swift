@@ -167,6 +167,53 @@ func plainPathMustStartWithSlash(path: String) {
   #expect(reason == "path: a plain path must start with '/', got '\(path)'")
 }
 
+private let queryOrFragmentReason =
+  "; give query parameters as query:, and leave out the fragment, which a client never sends"
+
+@Test(.timeLimit(.minutes(2)), arguments: ["/users?page=1", "/a#f", "/?", "/a?"])
+func plainPathWithQueryOrFragmentRejected(path: String) {
+  let reason = rejection(of: ping().withRequest(method: .get, path: .string(path)))
+  #expect(reason == "path: a plain path cannot contain '?' or '#', got '\(path)'" + queryOrFragmentReason)
+}
+
+@Test(.timeLimit(.minutes(2))) func matcherExampleAtPathWithQueryOrFragmentRejected() {
+  let matchers: [PactValue] = [
+    .like("/a?x"),
+    .equalTo("/a?x"),
+    .regex(#"/a.+"#, example: "/a?x"),
+    .like("/a#x"),
+  ]
+  for matcher in matchers {
+    let reason = rejection(of: ping().withRequest(method: .get, path: matcher))
+    #expect(reason?.hasPrefix("path: a plain path cannot contain '?' or '#', got '/a") == true, "\(matcher)")
+  }
+}
+
+@Test(.timeLimit(.minutes(2))) func providerStateExpressionAtPathWithQueryRejected() {
+  let query = rejection(
+    of: ping().withRequest(method: .get, path: .fromProviderState("/users/${id}?x=1", example: "/users/1"))
+  )
+  #expect(query == "path: a plain path cannot contain '?' or '#', got '/users/${id}?x=1'" + queryOrFragmentReason)
+  let fragment = rejection(
+    of: ping().withRequest(method: .get, path: .fromProviderState("/users/${id}#top", example: "/users/1"))
+  )
+  #expect(fragment == "path: a plain path cannot contain '?' or '#', got '/users/${id}#top'" + queryOrFragmentReason)
+}
+
+@Test(.timeLimit(.minutes(2)), arguments: ["/a%20b", "/caf%C3%A9", "/a%3Fb", "/a%23b"])
+func percentEncodedCharactersAccepted(path: String) {
+  #expect(rejection(of: ping().withRequest(method: .get, path: .string(path))) == nil)
+}
+
+@Test(
+  .timeLimit(.minutes(2)),
+  arguments: [("/a b", "/a%20b"), ("/caf\u{E9}", "/caf%C3%A9"), ("/a\nb", "/a%0Ab"), ("/a\u{7F}", "/a%7F")])
+func unencodedPathCharactersRejected(path: String, encoded: String) {
+  let expected = "path: a plain path is matched exactly as a client sends it, percent-encoded; write '\(encoded)' instead of '\(path)'"
+  #expect(rejection(of: ping().withRequest(method: .get, path: .string(path))) == expected)
+  #expect(rejection(of: ping().withRequest(method: .get, path: .like(.string(path)))) == expected)
+}
+
 @Test(.timeLimit(.minutes(2))) func emptyHeaderOrQueryNameRejected() {
   let header = ping().withRequest(method: .get, path: "/x", headers: ["": "1"])
   let query = ping().withRequest(method: .get, path: "/x", query: ["": ["1"]])

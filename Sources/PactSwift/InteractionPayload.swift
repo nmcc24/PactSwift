@@ -134,10 +134,41 @@ private struct PayloadBuilder {
     return (text, encodedValue.matcherExample)
   }
 
+  func hasQueryOrFragmentMark(_ path: String) -> Bool {
+    path.utf8.contains(where: { $0 == UInt8(ascii: "?") || $0 == UInt8(ascii: "#") })
+  }
+
+  func queryOrFragmentInPath(_ path: String) -> String {
+    "path: a plain path cannot contain '?' or '#', got '\(path)'; give query parameters as query:, and leave out the fragment, which a client never sends"
+  }
+
+  /// Whether a path holds a byte that a client percent-encodes before sending: a space, a control character or
+  /// non-ASCII text. The mock server compares the path exactly as sent, so such a path can never match.
+  func hasUnencodedPathByte(_ path: String) -> Bool {
+    path.utf8.contains(where: { $0 <= 0x20 || $0 >= 0x7F })
+  }
+
+  func unencodedPath(_ path: String) -> String {
+    let hex = Array("0123456789ABCDEF")
+    var encoded = ""
+    for byte in path.utf8 {
+      if byte > 0x20 && byte < 0x7F {
+        encoded.unicodeScalars.append(Unicode.Scalar(byte))
+      } else {
+        encoded.append("%")
+        encoded.append(hex[Int(byte >> 4)])
+        encoded.append(hex[Int(byte & 0x0F)])
+      }
+    }
+    return "path: a plain path is matched exactly as a client sends it, percent-encoded; write '\(encoded)' instead of '\(path)'"
+  }
+
   func buildRequest(_ request: RequestSpec) throws(PactError) -> RequestPayload {
     switch request.path.kind {
     case .string(let plain):
       guard startsWithSlash(plain) else { throw failure("path: a plain path must start with '/', got '\(plain)'") }
+      if hasQueryOrFragmentMark(plain) { throw failure(queryOrFragmentInPath(plain)) }
+      if hasUnencodedPathByte(plain) { throw failure(unencodedPath(plain)) }
     case .int, .double, .decimal, .bool:
       throw failure("path: a plain path must be a string that starts with '/', got \(request.path)")
     case .matched(let matcher):
@@ -150,6 +181,11 @@ private struct PayloadBuilder {
         throw failure(
           "path: a fromProviderState expression at the path that holds '${' must start with '/' or '${', got '\(expression)'"
         )
+      }
+      if case .fromProviderState(let expression, _) = matcher.kind,
+        expression.contains("${"), hasQueryOrFragmentMark(expression)
+      {
+        throw failure(queryOrFragmentInPath(expression))
       }
     case .null, .array, .object, .generated:
       // `null`, arrays and objects throw while encoding; a generator is rejected below.
@@ -167,6 +203,12 @@ private struct PayloadBuilder {
     let path = try parameter(request.path, at: .path, location: "path")
     if let example = path.matcherExample, !startsWithSlash(example) {
       throw failure("path: the example of a matcher at the path must start with '/', got '\(example)'")
+    }
+    if let example = path.matcherExample, hasQueryOrFragmentMark(example) {
+      throw failure(queryOrFragmentInPath(example))
+    }
+    if let example = path.matcherExample, hasUnencodedPathByte(example) {
+      throw failure(unencodedPath(example))
     }
 
     var query: [ParameterPayload] = []
