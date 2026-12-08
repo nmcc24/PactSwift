@@ -85,12 +85,12 @@ final class PactFileRegistry {
     guard let owner = owners[Self.ownerKey(directory: directory, fileName: fileName)], owner != names else { return }
     let ownerFile = "\(owner.consumer)-\(owner.provider).json"
     let caseOnly = ownerFile == fileName ? "" : " (file names are compared without regard to case)"
-    throw .invalidPact(
+    throw .invalidPact(.init(
       reason: "another test in this process already wrote the pact of consumer '\(owner.consumer)' and provider "
         + "'\(owner.provider)' to \(Self.shownPath(directory: directory, fileName: ownerFile)), which the consumer "
         + "'\(consumer)' and the provider '\(provider)' share, because the file is named "
         + "<consumer>-<provider>.json\(caseOnly); change a name so that the file names differ"
-    )
+    ))
   }
 
   /// The canonical key of a pact file.
@@ -109,12 +109,12 @@ final class PactFileRegistry {
     for interaction in interactions {
       if let earlier = written[InteractionKey(interaction)] {
         guard earlier == interaction else {
-          throw .invalidInteraction(
-            description: interaction.description,
+          throw .invalidInteraction(.init(
+            interactionDescription: interaction.description,
             reason: "another test in this process already wrote this description and these provider-state names to "
               + "\(shownPath) with a different "
               + "interaction; examples count too, so use a generator or a fixed example for values made per call"
-          )
+          ))
         }
         continue
       }
@@ -123,13 +123,13 @@ final class PactFileRegistry {
       }
       if mixed {
         let earlierHas = interaction.states.isEmpty ? "with" : "without"
-        throw .invalidInteraction(
-          description: interaction.description,
+        throw .invalidInteraction(.init(
+          interactionDescription: interaction.description,
           reason: "another test in this process already wrote this description \(earlierHas) provider states to "
             + "\(shownPath); the Pact core merges an interaction without provider states into any interaction with "
             + "its description, so one of them would be lost depending on test order; give the interaction without "
             + "provider states a description of its own"
-        )
+        ))
       }
     }
   }

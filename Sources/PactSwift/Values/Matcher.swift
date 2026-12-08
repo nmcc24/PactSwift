@@ -105,7 +105,7 @@ extension PactValue {
   /// `Accept`; the check does the same.
   ///
   /// `Pact.run` checks the pattern and the example with the core before the mock server starts: an invalid pattern, or an example the pattern does not match, throws
-  /// ``PactError/invalidInteraction(description:reason:)``.
+  /// ``PactError/invalidInteraction(_:)``.
   public static func regex(_ pattern: String, example: String) -> PactValue {
     PactValue(.matched(Matcher(kind: .regex(pattern: pattern, example: example))))
   }
@@ -122,7 +122,7 @@ extension PactValue {
   /// An empty list is an invalid argument.
   ///
   /// `Pact.run` checks that the example contains every value (for `.and`, byte for byte, as the Pact core compares) or
-  /// matches the expression (for `.or`); otherwise it throws ``PactError/invalidInteraction(description:reason:)``.
+  /// matches the expression (for `.or`); otherwise it throws ``PactError/invalidInteraction(_:)``.
   public static func includes(_ values: [String], combine: Combine = .and, generate: String? = nil) -> PactValue {
     PactValue(.matched(Matcher(kind: .includes(values: values, combine: combine, generate: generate))))
   }

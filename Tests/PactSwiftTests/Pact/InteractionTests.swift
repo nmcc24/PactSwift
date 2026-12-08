@@ -19,7 +19,7 @@ func rejection(of interaction: Interaction) -> String? {
     _ = try payloadOf(interaction)
     return nil
   } catch {
-    if case .invalidInteraction(_, let reason) = error { return reason }
+    if case .invalidInteraction(let failure) = error { return failure.reason }
     return "unexpected error: \(error)"
   }
 }

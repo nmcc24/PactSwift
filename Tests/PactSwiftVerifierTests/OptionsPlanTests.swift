@@ -34,8 +34,8 @@ private func rejection(_ options: Options) -> String? {
     _ = try options.plan()
     return nil
   } catch {
-    guard case .invalidOptions(let reason) = error else { return nil }
-    return reason
+    guard case .invalidOptions(let invalid) = error else { return nil }
+    return invalid.reason
   }
 }
 

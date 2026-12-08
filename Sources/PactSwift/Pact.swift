@@ -15,13 +15,13 @@ import PactFFI
 /// with its description; see below), and the newer interaction replaces the older one without a conflict (V4 merge).
 /// The other interactions on disk stay.
 ///
-/// Within one process, `Pact.run` throws ``PactError/invalidInteraction(description:reason:)`` when a different
+/// Within one process, `Pact.run` throws ``PactError/invalidInteraction(_:)`` when a different
 /// interaction reuses the description and provider-state names that an earlier run wrote to the same file. The
 /// same description with other provider-state names is a separate interaction, and the file keeps both. An
 /// interaction without provider states cannot share its description with one that has provider states: the
 /// core's merge treats an interaction without provider states as the same as any interaction with its
 /// description, so one of them would be lost depending on test order. `run` throws
-/// ``PactError/invalidInteraction(description:reason:)`` for it in either order. It does so before it starts a mock
+/// ``PactError/invalidInteraction(_:)`` for it in either order. It does so before it starts a mock
 /// server, except when the pact directory was deleted since the earlier write or two runs overlap: those throw when
 /// the write runs, after the test body.
 /// Examples count too: an interaction built with an example made per call, such as `.like(UUID().uuidString)`,
@@ -29,7 +29,7 @@ import PactFFI
 /// detects a reuse.
 ///
 /// The pact file is `<consumer>-<provider>.json`, so within one process `run` throws
-/// ``PactError/invalidPact(reason:)`` when two different pairs of names give the same file name in the same
+/// ``PactError/invalidPact(_:)`` when two different pairs of names give the same file name in the same
 /// directory (`a-b` with `c`, and `a` with `b-c`). Case is ignored on every volume, because the default macOS and
 /// iOS volumes ignore it, so `Web` and `web` collide, and a case-sensitive volume gets a false positive. The
 /// comparison lower-cases the file name; it is not full case folding, so a pair that a volume folds together
@@ -74,7 +74,7 @@ public struct Pact: Sendable {
   ///     ``PactError/pactFileWriteFailed(_:)``.
   ///   - transport: ``Transport/http`` (the default) or ``Transport/https`` for the mock server.
   ///
-  /// `run` checks these and throws ``PactError/invalidPact(reason:)``.
+  /// `run` checks these and throws ``PactError/invalidPact(_:)``.
   public init(
     consumer: String,
     provider: String,
@@ -99,7 +99,7 @@ public struct Pact: Sendable {
   /// When `body` throws, `run` rethrows that error unchanged, so `XCTSkip`, `XCTUnwrap`, `#require`,
   /// `Test.cancel()`, cancellation and `#expect(throws:)` work in the body as they do outside `run`. One exception:
   /// when the mock server had received a request that no interaction expects, or that did not match, `run` throws
-  /// ``PactError/verificationFailed(mismatches:bodyError:)`` with the body's error and every mismatch, because that
+  /// ``PactError/verificationFailed(_:)`` with the body's error and every mismatch, because that
   /// request usually caused what the body threw. After such a request an `XCTSkip` or a `Test.cancel()` is
   /// reported as that failure, not as a skip or a cancellation (under xcodebuild, `Test.cancel()` also records
   /// "Test cancelled"). Expected requests that have not arrived yet do not count, so a body
@@ -145,25 +145,27 @@ public struct Pact: Sendable {
   private func prepare(_ interactions: [Interaction]) async throws(PactError) -> RunningServer {
     // 1. Everything before a server: the checks, and the encoding, which asks the Pact core for regex examples and
     // checks regex matchers, so an invalid interaction never starts a server.
-    guard !consumer.isEmpty else { throw .invalidPact(reason: "the consumer name is empty") }
-    guard !provider.isEmpty else { throw .invalidPact(reason: "the provider name is empty") }
+    guard !consumer.isEmpty else { throw .invalidPact(.init(reason: "the consumer name is empty")) }
+    guard !provider.isEmpty else { throw .invalidPact(.init(reason: "the provider name is empty")) }
     for (role, name) in [("consumer", consumer), ("provider", provider)] {
       // Bytes, not characters: a '/' followed by a combining mark is one Character, and still a path separator.
       if name.utf8.contains(UInt8(ascii: "/")) {
-        throw .invalidPact(reason: "the \(role) name contains '/', which would put the pact file in another directory")
+        throw .invalidPact(
+          .init(reason: "the \(role) name contains '/', which would put the pact file in another directory"))
       }
-      if name.utf8.contains(0) { throw .invalidPact(reason: "the \(role) name contains a NUL character") }
+      if name.utf8.contains(0) { throw .invalidPact(.init(reason: "the \(role) name contains a NUL character")) }
     }
     // A name that is longer than the file system allows would fail late, at the write, after the body.
     if "\(consumer)-\(provider).json".utf8.count > 255 {
-      throw .invalidPact(reason: "the pact file name <consumer>-<provider>.json is longer than 255 bytes")
+      throw .invalidPact(.init(reason: "the pact file name <consumer>-<provider>.json is longer than 255 bytes"))
     }
     try Self.checkDirectory(directory)
-    guard !interactions.isEmpty else { throw .invalidPact(reason: "run needs at least one interaction") }
+    guard !interactions.isEmpty else { throw .invalidPact(.init(reason: "run needs at least one interaction")) }
     var descriptions: Set<String> = []
     for interaction in interactions {
       guard descriptions.insert(interaction.description).inserted else {
-        throw .invalidInteraction(description: interaction.description, reason: "appears twice in this run")
+        throw .invalidInteraction(
+          .init(interactionDescription: interaction.description, reason: "appears twice in this run"))
       }
     }
     let examples = ExampleSource.pactCore()
@@ -204,7 +206,7 @@ public struct Pact: Sendable {
       // its mismatches, the body's error comes back unchanged and that core failure is not reported.
       let seen = ((try? await server.mismatches()) ?? []).map { Mismatch($0) }
       guard Self.sawWrongRequest(seen) else { throw error }
-      throw PactError.verificationFailed(mismatches: seen, bodyError: error)
+      throw PactError.verificationFailed(.init(mismatches: seen, bodyError: error))
     }
 
     // 4. The verdict.
@@ -216,7 +218,7 @@ public struct Pact: Sendable {
     }
     let matched = await server.allRequestsMatched  // not inside `||`: its right side cannot await
     if !seen.isEmpty || !matched {
-      throw PactError.verificationFailed(mismatches: seen.map { Mismatch($0) }, bodyError: nil)
+      throw PactError.verificationFailed(.init(mismatches: seen.map { Mismatch($0) }, bodyError: nil))
     }
 
     // 5. The write, while the server is still alive.
@@ -237,46 +239,46 @@ public struct Pact: Sendable {
   /// credentials.
   private static func checkDirectory(_ directory: URL) throws(PactError) {
     guard directory.isFileURL else {
-      throw .invalidPact(
+      throw .invalidPact(.init(
         reason: directory.scheme == nil
           ? "the directory must be a file URL, but it has no scheme"
           : "the directory must be a file URL, but it has another scheme"
-      )
+      ))
     }
     // A URL made with `URL(fileURLWithPath:)` for a relative path carries the working directory as its base URL,
     // which cannot be told apart from an absolute base that the test chose.
     guard directory.baseURL == nil else {
-      throw .invalidPact(
+      throw .invalidPact(.init(
         reason: "the directory is relative to a base URL; pass an absolute file URL, such as base.appending(path:)"
-      )
+      ))
     }
     if let host = directory.host(percentEncoded: false), !host.isEmpty, host != "localhost" {
-      throw .invalidPact(
+      throw .invalidPact(.init(
         reason: "the directory has a host other than 'localhost', which is not supported"
-      )
+      ))
     }
     // The path is all that is used, so user information, a port, a query or a fragment would be dropped without a word.
     if directory.user(percentEncoded: true) != nil || directory.password(percentEncoded: true) != nil
       || directory.port != nil
     {
-      throw .invalidPact(reason: "the directory has user information or a port, which are not supported")
+      throw .invalidPact(.init(reason: "the directory has user information or a port, which are not supported"))
     }
     if directory.query(percentEncoded: true) != nil || directory.fragment(percentEncoded: true) != nil {
-      throw .invalidPact(
+      throw .invalidPact(.init(
         reason: "the directory has a query or fragment, which the path does not include; "
           + "build the URL with URL(filePath:) so that '?' and '#' belong to the path"
-      )
+      ))
     }
     guard directory.path.utf8.first == UInt8(ascii: "/") else {
       // Not the path: for `file:user:secret@host/p` it is the whole authority, with its credentials.
-      throw .invalidPact(reason: "the directory must be an absolute file URL, but its path is relative")
+      throw .invalidPact(.init(reason: "the directory must be an absolute file URL, but its path is relative"))
     }
     // The path is decoded: `%2F` would name another directory than the URL spells, and `%00` cannot be used.
     let encoded = directory.path(percentEncoded: true).uppercased()
     if encoded.contains("%2F") || encoded.contains("%00") {
-      throw .invalidPact(
+      throw .invalidPact(.init(
         reason: "the directory has an encoded '/' or NUL in its path, which cannot be used as the URL spells it"
-      )
+      ))
     }
   }
 
@@ -314,7 +316,7 @@ public struct Pact: Sendable {
     components.host = "127.0.0.1"
     components.port = Int(port)
     guard let url = components.url else {
-      throw .coreFailure(message: "the mock server URL for port \(port) could not be built")
+      throw .coreFailure(.init(message: "the mock server URL for port \(port) could not be built"))
     }
     return MockServer(baseURL: url, port: port, transport: transport)
   }

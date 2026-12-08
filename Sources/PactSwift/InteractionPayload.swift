@@ -2,7 +2,7 @@ package import PactFFI
 
 extension Interaction {
   /// The calls to make on the Pact core, with every check done. Each failure is
-  /// ``PactError/invalidInteraction(description:reason:)`` and the reason names the location.
+  /// ``PactError/invalidInteraction(_:)`` and the reason names the location.
   package func payload(examples: ExampleSource) throws(PactError) -> InteractionPayload {
     let builder = PayloadBuilder(description: description, examples: examples)
     return try builder.build(self)
@@ -92,7 +92,7 @@ private struct PayloadBuilder {
   let examples: ExampleSource
 
   func failure(_ reason: String) -> PactError {
-    .invalidInteraction(description: description, reason: reason)
+    .invalidInteraction(.init(interactionDescription: description, reason: reason))
   }
 
   func noNUL(_ text: String, _ location: String) throws(PactError) {

@@ -94,10 +94,12 @@ private func pactFile(_ directory: URL) -> URL {
     let error = await thrownPactError {
       try await pact.run(second) { server in _ = try await call(server, "/same") }
     }
-    guard case .invalidInteraction(let description, let reason)? = error else {
+    guard case .invalidInteraction(let failure)? = error else {
       Issue.record("unexpected result \(String(describing: error))")
       return
     }
+    let description = failure.interactionDescription
+    let reason = failure.reason
     #expect(description == "same")
     #expect(
       reason.hasPrefix("another test in this process already wrote this description and these provider-state names to ")

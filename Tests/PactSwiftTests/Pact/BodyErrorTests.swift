@@ -115,8 +115,8 @@ struct BodyErrorTests {
           if reply.status == 500 { throw Marker(token: 1) }
         }
       } throws: { error in
-        guard case PactError.verificationFailed(let mismatches, let bodyError?) = error else { return false }
-        return bodyError as? Marker == Marker(token: 1) && mismatches.contains { $0.kind == .requestNotFound }
+        guard case PactError.verificationFailed(let failure) = error, let bodyError = failure.bodyError else { return false }
+        return bodyError as? Marker == Marker(token: 1) && failure.mismatches.contains { $0.kind == .requestNotFound }
       }
       #expect(!written(directory))
     }
@@ -151,10 +151,12 @@ struct BodyErrorTests {
           if reply.status == 500 { throw Marker(token: 2) }
         }
       }
-      guard case .verificationFailed(let mismatches, let bodyError)? = error as? PactError else {
+      guard case .verificationFailed(let failure)? = error as? PactError else {
         Issue.record("expected verificationFailed, got \(String(describing: error))")
         return
       }
+      let mismatches = failure.mismatches
+      let bodyError = failure.bodyError
       #expect(bodyError as? Marker == Marker(token: 2))
       #expect(mismatches.contains { $0.kind == .requestMismatch })
       #expect(!written(directory))
@@ -170,10 +172,12 @@ struct BodyErrorTests {
           throw Marker(token: 3)
         }
       }
-      guard case .verificationFailed(let mismatches, let bodyError)? = error as? PactError else {
+      guard case .verificationFailed(let failure)? = error as? PactError else {
         Issue.record("expected verificationFailed, got \(String(describing: error))")
         return
       }
+      let mismatches = failure.mismatches
+      let bodyError = failure.bodyError
       #expect(bodyError as? Marker == Marker(token: 3))
       #expect(mismatches.contains { $0.kind == .requestNotFound })
       // The matched interaction is no longer missing.
@@ -190,10 +194,11 @@ struct BodyErrorTests {
           throw CancellationError()
         }
       }
-      guard case .verificationFailed(_, let bodyError)? = error as? PactError else {
+      guard case .verificationFailed(let failure)? = error as? PactError else {
         Issue.record("expected verificationFailed, got \(String(describing: error))")
         return
       }
+      let bodyError = failure.bodyError
       #expect(bodyError is CancellationError)
       #expect(!written(directory))
     }

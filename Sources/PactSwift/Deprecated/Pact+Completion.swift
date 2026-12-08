@@ -15,8 +15,8 @@ extension Pact {
   /// - `testFunction` throws: that error, unchanged;
   /// - the task is cancelled while waiting: `CancellationError`;
   /// - in these three cases, when the mock server had received a request that no interaction expects or that did not
-  ///   match: ``PactError/verificationFailed(mismatches:bodyError:)``, carrying the error above, as in `run`;
-  /// - `timeout` is not finite, or not in `0 < timeout ≤ 86400`: ``PactError/invalidPact(reason:)``, before any
+  ///   match: ``PactError/verificationFailed(_:)``, carrying the error above, as in `run`;
+  /// - `timeout` is not finite, or not in `0 < timeout ≤ 86400`: ``PactError/invalidPact(_:)``, before any
   ///   server starts (1.x accepted any value; a day is the most a test can sensibly wait);
   /// - everything else as in `run`.
   ///
@@ -90,7 +90,8 @@ extension Pact {
     testFunction: (_ baseURL: URL, _ done: @escaping @Sendable () -> Void) throws -> Void
   ) async throws {
     guard timeout.isFinite, timeout > 0, timeout <= 86_400 else {
-      throw PactError.invalidPact(reason: "the timeout must be more than 0 and at most 86400 seconds, got \(timeout)")
+      throw PactError.invalidPact(
+        .init(reason: "the timeout must be more than 0 and at most 86400 seconds, got \(timeout)"))
     }
     try await run(interactions) { server in
       let (signals, continuation) = AsyncStream<CompletionSignal>.makeStream()
@@ -123,7 +124,7 @@ enum CompletionSignal: Sendable { case done, timedOut }
 
 extension Pact {
   /// The deprecated completion-handler `run` waited `seconds` for `done()`, and it was not called. The run throws it
-  /// unchanged, or as the `bodyError` of ``PactError/verificationFailed(mismatches:bodyError:)`` when the mock server
+  /// unchanged, or as the `bodyError` of ``PactError/verificationFailed(_:)`` when the mock server
   /// had received a wrong request first. It goes away with the completion-handler `run` in PactSwift 3.0.
   public struct CompletionTimeout: Error, Sendable, Hashable, CustomStringConvertible, LocalizedError {
     public let seconds: TimeInterval

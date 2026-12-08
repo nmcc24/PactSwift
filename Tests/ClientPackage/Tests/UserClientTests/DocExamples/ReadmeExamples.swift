@@ -43,18 +43,18 @@ private func matchersExample() {
 // docs: begin pact-error-switch
 private func explain(_ error: PactError) -> String {
   switch error {
-  case .invalidPact(let reason):
-    "invalid pact: \(reason)"
-  case .invalidInteraction(let description, let reason):
-    "invalid interaction '\(description)': \(reason)"
+  case .invalidPact(let failure):
+    "invalid pact: \(failure.reason)"
+  case .invalidInteraction(let failure):
+    "invalid interaction '\(failure.interactionDescription)': \(failure.reason)"
   case .serverStartFailed(let failure):
     "the mock server did not start (\(failure.code)): \(failure.message)"
-  case .verificationFailed(let mismatches, let bodyError):
-    "\(mismatches.count) mismatches; the body threw \(bodyError.map { "\($0)" } ?? "nothing")"
+  case .verificationFailed(let failure):
+    "\(failure.mismatches.count) mismatches; the body threw \(failure.bodyError.map { "\($0)" } ?? "nothing")"
   case .pactFileWriteFailed(let failure):
     "the pact file \(failure.path) was not written: \(failure.message)"
-  case .coreFailure(let message):
-    "the Pact core failed: \(message)"
+  case .coreFailure(let failure):
+    "the Pact core failed: \(failure.message)"
   @unknown default:
     "a failure that this version does not know: \(error)"
   }

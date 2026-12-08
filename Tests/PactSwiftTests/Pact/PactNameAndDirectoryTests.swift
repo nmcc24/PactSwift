@@ -15,10 +15,11 @@ private func invalidPactReason(
   let error = await thrownPactError {
     try await pact.run(getUser) { _ in ran.value += 1 }
   }
-  guard case .invalidPact(let reason)? = error else {
+  guard case .invalidPact(let failure)? = error else {
     Issue.record("unexpected result \(String(describing: error))", sourceLocation: sourceLocation)
     return nil
   }
+  let reason = failure.reason
   return reason
 }
 
@@ -239,10 +240,11 @@ struct PactNameAndDirectoryTests {
           ran.value += 1
         }
       }
-      guard case .invalidPact(let reason)? = error else {
+      guard case .invalidPact(let failure)? = error else {
         Issue.record("unexpected result \(String(describing: error))")
         return
       }
+      let reason = failure.reason
       #expect(reason.hasPrefix("another test in this process already wrote the pact of consumer 'a-b' and provider 'c'"))
       #expect(ran.value == 1)
       #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)

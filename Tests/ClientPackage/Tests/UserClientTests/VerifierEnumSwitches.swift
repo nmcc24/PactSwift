@@ -8,7 +8,7 @@ import PactSwiftVerifier
 
 func describe(_ error: ProviderVerifier.VerificationError) -> String {
   switch error {
-  case .invalidOptions(let reason): "invalidOptions: \(reason)"
+  case .invalidOptions(let failure): "invalidOptions: \(failure.reason)"
   case .verificationFailed(let report): "verificationFailed: \(report.interactions.count) interactions"
   case .coreFailure(let failure): "coreFailure \(failure.code.map { "\($0)" } ?? "none"): \(failure.message)"
   @unknown default: "a VerificationError this client does not know"

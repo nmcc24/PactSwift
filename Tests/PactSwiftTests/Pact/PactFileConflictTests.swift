@@ -26,10 +26,12 @@ private func expectMixedStates(
   earlierHas: String,
   sourceLocation: SourceLocation = #_sourceLocation
 ) {
-  guard case .invalidInteraction(let description, let reason)? = error else {
+  guard case .invalidInteraction(let failure)? = error else {
     Issue.record("unexpected result \(String(describing: error))", sourceLocation: sourceLocation)
     return
   }
+  let description = failure.interactionDescription
+  let reason = failure.reason
   #expect(description == "get user", sourceLocation: sourceLocation)
   #expect(
     reason.hasPrefix("another test in this process already wrote this description \(earlierHas) provider states to "),
@@ -120,10 +122,12 @@ struct PactFileConflictTests {
       counter.value = 0
 
       let error = await thrownPactError { try await run(pact, getUserWith("a", status: 201), counter: counter) }
-      guard case .invalidInteraction(let description, let reason)? = error else {
+      guard case .invalidInteraction(let failure)? = error else {
         Issue.record("unexpected result \(String(describing: error))")
         return
       }
+      let description = failure.interactionDescription
+      let reason = failure.reason
       #expect(description == "get user")
       #expect(
         reason.hasPrefix(

@@ -432,13 +432,14 @@ enum Golden {
         },
         sourceLocation: sourceLocation
       )
-      guard case .verificationFailed(let mismatches, nil)? = error else {
+      guard case .verificationFailed(let failure)? = error, failure.bodyError == nil else {
         Issue.record(
           "\(golden.file): '\(exchange.interaction.description)': expected verificationFailed, got \(String(describing: error))",
           sourceLocation: sourceLocation
         )
         return
       }
+      let mismatches = failure.mismatches
       switch exchange.rejection {
       case .detail(let type):
         // The detail must be of the expected type and name the part that the mutation changed.
