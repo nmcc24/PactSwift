@@ -23,6 +23,34 @@ func isJSONContentType(_ contentType: String) -> Bool {
 
 private let reservedPrefix = "pact:"
 
+private let httpTokenPunctuation: Set<UInt8> = Set("!#$%&'*+-.^_`|~".utf8)
+
+/// Whether `scalar` may be in an HTTP header name, an RFC 9110 token: a letter, a digit or one of
+/// ``!#$%&'*+-.^_`|~``.
+private func isHTTPTokenScalar(_ scalar: Unicode.Scalar) -> Bool {
+  guard scalar.isASCII else { return false }
+  let byte = UInt8(truncatingIfNeeded: scalar.value)
+  switch byte {
+  case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "A")...UInt8(ascii: "Z"), UInt8(ascii: "0")...UInt8(ascii: "9"):
+    return true
+  default:
+    return httpTokenPunctuation.contains(byte)
+  }
+}
+
+/// The first character below 0x20 other than tab, or 0x7F: a header value cannot hold one.
+private func firstControlCharacter(in text: String) -> Unicode.Scalar? {
+  text.unicodeScalars.first { scalar in
+    (scalar.value < 0x20 && scalar.value != 0x09) || scalar.value == 0x7F
+  }
+}
+
+/// `U+000A`, written by hand.
+private func scalarText(_ scalar: Unicode.Scalar) -> String {
+  let hex = String(scalar.value, radix: 16, uppercase: true)
+  return "U+" + String(repeating: "0", count: max(0, 4 - hex.count)) + hex
+}
+
 /// The first object key that the core would read as integration JSON, at any depth, also inside matchers.
 private func reservedKey(in value: PactValue) -> String? {
   switch value.kind {
@@ -267,6 +295,11 @@ private struct PayloadBuilder {
       guard let value = headers[name] else { continue }
       guard !name.isEmpty else { throw failure("a \(part) header name is empty") }
       try noNUL(name, "\(part) header name")
+      if let found = name.unicodeScalars.first(where: { !isHTTPTokenScalar($0) }) {
+        throw failure(
+          "\(part) header '\(name)': a header name may hold only letters, digits and !#$%&'*+-.^_`|~ (an RFC 9110 token), found \(scalarText(found))"
+        )
+      }
       let lowered = name.lowercased()
       guard seen.insert(lowered).inserted else {
         throw failure("\(part) header '\(name)': the name appears twice, ignoring case")
@@ -297,6 +330,16 @@ private struct PayloadBuilder {
       guard let value = normalized[name] else { continue }
       let encodedValue = try parameter(
         value, at: .header, location: "\(part) header '\(name)'", headerName: name)
+      if case .string(let plain) = value.kind, let control = firstControlCharacter(in: plain) {
+        throw failure(
+          "\(part) header '\(name)' contains the control character \(scalarText(control)); a header value cannot hold control characters other than tab"
+        )
+      }
+      if let example = encodedValue.matcherExample, let control = firstControlCharacter(in: example) {
+        throw failure(
+          "\(part) header '\(name)': the example of its matcher or generator contains the control character \(scalarText(control)); a header value cannot hold control characters other than tab"
+        )
+      }
       if name == "Content-Type" { contentTypeMatcherExample = encodedValue.matcherExample }
       payloads.append(ParameterPayload(name: name, values: [encodedValue.text]))
     }

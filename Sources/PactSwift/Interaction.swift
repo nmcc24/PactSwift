@@ -76,6 +76,11 @@ public struct Interaction: Sendable, Hashable {
   /// - Header values are trimmed, and for the core's multi-value headers (such as `Accept`) a plain value is split
   ///   on `,`: `"a, b"` becomes two values. A `.regex` in a header is checked the way the core matches it: on the
   ///   trimmed value, and for those multi-value headers on each trimmed element.
+  /// - A header name, in a request or a response, may hold only letters, digits, the symbols `!#$%&'*+-.^_|~` and the backtick
+  ///   (an RFC 9110 token), and a header value cannot hold a control character other than tab (a plain value, or the example of
+  ///   a matcher or generator): `run` throws for a name such as `"X Y"` or `"X:Y"`, and for a value with a line
+  ///   break. Tabs are allowed. Non-ASCII text in a value is not rejected, but the Pact core answers a request whose
+  ///   header value holds non-ASCII bytes with 500 and records no mismatch (see `run`).
   /// - Only one value of a query parameter can carry a matcher or generator.
   /// - A `Content-Type` header with a plain value decides the body: a JSON type (`application/json`,
   ///   `application/*+json`, `application/graphql`) takes any value, any other type needs a plain string body.

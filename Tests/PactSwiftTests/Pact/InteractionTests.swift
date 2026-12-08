@@ -228,6 +228,76 @@ func unencodedPathCharactersRejected(path: String, encoded: String) {
   #expect(rejection(of: interaction) == "request header 'X-Token' contains a NUL character")
 }
 
+enum HeaderPart: String, Sendable, CaseIterable, CustomTestStringConvertible {
+  case request, response
+
+  var testDescription: String { rawValue }
+
+  func interaction(headers: [String: PactValue]) -> Interaction {
+    switch self {
+    case .request: ping().withRequest(method: .get, path: "/x", headers: headers)
+    case .response: ping().willRespondWith(status: 200, headers: headers)
+    }
+  }
+}
+
+private let controlCharacterSuffix = "; a header value cannot hold control characters other than tab"
+
+@Test(
+  .timeLimit(.minutes(2)),
+  arguments: HeaderPart.allCases,
+  ["X T", "X:Y", "X-é", "X\r\nY", "(x)", "a/b", "X\u{7F}", "X\u{1}"]
+)
+func headerNameMustBeAToken(part: HeaderPart, name: String) {
+  let reason = rejection(of: part.interaction(headers: [name: "v"]))
+  #expect(reason?.hasPrefix("\(part.rawValue) header '\(name)': a header name may hold only letters, digits and ") == true)
+  #expect(reason?.contains(" (an RFC 9110 token), found U+") == true)
+}
+
+@Test(.timeLimit(.minutes(2))) func headerNameReportsTheFirstOffendingCharacter() {
+  let reason = rejection(of: ping().withRequest(method: .get, path: "/x", headers: ["X T": "v"]))
+  #expect(
+    reason
+      == "request header 'X T': a header name may hold only letters, digits and !#$%&'*+-.^_`|~ (an RFC 9110 token), found U+0020"
+  )
+}
+
+@Test(.timeLimit(.minutes(2)), arguments: HeaderPart.allCases)
+func tokenHeaderNamesAccepted(part: HeaderPart) {
+  let names = ["X-Token", "x_y", "A1", "!#$%&'*+-.^_`|~", "Content-Type"]
+  for name in names {
+    let value: PactValue = name == "Content-Type" ? "text/plain" : "v"
+    #expect(rejection(of: part.interaction(headers: [name: value])) == nil, "\(name)")
+  }
+}
+
+@Test(.timeLimit(.minutes(2)), arguments: HeaderPart.allCases)
+func controlCharacterInPlainHeaderValueRejected(part: HeaderPart) {
+  let reason = rejection(of: part.interaction(headers: ["X-Bad": "a\r\nb"]))
+  #expect(reason == "\(part.rawValue) header 'X-Bad' contains the control character U+000D" + controlCharacterSuffix)
+  let delete = rejection(of: part.interaction(headers: ["X-Bad": "a\u{7F}b"]))
+  #expect(delete == "\(part.rawValue) header 'X-Bad' contains the control character U+007F" + controlCharacterSuffix)
+}
+
+@Test(.timeLimit(.minutes(2)), arguments: HeaderPart.allCases)
+func tabInHeaderValueAccepted(part: HeaderPart) {
+  #expect(rejection(of: part.interaction(headers: ["X-Tab": "a\tb"])) == nil)
+}
+
+@Test(.timeLimit(.minutes(2)), arguments: HeaderPart.allCases)
+func controlCharacterInHeaderMatcherExampleRejected(part: HeaderPart) {
+  let matchers: [PactValue] = [.like("a\nb"), .regex(#"a.b"#, example: "a\nb")]
+  for matcher in matchers {
+    let reason = rejection(of: part.interaction(headers: ["X-Bad": matcher]))
+    #expect(
+      reason
+        == "\(part.rawValue) header 'X-Bad': the example of its matcher or generator contains the control character U+000A"
+        + controlCharacterSuffix,
+      "\(matcher)"
+    )
+  }
+}
+
 @Test(.timeLimit(.minutes(2))) func nulInOtherPlacesNamesThePlace() {
   #expect(rejection(of: ping("a\0b")) == "description contains a NUL character")
   #expect(rejection(of: ping().given("a\0b")) == "provider state name contains a NUL character")
