@@ -94,7 +94,7 @@ import UsersProvider
     }
     let environment = try await broker.createEnvironment(name: names.environment)
 
-    func selectors(of consumer: String) -> [ConsumerVersionSelector] {
+    func selectors(of consumer: String) -> [PactBroker.ConsumerVersionSelector] {
       [
         .mainBranch(consumer: consumer),
         .branch("main", consumer: consumer),
@@ -105,12 +105,12 @@ import UsersProvider
     }
 
     try await withProvider(release: .v1) { server in
-      func verification(_ selectors: [ConsumerVersionSelector]) -> ProviderVerifier.Options {
+      func verification(_ selectors: [PactBroker.ConsumerVersionSelector]) -> ProviderVerifier.Options {
         options(for: server, names: names, config: config, selectors: selectors, providerBranch: "main")
       }
 
       /// The run finds no pact: the report carries the core's text for it, not the broker's.
-      func expectNoPacts(_ selector: ConsumerVersionSelector) async throws {
+      func expectNoPacts(_ selector: PactBroker.ConsumerVersionSelector) async throws {
         let error = await failure(of: verification([selector]))
         guard case .verificationFailed(let report) = try #require(error) else {
           Issue.record("expected verificationFailed, got \(String(describing: error))")
@@ -123,7 +123,7 @@ import UsersProvider
 
       /// Each pact has two interactions, so a selector scoped to one consumer finds 2, and the default selection, which
       /// finds both consumers, finds 4.
-      func expectPacts(_ selectors: [ConsumerVersionSelector], interactions: Int) async throws {
+      func expectPacts(_ selectors: [PactBroker.ConsumerVersionSelector], interactions: Int) async throws {
         let report = try await ProviderVerifier().verify(options: verification(selectors))
         #expect(report.passed)
         #expect(report.interactions.count == interactions)
@@ -155,7 +155,7 @@ import UsersProvider
   }
 
   private func options(
-    for server: HTTPServer, names: Names, config: BrokerConfig, selectors: [ConsumerVersionSelector],
+    for server: HTTPServer, names: Names, config: BrokerConfig, selectors: [PactBroker.ConsumerVersionSelector],
     providerBranch: String, publishResults: PactBroker.VerificationResults? = nil
   ) -> ProviderVerifier.Options {
     let source = PactBroker(

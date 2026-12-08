@@ -65,8 +65,8 @@ struct RandomStringTests {
     }
   }
 
-  @Test(arguments: [GeneratorVerification.byType, .exactExample])
-  func aNULInTheExampleIsRejected(_ verification: GeneratorVerification) {
+  @Test(arguments: [PactValue.GeneratorVerification.byType, .exactExample])
+  func aNULInTheExampleIsRejected(_ verification: PactValue.GeneratorVerification) {
     #expect(
       throws: IntegrationJSONError.invalidArgument(
         "randomString(regex:example:): the example contains a NUL character")

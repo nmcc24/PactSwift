@@ -36,7 +36,7 @@ PactSwift 2.0 is a rewrite. It keeps what a Pact test does, and changes how you 
 | the `PACT_OUTPUT_DIR` variable, then `~/Documents` on macOS (a sandboxed app always used its container's Documents folder), or `/tmp/pacts` on iOS and tvOS | none: the directory is always the one you pass |
 | `merge: true` (the default) | always merged |
 | `merge: false` | no equivalent: delete the pact directory before the run |
-| `scheme: .standard` and `.secure` (`TransferProtocol`) | `transport: .http` and `.https` (`Transport`) |
+| `scheme: .standard` and `.secure` (`TransferProtocol`) | `transport: .http` and `.https` (`Pact.Transport`) |
 | `static var mockService`, shared by the tests of a class, collecting interactions with `uponReceiving` | a `Pact` value per test or per suite; the interactions go to `run` |
 
 `PACT_OUTPUT_DIR` is not read any more, and the defaults are gone, so the location of the pact file is always the one the test names. Each `run` writes its interactions. Runs with the same consumer, provider and directory merge into one file.
@@ -61,9 +61,9 @@ let pact = Pact(
 ## Interactions
 
 - `mockService.uponReceiving("…")` becomes `Interaction("…")`, a value. Each builder returns a changed copy, and nothing keeps track of it. 1.x code often discarded the result of `mockService.uponReceiving(…).given(…).withRequest(…).willRespondWith(…)`, because `MockService` remembered the current interaction. In 2.0, store the result and pass it to `run`. A discarded builder result is an unused-result warning, which is an error when you build with warnings as errors.
-- `given("…")` compiles as before. It now takes optional parameters: `given(_ state: String, _ params: [String: PactValue] = [:])`. `given(ProviderState...)` and `given([ProviderState])` stay.
-- `ProviderState(description:params: [String: String])` becomes `ProviderState(_ name:params: [String: PactValue])`. The parameters are plain values: a matcher or a generator throws.
-- `PactHTTPMethod` (`.GET`) becomes `HTTPMethod` (`.get`). The raw value is the upper-case method. If you import Alamofire, which has its own `HTTPMethod`, write `PactSwift.HTTPMethod`.
+- `given("…")` compiles as before. It now takes optional parameters: `given(_ state: String, _ params: [String: PactValue] = [:])`. `given(Interaction.ProviderState...)` and `given([Interaction.ProviderState])` stay.
+- `ProviderState(description:params: [String: String])` becomes `Interaction.ProviderState(_ name:params: [String: PactValue])`. The parameters are plain values: a matcher or a generator throws.
+- `PactHTTPMethod` (`.GET`) becomes `Interaction.Method` (`.get`). The raw value is the upper-case method. It is nested, so it cannot clash with another module's `HTTPMethod`, such as Alamofire's.
 - `withRequest(method:path: PactPathParameter, query: [String: [Any]]?, headers: [String: Any]?, body: Any?)` becomes `withRequest(method:path: PactValue, query: [String: [PactValue]] = [:], headers: [String: PactValue] = [:], body: PactValue? = nil)`. `headers: nil` is left out. `willRespondWith(status:headers:body:)` changes the same way. `PactPathParameter` is gone: a path is a `PactValue`, either a string or a matcher; a generator function throws (see "New checks before a run").
 
 <!-- not compiled: 1.x -->
@@ -199,8 +199,8 @@ func testGetUsersWithACompletionHandler() async throws {
 ## Errors and failures
 
 - 1.x reported failures with `XCTFail`, through `ErrorReportable`. `ErrorReportable` and `FileString` are gone. 2.0 throws: a `PactError` for the pact, the body's own error unchanged, and `verificationFailed(VerificationFailure)`, with `mismatches` and `bodyError`, when the mock server saw a wrong request. After a wrong request, an `XCTSkip` or a `Test.cancel()` in the body is reported as that failure, because the wrong request is usually the cause. `run` has untyped `throws`.
-- Assert on the fields of `Mismatch` (`kind`, `method`, `path` and `details`), not on message text.
-- Every payload is a struct that can gain properties in 2.x: `PactError.InvalidPact` (`reason`), `InvalidInteraction` (`interactionDescription`, `reason`), `StartFailure` (`code`, `message`, `coreReason`), `VerificationFailure` (`mismatches`, `bodyError`), `WriteFailure` (`path`, `code`, `message`) and `CoreFailure` (`message`), and in `PactSwiftVerifier` `VerificationError.InvalidOptions` (`reason`) and `CoreFailure` (`code`, `message`). Write `catch PactError.serverStartFailed(let failure)` and read `failure.code`. `Mismatch.Kind.unknown(String)`, the `PactsSource` cases and the `FilterPacts` cases keep their plain values.
+- Assert on the fields of `PactError.Mismatch` (`kind`, `method`, `path` and `details`), not on message text.
+- Every payload is a struct that can gain properties in 2.x: `PactError.InvalidPact` (`reason`), `InvalidInteraction` (`interactionDescription`, `reason`), `StartFailure` (`code`, `message`, `coreReason`), `VerificationFailure` (`mismatches`, `bodyError`), `WriteFailure` (`path`, `code`, `message`) and `CoreFailure` (`message`), and in `PactSwiftVerifier` `VerificationError.InvalidOptions` (`reason`) and `CoreFailure` (`code`, `message`). Write `catch PactError.serverStartFailed(let failure)` and read `failure.code`. `PactError.Mismatch.Kind.unknown(String)`, the `PactsSource` cases and the `FilterPacts` cases keep their plain values.
 - A failing or throwing run writes nothing. 1.x could still write the interaction.
 
 ## Matchers and generators
@@ -226,7 +226,7 @@ The 1.x types `Matcher.*` and `ExampleGenerator.*` become static functions on `P
 | `ExampleGenerator.RandomHexadecimal(digits: UInt8)` | `.randomHexadecimal(digits: Int)` | 1 to 65535. |
 | `ExampleGenerator.RandomInt(min: Int, max: Int)` | `.randomInt(min: Int32, max: Int32)` | The core's range. |
 | `ExampleGenerator.RandomString(size:)` and `(regex:)` | `.randomString(size:)` and `.randomString(regex:example:)` | Size 0 to 65535. The regex form takes the example the pact file holds. |
-| `ExampleGenerator.RandomUUID(format: .uppercaseHyphenated)` | `.randomUUID(format: .uppercaseHyphenated)` | `ExampleGenerator.RandomUUID.Format` is now `UUIDFormat`. |
+| `ExampleGenerator.RandomUUID(format: .uppercaseHyphenated)` | `.randomUUID(format: .uppercaseHyphenated)` | `ExampleGenerator.RandomUUID.Format` is now `PactValue.UUIDFormat`. |
 | `ExampleGenerator.DateTime(format:use:)` | `.dateTime(format:example:)` | |
 | `ExampleGenerator.DateTimeExpression(expression:format:)` | `.dateTimeExpression(_:format:)` | |
 
@@ -316,7 +316,7 @@ A provider that verifies these pacts sees the same contract, except where a bull
 ## HTTPS mock servers
 
 - `scheme: .secure` becomes `transport: .https`.
-- Trust the mock server's certificate with `MockServerTrustDelegate`, or call `MockServer.trustCredential(for:)` from your own delegate. It trusts only `127.0.0.1` and the server's port. Send requests to `baseURL`, which uses `127.0.0.1`, not `localhost`. See [HTTPS mock servers](README.md#https-mock-servers).
+- Trust the mock server's certificate with `MockServer.TrustDelegate`, or call `MockServer.trustCredential(for:)` from your own delegate. It trusts only `127.0.0.1` and the server's port. Send requests to `baseURL`, which uses `127.0.0.1`, not `localhost`. See [HTTPS mock servers](README.md#https-mock-servers).
 - With the completion-handler `run`, move to `run(_:body:)`, or keep a delegate of your own.
 
 ## Logging
@@ -334,7 +334,7 @@ A provider that verifies these pacts sees the same contract, except where a bull
 - `Options(logLevel:)` and `Options.LogLevel` are gone: set `PACT_LOG_LEVEL`. `Options(requestTimeout:)` is new, with a default of 5 seconds.
 - `PactBroker.Either<SimpleAuth, APIToken>` becomes `PactBroker.Authentication`. The cases `.auth` and `.token` are unchanged.
 - `PactBroker.VerificationResults(providerVersion:providerTags:)` becomes `VerificationResults(providerVersion:buildURL:)`. The provider tags move to `PactBroker(providerTags:)`, which is deprecated and removed in 3.0, beside the new `providerBranch:` (see "Consumer version selectors"). Publishing with an empty provider version throws. 1.x skipped publishing without a message.
-- `WIPPacts(since:providerVersion:)` becomes `WIPPacts(since:)`. The date uses the calendar year. 1.x's week-based year gave the wrong year in late December.
+- `WIPPacts(since:providerVersion:)` becomes `PactBroker.WIPPacts(since:)`. The date uses the calendar year. 1.x's week-based year gave the wrong year in late December.
 - Every broker source uses the pacts-for-verification request. Several `.states` or `.descriptions` values are one alternation.
 - Options are validated before the core runs: an empty provider name or tag, an empty or blank branch, and an IPv6 host, are rejected.
 - The broker URL, `stateChangeURL`, each `.urls` URL and `VerificationResults(buildURL:)` must be `http` or `https` with a host and without a user name or password (pass a broker's as `PactBroker(auth:)`). 1.x passed them on unchecked, and the Pact core failed later in its own words, or used the credentials of a `.urls` or state change URL as basic authentication.
@@ -385,7 +385,7 @@ No 2.0 selector finds a pact by its tag. With no selectors, the broker verifies 
 | `latest: false` (every version with a tag) | no equivalent |
 | `consumer:` | `consumer:`, on every selector |
 
-- `PactBroker(consumerTags:)` becomes `consumerVersionSelectors:`, and `VersionSelector` becomes `ConsumerVersionSelector`, made with a static function. It is not `Codable`. An empty array, the default, leaves the selection to the broker, as `consumerTags: nil` did.
+- `PactBroker(consumerTags:)` becomes `consumerVersionSelectors:`, and `VersionSelector` becomes `PactBroker.ConsumerVersionSelector`, made with a static function. It is not `Codable`. An empty array, the default, leaves the selection to the broker, as `consumerTags: nil` did.
 - `providerBranch:` and `providerTags:` are on `PactBroker`. The core sends them when it fetches the pacts, with or without publishing, and puts a published provider version on that branch and those tags. A pact whose interactions were not all verified, because a `filter:` left some out, gets no published result (see the README, "Provider verification"). `.matchingBranch()` needs `providerBranch:`, and so does `includeWIP:` unless you pass provider tags; without them `verify` throws `invalidOptions`.
 - `providerTags:` is deprecated and removed in 3.0, because branches and environments have replaced tags in the Pact Broker. It is a separate initialiser, `PactBroker(url:auth:providerName:providerBranch:providerTags:…)`, that warns where it is called. Migrate to `providerBranch:`, record deployments with `record-deployment`, and check with `can-i-deploy --to-environment`.
 - `includePending:` is a `Bool` with the default `false`. Drop an explicit `includePending: nil`.
@@ -433,11 +433,11 @@ let options = ProviderVerifier.Options(
 
 ## Public enums that may gain cases
 
-`PactError`, `Mismatch.Kind`, `Transport`, `HTTPMethod`, `UUIDFormat` and `GeneratorVerification`, and in `PactSwiftVerifier` `ProviderVerifier.VerificationError`, `ProviderVerifier.Options.PactsSource`, `ProviderVerifier.Options.FilterPacts` and `PactBroker.Authentication`, are `@nonexhaustive` (SE-0487). In 1.x, a `switch` over the enums that they replace compiled without `@unknown default:` (`TransferProtocol`, `PactHTTPMethod`, `ExampleGenerator.RandomUUID.Format` and `PactBroker.Either`; `PactError`, `Mismatch.Kind` and `GeneratorVerification` are new). In 2.0 a `switch` over one needs `@unknown default:`, which is an error in the Swift 6 language mode when it is missing. `PactValue.Combine` is closed.
+`PactError`, `PactError.Mismatch.Kind`, `Pact.Transport`, `Interaction.Method`, `PactValue.UUIDFormat` and `PactValue.GeneratorVerification`, and in `PactSwiftVerifier` `ProviderVerifier.VerificationError`, `ProviderVerifier.Options.PactsSource`, `ProviderVerifier.Options.FilterPacts` and `PactBroker.Authentication`, are `@nonexhaustive` (SE-0487). In 1.x, a `switch` over the enums that they replace compiled without `@unknown default:` (`TransferProtocol`, `PactHTTPMethod`, `ExampleGenerator.RandomUUID.Format` and `PactBroker.Either`; `PactError`, `PactError.Mismatch.Kind` and `PactValue.GeneratorVerification` are new). In 2.0 a `switch` over one needs `@unknown default:`, which is an error in the Swift 6 language mode when it is missing. `PactValue.Combine` is closed.
 
 <!-- compiled: migration-unknown-default -->
 ```swift
-private func kindText(_ mismatch: Mismatch) -> String {
+private func kindText(_ mismatch: PactError.Mismatch) -> String {
   switch mismatch.kind {
   case .missingRequest:
     "an expected request never arrived"
@@ -463,6 +463,7 @@ Each API that was renamed or reshaped since 2.0.0-beta.1, so that code written f
 | `Provider(name:url:port:)` had `url: URL? = nil` and `port: Int`, so every provider spelt its port out, also with a URL that held it: `.init(url: URL(string: "http://127.0.0.1:8080")!, port: 8080)`. | There are two initialisers: `Provider(name:url:port:)` with a required `url` and an optional `port: UInt16?`, and `Provider(name:port:)` with `port: UInt16`. The port is the URL's port; for a URL without one it is `port:`, else 80 for `http` and 443 for `https`. A `port:` that differs from the URL's port, a port 0, and a port above 65535 in the URL throw `invalidOptions`. `.init()` without a URL and a port no longer compiles. Write `.init(url: URL(string: "http://127.0.0.1:8080")!)`, and convert an `Int` port with `UInt16(exactly: port)`, which is nil for a value outside 0...65535 (`UInt16(port)` traps on one). |
 | `PactBroker(url:auth:providerName:…)` required `auth:`, so a broker without authentication had to be given a token or a user name. | `auth:` is `PactBroker.Authentication?` and defaults to nil: `PactBroker(url:providerName:)` sends no `Authorization` header. Code that passes `auth:` compiles unchanged; only a reference to the initialiser as a function value changes type. |
 | The cases of `PactError` and `VerificationError` carried loose values: `case .invalidPact(let reason)`, `.invalidInteraction(let description, let reason)`, `.verificationFailed(let mismatches, let bodyError)`, `.coreFailure(let message)` and, for the verifier, `.invalidOptions(let reason)`. In beta.1 `serverStartFailed(code:message:)`, `pactFileWriteFailed(path:code:message:)` and the verifier's `coreFailure(code:message:)` carried loose values too. | Each carries one struct, so that it can gain properties in 2.x: `.invalidPact(let failure)` with `failure.reason`, `.invalidInteraction(let failure)` with `failure.interactionDescription` and `failure.reason`, `.verificationFailed(let failure)` with `failure.mismatches` and `failure.bodyError`, `.coreFailure(let failure)` with `failure.message`, and `.invalidOptions(let failure)` with `failure.reason`. A pattern that binds no value (`case .invalidPact:`) and `description` are unchanged, and every message text is unchanged. The structs are `PactError.InvalidPact`, `InvalidInteraction`, `VerificationFailure` and `CoreFailure`, and `ProviderVerifier.VerificationError.InvalidOptions`; the other three carry `PactError.StartFailure`, `PactError.WriteFailure` and `ProviderVerifier.VerificationError.CoreFailure`. |
+| Nine small types were top level: `HTTPMethod`, `ProviderState`, `Transport`, `UUIDFormat`, `GeneratorVerification`, `Mismatch`, `MockServerTrustDelegate`, `ConsumerVersionSelector` and `WIPPacts`. | They are nested in the type they belong to, with no typealias at the old name: `Interaction.Method`, `Interaction.ProviderState`, `Pact.Transport`, `PactValue.UUIDFormat`, `PactValue.GeneratorVerification`, `PactError.Mismatch` (with `Mismatch.Kind` and `Mismatch.Detail` inside it), `MockServer.TrustDelegate`, `PactBroker.ConsumerVersionSelector` and `PactBroker.WIPPacts`. Only the spelling of the name changes: `.get`, `.https` and `.mainBranch()` still work where the type is inferred, and a type annotation, an `import`-qualified name such as `PactSwift.HTTPMethod`, or a `switch` that names the type needs the new name. `Interaction.Method` no longer clashes with another module's `HTTPMethod`. |
 
 ## Removed without replacement
 

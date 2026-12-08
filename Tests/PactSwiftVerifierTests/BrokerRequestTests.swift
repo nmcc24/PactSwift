@@ -146,7 +146,7 @@ struct BrokerRequestTests {
             .branch("prod", consumer: "Test-app"),
             .deployed(to: "production", consumer: "Web-app"),
           ],
-          includeWIP: WIPPacts(since: day),
+          includeWIP: PactBroker.WIPPacts(since: day),
           publishResults: .init(providerVersion: "test-998877"))
       }
     ) { _, requests in

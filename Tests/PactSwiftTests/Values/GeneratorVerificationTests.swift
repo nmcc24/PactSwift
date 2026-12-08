@@ -5,7 +5,7 @@ import Testing
 /// One of the 12 generators, with the keys it writes besides the three common ones.
 struct GeneratorCase: Sendable, CustomTestStringConvertible {
   let name: String
-  let make: @Sendable (GeneratorVerification) -> PactValue
+  let make: @Sendable (PactValue.GeneratorVerification) -> PactValue
   /// Generator attributes, kept under `.exactExample`. For the `Regex` generator this includes `regex`.
   let attributes: Set<String>
   /// The matcher-only `regex`, dropped under `.exactExample`.

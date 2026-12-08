@@ -3,7 +3,7 @@ import PactSwiftVerifier
 
 // Compile-only: never called. This is the broker configuration a provider's tests write, built from another package,
 // so that CI (which builds this package with warnings as errors) fails when a change to PactBroker or
-// ConsumerVersionSelector breaks a client: a changed parameter, a selector that needs `try`, or one that is no longer
+// PactBroker.ConsumerVersionSelector breaks a client: a changed parameter, a selector that needs `try`, or one that is no longer
 // Hashable. The selector functions neither throw nor trap; their values are checked when `verify` runs.
 
 func brokerWithEverySelector() -> PactBroker {
@@ -61,7 +61,7 @@ func brokerWithProviderTags() -> PactBroker {
 }
 
 // Hashable, from another package.
-let selectorSet: Set<ConsumerVersionSelector> = [.mainBranch(), .matchingBranch()]
+let selectorSet: Set<PactBroker.ConsumerVersionSelector> = [.mainBranch(), .matchingBranch()]
 
 // A provider that verifies a pact which declares a Pact plugin allows it explicitly.
 func optionsThatAllowPlugins() -> ProviderVerifier.Options {

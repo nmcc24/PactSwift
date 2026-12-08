@@ -215,6 +215,85 @@ public enum Kind { case a }
 SWIFT
 expect rejected Kind
 
+begin "enums nested in a type by an extension"
+swift_file Interaction <<'SWIFT'
+extension Interaction {
+  /// An HTTP method.
+  @nonexhaustive
+  public enum Method: String { case get = "GET" }
+
+  public struct ProviderState {}
+}
+SWIFT
+swift_file Pact <<'SWIFT'
+extension Pact {
+  /// How the mock server speaks.
+  @nonexhaustive
+  public enum Transport { case http }
+}
+SWIFT
+swift_file PactValue <<'SWIFT'
+extension PactValue {
+  @nonexhaustive
+  public enum UUIDFormat: String { case simple }
+
+  public enum Closed { case a }
+}
+SWIFT
+expect allowed Interaction.Method
+expect allowed Pact.Transport
+expect allowed PactValue.UUIDFormat
+# A nested name is not a top-level one, and the parent must be the one that declares it.
+expect rejected Method
+expect rejected Transport
+expect rejected Pact.Method
+expect rejected Interaction.Transport
+expect rejected PactValue.Closed
+
+begin "a three-level enum, PactError.Mismatch.Kind"
+swift_file Mismatch <<'SWIFT'
+extension PactError {
+  /// One request problem that the mock server found while the test ran.
+  public struct Mismatch: Sendable, Hashable {
+    /// What kind of problem the mock server found.
+    @nonexhaustive
+    public enum Kind: Sendable, Hashable {
+      case missingRequest
+      case unknown(String)
+    }
+
+    public struct Detail: Sendable, Hashable {
+      public enum Mode { case a }
+    }
+  }
+}
+SWIFT
+expect allowed PactError.Mismatch.Kind
+# Only the last name component of the parent is compared (see the gap in is_nonexhaustive).
+expect allowed Mismatch.Kind
+expect rejected PactError.Mismatch.Detail.Mode
+expect rejected PactError.Other.Kind
+expect rejected PactError.Kind
+expect rejected Kind
+
+begin "a nested enum in the same file as a closed one of the same name in another parent"
+swift_file Nested <<'SWIFT'
+extension PactError {
+  public struct Mismatch {
+    @nonexhaustive
+    public enum Kind { case a }
+  }
+}
+SWIFT
+swift_file Other <<'SWIFT'
+extension Other {
+  public struct Mismatch {
+    public enum Kind { case a }
+  }
+}
+SWIFT
+expect rejected PactError.Mismatch.Kind
+
 if ((failures)); then
   echo "$failures check(s) failed" >&2
   exit 1

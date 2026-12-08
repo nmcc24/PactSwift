@@ -66,14 +66,14 @@ private let reservedKeyCases: [ReservedKeyCase] = [
 }
 
 @Test(.timeLimit(.minutes(2))) func givenWithArray() throws {
-  let interaction = ping().given([ProviderState("one"), ProviderState("two", params: ["id": 1])])
+  let interaction = ping().given([Interaction.ProviderState("one"), Interaction.ProviderState("two", params: ["id": 1])])
   let states = try payloadOf(interaction).providerStates
   #expect(states.map(\.name) == ["one", "two"])
   #expect(states.map(\.paramsJSON) == [nil, #"{"id":1}"#])
 }
 
 @Test(.timeLimit(.minutes(2))) func givenVariadic() throws {
-  let interaction = ping().given(ProviderState("one"), ProviderState("two")).given("three")
+  let interaction = ping().given(Interaction.ProviderState("one"), Interaction.ProviderState("two")).given("three")
   #expect(try payloadOf(interaction).providerStates.map(\.name) == ["one", "two", "three"])
 }
 
@@ -318,10 +318,10 @@ func pactKeyRejectedInBodyAndParams(testCase: ReservedKeyCase) {
 }
 
 @Test(.timeLimit(.minutes(2))) func methodRawValuesAreUpperCase() throws {
-  for method in HTTPMethod.allCases {
+  for method in Interaction.Method.allCases {
     #expect(method.rawValue == method.rawValue.uppercased())
   }
-  #expect(HTTPMethod.allCases.count == 9)
+  #expect(Interaction.Method.allCases.count == 9)
   let payload = try payloadOf(ping().withRequest(method: .patch, path: "/x"))
   #expect(payload.request.method == "PATCH")
 }

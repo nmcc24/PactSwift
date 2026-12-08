@@ -95,7 +95,7 @@ struct ReadmeHTTPSTests {
     try await pact.run(interaction) { server in
       let session = URLSession(
         configuration: .ephemeral,
-        delegate: MockServerTrustDelegate(server: server),
+        delegate: MockServer.TrustDelegate(server: server),
         delegateQueue: nil
       )
       defer { session.finishTasksAndInvalidate() }

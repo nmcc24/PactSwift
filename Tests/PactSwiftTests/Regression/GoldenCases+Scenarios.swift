@@ -71,14 +71,14 @@ extension Golden {
       .withRequest(method: .get, path: .string(base + "/text"))
       .willRespondWith(status: 200)
     let one = Interaction("with one state and params")
-      .given(ProviderState("a user exists", params: ["userId": "100"]))
+      .given(Interaction.ProviderState("a user exists", params: ["userId": "100"]))
       .withRequest(method: .get, path: .string(base + "/one"))
       .willRespondWith(status: 200, body: ["id": .fromProviderState("${userId}", example: 100)])
     let several = Interaction("with several states and params")
       .given(
-        ProviderState("a user exists", params: ["userId": "100", "role": "admin"]),
-        ProviderState("the user has orders", params: ["count": "2"]),
-        ProviderState("the shop is open"))
+        Interaction.ProviderState("a user exists", params: ["userId": "100", "role": "admin"]),
+        Interaction.ProviderState("the user has orders", params: ["count": "2"]),
+        Interaction.ProviderState("the shop is open"))
       .withRequest(method: .get, path: .string(base + "/several"))
       .willRespondWith(status: 200)
     return scenario(
@@ -107,7 +107,7 @@ extension Golden {
   /// Example generators on both sides: in the request body and a request header, in the response body (inside
   /// eachLike too), and a string generator in the query.
   private static func generatorsScenario() -> Case {
-    let exact = GeneratorVerification.exactExample
+    let exact = PactValue.GeneratorVerification.exactExample
     let requestHeaders: [String: PactValue] = [
       "Content-Type": "application/json",
       "X-Request-Id": .randomUUID(format: .lowercaseHyphenated, verification: exact),
@@ -167,7 +167,7 @@ extension Golden {
   static let contractCases: [Case] = [contract()]
 
   private static func contract() -> Case {
-    let exact = GeneratorVerification.exactExample
+    let exact = PactValue.GeneratorVerification.exactExample
 
     let explicit: PactValue = [
       .like("explicit_array_value_one"),

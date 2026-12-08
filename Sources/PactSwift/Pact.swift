@@ -183,7 +183,7 @@ public struct Pact: Sendable {
 
   /// Whether the mock server received a request that no interaction expects or that did not match. Every kind but
   /// `missing-request` says so, `.unknown` included.
-  package static func sawWrongRequest(_ mismatches: [Mismatch]) -> Bool {
+  package static func sawWrongRequest(_ mismatches: [PactError.Mismatch]) -> Bool {
     mismatches.contains { $0.kind != .missingRequest }
   }
 
@@ -204,7 +204,7 @@ public struct Pact: Sendable {
       // count: a body that stops early, for example to skip or after cancellation, always leaves some. Any other
       // kind, including one the core adds later (`.unknown`), counts as a wrong request. If the core cannot report
       // its mismatches, the body's error comes back unchanged and that core failure is not reported.
-      let seen = ((try? await server.mismatches()) ?? []).map { Mismatch($0) }
+      let seen = ((try? await server.mismatches()) ?? []).map { PactError.Mismatch($0) }
       guard Self.sawWrongRequest(seen) else { throw error }
       throw PactError.verificationFailed(.init(mismatches: seen, bodyError: error))
     }
@@ -218,7 +218,7 @@ public struct Pact: Sendable {
     }
     let matched = await server.allRequestsMatched  // not inside `||`: its right side cannot await
     if !seen.isEmpty || !matched {
-      throw PactError.verificationFailed(.init(mismatches: seen.map { Mismatch($0) }, bodyError: nil))
+      throw PactError.verificationFailed(.init(mismatches: seen.map { PactError.Mismatch($0) }, bodyError: nil))
     }
 
     // 5. The write, while the server is still alive.
@@ -319,5 +319,19 @@ public struct Pact: Sendable {
       throw .coreFailure(.init(message: "the mock server URL for port \(port) could not be built"))
     }
     return MockServer(baseURL: url, port: port, transport: transport)
+  }
+}
+
+extension Pact {
+  /// How the mock server speaks.
+  ///
+  /// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
+  @nonexhaustive
+  public enum Transport: Sendable, Hashable {
+    case http
+    /// TLS, with a self-signed certificate that the Pact core makes for each mock server. The certificate names
+    /// `localhost` only, and no certificate authority signs it, so no client trusts it by default. Trust it with
+    /// ``MockServer/trustCredential(for:)`` in your `URLSessionDelegate`, or with ``MockServer/TrustDelegate``.
+    case https
   }
 }

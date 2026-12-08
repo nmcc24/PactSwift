@@ -1,31 +1,30 @@
-/// An HTTP method. The raw value is what the pact file holds.
-///
-/// `HTTPMethod` is a common name (Alamofire has one). A client that imports both modules writes
-/// `PactSwift.HTTPMethod`. In 1.x this type was `PactHTTPMethod`.
-///
-/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`, and
-/// `allCases` may grow.
-@nonexhaustive
-public enum HTTPMethod: String, Sendable, Hashable, CaseIterable {
-  case get = "GET", head = "HEAD", post = "POST", put = "PUT", patch = "PATCH"
-  case delete = "DELETE", trace = "TRACE", connect = "CONNECT", options = "OPTIONS"
-}
+extension Interaction {
+  /// An HTTP method. The raw value is what the pact file holds. In 1.x this type was `PactHTTPMethod`.
+  ///
+  /// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`, and
+  /// `allCases` may grow.
+  @nonexhaustive
+  public enum Method: String, Sendable, Hashable, CaseIterable {
+    case get = "GET", head = "HEAD", post = "POST", put = "PUT", patch = "PATCH"
+    case delete = "DELETE", trace = "TRACE", connect = "CONNECT", options = "OPTIONS"
+  }
 
-/// A state the provider must be in for an interaction to make sense.
-public struct ProviderState: Sendable, Hashable {
-  public let name: String
-  /// Plain values only. `run` throws ``PactError/invalidInteraction(_:)`` for a matcher or a
-  /// generator.
-  public let params: [String: PactValue]
+  /// A state the provider must be in for an interaction to make sense.
+  public struct ProviderState: Sendable, Hashable {
+    public let name: String
+    /// Plain values only. `run` throws ``PactError/invalidInteraction(_:)`` for a matcher or a
+    /// generator.
+    public let params: [String: PactValue]
 
-  public init(_ name: String, params: [String: PactValue] = [:]) {
-    self.name = name
-    self.params = params
+    public init(_ name: String, params: [String: PactValue] = [:]) {
+      self.name = name
+      self.params = params
+    }
   }
 }
 
 struct RequestSpec: Sendable, Hashable {
-  var method: HTTPMethod
+  var method: Interaction.Method
   var path: PactValue
   var query: [String: [PactValue]]
   var headers: [String: PactValue]
@@ -103,7 +102,7 @@ public struct Interaction: Sendable, Hashable {
   ///   its example; the values that the core generates at run time from the pattern are not judged, so keep the
   ///   pattern to JSON types.
   public func withRequest(
-    method: HTTPMethod,
+    method: Method,
     path: PactValue,
     query: [String: [PactValue]] = [:],
     headers: [String: PactValue] = [:],

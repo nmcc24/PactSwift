@@ -319,8 +319,8 @@ private func finish(_ run: () async throws -> Void) async -> RunStep {
     }
   }
 
-  @Test(arguments: [Transport.http, .https])
-  func baseURLIsSchemeHostAndPort(transport: Transport) async throws {
+  @Test(arguments: [Pact.Transport.http, .https])
+  func baseURLIsSchemeHostAndPort(transport: Pact.Transport) async throws {
     try await withTemporaryDirectory { directory in
       let recorded = Outbox<URL>()
       _ = await thrownPactError {

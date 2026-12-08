@@ -12,9 +12,9 @@ private func broker(
   providerName: String = "API Provider Name",
   providerBranch: String? = nil,
   providerTags: [String] = [],
-  consumerVersionSelectors: [ConsumerVersionSelector] = [],
+  consumerVersionSelectors: [PactBroker.ConsumerVersionSelector] = [],
   includePending: Bool = false,
-  includeWIP: WIPPacts? = nil,
+  includeWIP: PactBroker.WIPPacts? = nil,
   publishResults: PactBroker.VerificationResults? = nil
 ) throws -> PactBroker {
   // The package initialiser: the public one with provider tags is deprecated, and warnings are errors.
@@ -269,7 +269,7 @@ struct OptionsPlanTests {
 
   @Test("testArgsBrokerIncludeWIPPacts")
   func brokerWithWIPPacts() throws {
-    let source = try broker(providerBranch: "main", includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)))
+    let source = try broker(providerBranch: "main", includeWIP: PactBroker.WIPPacts(since: try localNoon(2024, 12, 30)))
     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
     #expect(
       plan.contains(brokerCall(token: "test-token", enablePending: true, since: "2024-12-30", providerBranch: "main")))
@@ -278,7 +278,7 @@ struct OptionsPlanTests {
   @Test
   func wipDayUsesTheCalendarYear() throws {
     // A week-based year ("YYYY") would give 2025 for this day.
-    let source = try broker(providerBranch: "main", includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)))
+    let source = try broker(providerBranch: "main", includeWIP: PactBroker.WIPPacts(since: try localNoon(2024, 12, 30)))
     let plan = try calls(Options(provider: .init(port: 1234), pactsSource: .broker(source)))
     #expect(
       plan.contains(brokerCall(token: "test-token", enablePending: true, since: "2024-12-30", providerBranch: "main")))
@@ -310,7 +310,7 @@ struct OptionsPlanTests {
       providerTags: ["test"],
       consumerVersionSelectors: [.branch("prod", consumer: "Test-app"), .mainBranch(), .matchingBranch()],
       includePending: true,
-      includeWIP: WIPPacts(since: try localNoon(2024, 12, 30)),
+      includeWIP: PactBroker.WIPPacts(since: try localNoon(2024, 12, 30)),
       publishResults: .init(providerVersion: "1.2.3", buildURL: try #require(URL(string: "https://ci/1")) as URL))
     let options = Options(
       provider: .init(url: try #require(URL(string: "http://127.0.0.1")) as URL, port: 8080),
@@ -754,7 +754,7 @@ struct OptionsPlanTests {
 
   @Test(arguments: blankSelectorRows)
   func ruleSelectorValuesAreNotBlank(_ kind: String, _ value: String, _ reason: String) throws {
-    let blank: ConsumerVersionSelector =
+    let blank: PactBroker.ConsumerVersionSelector =
       switch kind {
       case "branch": .branch(value)
       case "deployed": .deployed(to: value)
@@ -769,7 +769,7 @@ struct OptionsPlanTests {
 
   @Test
   func ruleMatchingBranchNeedsTheProviderBranch() throws {
-    let selectors: [ConsumerVersionSelector] = [.mainBranch(), .matchingBranch()]
+    let selectors: [PactBroker.ConsumerVersionSelector] = [.mainBranch(), .matchingBranch()]
     let without = Options(
       provider: .init(port: 8080), pactsSource: .broker(try broker(consumerVersionSelectors: selectors)))
     #expect(
@@ -783,7 +783,7 @@ struct OptionsPlanTests {
 
   @Test
   func ruleWIPNeedsAProviderBranchOrTags() throws {
-    let wip = WIPPacts(since: try localNoon(2024, 12, 30))
+    let wip = PactBroker.WIPPacts(since: try localNoon(2024, 12, 30))
     let reason = "including WIP pacts needs the provider branch or provider tags: pass PactBroker(providerBranch:)"
     let alone = Options(provider: .init(port: 8080), pactsSource: .broker(try broker(includeWIP: wip)))
     #expect(rejection(alone) == reason)

@@ -19,12 +19,12 @@ struct HTTPReply: Sendable {
   var text: String { String(decoding: body, as: UTF8.self) }
 }
 
-/// Sends `urlRequest`. For an https `server`, the session trusts it through `MockServerTrustDelegate`, so every
+/// Sends `urlRequest`. For an https `server`, the session trusts it through `MockServer.TrustDelegate`, so every
 /// https test goes through the public trust check.
 func send(_ urlRequest: URLRequest, trusting server: MockServer? = nil) async throws -> HTTPReply {
   let session: URLSession
   if let server, server.transport == .https {
-    let delegate = MockServerTrustDelegate(server: server)
+    let delegate = MockServer.TrustDelegate(server: server)
     session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
   } else {
     session = URLSession(configuration: .ephemeral)
@@ -125,7 +125,7 @@ func makePact(
   _ directory: URL,
   consumer: String = "web",
   provider: String = "users",
-  transport: Transport = .http
+  transport: Pact.Transport = .http
 ) -> Pact {
   Pact(consumer: consumer, provider: provider, directory: directory, transport: transport)
 }

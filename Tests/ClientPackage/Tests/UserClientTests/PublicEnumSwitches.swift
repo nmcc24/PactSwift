@@ -47,7 +47,7 @@ func codeOfAPortFailure(_ run: () async throws -> Void) async -> Int32? {
   }
 }
 
-func describe(_ kind: Mismatch.Kind) -> String {
+func describe(_ kind: PactError.Mismatch.Kind) -> String {
   switch kind {
   case .missingRequest: "missing request"
   case .requestNotFound: "request not found"
@@ -57,7 +57,7 @@ func describe(_ kind: Mismatch.Kind) -> String {
   }
 }
 
-func describe(_ transport: Transport) -> String {
+func describe(_ transport: Pact.Transport) -> String {
   switch transport {
   case .http: "http"
   case .https: "https"
@@ -65,7 +65,7 @@ func describe(_ transport: Transport) -> String {
   }
 }
 
-func describe(_ method: HTTPMethod) -> String {
+func describe(_ method: Interaction.Method) -> String {
   switch method {
   case .get: "get"
   case .head: "head"
@@ -80,7 +80,7 @@ func describe(_ method: HTTPMethod) -> String {
   }
 }
 
-func describe(_ format: UUIDFormat) -> String {
+func describe(_ format: PactValue.UUIDFormat) -> String {
   switch format {
   case .simple: "simple"
   case .lowercaseHyphenated: "lowercase hyphenated"
@@ -90,7 +90,7 @@ func describe(_ format: UUIDFormat) -> String {
   }
 }
 
-func describe(_ verification: GeneratorVerification) -> String {
+func describe(_ verification: PactValue.GeneratorVerification) -> String {
   switch verification {
   case .byType: "by type"
   case .exactExample: "exact example"

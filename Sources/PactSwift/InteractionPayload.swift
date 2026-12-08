@@ -131,7 +131,7 @@ private struct PayloadBuilder {
     )
   }
 
-  func providerState(_ state: ProviderState) throws(PactError) -> ProviderStatePayload {
+  func providerState(_ state: Interaction.ProviderState) throws(PactError) -> ProviderStatePayload {
     let location = "provider state '\(state.name)'"
     guard !state.name.isEmpty else { throw failure("a provider state name is empty") }
     try noNUL(state.name, "provider state name")
