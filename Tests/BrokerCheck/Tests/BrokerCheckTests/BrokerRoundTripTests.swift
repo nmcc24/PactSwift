@@ -166,7 +166,7 @@ import UsersProvider
       consumerVersionSelectors: selectors,
       publishResults: publishResults)
     return ProviderVerifier.Options(
-      provider: .init(name: names.provider, url: server.baseURL, port: Int(server.port)),
+      provider: .init(name: names.provider, url: server.baseURL, port: server.port),
       pactsSource: .broker(source),
       stateChangeURL: server.baseURL.appending(path: "_pact/provider-states"),
       requestTimeout: .seconds(10)

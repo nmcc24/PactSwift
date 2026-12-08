@@ -100,7 +100,7 @@ private func handleState(
 /// Verifies the pacts in `directory` against the provider listening on `server`.
 func options(for server: HTTPServer, directory: URL) -> ProviderVerifier.Options {
   ProviderVerifier.Options(
-    provider: .init(name: "users", url: server.baseURL, port: Int(server.port)),
+    provider: .init(name: "users", url: server.baseURL, port: server.port),
     pactsSource: .directories([directory]),
     stateChangeURL: server.baseURL.appending(path: "_pact/provider-states"),
     requestTimeout: .seconds(5)

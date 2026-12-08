@@ -12,7 +12,7 @@ extension StubServer {
     requestTimeout: Duration = .seconds(5)
   ) -> ProviderVerifier.Options {
     ProviderVerifier.Options(
-      provider: .init(name: providerName, url: baseURL, port: Int(port)),
+      provider: .init(name: providerName, url: baseURL, port: port),
       pactsSource: source,
       filter: filter,
       stateChangeURL: stateChangeURL,

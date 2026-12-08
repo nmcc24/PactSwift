@@ -15,7 +15,7 @@ struct UsersProviderVerificationTests {
       .deletingLastPathComponent()
       .appending(path: "Pacts", directoryHint: .isDirectory)
     let options = ProviderVerifier.Options(
-      provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: port),
+      provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1:\(port)")!),
       pactsSource: .directories([pacts])
     )
     // Throws a VerificationError, which fails the test, when the provider does not honour the pacts.
