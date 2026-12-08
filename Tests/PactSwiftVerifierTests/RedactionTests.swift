@@ -50,6 +50,16 @@ struct RedactionTests {
   }
 
   @Test
+  func optionsWithABrokerWithoutAuthenticationPrintNoSecret() throws {
+    let broker = PactBroker(url: try #require(URL(string: "https://broker.example.com")), providerName: "P")
+    let options = ProviderVerifier.Options(
+      provider: .init(name: "P", port: 8080), pactsSource: .broker(broker))
+    for text in renderings(of: options) + renderings(of: broker) {
+      #expect(!text.contains(secret), "\(text)")
+    }
+  }
+
+  @Test
   func equalityStillSeesTheSecret() {
     let first = PactBroker.SimpleAuth(username: "ci-user", password: "one")
     let second = PactBroker.SimpleAuth(username: "ci-user", password: "two")

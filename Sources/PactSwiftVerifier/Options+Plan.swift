@@ -284,11 +284,13 @@ extension ProviderVerifier.Options {
     var password: Redacted?
     var token: Redacted?
     switch broker.authentication {
-    case .auth(let auth):
+    case .auth(let auth)?:
       username = auth.username
       password = auth.password
-    case .token(let apiToken):
+    case .token(let apiToken)?:
       token = apiToken.token
+    case nil:
+      break
     }
 
     let encoder = JSONEncoder()
