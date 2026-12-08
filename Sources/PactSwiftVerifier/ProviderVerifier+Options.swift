@@ -5,9 +5,10 @@ extension ProviderVerifier {
   ///
   /// Options are validated before the Pact core runs: an invalid option throws
   /// ``VerificationError/invalidOptions(reason:)`` and nothing is sent to the provider. The rejections are: a port
-  /// outside 1 to 65535; a provider URL that is not `http` or `https`, has no host, has an IPv6 host, has a query or
-  /// fragment, or names another port; a provider, broker, state change, `.urls` or build URL that is not `http` or
-  /// `https`, has no host, or has a user name or password (for a broker, pass them as `PactBroker(auth:)`); a
+  /// outside 1 to 65535, in ``Provider`` or in its URL; a provider URL that is not `http` or `https`, has no host, has
+  /// an IPv6 host, has a query or fragment, or has a port that differs from ``Provider/init(name:url:port:)``'s
+  /// `port`; a provider, broker, state change, `.urls` or build URL that is not `http` or `https`, has no host, or has
+  /// a user name or password (for a broker, pass them as `PactBroker(auth:)`); a
   /// `.directories` source without ``Provider/init(name:url:port:)``'s `name`; a
   /// `.directories` or `.files` URL that is not a file URL, is relative to a base URL, has a host other than
   /// `localhost`, has user information or a port, has a query or fragment, has an encoded `/` or NUL in its path, or

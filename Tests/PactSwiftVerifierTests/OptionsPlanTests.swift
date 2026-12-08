@@ -354,11 +354,22 @@ struct OptionsPlanTests {
   // MARK: - Validation
 
   @Test
-  func rulePortOutOfRange() {
-    for port in [0, 65_536, -1] {
-      let options = Options(provider: .init(port: port), pactsSource: .files([URL(filePath: "/a.json")]))
-      #expect(rejection(options) == "the provider port \(port) is not in 1...65535")
-    }
+  func rulePortZero() throws {
+    let files = Options.PactsSource.files([URL(filePath: "/a.json")])
+    #expect(rejection(Options(provider: .init(port: 0), pactsSource: files)) == "the provider port 0 is not in 1...65535")
+    let url = try #require(URL(string: "http://127.0.0.1"))
+    #expect(
+      rejection(Options(provider: .init(url: url, port: 0), pactsSource: files))
+        == "the provider port 0 is not in 1...65535")
+  }
+
+  @Test(arguments: ["http://127.0.0.1:0", "http://127.0.0.1:65536", "http://127.0.0.1:70000"])
+  func ruleURLPortIsInRange(_ text: String) throws {
+    let url = try #require(URL(string: text))
+    let options = Options(provider: .init(url: url), pactsSource: .files([URL(filePath: "/a.json")]))
+    let reason = try #require(rejection(options))
+    #expect(reason == "the provider URL's port is not in 1...65535")
+    expectNoURLText(reason, from: url)
   }
 
   @Test
@@ -401,8 +412,50 @@ struct OptionsPlanTests {
     let url = try #require(URL(string: "http://127.0.0.1:9000"))
     let options = Options(provider: .init(url: url, port: 8080), pactsSource: .files([URL(filePath: "/a.json")]))
     let reason = try #require(rejection(options))
-    #expect(reason == "the provider URL's port differs from the provider port 8080")
+    #expect(reason == "the provider URL's port differs from port: 8080")
     #expect(!reason.contains("9000"))
+  }
+
+  @Test
+  func portFromTheURL() throws {
+    let url = try #require(URL(string: "http://127.0.0.1:9000/api"))
+    let options = Options(provider: .init(url: url), pactsSource: .files([URL(filePath: "/a.json")]))
+    #expect(try calls(options).first == .setProviderInfo(name: nil, scheme: "http", host: "127.0.0.1", port: 9000, path: "/api"))
+  }
+
+  @Test
+  func portOverrideForAURLWithoutAPort() throws {
+    let url = try #require(URL(string: "https://localhost"))
+    let options = Options(provider: .init(url: url, port: 8443), pactsSource: .files([URL(filePath: "/a.json")]))
+    #expect(try calls(options).first == .setProviderInfo(name: nil, scheme: "https", host: "localhost", port: 8443, path: nil))
+  }
+
+  @Test
+  func equalPortAndURLPortAccepted() throws {
+    let url = try #require(URL(string: "http://127.0.0.1:9000"))
+    let options = Options(provider: .init(url: url, port: 9000), pactsSource: .files([URL(filePath: "/a.json")]))
+    #expect(rejection(options) == nil)
+    #expect(try calls(options).first == .setProviderInfo(name: nil, scheme: "http", host: "127.0.0.1", port: 9000, path: nil))
+  }
+
+  @Test
+  func httpURLWithoutAPortUses80() throws {
+    let url = try #require(URL(string: "http://127.0.0.1"))
+    let options = Options(provider: .init(url: url), pactsSource: .files([URL(filePath: "/a.json")]))
+    #expect(try calls(options).first == .setProviderInfo(name: nil, scheme: "http", host: "127.0.0.1", port: 80, path: nil))
+  }
+
+  @Test
+  func httpsURLWithoutAPortUses443() throws {
+    let url = try #require(URL(string: "https://localhost"))
+    let options = Options(provider: .init(url: url), pactsSource: .files([URL(filePath: "/a.json")]))
+    #expect(try calls(options).first == .setProviderInfo(name: nil, scheme: "https", host: "localhost", port: 443, path: nil))
+  }
+
+  @Test
+  func portOnlyProvider() throws {
+    let options = Options(provider: .init(name: "API Provider", port: 65_535), pactsSource: directory)
+    #expect(try calls(options).first == .setProviderInfo(name: "API Provider", scheme: nil, host: nil, port: 65_535, path: nil))
   }
 
   @Test

@@ -72,7 +72,7 @@ private func brokerExample() {
     publishResults: PactBroker.VerificationResults(providerVersion: "1.2.3")
   )
   let options = ProviderVerifier.Options(
-    provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1")!, port: 8080),
+    provider: .init(name: "Users API", url: URL(string: "http://127.0.0.1:8080")!),
     pactsSource: .broker(broker)
   )
   // docs: end verifier-broker

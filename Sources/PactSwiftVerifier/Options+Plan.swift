@@ -11,7 +11,7 @@ extension ProviderVerifier.Options {
     try validate()
 
     var calls: [VerifierCall] = []
-    calls.append(providerInfo())
+    calls.append(try providerInfo())
 
     switch pactsSource {
     case .broker(let broker):
@@ -77,9 +77,7 @@ extension ProviderVerifier.Options {
   }
 
   private func validate() throws(ProviderVerifier.VerificationError) {
-    guard (1...65_535).contains(provider.port) else {
-      throw invalid("the provider port \(provider.port) is not in 1...65535")
-    }
+    if provider.port == 0 { throw invalid("the provider port 0 is not in 1...65535") }
 
     if let url = provider.url {
       // No message prints the URL or a part of it: it can carry credentials in its user information and its query.
@@ -94,9 +92,7 @@ extension ProviderVerifier.Options {
       if url.fragment(percentEncoded: true) != nil {
         throw invalid("the provider URL has a fragment, which is not supported")
       }
-      if let urlPort = url.port, urlPort != provider.port {
-        throw invalid("the provider URL's port differs from the provider port \(provider.port)")
-      }
+      _ = try resolvedProviderPort()
     }
 
     if provider.name == "" { throw invalid("the provider name is empty") }
@@ -245,7 +241,25 @@ extension ProviderVerifier.Options {
 
   // MARK: - Calls
 
-  private func providerInfo() -> VerifierCall {
+  /// The port the core calls: the URL's port, else `Provider`'s port, else the scheme's default. A port that differs
+  /// from the URL's is rejected; the message names the override and not the URL's port, which is part of the URL.
+  private func resolvedProviderPort() throws(ProviderVerifier.VerificationError) -> UInt16 {
+    guard let url = provider.url else {
+      guard let port = provider.port else { throw invalid("the provider has neither a URL nor a port") }
+      return port
+    }
+    if let urlPort = url.port {
+      guard (1...65_535).contains(urlPort) else { throw invalid("the provider URL's port is not in 1...65535") }
+      if let port = provider.port, Int(port) != urlPort {
+        throw invalid("the provider URL's port differs from port: \(port)")
+      }
+      return UInt16(urlPort)
+    }
+    if let port = provider.port { return port }
+    return url.scheme?.lowercased() == "https" ? 443 : 80
+  }
+
+  private func providerInfo() throws(ProviderVerifier.VerificationError) -> VerifierCall {
     var scheme: String?
     var host: String?
     var path: String?
@@ -261,7 +275,8 @@ extension ProviderVerifier.Options {
     } else {
       name = provider.name
     }
-    return .setProviderInfo(name: name, scheme: scheme, host: host, port: UInt16(provider.port), path: path)
+    let port = try resolvedProviderPort()
+    return .setProviderInfo(name: name, scheme: scheme, host: host, port: port, path: path)
   }
 
   private func brokerSource(_ broker: PactBroker) throws(ProviderVerifier.VerificationError) -> VerifierCall {

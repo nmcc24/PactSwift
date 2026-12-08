@@ -5,7 +5,7 @@ import Testing
 
 private struct NoBrokerCall: Error {}
 
-private func plan(_ broker: PactBroker, port: Int = 1234) throws -> [VerifierCall] {
+private func plan(_ broker: PactBroker, port: UInt16 = 1234) throws -> [VerifierCall] {
   try ProviderVerifier.Options(provider: .init(port: port), pactsSource: .broker(broker)).plan().calls
 }
 
