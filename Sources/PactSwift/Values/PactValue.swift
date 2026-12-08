@@ -118,27 +118,29 @@ extension PactValue {
   }
 }
 
-/// How the Pact core checks a generated value during provider verification.
-///
-/// By default the Pact core verifies a generated value by type. Pass `verification: .exactExample` to pin the
-/// example as 1.x did: the matcher becomes `equality`, and the generator type and its attributes are kept.
-///
-/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
-@nonexhaustive
-public enum GeneratorVerification: Sendable, Hashable {
-  /// The provider's value only has to match the type of the example (the default).
-  case byType
-  /// The provider's value must equal the example, as in PactSwift 1.x.
-  case exactExample
-}
+extension PactValue {
+  /// How the Pact core checks a generated value during provider verification.
+  ///
+  /// By default the Pact core verifies a generated value by type. Pass `verification: .exactExample` to pin the
+  /// example as 1.x did: the matcher becomes `equality`, and the generator type and its attributes are kept.
+  ///
+  /// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
+  @nonexhaustive
+  public enum GeneratorVerification: Sendable, Hashable {
+    /// The provider's value only has to match the type of the example (the default).
+    case byType
+    /// The provider's value must equal the example, as in PactSwift 1.x.
+    case exactExample
+  }
 
-/// The format of a generated UUID.
-///
-/// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
-@nonexhaustive
-public enum UUIDFormat: String, Sendable, Hashable {
-  case simple
-  case lowercaseHyphenated = "lower-case-hyphenated"
-  case uppercaseHyphenated = "upper-case-hyphenated"
-  case urn = "URN"
+  /// The format of a generated UUID.
+  ///
+  /// This enum may gain cases in a 2.x release: a `switch` over it outside PactSwift needs `@unknown default`.
+  @nonexhaustive
+  public enum UUIDFormat: String, Sendable, Hashable {
+    case simple
+    case lowercaseHyphenated = "lower-case-hyphenated"
+    case uppercaseHyphenated = "upper-case-hyphenated"
+    case urn = "URN"
+  }
 }

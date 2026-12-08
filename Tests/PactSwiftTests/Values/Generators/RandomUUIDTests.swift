@@ -5,7 +5,7 @@ import Testing
 /// The example of every format is the version 4 shaped UUID `00000000-0000-4000-8000-000000000000`.
 @Suite("RandomUUID", .timeLimit(.minutes(2)))
 struct RandomUUIDTests {
-  private func json(_ format: UUIDFormat? = nil) throws -> TestJSON {
+  private func json(_ format: PactValue.UUIDFormat? = nil) throws -> TestJSON {
     if let format { return try parsed(.randomUUID(format: format)) }
     return try parsed(.randomUUID())
   }

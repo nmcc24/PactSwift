@@ -189,8 +189,8 @@ func errorMapping(testCase: MappingCase) {
   #expect(testCase.check(error), "mapped to: \(error)")
 }
 
-private func decodeMismatches(_ json: String) throws -> [Mismatch] {
-  try MismatchPayload.decode(json: json).map { Mismatch($0) }
+private func decodeMismatches(_ json: String) throws -> [PactError.Mismatch] {
+  try MismatchPayload.decode(json: json).map { PactError.Mismatch($0) }
 }
 
 @Test(.timeLimit(.minutes(2))) func descriptionListsMismatches() throws {

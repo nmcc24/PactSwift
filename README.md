@@ -325,7 +325,7 @@ Read or upload the pact files only after the test run has finished. During a wri
 
 ## HTTPS mock servers
 
-Pass `transport: .https` to `Pact`. The Pact core makes a self-signed certificate for each mock server. It names `localhost`, and no certificate authority signs it, so no client trusts it by default. Send requests to `server.baseURL`, which uses `127.0.0.1`, and trust the certificate with `MockServerTrustDelegate(server:)` in a session made with `URLSession(configuration:delegate:delegateQueue:)`. If you have a delegate of your own, call `server.trustCredential(for:)` from it. Use them only inside the body: after `run` returns, the port may belong to another process.
+Pass `transport: .https` to `Pact`. The Pact core makes a self-signed certificate for each mock server. It names `localhost`, and no certificate authority signs it, so no client trusts it by default. Send requests to `server.baseURL`, which uses `127.0.0.1`, and trust the certificate with `MockServer.TrustDelegate(server:)` in a session made with `URLSession(configuration:delegate:delegateQueue:)`. If you have a delegate of your own, call `server.trustCredential(for:)` from it. Use them only inside the body: after `run` returns, the port may belong to another process.
 
 <!-- compiled: https-trust -->
 ```swift
@@ -339,7 +339,7 @@ Pass `transport: .https` to `Pact`. The Pact core makes a self-signed certificat
   try await pact.run(interaction) { server in
     let session = URLSession(
       configuration: .ephemeral,
-      delegate: MockServerTrustDelegate(server: server),
+      delegate: MockServer.TrustDelegate(server: server),
       delegateQueue: nil
     )
     defer { session.finishTasksAndInvalidate() }

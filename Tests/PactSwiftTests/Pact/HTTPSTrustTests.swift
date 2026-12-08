@@ -20,7 +20,7 @@ struct HTTPSTrustTests {
   @Test func theReadyMadeDelegateReachesTheServer() async throws {
     try await withTemporaryDirectory { directory in
       try await makePact(directory, transport: .https).run(getUser) { server in
-        let code = try await status(of: usersURL(server), delegate: MockServerTrustDelegate(server: server))
+        let code = try await status(of: usersURL(server), delegate: MockServer.TrustDelegate(server: server))
         #expect(code == 200)
       }
     }
@@ -57,7 +57,7 @@ struct HTTPSTrustTests {
       try await makePact(directory, transport: .https).run(getUser) { server in
         let otherPort = server.port == .max ? server.port - 1 : server.port + 1
         let other = MockServer(baseURL: server.baseURL, port: otherPort, transport: .https)
-        let error = await failure(of: usersURL(server), delegate: MockServerTrustDelegate(server: other))
+        let error = await failure(of: usersURL(server), delegate: MockServer.TrustDelegate(server: other))
         #expect(error?.code == .serverCertificateUntrusted)
         let reply = try await call(server, "/users/1")
         #expect(reply.status == 200)
@@ -69,7 +69,7 @@ struct HTTPSTrustTests {
     try await withTemporaryDirectory { directory in
       try await makePact(directory, transport: .https).run(getUser) { server in
         let plain = MockServer(baseURL: server.baseURL, port: server.port, transport: .http)
-        let error = await failure(of: usersURL(server), delegate: MockServerTrustDelegate(server: plain))
+        let error = await failure(of: usersURL(server), delegate: MockServer.TrustDelegate(server: plain))
         #expect(error?.code == .serverCertificateUntrusted)
         let reply = try await call(server, "/users/1")
         #expect(reply.status == 200)

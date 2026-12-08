@@ -61,7 +61,7 @@ struct MainActorClientSuite {
     try await pact.run(getUser) { server in
       let session = URLSession(
         configuration: .ephemeral,
-        delegate: MockServerTrustDelegate(server: server),
+        delegate: MockServer.TrustDelegate(server: server),
         delegateQueue: nil
       )
       defer { session.finishTasksAndInvalidate() }

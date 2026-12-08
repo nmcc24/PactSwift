@@ -41,7 +41,7 @@ struct RandomIntTests {
   }
 
   @Test func randomIntTakesInt32() throws {
-    let make: (Int32, Int32, GeneratorVerification) -> PactValue = PactValue.randomInt
+    let make: (Int32, Int32, PactValue.GeneratorVerification) -> PactValue = PactValue.randomInt
     #expect(try encoded(make(.min, .max, .byType)).contains("-2147483648"))
     let json = try parsed(make(.min, .max, .byType))
     #expect(json["min"]?.number == -2_147_483_648)

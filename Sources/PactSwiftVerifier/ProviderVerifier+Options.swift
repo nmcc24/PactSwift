@@ -15,8 +15,8 @@ extension ProviderVerifier {
   /// has a path that is not absolute; a broker source whose provider name differs from ``Provider``'s or is empty; an
   /// empty source or filter value; an empty provider name, provider tag or provider version to publish; an empty or
   /// blank provider branch, or name in a consumer version selector;
-  /// ``ConsumerVersionSelector/matchingBranch(consumer:)`` without a provider branch; WIP pacts without a provider
-  /// branch or provider tags; a request timeout under one millisecond; and, unless `allowPlugins` is true, a `.files` or
+  /// ``PactBroker/ConsumerVersionSelector/matchingBranch(consumer:)`` without a provider branch; WIP pacts without a
+  /// provider branch or provider tags; a request timeout under one millisecond; and, unless `allowPlugins` is true, a `.files` or
   /// `.directories` pact that declares a Pact plugin (checked when ``ProviderVerifier/verify(options:)`` starts). No
   /// `invalidOptions` message prints a URL or any part of one. The Pact core's own output, which `verificationFailed`
   /// and `coreFailure` include, can name the broker and pact URLs, so do not put a secret in the path or query of a

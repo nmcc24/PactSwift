@@ -1,9 +1,9 @@
 // expect-error: may have additional unknown values
 import PactSwift
 
-// A client's exhaustive switch over HTTPMethod, without `@unknown default`. HTTPMethod is @nonexhaustive (SE-0487),
+// A client's exhaustive switch over Interaction.Method, without `@unknown default`. Interaction.Method is @nonexhaustive (SE-0487),
 // so in another package this must not compile in the Swift 6 language mode.
-func exhaustive(_ value: HTTPMethod) -> Int {
+func exhaustive(_ value: Interaction.Method) -> Int {
   switch value {
   case .get: 1
   case .head: 2

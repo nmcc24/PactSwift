@@ -111,7 +111,7 @@ private func migrationPactSources() {
 }
 
 // docs: begin migration-unknown-default
-private func kindText(_ mismatch: Mismatch) -> String {
+private func kindText(_ mismatch: PactError.Mismatch) -> String {
   switch mismatch.kind {
   case .missingRequest:
     "an expected request never arrived"

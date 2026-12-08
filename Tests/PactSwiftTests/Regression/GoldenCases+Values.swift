@@ -112,7 +112,7 @@ extension Golden {
         "eachLikeNested", .eachLike(parent, max: 5),
         bad: quoted("7"), at: ["value", 0, "children", 0, "age"]))
 
-    let exact = GeneratorVerification.exactExample
+    let exact = PactValue.GeneratorVerification.exactExample
     let generated: PactValue = [
       "id": .randomUUID(verification: exact),
       "count": .randomInt(min: 1, max: 9, verification: exact),

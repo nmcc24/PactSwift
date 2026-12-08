@@ -11,7 +11,7 @@ struct Generator: Sendable, Hashable {
     case randomHexadecimal(digits: Int)
     case randomString(size: Int)
     case randomStringRegex(pattern: String, example: String)
-    case randomUUID(UUIDFormat)
+    case randomUUID(PactValue.UUIDFormat)
     case randomBool
     case randomDate(format: String?)
     case randomTime(format: String?)
@@ -21,7 +21,7 @@ struct Generator: Sendable, Hashable {
   }
 
   internal let kind: Kind
-  internal let verification: GeneratorVerification
+  internal let verification: PactValue.GeneratorVerification
 }
 
 extension Generator.Kind {

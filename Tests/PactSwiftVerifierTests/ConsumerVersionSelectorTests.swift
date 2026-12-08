@@ -6,7 +6,7 @@ import Testing
 private struct NoBrokerCall: Error {}
 
 /// The text the core receives for each selector: the broker call's selectors.
-private func sentAll(_ selectors: [ConsumerVersionSelector]) throws -> [String] {
+private func sentAll(_ selectors: [PactBroker.ConsumerVersionSelector]) throws -> [String] {
   let broker = PactBroker(
     url: try #require(URL(string: "https://broker.url")), auth: .token(.init("t")), providerName: "P",
     providerBranch: "main", consumerVersionSelectors: selectors)
@@ -21,7 +21,7 @@ private func sentAll(_ selectors: [ConsumerVersionSelector]) throws -> [String] 
 }
 
 /// The text the core receives for a selector: the one entry of the broker call's selectors.
-private func sent(_ selector: ConsumerVersionSelector) throws -> String {
+private func sent(_ selector: PactBroker.ConsumerVersionSelector) throws -> String {
   try #require(sentAll([selector]).first)
 }
 
@@ -37,7 +37,7 @@ private let encodings: [(String, String)] = [
   ("released(in:consumer:)", #"{"consumer":"ios","environment":"app-store","released":true}"#),
 ]
 
-private func selector(named name: String) -> ConsumerVersionSelector {
+private func selector(named name: String) -> PactBroker.ConsumerVersionSelector {
   switch name {
   case "mainBranch()": .mainBranch()
   case "mainBranch(consumer:)": .mainBranch(consumer: "web")
@@ -59,13 +59,13 @@ struct ConsumerVersionSelectorTests {
 
   @Test("testVersionSelectorSetsConsumer")
   func consumer() throws {
-    let selector = ConsumerVersionSelector.branch("test-branch", consumer: "api-consumer")
+    let selector = PactBroker.ConsumerVersionSelector.branch("test-branch", consumer: "api-consumer")
     #expect(try sent(selector) == #"{"branch":"test-branch","consumer":"api-consumer"}"#)
   }
 
   @Test("testVersionSelectorJSONString")
   func jsonString() throws {
-    let selector = ConsumerVersionSelector.branch("feature/x", consumer: "api-consumer")
+    let selector = PactBroker.ConsumerVersionSelector.branch("feature/x", consumer: "api-consumer")
     #expect(try sent(selector) == #"{"branch":"feature/x","consumer":"api-consumer"}"#)
   }
 
@@ -95,11 +95,11 @@ struct ConsumerVersionSelectorTests {
 
   @Test
   func equalityFollowsTheSelector() {
-    #expect(ConsumerVersionSelector.branch("a") == .branch("a", consumer: nil))
-    #expect(ConsumerVersionSelector.branch("a") != .branch("b"))
-    #expect(ConsumerVersionSelector.deployed(to: "x") != .released(in: "x"))
-    #expect(ConsumerVersionSelector.mainBranch() != .mainBranch(consumer: "c"))
-    let all: Set<ConsumerVersionSelector> = [
+    #expect(PactBroker.ConsumerVersionSelector.branch("a") == .branch("a", consumer: nil))
+    #expect(PactBroker.ConsumerVersionSelector.branch("a") != .branch("b"))
+    #expect(PactBroker.ConsumerVersionSelector.deployed(to: "x") != .released(in: "x"))
+    #expect(PactBroker.ConsumerVersionSelector.mainBranch() != .mainBranch(consumer: "c"))
+    let all: Set<PactBroker.ConsumerVersionSelector> = [
       .mainBranch(), .branch("a"), .matchingBranch(), .deployedOrReleased(), .deployed(to: "x"), .released(in: "x"),
     ]
     #expect(all.count == 6)

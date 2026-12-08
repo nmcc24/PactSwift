@@ -5,7 +5,7 @@ import Testing
 private let consumerName = "pactswift-unit-tests"
 private let providerName = "unit-test-api-provider"
 
-private func mockPact(_ directory: URL, transport: Transport = .http) -> Pact {
+private func mockPact(_ directory: URL, transport: Pact.Transport = .http) -> Pact {
   makePact(directory, consumer: consumerName, provider: providerName, transport: transport)
 }
 
@@ -16,7 +16,7 @@ private func fileWasWritten(in directory: URL) -> Bool {
 private let jsonHeader = ["Content-Type": "application/json"]
 
 /// The mismatches of a failed verification, or nil after recording an issue.
-private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
+private func verificationMismatches(_ error: PactError?) -> [PactError.Mismatch]? {
   guard case .verificationFailed(let failure)? = error, failure.bodyError == nil else {
     Issue.record("unexpected result \(String(describing: error))")
     return nil
@@ -134,7 +134,7 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
   /// Runs `createUser` with a body that sends one request, and returns the details of the mismatches.
   private func failingCreateUser(
     send: @escaping @Sendable (MockServer) async throws -> HTTPReply
-  ) async throws -> [Mismatch.Detail] {
+  ) async throws -> [PactError.Mismatch.Detail] {
     try await withTemporaryDirectory { directory in
       let error = await thrownPactError {
         try await mockPact(directory).run(Self.createUser) { server in
@@ -348,7 +348,7 @@ private func verificationMismatches(_ error: PactError?) -> [Mismatch]? {
   @Test("testMockService_Succeeds_WithMatcherFromProviderState") func matcherFromProviderState() async throws {
     try await withTemporaryDirectory { directory in
       let interaction = Interaction("a request")
-        .given(ProviderState("a provider state with injectable values", params: ["valueA": "A", "valueB": "100"]))
+        .given(Interaction.ProviderState("a provider state with injectable values", params: ["valueA": "A", "valueB": "100"]))
         .withRequest(
           method: .post,
           path: "/values",

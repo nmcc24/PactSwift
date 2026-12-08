@@ -7,7 +7,7 @@ extension Golden {
   static let generatorCases: [Case] = makeGeneratorCases()
 
   private static func makeGeneratorCases() -> [Case] {
-    let exact = GeneratorVerification.exactExample
+    let exact = PactValue.GeneratorVerification.exactExample
     var cases: [Case] = []
 
     // These four appear in a body only.

@@ -80,7 +80,7 @@ enum Golden {
   /// the date is the same in every time zone.
   static let fixedDate = Date(timeIntervalSince1970: 1_599_998_400)
 
-  static let userState = ProviderState("a user exists", params: ["userId": "100"])
+  static let userState = Interaction.ProviderState("a user exists", params: ["userId": "100"])
 
   /// Exactly 9.95. A `Double` literal would be 9.9499999999999993.
   static let price = Decimal(sign: .plus, exponent: -2, significand: 995)
@@ -112,7 +112,7 @@ enum Golden {
     _ slug: String,
     _ placement: Placement,
     _ value: PactValue,
-    state: ProviderState? = nil,
+    state: Interaction.ProviderState? = nil,
     wrapsBody: Bool = true,
     queryValues: [PactValue]? = nil,
     mutation: Mutation,
@@ -160,7 +160,7 @@ enum Golden {
     bad: String,
     at: [Step]? = nil,
     wraps: Bool = true,
-    state: ProviderState? = nil
+    state: Interaction.ProviderState? = nil
   ) -> Case {
     let steps: [Step] = at ?? (wraps ? [.key("value")] : [])
     return single(
@@ -173,7 +173,7 @@ enum Golden {
     _ slug: String,
     _ value: PactValue,
     bad: String?,
-    state: ProviderState? = nil
+    state: Interaction.ProviderState? = nil
   ) -> Case {
     single(
       slug, .headers, value, state: state,
@@ -186,7 +186,7 @@ enum Golden {
     _ value: PactValue,
     bad: [String]?,
     values: [PactValue]? = nil,
-    state: ProviderState? = nil
+    state: Interaction.ProviderState? = nil
   ) -> Case {
     single(
       slug, .query, value, state: state, queryValues: values,
@@ -198,7 +198,7 @@ enum Golden {
     _ slug: String,
     _ path: PactValue,
     bad: String,
-    state: ProviderState? = nil
+    state: Interaction.ProviderState? = nil
   ) -> Case {
     single(slug, .path, path, state: state, mutation: .path(bad), rejection: .notFound)
   }
@@ -211,7 +211,7 @@ enum Golden {
     bodyBad: String,
     textBad: String?,
     includingQuery: Bool = true,
-    state: ProviderState? = nil
+    state: Interaction.ProviderState? = nil
   ) -> [Case] {
     var cases = [
       bodyCase(slug, value, bad: bodyBad, state: state),
@@ -468,7 +468,7 @@ enum Golden {
 
   /// Whether a mismatch detail is about the part that `mutation` changed: the header, the query parameter, or a
   /// body location at or below the changed one.
-  private static func names(_ detail: Mismatch.Detail, _ mutation: Mutation) -> Bool {
+  private static func names(_ detail: PactError.Mismatch.Detail, _ mutation: Mutation) -> Bool {
     switch mutation {
     case .header(let name, _):
       return detail.key?.lowercased() == name.lowercased()
