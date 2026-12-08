@@ -23,8 +23,8 @@ public struct ProviderVerifier: Sendable {
   /// - Parameter options: What to verify, and how to reach the provider.
   /// - Returns: The report of a passed run: the core returned 0, and its JSON report shows at least one verified
   ///   interaction. With pending pacts, the report can hold failed interactions whose `pending` is true.
-  /// - Throws: ``VerificationError`` when the options are invalid, a pact source holds a pact that needs a Pact plugin
-  ///   and `allowPlugins` is false, a verification fails, the core fails or returns
+  /// - Throws: ``VerificationError`` when the options are invalid, a `.files` or `.directories` source holds a pact that needs a
+  ///   plugin and `allowPlugins` is false, a verification fails, the core fails or returns
   ///   success with a report that PactSwift cannot read, or the task was cancelled before the run started.
   @discardableResult
   public func verify(options: Options) async throws(VerificationError) -> VerificationReport {

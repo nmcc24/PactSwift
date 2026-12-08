@@ -88,13 +88,17 @@ extension ProviderVerifier {
     ///   - requestTimeout: How long each request to the provider may take, from 1 millisecond: `request_timeout` of
     ///     `pactffi_verifier_set_verification_options`, in milliseconds. It also bounds the state change requests.
     ///     The core has no timeout for the verification as a whole.
-    ///   - allowPlugins: Allows pacts that declare a Pact plugin (a `plugins` list in their metadata). When the Pact core
-    ///     verifies such a pact and the plugin is not installed in `~/.pact/plugins` (or `$PACT_PLUGIN_DIR`, when set),
-    ///     the core downloads it from the Pact Foundation's plugin index and runs it as a child process. With `false`,
-    ///     the default, a `.files` or `.directories` source that holds such a pact throws
-    ///     ``VerificationError/invalidOptions(reason:)`` before anything runs. Every pact of the source is checked, also
-    ///     one that a `.consumers` filter leaves out. For `.broker` and `.urls` sources the core fetches the pacts during
-    ///     the run, so PactSwift cannot check them: verify only pacts from a broker or URL you trust (see SECURITY.md).
+    ///   - allowPlugins: Allows pacts from a `.files` or `.directories` source that declare a Pact plugin (a `plugins`
+    ///     list in their metadata). When the Pact core verifies such a pact and the plugin is not installed in
+    ///     `~/.pact/plugins` (or `$PACT_PLUGIN_DIR`, when set), the core downloads it from the Pact Foundation's plugin
+    ///     index and runs it as a child process. With `false`, the default, a `.files` or `.directories` source that
+    ///     holds such a pact throws ``VerificationError/invalidOptions(reason:)`` before anything runs. Every pact of
+    ///     the source is checked, also one that a `.consumers` filter leaves out.
+    ///
+    ///     - Important: Only local files are checked. For `.broker` and `.urls` sources the core downloads the pacts
+    ///       during the run, and it downloads and runs any plugin that a pact declares, whatever this value is. To have
+    ///       such pacts checked, download them and pass them as `.files`. See SECURITY.md. Once the core can refuse
+    ///       plugins, a 2.x minor release may make `false` apply to `.broker` and `.urls` sources too.
     public init(
       provider: Provider,
       pactsSource: PactsSource,

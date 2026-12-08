@@ -410,7 +410,11 @@ The Pact core logs to standard error. Set `PACT_LOG_LEVEL` to `trace`, `debug`, 
 
 At `debug` or `trace`, the Pact core logs each pact source of a verification, including the first four characters and the length of a broker password or token (all of it when it has four characters or fewer). Use those levels only where nobody else reads the log. Printing a `PactBroker` or `ProviderVerifier.Options` shows `<redacted>` for the password and token given to `PactBroker(auth:)`. A URL prints as written, including a user name or password in it (`print(options)` shows it), so pass broker credentials only as `PactBroker(auth:)`.
 
-PactSwift also keeps the core's ERROR lines in the core's memory, to say why a mock server did not start, and empties that copy at each start, at each mock server's cleanup and after each verification. `PACT_LOG_LEVEL=off` silences standard error, not that copy.
+PactSwift also keeps the core's ERROR lines in the core's memory, to say why a mock server did not start. `PACT_LOG_LEVEL=off` silences standard error, not that copy. The lines are kept in three places:
+
+- A mock server's lines are emptied at its cleanup.
+- A verification's lines are emptied after the verification.
+- Lines logged outside both go to a shared "global" buffer, which is emptied only when a mock server starts. In a process that only verifies, they stay until the process exits (a few lines at most).
 
 ## Usage tracking
 
@@ -433,11 +437,11 @@ Any other value, `1`, `TRUE` and `yes` included, leaves tracking off. An empty `
 
 ## Pact plugins
 
-PactSwift's consumer side never writes pacts that need a Pact plugin. A pact from elsewhere can declare one, and verifying it makes the Pact core download and run the plugin. PactSwift refuses such pacts from files and directories unless `ProviderVerifier.Options(allowPlugins: true)`, and cannot check pacts from a broker or a URL. See [SECURITY.md](SECURITY.md).
+PactSwift's consumer side never writes pacts that need a Pact plugin. A pact from elsewhere can declare one, and verifying it makes the Pact core download and run the plugin. PactSwift refuses such pacts from files and directories unless `ProviderVerifier.Options(allowPlugins: true)`. For `.broker` and `.urls`, `allowPlugins` has no effect: PactSwift cannot check those pacts, and the core downloads and runs any plugin they declare. See [SECURITY.md](SECURITY.md).
 
 ## Versioning and support
 
-PactSwift follows semantic versioning. In 2.x releases the deployment targets stay iOS 17 and macOS 14 and the architecture stays arm64: raising them waits for 3.0. A 2.x minor release may require a newer Xcode, or raise the package's `swift-tools-version`; the changelog announces such a change one release ahead. Enums marked `@nonexhaustive` may gain cases in a minor release, so a `switch` over one needs `@unknown default:`. The deprecated completion-handler `run` stays in every 2.x release and is removed in 3.0. From 2.0.0 on, CI compares each change with the public API of the latest 2.x release.
+PactSwift follows semantic versioning. In 2.x releases the deployment targets stay iOS 17 and macOS 14 and the architecture stays arm64: raising them waits for 3.0. A 2.x minor release may require a newer Xcode, or raise the package's `swift-tools-version`; the changelog announces such a change one release ahead. Enums marked `@nonexhaustive` may gain cases in a minor release, so a `switch` over one needs `@unknown default:`. A 2.x minor release may also add a check that throws before the run for input that can never work, such as a path the mock server could never match; it only stops a test that would fail anyway, and the changelog lists it. Once the Pact core can refuse plugins ([pact-foundation/pact-plugins#129](https://github.com/pact-foundation/pact-plugins/issues/129)), a 2.x minor release may make `allowPlugins: false` apply to `.broker` and `.urls` sources too. The deprecated completion-handler `run` stays in every 2.x release and is removed in 3.0. From 2.0.0 on, CI compares each change with the public API of the latest 2.x release.
 
 Support covers the latest 2.x release only (during the beta, the latest beta; see [SECURITY.md](SECURITY.md)). 1.x is upstream's.
 
