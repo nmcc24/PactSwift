@@ -214,6 +214,26 @@ private func failingRun() async throws {
   }
 }
 
+@Test(.timeLimit(.minutes(2))) func controlCharacterInResponseHeaderIsRejectedBeforeAnyServerStarts() async throws {
+  try await withTemporaryDirectory { directory in
+    let bad = Interaction("bad header")
+      .withRequest(method: .get, path: "/x")
+      .willRespondWith(status: 200, headers: ["X-Bad": "a\r\nb"])
+    let ran = RunCounter()
+    let error = await thrownPactError {
+      try await makePact(directory).run(bad) { _ in ran.value += 1 }
+    }
+    guard case .invalidInteraction(let description, let reason)? = error else {
+      Issue.record("unexpected result \(String(describing: error))")
+      return
+    }
+    #expect(description == "bad header")
+    #expect(reason.hasPrefix("response header 'X-Bad' contains the control character U+000D"))
+    #expect(ran.value == 0)
+    #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "web-users.json").path))
+  }
+}
+
 // `run` checks every interaction before it starts a server; what is observable here is that the body never runs
 // and nothing is written.
 @Test(.timeLimit(.minutes(2))) func invalidInteractionRunsNoBodyAndWritesNothing() async throws {
