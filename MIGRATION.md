@@ -327,8 +327,8 @@ A provider that verifies these pacts sees the same contract, except where a bull
 
 - Provider verification is the product `PactSwiftVerifier`, with its own import.
 - The Pact core's usage tracking is off unless you set `PACT_DO_NOT_TRACK=false`. See [Usage tracking](README.md#usage-tracking).
-- `ProviderVerifier` is a struct. `verify(options:)` is `async throws(VerificationError)` and returns a `VerificationReport`. The `file:`, `line:` and `completionBlock:` parameters and the `Result<Bool, VerificationError>` return value are gone, and nothing calls `XCTFail`.
-- `VerificationError.error(String)` becomes `invalidOptions(reason:)`, `verificationFailed(VerificationReport)`, `coreFailure(CoreFailure)` and `cancelled`.
+- `ProviderVerifier` is a struct. `verify(options:)` is `async throws` and returns a `VerificationReport`. It throws a `VerificationError`, or a `CancellationError` when the task was cancelled before the run started (see "From 2.0.0-beta.1"). The `file:`, `line:` and `completionBlock:` parameters and the `Result<Bool, VerificationError>` return value are gone, and nothing calls `XCTFail`.
+- `VerificationError.error(String)` becomes `invalidOptions(reason:)`, `verificationFailed(VerificationReport)`, and `coreFailure(CoreFailure)`; a task cancelled before the run throws `CancellationError`.
 - A run that verifies no interaction fails with `verificationFailed`. That includes a directory with no pact for the provider, and a filter that matches nothing or is not a valid regular expression. A run whose JSON report PactSwift cannot read throws `coreFailure`, also when the core returned success, because it cannot tell whether anything was verified.
 - `Provider(url:port:)` becomes `Provider(name:url:port:)`. A `.directories` source needs `name`. The URL is split into scheme, host and base path. A URL with another port, a query, a fragment or a user name or password is rejected.
 - `Options(logLevel:)` and `Options.LogLevel` are gone: set `PACT_LOG_LEVEL`. `Options(requestTimeout:)` is new, with a default of 5 seconds.
@@ -452,6 +452,14 @@ private func kindText(_ mismatch: Mismatch) -> String {
   }
 }
 ```
+
+## From 2.0.0-beta.1
+
+Each API that was renamed or reshaped since 2.0.0-beta.1, so that code written for that beta no longer compiles, is a row here. Input that beta.1 accepted and that now throws is in "New checks before a run", and CHANGELOG.md lists every change.
+
+| In 2.0.0-beta.1 | Now |
+| --- | --- |
+| `verify(options:)` was `async throws(VerificationError)`, and `VerificationError` had a `cancelled` case: `do throws(ProviderVerifier.VerificationError) { … } catch { … }`. | `verify(options:)` is `async throws`. A task cancelled before the run started throws `CancellationError`, and `VerificationError.cancelled` is gone. Write `do { … } catch let error as ProviderVerifier.VerificationError { … } catch is CancellationError { … } catch { … }`, and drop `case .cancelled` from your `switch`. |
 
 ## Removed without replacement
 

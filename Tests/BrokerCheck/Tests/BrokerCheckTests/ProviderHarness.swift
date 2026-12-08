@@ -1,5 +1,6 @@
 import Foundation
 import PactSwiftVerifier
+import Testing
 import UsersProvider
 
 /// The body of a provider state change request, as the Pact core sends it.
@@ -55,11 +56,14 @@ private func handleState(_ request: HTTPRequest, store: UsersStore) async -> HTT
 
 /// What `verify` throws, or nil when it returns.
 func failure(of options: ProviderVerifier.Options) async -> ProviderVerifier.VerificationError? {
-  do throws(ProviderVerifier.VerificationError) {
+  do {
     _ = try await ProviderVerifier().verify(options: options)
     return nil
-  } catch {
+  } catch let error as ProviderVerifier.VerificationError {
     return error
+  } catch {
+    Issue.record("unexpected error \(error)")
+    return nil
   }
 }
 

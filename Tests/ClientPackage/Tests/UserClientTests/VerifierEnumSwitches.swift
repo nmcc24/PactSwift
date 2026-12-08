@@ -11,18 +11,21 @@ func describe(_ error: ProviderVerifier.VerificationError) -> String {
   case .invalidOptions(let reason): "invalidOptions: \(reason)"
   case .verificationFailed(let report): "verificationFailed: \(report.interactions.count) interactions"
   case .coreFailure(let failure): "coreFailure \(failure.code.map { "\($0)" } ?? "none"): \(failure.message)"
-  case .cancelled: "cancelled"
   @unknown default: "a VerificationError this client does not know"
   }
 }
 
 /// A provider's test that catches the typed error and switches over it.
 func outcome(of options: ProviderVerifier.Options) async -> String {
-  do throws(ProviderVerifier.VerificationError) {
+  do {
     let report = try await ProviderVerifier().verify(options: options)
     return "verified \(report.interactions.count) interactions"
-  } catch {
+  } catch let error as ProviderVerifier.VerificationError {
     return describe(error)
+  } catch is CancellationError {
+    return "cancelled"
+  } catch {
+    return "another error: \(error)"
   }
 }
 

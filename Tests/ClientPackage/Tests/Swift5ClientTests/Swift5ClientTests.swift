@@ -92,15 +92,17 @@ struct Swift5ClientSuite {
     let options = ProviderVerifier.Options(
       provider: .init(name: "users", port: 1), pactsSource: .directories([empty]))
 
-    do throws(ProviderVerifier.VerificationError) {
+    do {
       _ = try await ProviderVerifier().verify(options: options)
       Issue.record("a verification of an empty directory should fail")
-    } catch {
+    } catch let error as ProviderVerifier.VerificationError {
       guard case .verificationFailed(let report) = error else {
         Issue.record("unexpected error \(error)")
         return
       }
       #expect(report.interactions.isEmpty)
+    } catch {
+      Issue.record("unexpected error \(error)")
     }
   }
 }
@@ -149,7 +151,6 @@ func swift5DescribeVerificationError(_ error: ProviderVerifier.VerificationError
   case .invalidOptions(let reason): "invalidOptions: \(reason)"
   case .verificationFailed(let report): "verificationFailed: \(report.interactions.count) interactions"
   case .coreFailure(let failure): "coreFailure \(failure.code.map { "\($0)" } ?? "none"): \(failure.message)"
-  case .cancelled: "cancelled"
   @unknown default: "a VerificationError this client does not know"
   }
 }

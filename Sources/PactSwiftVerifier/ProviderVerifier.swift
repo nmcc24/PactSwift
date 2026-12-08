@@ -10,7 +10,7 @@ public struct ProviderVerifier: Sendable {
   ///
   /// The verification runs on an executor of its own, never on the caller's thread or Swift's cooperative
   /// pool, and does not hold up mock servers in the same process. It cannot be interrupted: a task cancelled
-  /// before the run starts throws ``VerificationError/cancelled``; a run that has started finishes, each provider
+  /// before the run starts throws `CancellationError`; a run that has started finishes, each provider
   /// request bounded by the options' `requestTimeout`. A test-framework time limit fails the test but does not stop
   /// the core.
   ///
@@ -23,14 +23,15 @@ public struct ProviderVerifier: Sendable {
   /// - Parameter options: What to verify, and how to reach the provider.
   /// - Returns: The report of a passed run: the core returned 0, and its JSON report shows at least one verified
   ///   interaction. With pending pacts, the report can hold failed interactions whose `pending` is true.
-  /// - Throws: ``VerificationError`` when the options are invalid, a `.files` or `.directories` source holds a pact that needs a
-  ///   plugin and `allowPlugins` is false, a verification fails, the core fails or returns
-  ///   success with a report that PactSwift cannot read, or the task was cancelled before the run started.
+  /// - Throws: `CancellationError` when the task was cancelled before the run started; otherwise a
+  ///   ``VerificationError``: the options are invalid, a `.files` or `.directories` source holds a pact that needs
+  ///   a plugin and `allowPlugins` is false, a verification fails, or the core fails or returns success with a
+  ///   report that PactSwift cannot read.
   @discardableResult
-  public func verify(options: Options) async throws(VerificationError) -> VerificationReport {
+  public func verify(options: Options) async throws -> VerificationReport {
     let plan = try options.plan()
     try options.refusePluginPacts()
-    guard !Task.isCancelled else { throw .cancelled }
+    try Task.checkCancellation()
 
     let outcome: VerifierOutcome
     do throws(FFIError) {

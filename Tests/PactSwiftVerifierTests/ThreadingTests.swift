@@ -140,7 +140,7 @@ struct ThreadingTests {
   }
 
   @Test
-  func cancelledBeforeStartThrowsCancelled() async throws {
+  func cancelledBeforeStartThrowsCancellationError() async throws {
     try await withTemporaryDirectory { directory in
       let file = try Pacts.write(Pacts.user(), named: "user.json", in: directory)
       try await withStubServer(Pacts.provider()) { server in
@@ -155,13 +155,10 @@ struct ThreadingTests {
         do {
           _ = try await task.value
           Issue.record("a task cancelled before the run should not return a report")
-        } catch let error as ProviderVerifier.VerificationError {
-          guard case .cancelled = error else {
-            Issue.record("expected cancelled, got \(error)")
-            return
-          }
+        } catch is CancellationError {
+          // expected
         } catch {
-          Issue.record("expected a VerificationError, got \(error)")
+          Issue.record("expected a CancellationError, got \(error)")
         }
         #expect(await server.requestLines().isEmpty)
       }
