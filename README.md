@@ -28,7 +28,7 @@ PactSwift is a Swift package, and SwiftPM is the only way to get it. In your `Pa
 <!-- not compiled: manifest -->
 ```swift
 dependencies: [
-  .package(url: "https://github.com/nmcc24/PactSwift.git", exact: "2.0.0-beta.1"),
+  .package(url: "https://github.com/nmcc24/PactSwift.git", exact: "2.0.0-beta.2"),
 ],
 targets: [
   .testTarget(
@@ -41,7 +41,7 @@ targets: [
 ]
 ```
 
-SwiftPM resolves a prerelease only when the requirement names one, so `from: "2.0.0"` does not pick a beta. Change `2.0.0-beta.1` to the latest beta, which is on the [Releases page](https://github.com/nmcc24/PactSwift/releases).
+SwiftPM resolves a prerelease only when the requirement names one, so `from: "2.0.0"` does not pick a beta. Change `2.0.0-beta.2` to the latest beta, which is on the [Releases page](https://github.com/nmcc24/PactSwift/releases).
 
 In Xcode, choose File › Add Package Dependencies…, enter the package URL, choose "Exact Version", and add the products to the test target only.
 
